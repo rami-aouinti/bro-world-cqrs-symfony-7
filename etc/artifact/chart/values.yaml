@@ -1,0 +1,124 @@
+replicaCount: 1
+
+autoscaling:
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 85
+  targetMemoryUtilizationPercentage: 80
+
+image:
+  php:
+    repository: jorge07/cqrs
+    tag: latest
+  nginx:
+    repository: jorge07/cqrs
+    tag: nginx-latest
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: traefik
+  path: /
+  hosts:
+    - demo.minikube.local
+  tls: []
+  #  - secretName: chart-example-tls
+  #    hosts:
+  #      - chart-example.local
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 1G
+  requests:
+    cpu: 250m
+    memory: 512Mi
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+elasticsearch:
+  selfHosted: true
+  replicas: 1
+  antiAffinity: "soft"
+  esJavaOpts: "-Xmx128m -Xms128m"
+  resources:
+    limits:
+      memory: 1G
+    requests:
+      cpu: 250m
+      memory: 512Mi
+
+rabbitmq:
+  selfHosted: true
+  rbacEnabled: true
+  rabbitmq:
+    username: guest
+    password: guest
+    erlangCookie: "SWQOKODSQALRPCLNMEQG"
+
+mysql:
+  selfHosted: true
+  mysqlRootPassword: api
+  mysqlUser: api
+  mysqlDatabase: api
+  imageTag: 8.0.16
+  args:
+  - --default-authentication-plugin=mysql_native_password
+
+traefik:
+  enabled: true
+  rbac:
+    enabled: true
+  dashboard:
+    enabled: true
+    domain: traefik.local.minikube.com
+  serviceType: NodePort
+
+parameters:
+  app:
+    env: prod
+    secret: change_me
+  mysql:
+    host: cqrs-mysql
+    port: 3306
+    database: api
+    user: root
+    pass: api
+  rabbit:
+    host: "amqp://guest:guest@cqrs-rabbitmq:5672"
+  elastic:
+    host: "elasticsearch-master:9200"
+  jwt:
+    hostPath: "/app/config/packages/jwt"
+    # REPLACE: Mount your RSA private key via external secret (Vault, sealed-secrets, etc.)
+    secretKey: ""
+    publicKey: |
+      -----BEGIN PUBLIC KEY-----
+      MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEArBmtoOEVG2GQ9ttdVxhc
+      ZbLPrUADHQv1xVqV5H61mVcgfbtoRGdFUFuHD4DVopuSR2FhXMDRz0ukOTgwODOd
+      ri6aG23Dir1oS4VS63OmvCEylS9EbgJkAJMGRM1/pDg61l89Xc7Wab2/Io3
+      Q0o39obFVPLnvOSAKng7Ekm3fC8bRH3EvN2eYaFmvcxn97gEtym8x8PXYIICw
+      WGRp0Tt62ldNhoWkWiY7c1c4M3A9gIasoNYyxSU7v2ozeMIStWtkDnzhVtYwDf
+      3IOVvGxEBAzqYQ9ICI2eUQjf8edcbTIpkI4wBJ1Iz1wi9WJDc5OP/RMrcKPyO2p
+      WeHuGbhasevkBeJi1fGClhjb/FwswGeEpcIVN59dafsPJ6U2Oj/RQJQQydEgnNfl
+      rxCd/yIl3/Mo0gORL7j2WBPND5k/kVeEFAAA5S6KvwDfvVCJ7ka8IuAsZd5QZCC
+      OzhpRjCT4JgBa9lJS/ShGguE3/0A0JnqpaqbBu3qMzRktnVqjTW0htjnmsCB8UH
+      JTqqSKRUAygJ9MbxQo252xEgS0VHLDHA79ONiOVRZczbVtVjvZLLIVmeJYXTSc
+      dq97Dy43xmYSsRL74Xgvf4LGoEgBEVDBg1ELonDoFwdVJwVqUgRk7awf8ZT
+      gZV/5L0JJAEb4srJ9VrDntkCAwEAAQ==
+      -----END PUBLIC KEY-----
+    # REPLACE: Set JWT passphrase via external secret
+    passphrase: ""
+    ttl: 3600

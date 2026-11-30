@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- https://phpunit.de/manual/current/en/appendixes.configuration.html -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd"
+         colors="true"
+         bootstrap="vendor/autoload.php"
+         cacheDirectory=".phpunit.cache"
+>
+  <php>
+    <ini name="error_reporting" value="-1"/>
+    <env name="KERNEL_CLASS" value="App\Shared\Infrastructure\Kernel"/>
+    <env name="APP_ENV" value="test"/>
+    <env name="APP_DEBUG" value="1"/>
+    <env name="APP_SECRET" value="s$cretf0rt3st"/>
+    <env name="SHELL_VERBOSITY" value="-1"/>
+    <env name="SYMFONY_DEPRECATIONS_HELPER" value="weak"/>
+    <!-- ###+ lexik/jwt-authentication-bundle ### -->
+    <env name="JWT_SECRET_KEY" value="%kernel.project_dir%/config/packages/jwt/private.pem"/>
+    <env name="JWT_PUBLIC_KEY" value="%kernel.project_dir%/config/packages/jwt/public.pem"/>
+    <env name="JWT_PASSPHRASE" value="development"/>
+    <env name="JWT_TTL" value="604800"/>
+    <!-- ###- lexik/jwt-authentication-bundle ### -->
+    <!-- ###+ symfony/messenger ### -->
+    <env name="MESSENGER_TRANSPORT_DSN" value="in-memory://" force="true"/>
+    <!-- ###- symfony/messenger ### -->
+    <!-- ###+ doctrine/doctrine-bundle ### -->
+    <env name="DATABASE_HOST" value="mysql"/>
+    <env name="DATABASE_PORT" value="3306"/>
+    <env name="DATABASE_NAME" value="api"/>
+    <env name="DATABASE_USER" value="root"/>
+    <env name="DATABASE_PASSWORD" value="api"/>
+    <!-- ###- doctrine/doctrine-bundle ### -->
+    <!-- ###+ symfony/routing ### -->
+    <env name="DEFAULT_URI" value="http://localhost"/>
+    <!-- ###- symfony/routing ### -->
+  </php>
+  <testsuites>
+    <testsuite name="Api Test Suite">
+      <directory>tests/</directory>
+    </testsuite>
+  </testsuites>
+  <source>
+    <include>
+      <directory>./src/</directory>
+    </include>
+    <exclude>
+      <directory>./src/App/Shared/Infrastructure/Persistence/Doctrine/Migrations</directory>
+      <file>./src/App/Shared/Infrastructure/Kernel.php</file>
+    </exclude>
+  </source>
+  <extensions>
+    <bootstrap class="DAMA\DoctrineTestBundle\PHPUnit\PHPUnitExtension"/>
+  </extensions>
+</phpunit>
