@@ -315,7 +315,18 @@ services:
       context: ./frontends
       args: {APP: admin}
     restart: unless-stopped
+  feed-import-service:
+    image: bro-world/feed-import-service:local
+    build: ./services/feed-import-service
+    profiles: [feed]
+    environment:
+      PLATFORM_CLI_SECRET: ${PLATFORM_CLI_SECRET:?set secret}
+    volumes: [feed-import-data:/data]
+    depends_on:
+      kong: {condition: service_started}
+      keycloak: {condition: service_started}
 volumes:
+  feed-import-data:
   mysql-user-data:
   mysql-catalog-data:
   mysql-inventory-data:
