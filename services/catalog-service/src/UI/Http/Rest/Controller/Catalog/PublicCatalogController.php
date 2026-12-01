@@ -89,6 +89,7 @@ final readonly class PublicCatalogController
         $content=$detail?$this->content->publicContent($row['id']):$this->content->content($row['id']);
         if(!empty($content['images'])){$row['images']=$content['images'];$row['thumbnail']=$content['images'][0];}
         $uploaded=$this->media->urls($row['id']);
+        if($uploaded)$row['responsive_images']=$this->media->responsive($row['id']);
         if($uploaded){$row['images']=array_values(array_unique(array_merge($uploaded,$row['images']??[])));$row['thumbnail']=$uploaded[0];}
         if($detail) {
             $content['relations']=array_map(fn($p)=>$this->pricing->effective($p,$now),$content['relations']);

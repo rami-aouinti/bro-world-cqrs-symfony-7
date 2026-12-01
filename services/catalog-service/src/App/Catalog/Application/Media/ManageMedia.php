@@ -9,9 +9,15 @@ final readonly class ManageMedia {
  private function product(string $id):void{if(!Uuid::isValid($id)||!$this->db->fetchOne('SELECT id FROM catalog_products WHERE id=?',[$id]))throw new \InvalidArgumentException('Unknown product');}
  public function list(string $id):array{
   $rows=$this->db->fetchAllAssociative("SELECT id,mime,bytes,width,height,alt_text,position,status,processing_status,processing_attempts,processing_error FROM catalog_media WHERE product_id=? ORDER BY position,id",[$id]);
-  return array_map(static fn($r)=>$r+['url'=>'/api/catalog/public/media/'.$r['id'],'preview_url'=>'/api/catalog/media/'.$id.'/'.$r['id'].'/file'],$rows);
+  $variants=$this->db->fetchAllAssociative('SELECT v.media_id,v.size_name,v.width,v.height,v.bytes FROM catalog_media_variants v JOIN catalog_media m ON m.id=v.media_id WHERE m.product_id=? AND m.processing_status=\'ready\' ORDER BY v.width',[$id]);
+  $byId=[];foreach($variants as $v){$byId[$v['media_id']][]=$v;}
+  return array_map(static fn($r)=>$r+['variants'=>$byId[$r['id']]??[],'url'=>'/api/catalog/public/media/'.$r['id'],'preview_url'=>'/api/catalog/media/'.$id.'/'.$r['id'].'/file'],$rows);
  }
  public function urls(string $id):array{return array_map(static fn($r)=>'/api/catalog/public/media/'.$r['id'],$this->db->fetchAllAssociative("SELECT id FROM catalog_media WHERE product_id=? AND status='ready' ORDER BY position,id",[$id]));}
+ public function responsive(string $id):array{
+  $rows=$this->db->fetchAllAssociative("SELECT m.id,m.alt_text,v.size_name,v.width,v.height FROM catalog_media m JOIN catalog_media_variants v ON v.media_id=m.id WHERE m.product_id=? AND m.status='ready' AND m.processing_status='ready' ORDER BY v.width,v.height",[$id]);
+  $out=[];foreach($rows as $r){$url='/api/catalog/public/media/'.$r['id'];$out[$url]['alt_text']=$r['alt_text'];$out[$url]['variants'][]=['url'=>$url.'?size='.$r['size_name'],'width'=>(int)$r['width'],'height'=>(int)$r['height']];}return $out;
+ }
  public function upload(string $product,array $input):array{
   $this->product($product);$encoded=$input['data']??null;$alt=$input['alt_text']??'';$position=$input['position']??0;
   if(!is_string($encoded)||strlen($encoded)>1000000||!is_string($alt)||mb_strlen($alt)>255||!is_int($position)||$position<0||$position>1000)throw new \InvalidArgumentException('Invalid image metadata or size');

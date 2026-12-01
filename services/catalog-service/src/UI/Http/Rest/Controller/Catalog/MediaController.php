@@ -6,6 +6,8 @@ use Symfony\Component\HttpFoundation\{JsonResponse,Request,Response};
 use Symfony\Component\Routing\Attribute\Route;
 final readonly class MediaController {
  public function __construct(private ManageMedia $media,private \App\Catalog\Application\Media\ProcessMedia $processing){}
+ #[Route('/catalog/media/stats',methods:['GET'],priority:20)]
+ public function stats():JsonResponse{return new JsonResponse($this->processing->statistics());}
  #[Route('/catalog/media/{product}',methods:['GET'])]
  public function list(string $product):JsonResponse{return new JsonResponse(['items'=>$this->media->list($product)]);}
  #[Route('/catalog/media/{product}',methods:['POST'])]
@@ -19,7 +21,7 @@ final readonly class MediaController {
  #[Route('/catalog/media/{product}/{id}/retry',methods:['POST'])]
  public function retry(string $product,string $id):JsonResponse{$this->processing->retry($product,$id);return new JsonResponse(null,204);}
  #[Route('/catalog/media/{product}/{id}/file',methods:['GET'])]
- public function preview(string $product,string $id):Response{return $this->response($this->media->file($id,$product));}
+ public function preview(string $product,string $id,Request $r):Response{return $this->response($this->media->file($id,$product,$r->query->get('size')));}
  private function response(?array $file):Response{
   if(!$file)return new JsonResponse(['error'=>'Media not found'],404);
   return new Response($file['data'],200,['Content-Type'=>$file['mime'],'X-Content-Type-Options'=>'nosniff','Content-Security-Policy'=>"default-src 'none'; sandbox",'Cache-Control'=>'no-store','Content-Disposition'=>'inline']);

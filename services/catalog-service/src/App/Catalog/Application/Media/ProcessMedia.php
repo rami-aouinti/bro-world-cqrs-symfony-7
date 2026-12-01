@@ -30,6 +30,11 @@ final readonly class ProcessMedia {
    return true;
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',[$lock]);}
  }
+ public function statistics():array{
+  $counts=['pending'=>0,'processing'=>0,'ready'=>0,'failed'=>0];
+  foreach($this->db->fetchAllAssociative("SELECT processing_status,COUNT(*) AS n FROM catalog_media WHERE status='ready' GROUP BY processing_status") as $r){if(array_key_exists($r['processing_status'],$counts))$counts[$r['processing_status']]=(int)$r['n'];}
+  return ['jobs'=>$counts,'variants'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_media_variants'),'variant_bytes'=>(int)$this->db->fetchOne('SELECT COALESCE(SUM(bytes),0) FROM catalog_media_variants'),'incomplete_uploads'=>(int)$this->db->fetchOne("SELECT COUNT(*) FROM catalog_media WHERE status IN ('pending','deleting')")];
+ }
  public function retry(string $product,string $id):void{
   $lock='media:'.$product;if(!$this->db->fetchOne('SELECT GET_LOCK(?,5)',[$lock]))throw new \RuntimeException('Media busy');
   try{if(!$this->db->executeStatement("UPDATE catalog_media SET processing_status='pending',processing_attempts=0,processing_error=NULL WHERE id=? AND product_id=? AND status='ready' AND processing_status='failed'",[$id,$product]))throw new \InvalidArgumentException('Only failed media can be retried');}finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',[$lock]);}

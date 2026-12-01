@@ -10,9 +10,11 @@ for name in CATALOG_S3_ACCESS_KEY CATALOG_S3_SECRET_KEY; do
 done
 dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile media)
 "${dc[@]}" up -d rustfs
+"${dc[@]}" up -d --wait mysql-catalog
 "${dc[@]}" build catalog-service
 "${dc[@]}" build shop
 "${dc[@]}" build admin
 "${dc[@]}" run --rm --no-deps catalog-migrate
-"${dc[@]}" up -d --no-deps --force-recreate catalog-service catalog-worker catalog-outbox shop admin
+"${dc[@]}" up -d --no-deps --force-recreate catalog-service catalog-worker catalog-outbox catalog-media-worker shop admin
+"${dc[@]}" up -d --no-deps --force-recreate kong
 echo 'Media enabled. Upload from Admin product detail.'
