@@ -1,122 +1,40 @@
-# Symfony 7 ES CQRS Boilerplate
-<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-5-orange.svg?style=flat-square)](#contributors-)
-<!-- ALL-CONTRIBUTORS-BADGE:END -->
+# Bro World — PHP 8.4 Microservices
 
-A boilerplate demonstrating **Domain-Driven Design (DDD)**, **Command Query Responsibility Segregation (CQRS)**, and **Event Sourcing** patterns using Symfony 7 and PHP 8.3.
+Three independent Symfony 7.4 services using DDD, CQRS and Event Sourcing, with a shared Symfony Core Bundle.
 
-[![push](https://github.com/jorge07/symfony-6-es-cqrs-boilerplate/actions/workflows/push.yml/badge.svg)](https://github.com/jorge07/symfony-6-es-cqrs-boilerplate/actions/workflows/push.yml)
+| Service | Persistence | Responsibility |
+|---|---|---|
+| User | MySQL | Keycloak-linked profiles |
+| Catalog | MySQL, Redis, Elasticsearch | Product lifecycle and search |
+| Inventory | MySQL | Stock and reservations |
+| Keycloak | PostgreSQL | Identity and access |
 
-> This is a long living repository that started at v4 and was upgraded to each major version since then. You can find older versions at the following branches:
->
-> [symfony-6 branch](https://github.com/jorge07/symfony-6-es-cqrs-boilerplate/tree/symfony-6)
->
-> [symfony-5 branch](https://github.com/jorge07/symfony-6-es-cqrs-boilerplate/tree/symfony-5)
->
-> [symfony-4 branch](https://github.com/jorge07/symfony-6-es-cqrs-boilerplate/tree/symfony-4)
+Kong routes REST APIs; RabbitMQ connects Catalog and Inventory asynchronously via transactional outbox and inbox. See [platform documentation](docs/platform/README.md).
 
-## Documentation
+## Local setup
 
-- [Command and Query Buses](doc/GetStarted/Buses.md)
-- [Creating Use Cases](doc/GetStarted/UseCases.md)
-- [Adding Projections](doc/GetStarted/Projections.md)
-- [Async Processing](doc/GetStarted/Async.md)
-- [UI Workflow](doc/Workflow.md)
-- [Xdebug Configuration](doc/GetStarted/Xdebug.md)
-- [Kubernetes Deployment](doc/Deployment.md)
+```bash
+./scripts/platform-up.sh
+docker compose --env-file .env.microservices -f compose.microservices.yaml --profile tools up -d --no-deps adminer swagger-ui
+```
 
-## Architecture
+- Kong: http://localhost:8100
+- Keycloak: http://localhost:8081
+- Adminer: http://localhost:8082
+- Swagger: http://localhost:8083
+- Optional smoke: `./scripts/platform-smoke.sh`
 
-![Architecture](https://i.imgur.com/SzHgMft.png)
+## Repository layout
 
-## Implementations
+- `services/`: independent applications, migrations and tests
+- `packages/`: Shared Core Bundle and integration contracts
+- `infrastructure/platform/`: Docker, Kong, Keycloak, OpenAPI
+- `deployment/helm/bro-world/`: Kubernetes templates
+- `scripts/`: platform lifecycle helpers
 
-- [x] Environment in Docker
-- [x] Symfony Messenger
-- [x] Event Store
-- [x] Read Model
-- [x] Async Event subscribers
-- [x] Rest API
-- [x] Web UI (A Terrible UX/UI)
-- [x] Event Store Rest API 
-- [x] Swagger API Doc
+## Historical monolith
 
-## Use Cases
-
-#### User
-- [x] Sign up
-- [x] Change Email
-- [x] Sign in
-- [x] Logout
-
-![API Doc](https://i.imgur.com/DBZsPlE.png)
-
-## Stack
-
-- PHP 8.3
-- Symfony 7
-- MySQL 8.0
-- Elasticsearch & Kibana 7.11.0
-- RabbitMQ 3
-
-## Project Setup
-
-
-|    Action           |     Command      |
-|---------------------|------------------|
-|  Setup              | `make start`     |
-|  Run Tests          | `make phpunit`   |
-|  Static Analysis    | `make phpstan`   |
-|  Code Style         | `make cs`        |
-|  PHP Shell          | `make s=php sh`  |
-|  Xdebug             | `make xoff/xon`  |
-|  Build Artifacts    | `make artifact`  |
-
-## PHPStorm integration
-
-PHPSTORM has native integration with Docker compose. That's nice but will stop your php container after run the test scenario. That's not nice when using fpm. A solution could be use another container just for that purpose but is way slower and I don't want. For that reason I use ssh connection.
-
-### IMPORTANT
-
-> **ssh in the container it's ONLY for that reason and ONLY in the DEV TAG, if you've ssh installed in your production container, you're doing it wrong...***
-
-[Click here for the detailed instructions about how to setup the PHP remote interpreter in PHPStorm.](https://github.com/jorge07/alpine-php/blob/master/doc/IDE.md)
-
-If you're already familiar with it, here a quick configuration reference:
-
-|    Host          	|    Direction  |
-|------------------	|--------------	|
-|  Docker 4 mac 	   | `localhost`   |
-|  Dinghy       	   | `$ dinghy ip` |
-
-**Port:** `2323`
-
-**Filesystem mapping:** `{PROJECT_PATH}` -> `/app`
-
-### Xdebug
-
-To ease your development process, you can use Xdebug with PHPSTORM.
-
-1. Add a Docker interpreter
-
-   ![Docker PHP interpreter](doc/docker-php-interpreter.png)
-
-2. Enable Xdebug listenning. Don't forget to also activate Xdebug helper from your browser.
-   
-   ![Xdebug activation](doc/xdebug-activation.png)
-   
-   Additionally, you can check `Break at first line in PHP scripts` to ensure your debug is working.
-
-3. Make a request from you API at http://127.0.0.1/api/doc for example. You should see this popup:
-
-   ![Xdebug mapping](doc/xdebug-mapping.png)
-   
-   Click on `Accept` and you should be ready to debug ! Start placing breakpoints on your code and enjoy debugging !
-
-> Note for Windows users:
->
-> You might need to update `docker-os=` to `docker-os=windows` in [Makefile](makefile)
-> or specify its value on command line like `$ make start docker-os=windows`.
+The obsolete root PHP 8.3 application and its CI/configuration have been removed from main. The complete historical source and documentation remain available at [the pre-cleanup commit](https://github.com/rami-aouinti/bro-world-cqrs-symfony-7/tree/a0f57769bc0b817474e7f1556e196c38944d4ce6). No legacy database has been migrated or deleted. Before stopping the historical MySQL container, run `./scripts/platform-backup-legacy.sh` and verify the backup. Never run `down -v` against historical data.
 
 ## Contributors ✨
 
@@ -141,10 +59,3 @@ Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/d
 
 This project follows the [all-contributors](https://github.com/all-contributors/all-contributors) specification. Contributions of any kind welcome!
 
-## Atelier Catalogue
-
-[Guide français DDD / CQRS / Event Sourcing](doc/Catalog.md).
-
-## PHP 8.4 microservices platform
-
-The additive User, Catalog and Inventory services, shared Composer packages, Keycloak, Kong, local Docker Compose and Kubernetes Helm chart are documented in [docs/platform/README.md](docs/platform/README.md). The legacy application remains available until an explicit, verified migration.

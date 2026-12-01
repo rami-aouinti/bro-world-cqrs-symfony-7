@@ -2,7 +2,7 @@
 
 ## Statut et périmètre
 
-Implémentation additive : l'application historique et ses tests restent à la racine.
+Les trois microservices sont désormais les seules applications actives dans main. Le monolithe et ses tests restent consultables dans le [commit historique](https://github.com/rami-aouinti/bro-world-cqrs-symfony-7/tree/a0f57769bc0b817474e7f1556e196c38944d4ce6).
 Les nouveaux services ont leur propre application Symfony, Docker image, migrations, Event Store et base MySQL.
 Catalog et Inventory conservent leurs classes métier, noms d'événements et endpoints.
 Le User Service est un nouveau service de profil par identité Keycloak (issuer + subject), et non un deuxième serveur de mots de passe. Il utilise un Aggregate Event Sourced, Command/Query Bus et projection SQL.
@@ -16,7 +16,7 @@ Le Core est un vrai Symfony Bundle installé comme package Composer dans les tro
     ./scripts/platform-smoke.sh
 
 Le script génère des secrets locaux aléatoires (fichier .env.microservices ignoré), crée les locks Composer sous PHP 8.4 si absents, construit les images et prépare les migrations/bindings RabbitMQ avant d'exposer Kong.
-Le projet Compose bro-world-platform est distinct de l'ancien Compose; aucune commande down -v n'est exécutée. Les bases utilisent des volumes persistants.
+Le projet Compose bro-world-platform reste distinct du projet historique; aucune commande down -v n'est exécutée. Le fichier Compose historique est conservé dans Git, pas dans main. Les bases utilisent des volumes persistants.
 Pour éviter une concurrence de ressources WSL2, arrêter temporairement les services applicatifs anciens si nécessaire, sans arrêter leur MySQL tmpfs avant d'avoir effectué un backup.
 Le nouveau stack est volontairement vide. Les données historiques ne sont pas automatiquement copiées. Le script ./scripts/platform-backup-legacy.sh effectue une sauvegarde en lecture seule de la base historique, avec permissions locales restrictives. Ne jamais arrêter ou recréer son conteneur MySQL tmpfs avant le backup.
 Le stack complet peut dépasser les 4 GiB WSL2 en parallèle du stack historique; viser 6–8 GiB pour le développement local ou démarrer moins de composants après sauvegarde. Les MySQL locaux utilisent des buffers réduits et les builds PHP utilisent deux jobs.
