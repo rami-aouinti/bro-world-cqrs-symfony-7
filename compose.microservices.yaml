@@ -400,7 +400,7 @@ services:
     image: swaggerapi/swagger-ui:v5.18.2
     profiles: [tools]
     environment:
-      URLS: '[{"url":"/specs/user.json","name":"User Service"},{"url":"/specs/catalog.json","name":"Catalog Service"},{"url":"/specs/inventory.json","name":"Inventory Service"},{"url":"/specs/order.json","name":"Order Service"},{"url":"/specs/payment.json","name":"Payment Service"}]'
+      URLS: '[{"url":"/specs/user.json","name":"User Service"},{"url":"/specs/catalog.json","name":"Catalog Service"},{"url":"/specs/inventory.json","name":"Inventory Service"},{"url":"/specs/order.json","name":"Order Service"},{"url":"/specs/payment.json","name":"Payment Service"},{"url":"/specs/blog.json","name":"Blog CMS Service"}]'
       URLS_PRIMARY_NAME: Catalog Service
       VALIDATOR_URL: "none"
       PERSIST_AUTHORIZATION: "false"
