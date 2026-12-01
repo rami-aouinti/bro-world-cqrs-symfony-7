@@ -3265,7 +3265,22 @@
           "404": {
             "description": "Not available"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "thumbnail",
+                "medium",
+                "large"
+              ]
+            },
+            "description": "Returns original when derivative is not ready"
+          }
+        ]
       }
     },
     "/api/catalog/media/{product}/{id}/file": {
@@ -3530,6 +3545,55 @@
         "responses": {
           "200": {
             "description": "Up to eight published products"
+          }
+        }
+      }
+    },
+    "/api/catalog/media/stats": {
+      "get": {
+        "summary": "Admin media processing statistics",
+        "responses": {
+          "200": {
+            "description": "Job counts and derivative storage totals"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/catalog/media/{product}/{id}/retry": {
+      "parameters": [
+        {
+          "name": "product",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Retry failed image conversion",
+        "responses": {
+          "204": {
+            "description": "Queued"
+          },
+          "400": {
+            "description": "Invalid media state"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         }
       }
