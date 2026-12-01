@@ -166,3 +166,11 @@ Démarrage backend : `./scripts/platform-commerce-up.sh`. Après une modificatio
 - Avant de commander, utiliser Admin > Inventaire > Réceptionner pour ajouter du stock physique de démonstration. Les quantités fictives du feed ne sont pas importées dans Inventory. Le paiement peut être accepté ou refusé ; aucun numéro de carte et aucun débit réel.
 - Admin > Commandes / Paiements : listes des 100 dernières opérations. Swagger : Order Service et Payment Service. L'identité du propriétaire est vérifiée côté serveur.
 - Order et Payment ont des bases MySQL distinctes. Saga synchrone avec étapes persistées, reprise manuelle de la même commande. Pas de réconciliation automatique des réservations abandonnées, pas de capture PSP, pas de remboursements, pas de calcul fiscal ni de livraison réelle. Ne pas utiliser en production. Pas de Helm commerce ni de workflow CI commerce dédié pour le moment.
+
+## Catalog taxonomy — Categories & Brands
+
+Migration Version20261201080000 creates category/brand tables, product relations and append-only taxonomy audit events. Existing DummyJSON records are backfilled once; new imports create relations on first ingestion. Reimports preserve administrator assignments. Categories have a parent, position and cycle detection; brands and categories have unique slugs, descriptions, HTTPS image URLs and active flags. Deactivation is non-destructive; it does not unpublish products or cascade to children. Public filters use exact category and brand slugs, not recursive descendants. The category tree is represented by parent IDs. The taxonomy audit is not a replayable Broadway event store, and taxonomy events are not published to RabbitMQ. Existing Product Event Sourcing remains unchanged.
+
+Admin routes: /admin/categories, /admin/brands, product detail taxonomy assignments. APIs: GET/POST /api/catalog/taxonomy/categories and /brands, PUT /api/catalog/taxonomy/categories/{id} and /brands/{id}, GET/PUT /api/catalog/taxonomy/products/{id} (platform.admin). Public GET /api/catalog/public/categories and /brands, products?category=slug&brand=slug. No physical deletion; use active=false.
+
+Upgrade: build catalog-service shop admin, execute catalog-migrate, recreate catalog-service catalog-worker catalog-outbox shop admin. No reimport required. Verify migration and browser before further changes.
