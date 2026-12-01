@@ -98,3 +98,28 @@ Aucun cutover, import des données existantes ou déploiement réel n'est décle
 - Replay/dedup/retry failure tests, data migration réelle, load test et chaos tests.
 - OpenTelemetry, métriques Prometheus, alertes outbox/DLQ, dashboards, TLS AMQP/Redis et stratégie de secrets/backup.
 - Locks Composer versionnés, SBOM, scan images et vérification sur un cluster avant approbation production (l'audit Composer et le workflow GHCR sont prévus dans platform-release.yml).
+
+## Outils locaux : Adminer et Swagger UI
+
+Démarrage à la demande (aucune reconstruction des APIs, aucune migration) :
+
+    docker compose --env-file .env.microservices -f compose.microservices.yaml --profile tools up -d --no-deps adminer swagger-ui
+
+Adminer : http://localhost:8082
+Swagger UI : http://localhost:8083 (sélecteur User, Catalog, Inventory).
+Les deux outils sont uniquement liés à 127.0.0.1 et exclus du chart de production.
+Adminer utilise les utilisateurs applicatifs existants (ils peuvent modifier les données ; préférer la consultation).
+
+| Système Adminer | Serveur | Utilisateur | Base | Variable du mot de passe |
+|---|---|---|---|---|
+| MySQL | mysql-user | user_app | user_db | USER_DB_PASSWORD |
+| MySQL | mysql-catalog | catalog_app | catalog_db | CATALOG_DB_PASSWORD |
+| MySQL | mysql-inventory | inventory_app | inventory_db | INVENTORY_DB_PASSWORD |
+| PostgreSQL | keycloak-db | keycloak | keycloak | KEYCLOAK_DB_PASSWORD |
+
+Les mots de passe sont dans .env.microservices ; ne pas les publier. Les ports MySQL/Postgres ne sont pas exposés.
+Pour Swagger, exécuter ./scripts/platform-token.sh et copier le token dans Authorize (sans préfixe Bearer).
+Le token expire après 300 secondes. Ne pas partager le token ou le secret du client CLI.
+Le serveur relatif par défaut utilise un proxy same-origin vers Kong, évitant les problèmes CORS et conservant la sécurité des APIs.
+Les 16 opérations métier sont décrites dans trois contrats OpenAPI 3.0.3 maintenus manuellement (pas de génération automatique depuis les contrôleurs). Les health checks internes ne sont pas exposés par Kong et ne sont donc pas inclus.
+Les projections Catalog/Inventory sont asynchrones ; une lecture immédiate après une commande peut renvoyer 404 ou un état antérieur.

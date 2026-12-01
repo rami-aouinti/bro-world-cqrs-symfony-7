@@ -277,6 +277,28 @@ services:
       user-service: {condition: service_healthy}
       catalog-service: {condition: service_healthy}
       inventory-service: {condition: service_healthy}
+  adminer:
+    image: adminer:4.8.1
+    profiles: [tools]
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql-user
+      ADMINER_DESIGN: pepa-linha
+    ports: ["127.0.0.1:8082:8080"]
+    restart: unless-stopped
+  swagger-ui:
+    image: swaggerapi/swagger-ui:v5.18.2
+    profiles: [tools]
+    environment:
+      URLS: '[{"url":"/specs/user.json","name":"User Service"},{"url":"/specs/catalog.json","name":"Catalog Service"},{"url":"/specs/inventory.json","name":"Inventory Service"}]'
+      URLS_PRIMARY_NAME: Catalog Service
+      VALIDATOR_URL: "none"
+      PERSIST_AUTHORIZATION: "false"
+      DEEP_LINKING: "true"
+    volumes:
+      - ./infrastructure/platform/swagger/specs:/usr/share/nginx/html/specs:ro
+      - ./infrastructure/platform/swagger/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports: ["127.0.0.1:8083:8080"]
+    restart: unless-stopped
 volumes:
   mysql-user-data:
   mysql-catalog-data:
