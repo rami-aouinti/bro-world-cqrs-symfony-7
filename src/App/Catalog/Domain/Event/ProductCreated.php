@@ -12,11 +12,12 @@ final readonly class ProductCreated implements Serializable
 
     public function serialize(): array
     {
-        return ['id' => $this->id, 'name' => $this->name, 'cents' => $this->cents, 'currency' => $this->currency];
+        return ['id' => $this->id, 'name' => $this->name, 'schema_version' => 2, 'price' => ['cents' => $this->cents, 'currency' => $this->currency]];
     }
 
     public static function deserialize(array $data): self
     {
-        return new self($data['id'], $data['name'], $data['cents'], $data['currency']);
+        $data = ProductPayloadUpcaster::price($data);
+        return new self($data['id'], $data['name'], $data['price']['cents'], $data['price']['currency']);
     }
 }

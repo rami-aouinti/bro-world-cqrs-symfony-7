@@ -47,6 +47,8 @@ docker compose -f docker-compose.yml -f etc/dev/docker-compose.yml exec -T php p
 - L'agrégat reconstruit son état à partir du flux Broadway. Aucun ORM ne persiste Product directement.
 - La projection SQL compare le playhead attendu avant modification. Elle ignore les doublons et provoque un retry en cas de trou de séquence.
 - Elasticsearch indexe les événements via le consommateur partagé, pas les documents produit.
-- Publication asynchrone après terminaison HTTP : ce boilerplate n'offre pas de garantie transactionnelle outbox. Un crash peut perdre une publication. Le replay opérationnel des projections, l'outbox, les tests d'intégration, la concurrence et les snapshots restent des exercices à ajouter.
+- Publication asynchrone après terminaison HTTP : ce boilerplate n'offre pas de garantie transactionnelle outbox. Un crash peut perdre une publication. L'outbox, les tests d'intégration et la concurrence restent des exercices à ajouter. Voir [Advanced Event Sourcing](CatalogAdvancedEventSourcing.md) pour les snapshots et le replay.
 - L'API est authentifiée mais n'implémente pas encore de permissions catalogue par rôle.
 - Ce code doit être validé dans Docker avant utilisation.
+
+[Atelier Advanced Event Sourcing](CatalogAdvancedEventSourcing.md).

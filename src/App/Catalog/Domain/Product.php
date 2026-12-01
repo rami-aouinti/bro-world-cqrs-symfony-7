@@ -11,6 +11,8 @@ use Ramsey\Uuid\Uuid;
 
 final class Product extends EventSourcedAggregateRoot
 {
+    // Broadway's internal playhead starts at -1; restored snapshots supply an offset.
+    private int $snapshotOffset = 0;
     private string $id;
     private string $name;
     private Money $price;
@@ -81,6 +83,67 @@ final class Product extends EventSourcedAggregateRoot
     protected function applyProductArchived(ProductArchived $event): void
     {
         $this->status = ProductStatus::Archived;
+    }
+
+    public function snapshotState(): array
+    {
+        return ['schema_version' => 1, 'id' => $this->id, 'name' => $this->name,
+            'cents' => $this->price->cents, 'currency' => $this->price->currency,
+            'status' => $this->status->value, 'playhead' => $this->getPlayhead()];
+    }
+
+    public static function fromSnapshot(array $state): self
+    {
+        if (($state['schema_version'] ?? null) !== 1 || !is_int($state['playhead']) || $state['playhead'] < 0) {
+            throw new \InvalidArgumentException('Unsupported snapshot.');
+        }
+        $product = new self();
+        $product->id = Uuid::fromString($state['id'])->toString();
+        $product->name = $state['name'];
+        $product->price = new Money($state['cents'], $state['currency']);
+        $product->status = ProductStatus::from($state['status']);
+        $product->snapshotOffset = $state['playhead'] + 1;
+        return $product;
+    }
+
+    public function getPlayhead(): int
+    {
+        return parent::getPlayhead() + $this->snapshotOffset;
+    }
+
+    public function initializeState(\Broadway\Domain\DomainEventStream $stream): void
+    {
+        foreach ($stream as $message) {
+            if ($message->getPlayhead() !== $this->getPlayhead() + 1) {
+                throw new \RuntimeException('Non-contiguous product event stream.');
+            }
+            if (!($message->getPayload() instanceof ProductCreated
+                || $message->getPayload() instanceof ProductPriceChanged
+                || $message->getPayload() instanceof ProductPublished
+                || $message->getPayload() instanceof ProductArchived)) {
+                throw new \InvalidArgumentException('Not a product stream.');
+            }
+            if ($message->getPlayhead() === 0 && !$message->getPayload() instanceof ProductCreated) {
+                throw new \RuntimeException('Product stream must start with ProductCreated.');
+            }
+            parent::initializeState(new \Broadway\Domain\DomainEventStream([$message]));
+        }
+    }
+
+    public function getUncommittedEvents(): \Broadway\Domain\DomainEventStream
+    {
+        $stream = parent::getUncommittedEvents();
+        if ($this->snapshotOffset === 0) {
+            return $stream;
+        }
+        $messages = [];
+        foreach ($stream as $message) {
+            $messages[] = new \Broadway\Domain\DomainMessage(
+                $message->getId(), $message->getPlayhead() + $this->snapshotOffset,
+                $message->getMetadata(), $message->getPayload(), $message->getRecordedOn()
+            );
+        }
+        return new \Broadway\Domain\DomainEventStream($messages);
     }
 
     public function getAggregateRootId(): string { return $this->id; }
