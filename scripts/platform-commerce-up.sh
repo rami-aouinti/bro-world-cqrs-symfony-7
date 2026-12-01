@@ -12,4 +12,4 @@ dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml -
 for s in order payment; do "${dc[@]}" run --rm --no-deps "$s-migrate"; done
 "${dc[@]}" up -d --wait --no-deps order-service payment-service
 "${dc[@]}" up -d --no-deps shop admin
-"${dc[@]}" restart kong
+"${dc[@]}" up -d --no-deps --force-recreate kong
