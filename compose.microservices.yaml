@@ -90,6 +90,7 @@ services:
       <<: *build
       args: {SERVICE: catalog}
     environment: &catalog-env
+      SHOP_PUBLIC_ORIGIN: ${SHOP_PUBLIC_ORIGIN:-http://localhost:5173}
       CATALOG_S3_ENDPOINT: http://rustfs:9000
       CATALOG_S3_ACCESS_KEY: ${CATALOG_S3_ACCESS_KEY:-}
       CATALOG_S3_SECRET_KEY: ${CATALOG_S3_SECRET_KEY:-}

@@ -3456,6 +3456,42 @@
           }
         }
       }
+    },
+    "/api/catalog/public/sitemap.xml": {
+      "get": {
+        "summary": "Published product sitemap",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Published product sitemap",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/public/robots.txt": {
+      "get": {
+        "summary": "Shop crawler directives",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Shop crawler directives",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
