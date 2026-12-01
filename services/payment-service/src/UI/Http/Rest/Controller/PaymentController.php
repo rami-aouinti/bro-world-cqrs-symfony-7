@@ -5,7 +5,8 @@ namespace UI\Http\Rest\Controller;
 
 use App\Commerce\PaymentStore;
 use BroWorld\Core\Security\TokenUser;
-use Doctrine\DBAL\Connection;
+use App\Payment\Application\PaymentQuery;
+use App\Payment\Application\PaymentLifecycle;
 use Symfony\Component\HttpFoundation\{JsonResponse, Request};
 use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -14,7 +15,7 @@ use Ramsey\Uuid\Uuid;
 
 final readonly class PaymentController
 {
-    public function __construct(private Connection $db, private PaymentStore $payments) {}
+    public function __construct(private PaymentQuery $queries, private PaymentStore $payments, private PaymentLifecycle $lifecycle) {}
 
     #[Route('/payments/{id}', methods: ['GET'])]
     public function get(string $id, #[CurrentUser] TokenUser $user): JsonResponse
@@ -22,10 +23,7 @@ final readonly class PaymentController
         if (!Uuid::isValid($id)) {
             return new JsonResponse(['error' => 'Invalid order ID'], 400);
         }
-        $row = $this->db->fetchAssociative(
-            'SELECT order_id,cents,currency,status,created_at FROM shop_payments WHERE order_id=? AND owner_hash=?',
-            [strtolower($id), hash('sha256', $user->issuer."\n".$user->subject)]
-        );
+        $row = $this->queries->owned(strtolower($id), hash('sha256', $user->issuer."\n".$user->subject));
         return $row ? new JsonResponse($row) : new JsonResponse(['error' => 'Payment not found'], 404);
     }
 
@@ -54,12 +52,32 @@ final readonly class PaymentController
         $limit = filter_var($request->query->get('limit', '100'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
         $offset = filter_var($request->query->get('offset', '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000]]);
         $status = $request->query->get('status');
-        if ($limit === false || $offset === false || ($status !== null && !in_array($status, ['authorized', 'declined'], true))) {
+        if ($limit === false || $offset === false || ($status !== null && !in_array($status, ['authorized', 'declined', 'captured', 'cancelled', 'partially_refunded', 'refunded'], true))) {
             return new JsonResponse(['error' => 'Invalid filters'], 400);
         }
-        $where = $status === null ? '' : ' WHERE status=?';
-        $params = $status === null ? [] : [$status];
-        $items = $this->db->fetchAllAssociative('SELECT order_id,cents,currency,status,created_at FROM shop_payments'.$where.' ORDER BY created_at DESC, order_id DESC LIMIT '.$limit.' OFFSET '.$offset, $params);
+        $items = $this->queries->recent($limit, $offset, $status);
         return new JsonResponse(['items' => $items, 'limit' => $limit, 'offset' => $offset]);
+    }
+    #[Route('/payments/internal/{id}/{action}', methods: ['POST'], requirements: ['action'=>'capture|cancel|refund'])]
+    public function operate(string $id, string $action, Request $request): JsonResponse
+    {
+        $secret = getenv('COMMERCE_INTERNAL_SECRET');
+        if (!$secret || !hash_equals($secret, $request->headers->get('X-Commerce-Secret', ''))) {
+            return new JsonResponse(['error'=>'Forbidden'],403);
+        }
+        try {
+            $data = $request->getContent() === '' ? [] : $request->toArray();
+            $amount = $data['cents'] ?? 0;
+            if (!is_int($amount)) throw new \InvalidArgumentException('Invalid amount');
+            return new JsonResponse($this->lifecycle->execute($id,$request->headers->get('Idempotency-Key',''),$action,$amount));
+        } catch (JsonException|\InvalidArgumentException) {
+            return new JsonResponse(['error'=>'Invalid operation'],400);
+        } catch (\OutOfBoundsException) {
+            return new JsonResponse(['error'=>'Payment not found'],404);
+        } catch (\DomainException) {
+            return new JsonResponse(['error'=>'Payment transition or operation conflict'],409);
+        } catch (\Doctrine\DBAL\Exception) {
+            return new JsonResponse(['error'=>'Payment storage unavailable'],503);
+        }
     }
 }

@@ -23,8 +23,14 @@ final readonly class PaymentStore
             $row = $this->db->fetchAssociative(
                 'SELECT * FROM shop_payments WHERE order_id=? FOR UPDATE', [$payment->orderId]
             );
-            if (!$row || !$payment->matches($row)) {
+            $decision = $this->db->fetchOne('SELECT event_type FROM payment_events WHERE order_id=? AND version=1', [$payment->orderId]);
+            $original = $row ? array_replace($row, ['status' => $decision ?: $row['status']]) : [];
+            if (!$row || !$payment->matches($original)) {
                 throw new \DomainException('Payment conflict');
+            }
+
+            if (!$decision) {
+                $this->db->insert('payment_events', ['order_id'=>$payment->orderId,'version'=>1,'event_type'=>$payment->status(),'amount'=>0,'occurred_at'=>$row['created_at']]);
             }
 
             // Stable event ID: retries cannot generate a second authorization event.
@@ -44,7 +50,7 @@ final readonly class PaymentStore
                 [$eventId, $payment->orderId, 'payment.'.$payment->status().'.v1', $payload]
             );
 
-            return $row;
+            return $original;
         });
     }
 }

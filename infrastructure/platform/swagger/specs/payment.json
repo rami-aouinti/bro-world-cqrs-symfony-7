@@ -60,11 +60,24 @@
                       "type": "string",
                       "enum": [
                         "authorized",
-                        "declined"
+                        "declined",
+                        "captured",
+                        "cancelled",
+                        "partially_refunded",
+                        "refunded"
                       ]
                     },
                     "created_at": {
                       "type": "string"
+                    },
+                    "captured_cents": {
+                      "type": "integer"
+                    },
+                    "refunded_cents": {
+                      "type": "integer"
+                    },
+                    "version": {
+                      "type": "integer"
                     }
                   }
                 }
@@ -124,11 +137,24 @@
                             "type": "string",
                             "enum": [
                               "authorized",
-                              "declined"
+                              "declined",
+                              "captured",
+                              "cancelled",
+                              "partially_refunded",
+                              "refunded"
                             ]
                           },
                           "created_at": {
                             "type": "string"
+                          },
+                          "captured_cents": {
+                            "type": "integer"
+                          },
+                          "refunded_cents": {
+                            "type": "integer"
+                          },
+                          "version": {
+                            "type": "integer"
                           }
                         }
                       }
@@ -188,7 +214,11 @@
               "type": "string",
               "enum": [
                 "authorized",
-                "declined"
+                "declined",
+                "captured",
+                "cancelled",
+                "partially_refunded",
+                "refunded"
               ]
             }
           }

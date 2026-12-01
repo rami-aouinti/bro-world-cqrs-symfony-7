@@ -6,3 +6,5 @@ services:
         resource: '../src/UI/Http/Rest/Controller/'
         tags: ['controller.service_arguments']
     App\Commerce\PaymentStore: ~
+    App\Payment\Application\PaymentQuery: ~
+    App\Payment\Application\PaymentLifecycle: ~

@@ -24,3 +24,10 @@ In a development installation with Composer dev dependencies, run `cd services/p
 
 ## Remaining production work
 Provider adapter, signed webhooks, capture/refund and reconciliation, dedicated service identity, outbox relay with broker confirms and consumer inbox, database integration/concurrency tests, metrics and alerting. Real payments require provider-side idempotency, security review and applicable PCI controls. Never store raw card numbers or CVV.
+
+## Lifecycle and event history
+Migration 20261201212000 backfills the original authorization/decline event. The lifecycle aggregate replays ordered events and enforces transitions. Writes update the synchronous read projection, event stream, operation receipt and outbox atomically under a row lock. Original authorization retries return the original decision even after subsequent operations.
+
+Internal POST /api/payments/internal/{order UUID}/{capture|cancel|refund} requires the existing bearer token, X-Commerce-Secret and a UUID Idempotency-Key. Capture is full; refund accepts {"cents": 100} and supports partial/full refunds; cancel voids authorization. These are simulated operations, not money transfers. These routes are not exposed through Kong. The Order Service has not yet been changed to automatically capture or compensate; use these routes only for isolated development testing until that integration is implemented. No broker relay yet. The initial authorization still uses the legacy write path; the lifecycle is event-replayed, not a fully event-sourced payment system.
+
+Use --env-file .env.microservices --profile commerce with all compose commands, or bash scripts/platform-commerce-up.sh.
