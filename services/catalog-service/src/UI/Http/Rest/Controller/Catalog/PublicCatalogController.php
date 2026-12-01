@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 final readonly class PublicCatalogController
 {
     private const SELECT='SELECT p.id,p.name,p.cents,p.currency,p.sku,p.description,f.payload FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
-    public function __construct(private Connection $db) {}
+    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants) {}
     #[Route('', methods:['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -47,7 +47,11 @@ final readonly class PublicCatalogController
         $row['category']=$row['categories'][0]['name']??null;
         $row['brand']=$brand['name']??null;
         $row['brand_details']=$brand?:null;
+        $variant=$this->db->fetchAssociative('SELECT parent_id,image_url FROM catalog_variants WHERE product_id=?',[$row['id']]);
+        if($variant){$row['parent_id']=$variant['parent_id'];if($variant['image_url']){$row['thumbnail']=$variant['image_url'];$row['images']=[$variant['image_url']];}}
         if($detail) {
+            $row['attributes']=$this->variants->attributes($row['id']);
+            $row['variants']=$this->variants->family($row['id'],true);
             $row['reviews']=array_map(static fn(array $review)=>array_intersect_key($review,array_flip(['rating','comment','date','reviewerName'])),array_filter($raw['reviews']??[],'is_array'));
             $row['meta']=array_intersect_key($raw['meta']??[],array_flip(['barcode','qrCode','createdAt','updatedAt']));
             $row['sourceStock']=$raw['stock']??null;
