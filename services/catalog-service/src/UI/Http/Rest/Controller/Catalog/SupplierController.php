@@ -34,6 +34,7 @@ final readonly class SupplierController
     #[Route('/{id}', methods: ['DELETE'])]
     public function delete(string $id): JsonResponse
     {
+        if ($this->db->fetchOne('SELECT supplier_id FROM catalog_product_suppliers WHERE supplier_id=? LIMIT 1',[$id])) { return new JsonResponse(['error'=>'Remove product supplier relations first'],409); }
         if (!Uuid::isValid($id) || !$this->db->delete('catalog_suppliers',['id'=>$id])) { return new JsonResponse(['error'=>'Supplier not found'],404); }
         return new JsonResponse(null,204);
     }
