@@ -50,6 +50,10 @@ final readonly class Checkout {
     $this->status($id,'authorized');
    }
    foreach($this->db->fetchAllAssociative('SELECT * FROM order_steps WHERE order_id=?',[$id]) as $s){if($s['status']==='confirmed')continue;$this->http->call($this->url($s).'/confirm','POST',null,$token);$this->step($s,'confirmed');}
+   $secret=getenv('COMMERCE_INTERNAL_SECRET');if(!$secret)throw new \RuntimeException('Internal secret missing');
+   $captureId=Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':capture')->toString();
+   $capture=$this->http->call('http://payment-service:8080/api/payments/internal/'.$id.'/capture','POST',null,$token,['X-Commerce-Secret: '.$secret,'Idempotency-Key: '.$captureId]);
+   if(($capture['status']??null)!=='captured'||(int)($capture['captured_cents']??0)!==(int)$order['cents'])throw new \RuntimeException('Unexpected capture result');
    $this->status($id,'paid');return $this->read($id,$owner);
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
  }

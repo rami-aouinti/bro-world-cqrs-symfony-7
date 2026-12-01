@@ -433,6 +433,25 @@ services:
     profiles: [commerce]
     environment: *payment-env
     command: ["php", "bin/console", "doctrine:migrations:migrate", "--no-interaction"]
+  payment-outbox:
+    image: bro-world/payment-service:local
+    profiles: [commerce]
+    environment: *payment-env
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["while true; do php bin/console app:payment:outbox --no-interaction || sleep 5; sleep 2; done"]
+    depends_on:
+      payment-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  order-payment-consumer:
+    image: bro-world/order-service:local
+    profiles: [commerce]
+    environment: *order-env
+    command: ["php", "bin/console", "messenger:consume", "payment_events", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      order-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
 volumes:
   mysql-order-data:
   mysql-payment-data:

@@ -7,3 +7,4 @@ services:
         tags: ['controller.service_arguments']
     App\Commerce\:
         resource: '../src/App/Commerce/'
+    App\Payment\Messaging\PaymentInboxHandler: ~

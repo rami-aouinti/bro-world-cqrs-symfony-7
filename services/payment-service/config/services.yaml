@@ -8,3 +8,7 @@ services:
     App\Commerce\PaymentStore: ~
     App\Payment\Application\PaymentQuery: ~
     App\Payment\Application\PaymentLifecycle: ~
+    App\Payment\Application\PaymentOutboxRelay:
+        arguments:
+            $sender: '@messenger.transport.payment_events'
+    UI\Cli\Command\PaymentOutboxCommand: ~

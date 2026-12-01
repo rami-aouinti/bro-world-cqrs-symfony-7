@@ -10,3 +10,29 @@ framework:
                 middleware: ['App\Shared\Infrastructure\Bus\BusTimingMiddleware', handle_message]
             messenger.bus.event.async:
                 default_middleware: allow_no_handlers
+        failure_transport: payment_failed
+        transports:
+            payment_events:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: payment_events
+                        type: topic
+                    queues:
+                        order_payment_events:
+                            binding_keys: ['payment.#']
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 30000
+            payment_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: order_payment_failed
+                        type: fanout
+                    queues:
+                        order_payment_failed: ~

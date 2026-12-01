@@ -31,3 +31,15 @@ Migration 20261201212000 backfills the original authorization/decline event. The
 Internal POST /api/payments/internal/{order UUID}/{capture|cancel|refund} requires the existing bearer token, X-Commerce-Secret and a UUID Idempotency-Key. Capture is full; refund accepts {"cents": 100} and supports partial/full refunds; cancel voids authorization. These are simulated operations, not money transfers. These routes are not exposed through Kong. The Order Service has not yet been changed to automatically capture or compensate; use these routes only for isolated development testing until that integration is implemented. No broker relay yet. The initial authorization still uses the legacy write path; the lifecycle is event-replayed, not a fully event-sourced payment system.
 
 Use --env-file .env.microservices --profile commerce with all compose commands, or bash scripts/platform-commerce-up.sh.
+
+## Delivery and checkout capture
+The payment-outbox worker publishes durable payment events through Symfony Messenger AMQP with publisher confirmations. The order-payment-consumer stores an idempotent audit receipt in order_payment_inbox; this consumer deliberately does not mutate order status and tolerates out-of-order arrival. Transport uses Messenger's native PHP serialization on the trusted internal RabbitMQ network; do not expose broker access to untrusted publishers. Delivery is at least once. Failed handler messages are retried five times then moved to payment_failed. A poison outbox row blocks the relay and requires operator investigation.
+
+Checkout now captures after inventory confirmation and before marking the order paid, using a stable operation UUID for retries. Existing paid orders are not retroactively captured. Failure after inventory confirmation leaves the order authorized for retry; automatic compensation for permanent capture failure is not implemented. Stop the commerce services before schema changes in a production rollout.
+
+```sh
+bash scripts/platform-commerce-up.sh
+docker compose --env-file .env.microservices -f compose.microservices.yaml --profile commerce logs --tail=100 payment-outbox order-payment-consumer
+docker compose --env-file .env.microservices -f compose.microservices.yaml --profile commerce exec payment-service php bin/console app:payment:outbox --status
+docker compose --env-file .env.microservices -f compose.microservices.yaml --profile commerce exec order-service php bin/console messenger:failed:show --transport=payment_failed
+```
