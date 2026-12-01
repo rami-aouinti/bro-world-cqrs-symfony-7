@@ -8,7 +8,7 @@ final readonly class ManageMedia {
  public function __construct(private Connection $db,private S3MediaStorage $storage){}
  private function product(string $id):void{if(!Uuid::isValid($id)||!$this->db->fetchOne('SELECT id FROM catalog_products WHERE id=?',[$id]))throw new \InvalidArgumentException('Unknown product');}
  public function list(string $id):array{
-  $rows=$this->db->fetchAllAssociative("SELECT id,mime,bytes,width,height,alt_text,position,status FROM catalog_media WHERE product_id=? ORDER BY position,id",[$id]);
+  $rows=$this->db->fetchAllAssociative("SELECT id,mime,bytes,width,height,alt_text,position,status,processing_status,processing_attempts,processing_error FROM catalog_media WHERE product_id=? ORDER BY position,id",[$id]);
   return array_map(static fn($r)=>$r+['url'=>'/api/catalog/public/media/'.$r['id'],'preview_url'=>'/api/catalog/media/'.$id.'/'.$r['id'].'/file'],$rows);
  }
  public function urls(string $id):array{return array_map(static fn($r)=>'/api/catalog/public/media/'.$r['id'],$this->db->fetchAllAssociative("SELECT id FROM catalog_media WHERE product_id=? AND status='ready' ORDER BY position,id",[$id]));}
@@ -39,14 +39,16 @@ final readonly class ManageMedia {
   $this->product($product);
   if(!$this->db->fetchOne('SELECT GET_LOCK(?,5)',['media:'.$product]))throw new \RuntimeException('Media busy');
   try{$row=$this->db->fetchAssociative('SELECT object_key FROM catalog_media WHERE id=? AND product_id=?',[$id,$product]);if(!$row)return;
-   $this->db->update('catalog_media',['status'=>'deleting'],['id'=>$id]);$this->storage->delete($row['object_key']);$this->db->delete('catalog_media',['id'=>$id]);
+   $this->db->update('catalog_media',['status'=>'deleting'],['id'=>$id]);foreach(ImageProcessor::SIZES as $name=>$max)$this->storage->delete($row['object_key'].'/derived-'.$name.'.webp');$this->storage->delete($row['object_key']);$this->db->transactional(function()use($id){$this->db->delete('catalog_media_variants',['media_id'=>$id]);$this->db->delete('catalog_media',['id'=>$id]);});
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['media:'.$product]);}
  }
- public function file(string $id,?string $product=null):?array{
+ public function file(string $id,?string $product=null,?string $size=null):?array{
   if(!Uuid::isValid($id))return null;
   $sql="SELECT m.object_key,m.mime,m.bytes FROM catalog_media m JOIN catalog_products p ON p.id=m.product_id WHERE m.id=? AND m.status='ready'";
   $row=$this->db->fetchAssociative($sql.($product===null?" AND p.status='published'":" AND m.product_id=?"),$product===null?[$id]:[$id,$product]);
-  if(!$row)return null;$data=$this->storage->get($row['object_key']);if(strlen($data)!==(int)$row['bytes'])throw new \RuntimeException('Invalid stored media length');
+  if(!$row)return null;
+  if($size!==null){if(!isset(ImageProcessor::SIZES[$size]))return null;$variant=$this->db->fetchAssociative("SELECT v.object_key,v.bytes FROM catalog_media_variants v JOIN catalog_media m ON m.id=v.media_id WHERE v.media_id=? AND v.size_name=? AND m.processing_status='ready'",[$id,$size]);if($variant)$row=$variant+['mime'=>'image/webp'];}
+  $data=$this->storage->get($row['object_key']);if(strlen($data)!==(int)$row['bytes'])throw new \RuntimeException('Invalid stored media length');
   return ['mime'=>$row['mime'],'data'=>$data];
  }
 }

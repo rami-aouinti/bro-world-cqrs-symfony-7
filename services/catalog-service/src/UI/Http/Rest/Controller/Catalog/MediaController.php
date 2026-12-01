@@ -5,7 +5,7 @@ use App\Catalog\Application\Media\ManageMedia;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request,Response};
 use Symfony\Component\Routing\Attribute\Route;
 final readonly class MediaController {
- public function __construct(private ManageMedia $media){}
+ public function __construct(private ManageMedia $media,private \App\Catalog\Application\Media\ProcessMedia $processing){}
  #[Route('/catalog/media/{product}',methods:['GET'])]
  public function list(string $product):JsonResponse{return new JsonResponse(['items'=>$this->media->list($product)]);}
  #[Route('/catalog/media/{product}',methods:['POST'])]
@@ -15,7 +15,9 @@ final readonly class MediaController {
  #[Route('/catalog/media/{product}/{id}',methods:['DELETE'])]
  public function delete(string $product,string $id):JsonResponse{$this->media->remove($product,$id);return new JsonResponse(null,204);}
  #[Route('/catalog/public/media/{id}',methods:['GET'])]
- public function publicFile(string $id):Response{return $this->response($this->media->file($id));}
+ public function publicFile(string $id,Request $r):Response{return $this->response($this->media->file($id,null,$r->query->get('size')));}
+ #[Route('/catalog/media/{product}/{id}/retry',methods:['POST'])]
+ public function retry(string $product,string $id):JsonResponse{$this->processing->retry($product,$id);return new JsonResponse(null,204);}
  #[Route('/catalog/media/{product}/{id}/file',methods:['GET'])]
  public function preview(string $product,string $id):Response{return $this->response($this->media->file($id,$product));}
  private function response(?array $file):Response{

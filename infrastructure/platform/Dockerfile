@@ -1,8 +1,10 @@
 FROM php:8.4-apache-bookworm AS toolchain
 ARG PHP_BUILD_JOBS=2
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libicu-dev libzip-dev librabbitmq-dev libssl-dev libcurl4-openssl-dev libonig-dev unzip git \
+    libicu-dev libzip-dev librabbitmq-dev libssl-dev libcurl4-openssl-dev libonig-dev libpng-dev libjpeg62-turbo-dev libwebp-dev unzip git \
     && docker-php-ext-install -j"$PHP_BUILD_JOBS" pdo_mysql intl opcache pcntl zip \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$PHP_BUILD_JOBS" gd \
     && for ext in curl mbstring; do php -m | grep -qi "^$ext$" || docker-php-ext-install -j"$PHP_BUILD_JOBS" "$ext"; done \
     && pecl install amqp-2.1.2 redis-6.1.0 \
     && docker-php-ext-enable amqp redis \
@@ -24,7 +26,7 @@ RUN test -f composer.lock \
 FROM php:8.4-apache-bookworm AS runtime
 ARG SERVICE
 ENV APP_ENV=prod APP_DEBUG=0
-RUN apt-get update && apt-get install -y --no-install-recommends libicu72 libzip4 librabbitmq4 libssl3 libcurl4 libonig5 \
+RUN apt-get update && apt-get install -y --no-install-recommends libicu72 libzip4 librabbitmq4 libssl3 libcurl4 libonig5 libpng16-16 libjpeg62-turbo libwebp7 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=toolchain /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
 COPY --from=toolchain /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/

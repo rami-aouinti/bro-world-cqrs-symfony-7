@@ -138,6 +138,17 @@ services:
     command: ["php", "bin/console", "messenger:consume", "events", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
     restart: unless-stopped
     stop_grace_period: 45s
+  catalog-media-worker:
+    image: bro-world/catalog-service:local
+    profiles: [media]
+    environment: *catalog-env
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["while true; do php bin/console app:catalog:media:process --no-interaction; sleep 5; done"]
+    depends_on:
+      mysql-catalog: {condition: service_healthy}
+      rustfs: {condition: service_started}
+    restart: unless-stopped
+    stop_grace_period: 45s
   catalog-outbox:
     image: bro-world/catalog-service:local
     environment: *catalog-env
