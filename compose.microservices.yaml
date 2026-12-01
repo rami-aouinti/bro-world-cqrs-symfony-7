@@ -325,7 +325,117 @@ services:
     depends_on:
       kong: {condition: service_started}
       keycloak: {condition: service_started}
+  mysql-order:
+    image: mysql:8.0.33
+    profiles: [commerce]
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${ORDER_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: order_db
+      MYSQL_USER: order_app
+      MYSQL_PASSWORD: ${ORDER_DB_PASSWORD:-}
+    volumes: [mysql-order-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  order-service:
+    image: bro-world/order-service:local
+    profiles: [commerce]
+    build:
+      <<: *build
+      args: {SERVICE: order}
+    environment: &order-env
+      SERVICE_NAME: order-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${ORDER_APP_SECRET:-}
+      DATABASE_HOST: mysql-order
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: order_db
+      DATABASE_USER: order_app
+      DATABASE_PASSWORD: ${ORDER_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+      PLATFORM_CLI_SECRET: ${PLATFORM_CLI_SECRET:?set secret}
+      COMMERCE_INTERNAL_SECRET: ${COMMERCE_INTERNAL_SECRET:-}
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
+    depends_on:
+      mysql-order: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  order-migrate:
+    image: bro-world/order-service:local
+    profiles: [commerce]
+    environment: *order-env
+    command: ["php", "bin/console", "doctrine:migrations:migrate", "--no-interaction"]
+  mysql-payment:
+    image: mysql:8.0.33
+    profiles: [commerce]
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${PAYMENT_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: payment_db
+      MYSQL_USER: payment_app
+      MYSQL_PASSWORD: ${PAYMENT_DB_PASSWORD:-}
+    volumes: [mysql-payment-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  payment-service:
+    image: bro-world/payment-service:local
+    profiles: [commerce]
+    build:
+      <<: *build
+      args: {SERVICE: payment}
+    environment: &payment-env
+      SERVICE_NAME: payment-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${PAYMENT_APP_SECRET:-}
+      DATABASE_HOST: mysql-payment
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: payment_db
+      DATABASE_USER: payment_app
+      DATABASE_PASSWORD: ${PAYMENT_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+      PLATFORM_CLI_SECRET: ${PLATFORM_CLI_SECRET:?set secret}
+      COMMERCE_INTERNAL_SECRET: ${COMMERCE_INTERNAL_SECRET:-}
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
+    depends_on:
+      mysql-payment: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  payment-migrate:
+    image: bro-world/payment-service:local
+    profiles: [commerce]
+    environment: *payment-env
+    command: ["php", "bin/console", "doctrine:migrations:migrate", "--no-interaction"]
 volumes:
+  mysql-order-data:
+  mysql-payment-data:
   feed-import-data:
   mysql-user-data:
   mysql-catalog-data:

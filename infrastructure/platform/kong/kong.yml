@@ -34,6 +34,22 @@ services:
         paths: [/api/inventory]
         strip_path: false
         preserve_host: false
+  - name: order-service
+    url: http://order-service:8080
+    read_timeout: 120000
+    retries: 0
+    routes:
+      - name: order-api
+        paths: [/api/orders]
+        strip_path: false
+  - name: payment-service
+    url: http://payment-service:8080
+    retries: 0
+    routes:
+      - name: payment-api
+        paths: ["~/api/payments/(?:admin|[0-9a-fA-F-]{36})$"]
+        methods: [GET]
+        strip_path: false
 plugins:
   - name: correlation-id
     config:
