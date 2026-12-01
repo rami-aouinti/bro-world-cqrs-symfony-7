@@ -47,6 +47,21 @@ final class ElasticProductIndex implements ProductSearchInterface
         }
     }
 
+    // Only IDs are consumed publicly; MySQL rechecks visibility and supplies current prices.
+    public function publicCandidates(string $term): array
+    {
+        $result=$this->client->search(['index'=>self::INDEX,'client'=>['timeout'=>2,'connect_timeout'=>1],'body'=>[
+            'size'=>1000,'track_total_hits'=>true,'_source'=>false,
+            'query'=>['bool'=>['filter'=>[['term'=>['status'=>'published']]],'should'=>[
+                ['multi_match'=>['query'=>$term,'fields'=>['name^4','description'],'fuzziness'=>'AUTO','operator'=>'and']],
+                ['match_phrase_prefix'=>['name'=>['query'=>$term,'boost'=>3,'max_expansions'=>30]]],
+                ['term'=>['sku'=>['value'=>strtoupper($term),'boost'=>8]]],
+            ],'minimum_should_match'=>1]],
+            'sort'=>[['_score'=>'desc'],['id'=>'asc']],
+        ]]);
+        return ['ids'=>array_column($result['hits']['hits'],'_id'),'truncated'=>(int)$result['hits']['total']['value']>1000];
+    }
+
     public function reset(): void
     {
         if ($this->client->indices()->exists(['index'=>self::INDEX])) { $this->client->indices()->delete(['index'=>self::INDEX]); }

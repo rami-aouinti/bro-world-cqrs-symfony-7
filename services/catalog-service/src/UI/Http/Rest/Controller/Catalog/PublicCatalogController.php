@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 final readonly class PublicCatalogController
 {
     private const SELECT='SELECT p.id,p.name,p.cents,p.currency,p.sku,p.description,f.payload FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
-    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing) {}
+    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger) {}
     #[Route('', methods:['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -20,14 +20,43 @@ final readonly class PublicCatalogController
         $brand=mb_substr(trim($request->query->getString('brand')),0,160);
         $where="p.status='published'";
         $params=[];
-        if($q!=='') { $where.=" AND (p.name LIKE ? OR p.sku LIKE ? OR p.description LIKE ? OR EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.name LIKE ?))"; $params=array_fill(0,4,'%'.$q.'%'); }
-        if($category!=='') { $where.=" AND EXISTS (SELECT 1 FROM catalog_product_categories pc JOIN catalog_categories c ON c.id=pc.category_id WHERE pc.product_id=p.id AND c.active=1 AND c.slug=?)"; $params[]=$category; }
-        if($brand!=='') { $where.=" AND EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.slug=?)"; $params[]=$brand; }
-        $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id WHERE '.$where,$params);
-        $items=$this->db->fetchAllAssociative(self::SELECT.' WHERE '.$where.' ORDER BY p.name,p.id LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
+        $engine='mysql';$truncated=false;$rank=[];$searchParams=[];
+        if($q!=='') {
+            $literal="(p.name LIKE ? OR p.sku LIKE ? OR p.description LIKE ? OR EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.name LIKE ?))";
+            $searchParams=array_fill(0,4,'%'.$q.'%');
+            try {
+                $candidates=$this->index->publicCandidates($q);
+                $rank=array_values(array_filter($candidates['ids'],static fn($id)=>is_string($id)&&Uuid::isValid($id)));
+                $truncated=$candidates['truncated'];$engine='hybrid';
+            } catch (\Exception $e) { $this->logger->warning('Public search fallback',['exception'=>$e::class]); }
+            if($rank){$literal='('.$literal.' OR p.id IN ('.implode(',',array_fill(0,count($rank),'?')).'))';$searchParams=array_merge($searchParams,$rank);}
+            $where.=' AND '.$literal;$params=$searchParams;
+        }
+        $currency=$request->query->getString('currency');$sort=$request->query->getString('sort','relevance');
+        $option=$request->query->getString('option');
+        if($currency!==''&&!in_array($currency,['EUR','USD','GBP'],true))throw new \InvalidArgumentException('Invalid currency');
+        if(!in_array($sort,['relevance','name','price_asc','price_desc'],true))throw new \InvalidArgumentException('Invalid sort');
+        if(in_array($sort,['price_asc','price_desc'],true)&&$currency==='')throw new \InvalidArgumentException('Currency required for base price sort');
+        if($currency!==''){$where.=' AND p.currency=?';$params[]=$currency;}
+        if($option!==''){if(!Uuid::isValid($option))throw new \InvalidArgumentException('Invalid option');$where.=' AND EXISTS (SELECT 1 FROM catalog_product_attribute_options a WHERE a.product_id=p.id AND a.option_id=?)';$params[]=$option;}
+        $facetWhere=$where;$facetParams=$params;
+        $categoryClause=" AND EXISTS (SELECT 1 FROM catalog_product_categories pc JOIN catalog_categories c ON c.id=pc.category_id WHERE pc.product_id=p.id AND c.active=1 AND c.slug=?)";
+        $brandClause=" AND EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.slug=?)";
+        if($category!==''){$where.=$categoryClause;$params[]=$category;}
+        if($brand!==''){$where.=$brandClause;$params[]=$brand;}
+        $from=' FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
+        $total=(int)$this->db->fetchOne('SELECT COUNT(*)'.$from.' WHERE '.$where,$params);
+        $order='p.name,p.id';$orderParams=[];
+        if($sort==='price_asc')$order='p.cents ASC,p.id';
+        elseif($sort==='price_desc')$order='p.cents DESC,p.id';
+        elseif($sort==='relevance'&&$rank){$order='CASE WHEN p.id IN ('.implode(',',array_fill(0,count($rank),'?')).') THEN 0 ELSE 1 END, FIELD(p.id,'.implode(',',array_fill(0,count($rank),'?')).'),p.name,p.id';$orderParams=array_merge($rank,$rank);}
+        $items=$this->db->fetchAllAssociative(self::SELECT.' WHERE '.$where.' ORDER BY '.$order.' LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),array_merge($params,$orderParams));
         $categories=$this->db->fetchFirstColumn("SELECT slug FROM catalog_categories WHERE active=1 ORDER BY position,name");
+        $categoryFacets=$this->db->fetchAllAssociative('SELECT c.slug,c.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_categories pc ON pc.product_id=p.id JOIN catalog_categories c ON c.id=pc.category_id AND c.active=1 WHERE '.$facetWhere.($brand!==''?$brandClause:'').' GROUP BY c.slug,c.name ORDER BY c.name',array_merge($facetParams,$brand!==''?[$brand]:[]));
+        $brandFacets=$this->db->fetchAllAssociative('SELECT b.slug,b.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_brands pb ON pb.product_id=p.id JOIN catalog_brands b ON b.id=pb.brand_id AND b.active=1 WHERE '.$facetWhere.($category!==''?$categoryClause:'').' GROUP BY b.slug,b.name ORDER BY b.name',array_merge($facetParams,$category!==''?[$category]:[]));
+        $optionFacets=$this->db->fetchAllAssociative('SELECT o.id,o.label,a.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_attribute_options pa ON pa.product_id=p.id JOIN catalog_attribute_options o ON o.id=pa.option_id JOIN catalog_attributes a ON a.id=pa.attribute_id WHERE '.$where.' GROUP BY o.id,o.label,a.name ORDER BY a.name,o.label LIMIT 200',$params);
         $now=gmdate('Y-m-d H:i:s');
-        return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string'))]);
+        return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string')),'facets'=>['categories'=>$categoryFacets,'brands'=>$brandFacets,'options'=>$optionFacets],'search_engine'=>$engine,'search_truncated'=>$truncated]);
     }
     #[Route('/{id}', methods:['GET'])]
     public function detail(string $id): JsonResponse
