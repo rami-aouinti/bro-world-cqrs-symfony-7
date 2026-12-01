@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 final readonly class PublicCatalogController
 {
     private const SELECT='SELECT p.id,p.name,p.cents,p.currency,p.sku,p.description,f.payload FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
-    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content) {}
+    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing) {}
     #[Route('', methods:['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -26,16 +26,17 @@ final readonly class PublicCatalogController
         $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id WHERE '.$where,$params);
         $items=$this->db->fetchAllAssociative(self::SELECT.' WHERE '.$where.' ORDER BY p.name,p.id LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
         $categories=$this->db->fetchFirstColumn("SELECT slug FROM catalog_categories WHERE active=1 ORDER BY position,name");
-        return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string'))]);
+        $now=gmdate('Y-m-d H:i:s');
+        return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string'))]);
     }
     #[Route('/{id}', methods:['GET'])]
     public function detail(string $id): JsonResponse
     {
         if(!Uuid::isValid($id)) { return new JsonResponse(['error'=>'Product not found'],404); }
         $row=$this->db->fetchAssociative(self::SELECT." WHERE p.id=? AND p.status='published'",[$id]);
-        return $row===false?new JsonResponse(['error'=>'Product not found'],404):new JsonResponse($this->present($row,true));
+        return $row===false?new JsonResponse(['error'=>'Product not found'],404):new JsonResponse($this->present($row,true,gmdate('Y-m-d H:i:s')));
     }
-    private function present(array $row,bool $detail): array
+    private function present(array $row,bool $detail,string $now): array
     {
         $raw=$row['payload']===null?[]:json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
         unset($row['payload']);
@@ -52,13 +53,15 @@ final readonly class PublicCatalogController
         $content=$this->content->publicContent($row['id']);
         if(!empty($content['images'])){$row['images']=$content['images'];$row['thumbnail']=$content['images'][0];}
         if($detail) {
+            $content['relations']=array_map(fn($p)=>$this->pricing->effective($p,$now),$content['relations']);
             $row['content']=$content;
             $row['attributes']=$this->variants->attributes($row['id']);
             $row['variants']=$this->variants->family($row['id'],true);
+            $row['variants']['items']=array_map(fn($p)=>$this->pricing->effective($p,$now),$row['variants']['items']);
             $row['reviews']=array_map(static fn(array $review)=>array_intersect_key($review,array_flip(['rating','comment','date','reviewerName'])),array_filter($raw['reviews']??[],'is_array'));
             $row['meta']=array_intersect_key($raw['meta']??[],array_flip(['barcode','qrCode','createdAt','updatedAt']));
             $row['sourceStock']=$raw['stock']??null;
         }
-        return $row;
+        return $this->pricing->effective($row,$now);
     }
 }

@@ -22,7 +22,7 @@ security:
         - path: '^/api/catalog/public/(categories|brands)$'
           roles: PUBLIC_ACCESS
           methods: [GET, HEAD]
-        - path: '^/api/catalog/(attributes|variants|content)(?:/|$)'
+        - path: '^/api/catalog/(attributes|variants|content|pricing)(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
         - path: '^/api/catalog/taxonomy(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN

@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+namespace App\Catalog\Application\Pricing;
+use App\Catalog\Domain\PromotionPrice;
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+final readonly class ManagePricing {
+ public function __construct(private Connection $db){}
+ private function product(string $id):array{
+  if(!Uuid::isValid($id)||!($p=$this->db->fetchAssociative('SELECT id,cents,currency FROM catalog_products WHERE id=?',[$id])))throw new \InvalidArgumentException('Unknown product');return $p;
+ }
+ private function date(mixed $v):string{
+  if(!is_string($v)||!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D',$v))throw new \InvalidArgumentException('Use UTC date YYYY-MM-DDTHH:MM:SSZ');
+  $d=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z',$v,new \DateTimeZone('UTC'));
+  if(!$d||$d->format('Y-m-d\TH:i:s\Z')!==$v||(int)$d->format('Y')<1000)throw new \InvalidArgumentException('Invalid date');return $d->format('Y-m-d H:i:s');
+ }
+ public function list(string $id):array{$this->product($id);return $this->db->fetchAllAssociative('SELECT * FROM catalog_promotions WHERE product_id=? ORDER BY starts_at DESC,id',[$id]);}
+ public function save(string $id,?string $promotion,array $in):array{
+  $p=$this->product($id);$name=$in['name']??null;$kind=$in['kind']??null;$amount=$in['amount']??null;$active=$in['active']??true;
+  if(!is_string($name)||trim($name)===''||mb_strlen($name)>160||!is_string($kind)||!is_int($amount)||$amount>1000000000||!is_bool($active))throw new \InvalidArgumentException('Invalid promotion');
+  PromotionPrice::calculate((int)$p['cents'],$kind,$amount);
+  if($kind==='fixed'&&$amount>=(int)$p['cents'])throw new \InvalidArgumentException('Fixed discount must be below current base price');
+  $starts=$this->date($in['starts_at']??null);$ends=$this->date($in['ends_at']??null);if($starts>=$ends)throw new \InvalidArgumentException('End must follow start');
+  $row=['product_id'=>$id,'name'=>trim($name),'kind'=>$kind,'amount'=>$amount,'currency'=>$p['currency'],'starts_at'=>$starts,'ends_at'=>$ends,'active'=>(int)$active];
+  if($promotion===null){$promotion=Uuid::uuid4()->toString();$this->db->insert('catalog_promotions',['id'=>$promotion]+$row);}
+  else{if(!Uuid::isValid($promotion)||!$this->db->fetchOne('SELECT id FROM catalog_promotions WHERE id=? AND product_id=?',[$promotion,$id]))throw new \InvalidArgumentException('Unknown promotion');$this->db->update('catalog_promotions',$row,['id'=>$promotion,'product_id'=>$id]);}
+  return ['id'=>$promotion]+$row;
+ }
+ public function effective(array $p,string $now):array{
+  $base=(int)$p['cents'];if($base<1)return $p;
+  $best=$base;$winner=null;
+  foreach($this->db->fetchAllAssociative('SELECT id,name,kind,amount,ends_at FROM catalog_promotions WHERE product_id=? AND currency=? AND active=1 AND starts_at<=? AND ends_at>? ORDER BY id',[$p['id'],$p['currency'],$now,$now]) as $r){
+   if($r['kind']==='fixed'&&(int)$r['amount']>=$base)continue;
+   $price=PromotionPrice::calculate($base,$r['kind'],(int)$r['amount']);if($price<$best){$best=$price;$winner=$r;}
+  }
+  $p['base_cents']=$base;$p['cents']=$best;$p['promotion']=$winner===null?null:['id'=>$winner['id'],'name'=>$winner['name'],'ends_at'=>str_replace(' ','T',$winner['ends_at']).'Z'];return $p;
+ }
+}
