@@ -28,6 +28,7 @@ framework:
                     multiplier: 2
                     max_delay: 0
                 options:
+                    confirm_timeout: 5
                     exchange:
                         type: topic
                         name: events
@@ -52,6 +53,9 @@ framework:
             failed:
                 dsn: "%env(MESSENGER_TRANSPORT_DSN)%"
                 options:
+                    exchange:
+                        name: catalog_failed
+                        type: fanout
                     queues:
                         failed:
                             binding_keys: ['#']

@@ -7,9 +7,7 @@ namespace App\Catalog\Infrastructure\ReadModel;
 use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived};
 use Broadway\Domain\DomainMessage;
 use Doctrine\DBAL\Connection;
-use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
-#[AsMessageHandler(bus: 'messenger.bus.event.async', fromTransport: 'events')]
 final class ProductProjector
 {
     public function __construct(private readonly Connection $connection) {}

@@ -35,11 +35,11 @@ Le snapshot stocke un état JSON et le playhead. Après cinq événements (playh
 En maintenance locale, arrêter Nginx et les deux workers ; ne pas exécuter d'autres commandes d'écriture pendant le rebuild. Le service PHP reste disponible pour la console. L'option --offline est une confirmation, pas un verrou distribué.
 
 ```bash
-dc stop nginx workers_events workers_users
+dc stop nginx workers_events workers_users catalog_outbox
 dc exec -T php php bin/console app:catalog:es rebuild "$ID" --offline
 # Ou reconstruire tout le catalogue :
 dc exec -T php php bin/console app:catalog:es rebuild --offline
-dc start nginx workers_events workers_users
+dc start nginx workers_events workers_users catalog_outbox
 ```
 
 Le rebuild supprime seulement les lignes concernées de catalog_products et rejoue les événements avec ProductProjector dans une transaction SQL. Aucun événement source supprimé, aucun message republié. Les messages en attente sont ignorés par le projecteur s'ils ont déjà été appliqués. La version d'Elasticsearch n'est pas reconstruite ici.

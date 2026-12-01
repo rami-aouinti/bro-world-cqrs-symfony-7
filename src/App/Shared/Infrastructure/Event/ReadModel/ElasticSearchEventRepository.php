@@ -19,9 +19,13 @@ final class ElasticSearchEventRepository extends ElasticSearchRepository impleme
 
     public function store(DomainMessage $message): void
     {
+        $payload = $message->getPayload()->serialize();
+        if (isset($payload['credentials']['password'])) { unset($payload['credentials']['password']); }
         $document = [
             'type' => $message->getType(),
-            'payload' => $message->getPayload()->serialize(),
+            'payload' => $payload,
+            'aggregate_id' => $message->getId(),
+            'playhead' => $message->getPlayhead(),
             'occurred_on' => $message->getRecordedOn()->toString(),
         ];
 

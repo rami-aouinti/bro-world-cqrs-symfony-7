@@ -10,6 +10,7 @@ parameters:
 
   exception_to_status:
     InvalidArgumentException: 400
+    Broadway\EventStore\Exception\DuplicatePlayheadException: 409
     App\User\Domain\Exception\InvalidCredentialsException: 401
     App\User\Domain\Exception\ForbiddenException: 403
     App\Shared\Domain\Exception\NotFoundException: 404

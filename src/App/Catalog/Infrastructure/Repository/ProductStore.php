@@ -11,6 +11,12 @@ use Broadway\EventStore\EventStore;
 use Broadway\EventSourcing\EventSourcingRepository;
 use Broadway\EventSourcing\AggregateFactory\PublicConstructorAggregateFactory;
 use Psr\Log\LoggerInterface;
+use App\Catalog\Infrastructure\Reliability\CatalogOutbox;
+use Broadway\Domain\Metadata;
+use Broadway\Domain\DomainEventStream;
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 final class ProductStore extends EventSourcingRepository implements ProductRepositoryInterface
 {
@@ -18,14 +24,34 @@ final class ProductStore extends EventSourcingRepository implements ProductRepos
         private readonly EventStore $eventStore,
         EventBus $eventBus,
         private readonly ProductSnapshotStore $snapshots,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly Connection $connection,
+        private readonly CatalogOutbox $outbox,
+        private readonly RequestStack $requests
     ) {
         parent::__construct($eventStore, $eventBus, Product::class, new PublicConstructorAggregateFactory());
     }
 
     public function store(Product $product): void
     {
-        parent::save($product);
+        $messages = iterator_to_array($product->getUncommittedEvents());
+        if ($messages === []) { return; }
+        $request = $this->requests->getCurrentRequest();
+        $correlation = $request?->headers->get('X-Correlation-ID');
+        $correlation = is_string($correlation) && Uuid::isValid($correlation) ? Uuid::fromString($correlation)->toString() : Uuid::uuid4()->toString();
+        $causation = Uuid::uuid4()->toString();
+        $messages = array_map(static fn($message) => $message->andMetadata(new Metadata([
+            'correlation_id' => $correlation, 'causation_id' => $causation,
+            'event_id' => Uuid::uuid5(Uuid::NAMESPACE_URL, 'catalog:' . $message->getId() . ':' . $message->getPlayhead())->toString(),
+        ])), $messages);
+        // Same DBAL connection as Broadway; its append transaction is nested.
+        $this->connection->transactional(function () use ($product, $messages, $correlation, $causation): void {
+            $this->eventStore->append($product->getAggregateRootId(), new DomainEventStream($messages));
+            foreach ($messages as $message) {
+                $this->outbox->append($message, $correlation, $causation);
+            }
+        });
+        // Do not call parent::save(): its event bus would publish outside the outbox.
         // Snapshot is derived data, written only after the authoritative append.
         if (($product->getPlayhead() + 1) % 5 === 0) {
             try {

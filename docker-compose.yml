@@ -61,6 +61,17 @@ services:
       elasticsearch:
         condition: service_healthy
 
+  catalog_outbox:
+    <<: *app-build
+    volumes: *app-volumes
+    command: ["sh", "-c", "while true; do php /app/bin/console app:catalog:outbox --limit=100; sleep 2; done"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rmq:
+        condition: service_healthy
+
   workers_users:
     <<: *app-build
     volumes: *app-volumes
