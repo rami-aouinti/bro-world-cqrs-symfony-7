@@ -300,10 +300,38 @@ services:
       KONG_PROXY_ERROR_LOG: /dev/stderr
     ports: ["127.0.0.1:8100:8000"]
     volumes: [./infrastructure/platform/kong/kong.yml:/kong/kong.yml:ro]
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
     depends_on:
       user-service: {condition: service_healthy}
       catalog-service: {condition: service_healthy}
       inventory-service: {condition: service_healthy}
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: [monitoring]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./infrastructure/platform/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - catalog-prometheus-data:/prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=7d"]
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: [monitoring]
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - catalog-grafana-data:/var/lib/grafana
+      - ./infrastructure/platform/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./infrastructure/platform/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./infrastructure/platform/monitoring/grafana/catalog.json:/var/lib/grafana/dashboards/catalog.json:ro
+    restart: unless-stopped
   adminer:
     image: adminer:4.8.1
     profiles: [tools]
@@ -486,6 +514,8 @@ services:
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
 volumes:
+  catalog-prometheus-data:
+  catalog-grafana-data:
   media-data:
   rustfs-media-data:
   mysql-order-data:
