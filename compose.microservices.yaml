@@ -58,14 +58,17 @@ services:
     depends_on:
       mysql-user: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
-  minio:
-    image: ${CATALOG_MINIO_IMAGE:-quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z}
+  rustfs:
+    image: ${CATALOG_RUSTFS_IMAGE:-rustfs/rustfs:latest}
     profiles: [media]
-    command: ["server", "/data", "--console-address", ":9001"]
+    command: ["/data"]
     environment:
-      MINIO_ROOT_USER: ${CATALOG_S3_ACCESS_KEY:-}
-      MINIO_ROOT_PASSWORD: ${CATALOG_S3_SECRET_KEY:-}
-    volumes: [media-data:/data]
+      RUSTFS_ACCESS_KEY: ${CATALOG_S3_ACCESS_KEY:-}
+      RUSTFS_SECRET_KEY: ${CATALOG_S3_SECRET_KEY:-}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    volumes: [rustfs-media-data:/data]
     restart: unless-stopped
   mysql-catalog:
     image: mysql:8.0.33
@@ -87,7 +90,7 @@ services:
       <<: *build
       args: {SERVICE: catalog}
     environment: &catalog-env
-      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_ENDPOINT: http://rustfs:9000
       CATALOG_S3_ACCESS_KEY: ${CATALOG_S3_ACCESS_KEY:-}
       CATALOG_S3_SECRET_KEY: ${CATALOG_S3_SECRET_KEY:-}
       SERVICE_NAME: catalog-service
@@ -472,6 +475,7 @@ services:
     restart: unless-stopped
 volumes:
   media-data:
+  rustfs-media-data:
   mysql-order-data:
   mysql-payment-data:
   feed-import-data:

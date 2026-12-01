@@ -9,7 +9,7 @@ for name in CATALOG_S3_ACCESS_KEY CATALOG_S3_SECRET_KEY; do
   fi
 done
 dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile media)
-"${dc[@]}" up -d minio
+"${dc[@]}" up -d rustfs
 "${dc[@]}" build catalog-service
 "${dc[@]}" build shop
 "${dc[@]}" build admin
