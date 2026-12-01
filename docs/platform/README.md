@@ -1,0 +1,100 @@
+# Bro World – plateforme microservices PHP 8.4
+
+## Statut et périmètre
+
+Implémentation additive : l'application historique et ses tests restent à la racine.
+Les nouveaux services ont leur propre application Symfony, Docker image, migrations, Event Store et base MySQL.
+Catalog et Inventory conservent leurs classes métier, noms d'événements et endpoints.
+Le User Service est un nouveau service de profil par identité Keycloak (issuer + subject), et non un deuxième serveur de mots de passe. Il utilise un Aggregate Event Sourced, Command/Query Bus et projection SQL.
+Les contrats historiques ProductCreated/ProductArchived et l'upcaster sont conservés dans le package Composer integration-contracts pour que le consommateur Inventory puisse les désérialiser sans charger le domaine Catalog.
+Le Core est un vrai Symfony Bundle installé comme package Composer dans les trois applications : bus, configuration de handlers, authentification, correlation ID, erreurs JSON, health checks et factory de migrations. Les repositories, snapshots, outbox et inbox métier restent dans leurs contextes.
+
+## Démarrage local (WSL2)
+
+    git pull --ff-only origin main
+    ./scripts/platform-up.sh
+    ./scripts/platform-smoke.sh
+
+Le script génère des secrets locaux aléatoires (fichier .env.microservices ignoré), crée les locks Composer sous PHP 8.4 si absents, construit les images et prépare les migrations/bindings RabbitMQ avant d'exposer Kong.
+Le projet Compose bro-world-platform est distinct de l'ancien Compose; aucune commande down -v n'est exécutée. Les bases utilisent des volumes persistants.
+Pour éviter une concurrence de ressources WSL2, arrêter temporairement les services applicatifs anciens si nécessaire, sans arrêter leur MySQL tmpfs avant d'avoir effectué un backup.
+Le nouveau stack est volontairement vide. Les données historiques ne sont pas automatiquement copiées. Le script ./scripts/platform-backup-legacy.sh effectue une sauvegarde en lecture seule de la base historique, avec permissions locales restrictives. Ne jamais arrêter ou recréer son conteneur MySQL tmpfs avant le backup.
+Le stack complet peut dépasser les 4 GiB WSL2 en parallèle du stack historique; viser 6–8 GiB pour le développement local ou démarrer moins de composants après sauvegarde. Les MySQL locaux utilisent des buffers réduits et les builds PHP utilisent deux jobs.
+
+Kong: http://localhost:8100
+Keycloak: http://localhost:8081 (admin/password dans .env.microservices).
+Les APIs internes ne sont pas publiées sur l'hôte. Les ports locaux sont liés à 127.0.0.1.
+
+## Authentification et sécurité
+
+Le client obtient un access token Keycloak. Kong OSS assure le routage, la limitation IP par instance, la taille maximale des requêtes, le correlation ID et désactive l'Admin API. Il n'effectue pas lui-même l'introspection OIDC; chaque service contrôle le token via le Shared Core. Introspection en ligne auprès du serveur Keycloak, TLS obligatoire en production, issuer, audience, expiration, type Bearer, subject et rôles validés; refus fermé en cas de panne. Client secret distinct par service. Les scopes/permissions sont ici des rôles realm explicites (catalog.read/write, inventory.read/write, users.profile, platform.admin).
+Le client platform-cli est réservé à la configuration de développement. En production, utiliser Authorization Code + PKCE pour le client web et des clients machine dédiés à privilèges minimaux. Ne pas importer le realm local en production.
+Le realm d'import est initialisé une seule fois; les modifications ultérieures doivent passer par l'administration Keycloak ou une procédure de provisioning versionnée.
+
+## Services et contrats
+
+- User: PUT/GET /api/users/me. Le corps PUT est {"display_name":"..."}.
+- Catalog: /api/catalog/products, /page, /search, /{id}, /{id}/price, /details, /publish, /archive. CQRS, snapshots, reindex et replay conservés.
+- Inventory: /api/inventory/products/{id}, /receive, /reservations/{reservationId}, /confirm, /release.
+- Chaque service: /health/live et /health/ready sur son port interne 8080 (readiness DB).
+- RabbitMQ exchange bro_world_events, catalog_projection, inventory_catalog, inventory_events, queues failed séparées. La publication Catalog vers Inventory reste asynchrone; aucune lecture croisée des bases. Initialiser les transports avant toute publication.
+- La commande historique inventory:bootstrap qui lisait catalog_products n'est pas distribuée dans Inventory; le bootstrap des données existantes nécessite un import contrôlé.
+- Elasticsearch est utilisé uniquement par Catalog. Redis est son cache. L'index et les workers historiques ne sont pas partagés avec le nouveau stack.
+
+## Déploiement Kubernetes
+
+Le chart deployment/helm/bro-world déploie les 3 APIs, 2 workers, 2 outbox relays, Kong DB-less, Keycloak, les Jobs de migration, HPA, PDB, NetworkPolicy d'entrée et ingress TLS optionnel.
+Les bases MySQL séparées, RabbitMQ, Redis, Elasticsearch et PostgreSQL Keycloak doivent être provisionnés et sécurisés en amont (services managés ou opérateurs HA avec backups). Le chart ne prétend pas installer une base de production haute disponibilité.
+Créer le namespace et les Secrets avant helm install. Les images doivent être construites et publiées avec les composer.lock validés et commités. En CI, les locks absents sont générés pour permettre la première validation; ils doivent être versionnés avant un release.
+
+Secrets app (bro-world-user-env, bro-world-catalog-env, bro-world-inventory-env):
+APP_SECRET, DATABASE_HOST, DATABASE_PORT, DATABASE_NAME, DATABASE_USER, DATABASE_PASSWORD,
+OIDC_ISSUER, OIDC_AUDIENCE (bro-world-api), OIDC_INTROSPECTION_URL (HTTPS),
+OIDC_CLIENT_ID (user-api/catalog-api/inventory-api), OIDC_CLIENT_SECRET,
+MESSENGER_TRANSPORT_DSN (catalog/inventory, distinct vhost for environment),
+REDIS_DSN and ELASTIC_HOST (catalog).
+Le chart impose OIDC_ALLOW_HTTP=0 pour les APIs. Fournir également OIDC_ALLOW_HTTP=0 dans les Secrets pour les processus de migration/worker si nécessaire.
+
+Secret bro-world-keycloak-env:
+KC_DB_URL, KC_DB_USERNAME, KC_DB_PASSWORD, KC_HOSTNAME (URL HTTPS publique),
+KC_BOOTSTRAP_ADMIN_USERNAME, KC_BOOTSTRAP_ADMIN_PASSWORD,
+USER_OIDC_SECRET, CATALOG_OIDC_SECRET, INVENTORY_OIDC_SECRET,
+OIDC_REDIRECT_URI, OIDC_WEB_ORIGIN.
+Les secrets OIDC des clients Keycloak doivent correspondre à ceux des applications. Ne pas réutiliser les secrets de développement.
+
+    helm lint deployment/helm/bro-world \
+      --set services.user.image=registry.example/user:VERSION \
+      --set services.catalog.image=registry.example/catalog:VERSION \
+      --set services.inventory.image=registry.example/inventory:VERSION
+    helm upgrade --install bro-world deployment/helm/bro-world -n bro-world \
+      --set services.user.image=registry.example/user:VERSION \
+      --set services.catalog.image=registry.example/catalog:VERSION \
+      --set services.inventory.image=registry.example/inventory:VERSION \
+      --set ingress.enabled=true \
+      --set ingress.apiHost=api.example.com \
+      --set ingress.authHost=auth.example.com \
+      --set ingress.tlsSecret=platform-tls \
+      --wait --timeout 15m
+
+Prérequis: registre accessible, secrets, bases créées, ingress controller, certificat TLS, CNI qui applique les NetworkPolicies et metrics-server pour HPA. Les migrations sont des hooks pre-install/pre-upgrade; ne faire que des migrations rétrocompatibles pendant les mises à jour roulantes. Ne pas utiliser les versions d'images de référence sans revue de sécurité; Elasticsearch 7.x est une dépendance historique à moderniser. Les relays/projections restent à un replica jusqu'à validation d'ordre/concurrence multi-worker. Les limites Kong sont locales à chaque replica. Prévoir Redis/limiteur distribué si quota global requis.
+L'image et le chart n'ont pas encore été exécutés contre un vrai cluster; aucune déclaration de production validée. Pour un quota IP correct derrière un ingress, configurer uniquement les CIDR des proxies approuvés dans Kong. Le workflow platform-release.yml exige les trois locks versionnés, exécute l'audit et le smoke avant publication GHCR; il ne déploie pas vers un cluster non fourni.
+
+## Migration de l'existant (cutover séparé)
+
+1. Sauvegarder la base api actuelle et l'Event Store (attention au tmpfs historique); exporter et chiffrer les sauvegardes contenant des credentials historiques.
+2. En maintenance, arrêter les écritures et laisser les outbox/queues se vider; sauvegarder un point de reprise.
+3. Migrer les lignes events par type App.Catalog.Domain.Event.* / App.Inventory.Domain.Event.* en conservant uuid, playhead, metadata, payload et recorded_on. Migrer également les projections, outbox/inbox, snapshots après validation. Ne jamais copier tous les événements User/credentials vers Catalog ou Inventory.
+4. Reconstruire/verifier projections et index Catalog, réconcilier les stocks déjà ouverts; ne pas republier aveuglément tous les événements.
+5. Pour User, provisionner des comptes Keycloak et un mapping explicite des identités historiques vers issuer+subject. Ne pas copier les anciens mots de passe/événements de connexion dans le service de profils. Planifier la réinitialisation de mot de passe si nécessaire.
+6. Comparer les compteurs, streams et état métier, vérifier les tokens et permissions, puis effectuer le switch de routage. Garder la sauvegarde et une procédure de rollback.
+
+Aucun cutover, import des données existantes ou déploiement réel n'est déclenché par ce commit.
+
+## À renforcer
+
+- Auth JWT/JWKS locale avec rotation et cache, ou plugin OIDC Gateway approprié si validation au gateway requise.
+- Contrats d'intégration découplés du format natif Broadway/PHP (sérialisation JSON, version et migrations compatibles).
+- User outbox si publication fiable d'événements de profil requise.
+- Replay/dedup/retry failure tests, data migration réelle, load test et chaos tests.
+- OpenTelemetry, métriques Prometheus, alertes outbox/DLQ, dashboards, TLS AMQP/Redis et stratégie de secrets/backup.
+- Locks Composer versionnés, SBOM, scan images et vérification sur un cluster avant approbation production (l'audit Composer et le workflow GHCR sont prévus dans platform-release.yml).

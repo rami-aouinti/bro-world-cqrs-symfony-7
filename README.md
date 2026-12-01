@@ -144,3 +144,7 @@ This project follows the [all-contributors](https://github.com/all-contributors/
 ## Atelier Catalogue
 
 [Guide français DDD / CQRS / Event Sourcing](doc/Catalog.md).
+
+## PHP 8.4 microservices platform
+
+The additive User, Catalog and Inventory services, shared Composer packages, Keycloak, Kong, local Docker Compose and Kubernetes Helm chart are documented in [docs/platform/README.md](docs/platform/README.md). The legacy application remains available until an explicit, verified migration.

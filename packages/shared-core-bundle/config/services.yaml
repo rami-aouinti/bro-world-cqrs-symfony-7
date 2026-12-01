@@ -1,0 +1,30 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\Shared\Infrastructure\Bus\BusTimingMiddleware: ~
+    App\Shared\Infrastructure\Bus\Command\MessengerCommandBus:
+        arguments: ['@messenger.bus.command']
+    App\Shared\Application\Command\CommandBusInterface: '@App\Shared\Infrastructure\Bus\Command\MessengerCommandBus'
+    App\Shared\Infrastructure\Bus\Query\MessengerQueryBus:
+        arguments: ['@messenger.bus.query']
+    App\Shared\Application\Query\QueryBusInterface: '@App\Shared\Infrastructure\Bus\Query\MessengerQueryBus'
+    App\Shared\Infrastructure\Bus\AsyncEvent\MessengerAsyncEventBus:
+        arguments: ['@messenger.bus.event.async']
+    App\Shared\Infrastructure\Persistence\Doctrine\MigrationsFactory\ContainerAwareFactory:
+        arguments:
+            $eventStore: '@broadway.event_store.dbal'
+    BroWorld\Core\Security\KeycloakTokenHandler:
+        arguments:
+            $introspectionUrl: '%env(OIDC_INTROSPECTION_URL)%'
+            $issuer: '%env(OIDC_ISSUER)%'
+            $audience: '%env(OIDC_AUDIENCE)%'
+            $clientId: '%env(OIDC_CLIENT_ID)%'
+            $clientSecret: '%env(OIDC_CLIENT_SECRET)%'
+            $allowHttp: '%env(bool:OIDC_ALLOW_HTTP)%'
+    BroWorld\Core\Http\CorrelationSubscriber: ~
+    BroWorld\Core\Http\ApiExceptionSubscriber: ~
+    BroWorld\Core\Http\HealthController:
+        arguments:
+            $serviceName: '%env(SERVICE_NAME)%'
+        tags: ['controller.service_arguments']

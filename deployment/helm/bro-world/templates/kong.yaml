@@ -1,0 +1,69 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-kong-config
+data:
+  kong.yml: |
+    _format_version: "3.0"
+    _transform: true
+    services:
+    {{- range $name, $svc := .Values.services }}
+      - name: {{ $name }}-service
+        url: http://{{ $.Release.Name }}-{{ $name }}-service:8080
+        retries: 0
+        connect_timeout: 3000
+        read_timeout: 15000
+        write_timeout: 15000
+        routes:
+          - name: {{ $name }}-api
+            paths: [/api/{{ if eq $name "user" }}users{{ else }}{{ $name }}{{ end }}]
+            strip_path: false
+    {{- end }}
+    plugins:
+      - name: correlation-id
+        config: {header_name: X-Correlation-ID, generator: uuid, echo_downstream: true}
+      - name: rate-limiting
+        config: {minute: 300, policy: local, limit_by: ip}
+      - name: request-size-limiting
+        config: {allowed_payload_size: 2}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-kong
+spec:
+  replicas: {{ .Values.kong.replicas }}
+  selector:
+    matchLabels: {app: {{ .Release.Name }}-kong}
+  template:
+    metadata:
+      labels: {app: {{ .Release.Name }}-kong, bro-world-role: gateway}
+      annotations:
+        config-checksum: {{ .Values.services | toJson | sha256sum | quote }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: kong
+          image: {{ .Values.kong.image | quote }}
+          ports: [{name: proxy, containerPort: 8000}, {name: status, containerPort: 8100}]
+          env:
+            - {name: KONG_DATABASE, value: "off"}
+            - {name: KONG_DECLARATIVE_CONFIG, value: /kong/kong.yml}
+            - {name: KONG_PROXY_LISTEN, value: "0.0.0.0:8000"}
+            - {name: KONG_ADMIN_LISTEN, value: "off"}
+            - {name: KONG_STATUS_LISTEN, value: "0.0.0.0:8100"}
+          volumeMounts: [{name: config, mountPath: /kong, readOnly: true}]
+          readinessProbe: {httpGet: {path: /status, port: status}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /status, port: status}, periodSeconds: 10}
+          resources: {{ toYaml .Values.kong.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap: {name: {{ .Release.Name }}-kong-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-kong
+spec:
+  selector: {app: {{ .Release.Name }}-kong}
+  ports: [{name: proxy, port: 8000, targetPort: proxy}]

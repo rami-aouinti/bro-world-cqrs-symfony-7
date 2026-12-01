@@ -1,0 +1,74 @@
+framework:
+    messenger:
+        default_bus: messenger.bus.command
+        buses:
+            messenger.bus.command:
+                default_middleware: false
+                middleware: ['App\Shared\Infrastructure\Bus\BusTimingMiddleware', handle_message]
+            messenger.bus.query:
+                default_middleware: false
+                middleware: ['App\Shared\Infrastructure\Bus\BusTimingMiddleware', handle_message]
+            messenger.bus.event.async:
+                default_middleware: allow_no_handlers
+        failure_transport: failed
+        transports:
+            events:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 2000
+                    multiplier: 2
+                    max_delay: 60000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: bro_world_events
+                        type: topic
+                    queues: {}
+            inventory_catalog:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 2000
+                    multiplier: 2
+                    max_delay: 60000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: bro_world_events
+                        type: topic
+                    queues:
+                        inventory_catalog:
+                            binding_keys: ['App.Catalog.Domain.Event.ProductCreated', 'App.Catalog.Domain.Event.ProductArchived']
+            inventory_events:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 2000
+                    multiplier: 2
+                    max_delay: 60000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: bro_world_events
+                        type: topic
+                    queues:
+                        inventory_events:
+                            binding_keys: ['App.Inventory.Domain.Event.#']
+            failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 2000
+                    multiplier: 2
+                    max_delay: 60000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: inventory_failed_exchange
+                        type: topic
+                    queues:
+                        inventory_failed:
+                            binding_keys: ['#']
+        routing:
+            'Broadway\Domain\DomainMessage': events

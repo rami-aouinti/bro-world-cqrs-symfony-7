@@ -1,0 +1,47 @@
+name: Publish PHP 8.4 platform images
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require committed dependency locks
+        run: |
+          for service in user catalog inventory; do
+            git ls-files --error-unmatch "services/$service-service/composer.lock"
+          done
+      - name: Validate dependencies and smoke
+        run: |
+          ./scripts/platform-up.sh
+          for service in user catalog inventory; do
+            docker run --rm -v "$PWD:/workspace" -w "/workspace/services/$service-service" bro-world/php84-toolchain \
+              composer audit --locked --no-dev --no-interaction
+          done
+          ./scripts/platform-smoke.sh
+      - uses: azure/setup-helm@v4
+      - name: Authenticate to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish independently versioned images
+        run: |
+          repository=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          for service in user catalog inventory; do
+            image="ghcr.io/$repository/$service:$GITHUB_SHA"
+            docker tag "bro-world/$service-service:local" "$image"
+            docker push "$image"
+          done
+          helm lint deployment/helm/bro-world \
+            --set "services.user.image=ghcr.io/$repository/user:$GITHUB_SHA" \
+            --set "services.catalog.image=ghcr.io/$repository/catalog:$GITHUB_SHA" \
+            --set "services.inventory.image=ghcr.io/$repository/inventory:$GITHUB_SHA"
+          helm package deployment/helm/bro-world --destination dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: platform-helm-chart
+          path: dist/*.tgz

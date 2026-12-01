@@ -1,0 +1,16 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            $eventStore: '@broadway.event_store.dbal'
+    App\Inventory\:
+        resource: '../src/App/Inventory/'
+        exclude: ['../src/App/Inventory/Domain/{Event,Exception,Stock.php}', '../src/App/Inventory/Application/Command/StockCommand.php', '../src/App/Inventory/Application/Query/GetStockQuery.php']
+    App\Inventory\Domain\Repository\StockRepository: '@App\Inventory\Infrastructure\StockStore'
+    App\Inventory\Application\Query\StockReadRepository: '@App\Inventory\Infrastructure\SqlStockReadRepository'
+    UI\Http\Rest\Controller\Inventory\:
+        resource: '../src/UI/Http/Rest/Controller/Inventory/'
+        tags: ['controller.service_arguments']
+    UI\Cli\Command\:
+        resource: '../src/UI/Cli/Command/'

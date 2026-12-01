@@ -1,0 +1,50 @@
+_format_version: "3.0"
+_transform: true
+services:
+  - name: user-service
+    url: http://user-service:8080
+    connect_timeout: 3000
+    read_timeout: 15000
+    write_timeout: 15000
+    retries: 0
+    routes:
+      - name: user-api
+        paths: [/api/users]
+        strip_path: false
+        preserve_host: false
+  - name: catalog-service
+    url: http://catalog-service:8080
+    connect_timeout: 3000
+    read_timeout: 15000
+    write_timeout: 15000
+    retries: 0
+    routes:
+      - name: catalog-api
+        paths: [/api/catalog]
+        strip_path: false
+        preserve_host: false
+  - name: inventory-service
+    url: http://inventory-service:8080
+    connect_timeout: 3000
+    read_timeout: 15000
+    write_timeout: 15000
+    retries: 0
+    routes:
+      - name: inventory-api
+        paths: [/api/inventory]
+        strip_path: false
+        preserve_host: false
+plugins:
+  - name: correlation-id
+    config:
+      header_name: X-Correlation-ID
+      generator: uuid
+      echo_downstream: true
+  - name: rate-limiting
+    config:
+      minute: 300
+      policy: local
+      limit_by: ip
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 2

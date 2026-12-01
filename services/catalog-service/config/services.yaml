@@ -1,0 +1,25 @@
+parameters:
+    env(REDIS_DSN): 'redis://redis:6379'
+    env(ELASTIC_HOST): 'elasticsearch:9200'
+    elastic:
+        hosts: ['%env(ELASTIC_HOST)%']
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            $redisDsn: '%env(REDIS_DSN)%'
+            $elasticConfig: '%elastic%'
+            $eventStore: '@broadway.event_store.dbal'
+            $eventBus: '@broadway.event_handling.event_bus'
+    App\Catalog\:
+        resource: '../src/App/Catalog/'
+        exclude: ['../src/App/Catalog/Domain/{Event,ValueObject,Exception,Product.php}', '../src/App/Catalog/Application/Command/**/*Command.php', '../src/App/Catalog/Application/Query/**/*Query.php']
+    App\Catalog\Domain\Repository\ProductRepositoryInterface: '@App\Catalog\Infrastructure\Repository\ProductStore'
+    App\Catalog\Application\Query\ProductReadRepositoryInterface: '@App\Catalog\Infrastructure\ReadModel\ProductReadRepository'
+    App\Catalog\Application\Query\ProductSearchInterface: '@App\Catalog\Infrastructure\ReadModel\ElasticProductIndex'
+    UI\Http\Rest\Controller\Catalog\:
+        resource: '../src/UI/Http/Rest/Controller/Catalog/'
+        tags: ['controller.service_arguments']
+    UI\Cli\Command\:
+        resource: '../src/UI/Cli/Command/'

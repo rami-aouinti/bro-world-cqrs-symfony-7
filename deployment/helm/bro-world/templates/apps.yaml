@@ -1,0 +1,131 @@
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}-service
+spec:
+  replicas: {{ $svc.replicas }}
+  selector:
+    matchLabels: {app: {{ $.Release.Name }}-{{ $name }}-service}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {app: {{ $.Release.Name }}-{{ $name }}-service, bro-world-role: api}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 33
+        runAsGroup: 33
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: api
+          image: {{ required (printf "services.%s.image is required" $name) $svc.image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports: [{name: http, containerPort: 8080}]
+          envFrom:
+            - secretRef: {name: {{ $svc.secret }}}
+          env:
+            - {name: SERVICE_NAME, value: "{{ $name }}-service"}
+            - {name: APP_ENV, value: prod}
+            - {name: APP_DEBUG, value: "0"}
+            - {name: OIDC_ALLOW_HTTP, value: "0"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          startupProbe: {httpGet: {path: /health/live, port: http}, failureThreshold: 30, periodSeconds: 5}
+          readinessProbe: {httpGet: {path: /health/ready, port: http}, periodSeconds: 5, timeoutSeconds: 3}
+          livenessProbe: {httpGet: {path: /health/live, port: http}, periodSeconds: 10}
+          resources: {{ toYaml $.Values.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}-service
+spec:
+  selector: {app: {{ $.Release.Name }}-{{ $name }}-service}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: {{ $.Release.Name }}-{{ $name }}-service}
+{{- if $.Values.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}-service
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $.Release.Name }}-{{ $name }}-service
+  minReplicas: {{ $svc.replicas }}
+  maxReplicas: {{ $.Values.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: {{ $.Values.autoscaling.targetCPUUtilizationPercentage }}}
+{{- end }}
+{{- if $svc.messaging }}
+{{- range $kind := list "worker" "outbox" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}-{{ $kind }}
+spec:
+  # Single active projection consumer / relay per context until ordering and
+  # contention are tested under horizontal scaling.
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: {{ $.Release.Name }}-{{ $name }}-{{ $kind }}}
+  template:
+    metadata:
+      labels: {app: {{ $.Release.Name }}-{{ $name }}-{{ $kind }}, bro-world-role: worker}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 33
+        runAsGroup: 33
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: {{ $kind }}
+          image: {{ $svc.image | quote }}
+          envFrom:
+            - secretRef: {name: {{ $svc.secret }}}
+          env:
+            - {name: APP_ENV, value: prod}
+            - {name: APP_DEBUG, value: "0"}
+            - {name: SERVICE_NAME, value: "{{ $name }}-service"}
+          {{- if eq $kind "outbox" }}
+          command: ["/bin/sh", "/app/platform-outbox.sh"]
+          args: ["app:{{ $name }}:outbox"]
+          {{- else if eq $name "catalog" }}
+          command: ["php", "bin/console", "messenger:consume", "events", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
+          {{- else }}
+          command: ["php", "bin/console", "messenger:consume", "inventory_catalog", "inventory_events", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
+          {{- end }}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          resources: {{ toYaml $.Values.workerResources | nindent 12 }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,51 @@
+{{- if .Values.keycloak.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-keycloak-realm
+data:
+  bro-world-realm.json: |
+{{ .Files.Get "files/bro-world-realm.json" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-keycloak
+spec:
+  replicas: {{ .Values.keycloak.replicas }}
+  selector:
+    matchLabels: {app: {{ .Release.Name }}-keycloak}
+  template:
+    metadata:
+      labels: {app: {{ .Release.Name }}-keycloak}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: keycloak
+          image: {{ .Values.keycloak.image | quote }}
+          args: ["start", "--import-realm"]
+          envFrom:
+            - secretRef: {name: {{ .Values.keycloak.secret }}}
+          env:
+            - {name: KC_DB, value: postgres}
+            - {name: KC_HTTP_ENABLED, value: "true"}
+            - {name: KC_PROXY_HEADERS, value: xforwarded}
+            - {name: KC_HEALTH_ENABLED, value: "true"}
+          ports: [{name: http, containerPort: 8080}, {name: management, containerPort: 9000}]
+          volumeMounts: [{name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}]
+          startupProbe: {httpGet: {path: /health/started, port: management}, periodSeconds: 5, failureThreshold: 60}
+          readinessProbe: {httpGet: {path: /health/ready, port: management}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health/live, port: management}, periodSeconds: 15}
+          resources: {{ toYaml .Values.keycloak.resources | nindent 12 }}
+      volumes:
+        - name: realm
+          configMap: {name: {{ .Release.Name }}-keycloak-realm}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-keycloak
+spec:
+  selector: {app: {{ .Release.Name }}-keycloak}
+  ports: [{name: http, port: 8080, targetPort: http}]
+{{- end }}

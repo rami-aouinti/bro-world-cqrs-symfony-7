@@ -1,0 +1,35 @@
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}-migrate
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {runAsNonRoot: true, runAsUser: 33, runAsGroup: 33, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: migrate
+          image: {{ required (printf "services.%s.image is required" $name) $svc.image | quote }}
+          envFrom:
+            - secretRef: {name: {{ $svc.secret }}}
+          env:
+            - {name: APP_ENV, value: prod}
+            - {name: APP_DEBUG, value: "0"}
+            - {name: SERVICE_NAME, value: "{{ $name }}-service"}
+          command: ["sh","-ec"]
+          args:
+            - php bin/console doctrine:migrations:migrate --no-interaction{{ if $svc.messaging }} && php bin/console messenger:setup-transports --no-interaction{{ end }}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          resources: {{ toYaml $.Values.workerResources | nindent 12 }}
+{{- end }}

@@ -1,0 +1,20 @@
+security:
+    providers:
+        token_users:
+            memory: ~
+    firewalls:
+        api:
+            pattern: ^/
+            stateless: true
+            provider: token_users
+            access_token:
+                token_handler: BroWorld\Core\Security\KeycloakTokenHandler
+    role_hierarchy:
+        ROLE_PLATFORM_ADMIN: [ROLE_CATALOG_READ, ROLE_CATALOG_WRITE, ROLE_INVENTORY_READ, ROLE_INVENTORY_WRITE, ROLE_USER_PROFILE]
+        ROLE_CATALOG_WRITE: [ROLE_CATALOG_READ]
+        ROLE_INVENTORY_WRITE: [ROLE_INVENTORY_READ]
+    access_control:
+        - { path: ^/health/, roles: PUBLIC_ACCESS }
+        - { path: ^/api/inventory/, methods: [GET, HEAD], roles: ROLE_INVENTORY_READ }
+        - { path: ^/api/inventory/, roles: ROLE_INVENTORY_WRITE }
+        - { path: ^/, roles: ROLE_NO_ACCESS }

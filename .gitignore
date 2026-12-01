@@ -47,3 +47,6 @@ phpstan.neon
 
 # Helm
 etc/artifact/chart/charts/
+
+# Isolated platform secrets
+/.env.microservices

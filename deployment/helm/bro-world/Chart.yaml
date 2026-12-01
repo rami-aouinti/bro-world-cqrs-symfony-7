@@ -1,0 +1,6 @@
+apiVersion: v2
+name: bro-world
+description: Independent PHP 8.4 CQRS services, Kong and Keycloak
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

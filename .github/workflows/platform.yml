@@ -1,0 +1,34 @@
+name: PHP 8.4 microservices
+on:
+  push:
+    branches: [main]
+    paths: ['services/**', 'packages/**', 'infrastructure/platform/**', 'deployment/helm/**', 'scripts/platform-*', '.github/workflows/platform.yml', 'compose.microservices.yaml', '.dockerignore']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/platform-lock.sh
+      - name: PHP lint and domain tests
+        run: |
+          for service in user catalog inventory; do
+            docker run --rm -v "$PWD:/workspace" -w "/workspace/services/$service-service" bro-world/php84-toolchain sh -ec '
+              composer install --no-scripts --no-interaction --prefer-dist
+              find src migrations ../../packages -name "*.php" -not -path "*/vendor/*" -print0 | xargs -0 -n1 php -l
+              vendor/bin/phpunit
+            '
+          done
+      - name: Build runtime images and execute cross-service smoke
+        run: |
+          ./scripts/platform-up.sh
+          ./scripts/platform-smoke.sh
+      - uses: azure/setup-helm@v4
+      - name: Helm rendering
+        run: |
+          helm lint deployment/helm/bro-world --set services.user.image=bro-world/user-service:ci --set services.catalog.image=bro-world/catalog-service:ci --set services.inventory.image=bro-world/inventory-service:ci
+          helm template bro-world deployment/helm/bro-world --set services.user.image=bro-world/user-service:ci --set services.catalog.image=bro-world/catalog-service:ci --set services.inventory.image=bro-world/inventory-service:ci > /tmp/platform.yaml
+      - if: failure()
+        run: docker compose --env-file .env.microservices -f compose.microservices.yaml logs --tail=80 || true

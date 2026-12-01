@@ -1,0 +1,16 @@
+{
+  "name": "bro-world/integration-contracts",
+  "description": "Backward-compatible published catalog event contracts; no aggregates or persistence",
+  "type": "library",
+  "version": "1.0.0",
+  "license": "MIT",
+  "require": {
+    "php": "^8.4",
+    "broadway/broadway": "^2.5"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\Catalog\\Domain\\Event\\": "src/Catalog/"
+    }
+  }
+}

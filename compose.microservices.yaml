@@ -1,0 +1,286 @@
+name: bro-world-platform
+x-build: &build
+  context: .
+  dockerfile: infrastructure/platform/Dockerfile
+  target: runtime
+services:
+  mysql-user:
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${USER_DB_ROOT_PASSWORD:?set secret}
+      MYSQL_DATABASE: user_db
+      MYSQL_USER: user_app
+      MYSQL_PASSWORD: ${USER_DB_PASSWORD:?set secret}
+    volumes: [mysql-user-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  user-service:
+    image: bro-world/user-service:local
+    build:
+      <<: *build
+      args: {SERVICE: user}
+    environment: &user-env
+      SERVICE_NAME: user-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${USER_APP_SECRET:?set secret}
+      DATABASE_HOST: mysql-user
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: user_db
+      DATABASE_USER: user_app
+      DATABASE_PASSWORD: ${USER_DB_PASSWORD:?set secret}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
+      REDIS_DSN: redis://redis:6379
+      ELASTIC_HOST: elasticsearch:9200
+    depends_on:
+      mysql-user: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  user-migrate:
+    image: bro-world/user-service:local
+    profiles: [maintenance]
+    environment: *user-env
+    depends_on:
+      mysql-user: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-catalog:
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${CATALOG_DB_ROOT_PASSWORD:?set secret}
+      MYSQL_DATABASE: catalog_db
+      MYSQL_USER: catalog_app
+      MYSQL_PASSWORD: ${CATALOG_DB_PASSWORD:?set secret}
+    volumes: [mysql-catalog-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  catalog-service:
+    image: bro-world/catalog-service:local
+    build:
+      <<: *build
+      args: {SERVICE: catalog}
+    environment: &catalog-env
+      SERVICE_NAME: catalog-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${CATALOG_APP_SECRET:?set secret}
+      DATABASE_HOST: mysql-catalog
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: catalog_db
+      DATABASE_USER: catalog_app
+      DATABASE_PASSWORD: ${CATALOG_DB_PASSWORD:?set secret}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: catalog-api
+      OIDC_CLIENT_SECRET: ${CATALOG_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
+      REDIS_DSN: redis://redis:6379
+      ELASTIC_HOST: elasticsearch:9200
+    depends_on:
+      mysql-catalog: {condition: service_healthy}
+      keycloak: {condition: service_started}
+      rabbitmq: {condition: service_healthy}
+      elasticsearch: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  catalog-migrate:
+    image: bro-world/catalog-service:local
+    profiles: [maintenance]
+    environment: *catalog-env
+    depends_on:
+      mysql-catalog: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction && php bin/console messenger:setup-transports --no-interaction"]
+  catalog-worker:
+    image: bro-world/catalog-service:local
+    environment: *catalog-env
+    command: ["php", "bin/console", "messenger:consume", "events", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
+    restart: unless-stopped
+    stop_grace_period: 45s
+  catalog-outbox:
+    image: bro-world/catalog-service:local
+    environment: *catalog-env
+    entrypoint: ["/bin/sh", "/app/platform-outbox.sh"]
+    command: ["app:catalog:outbox"]
+    restart: unless-stopped
+    stop_grace_period: 45s
+  mysql-inventory:
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${INVENTORY_DB_ROOT_PASSWORD:?set secret}
+      MYSQL_DATABASE: inventory_db
+      MYSQL_USER: inventory_app
+      MYSQL_PASSWORD: ${INVENTORY_DB_PASSWORD:?set secret}
+    volumes: [mysql-inventory-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  inventory-service:
+    image: bro-world/inventory-service:local
+    build:
+      <<: *build
+      args: {SERVICE: inventory}
+    environment: &inventory-env
+      SERVICE_NAME: inventory-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${INVENTORY_APP_SECRET:?set secret}
+      DATABASE_HOST: mysql-inventory
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: inventory_db
+      DATABASE_USER: inventory_app
+      DATABASE_PASSWORD: ${INVENTORY_DB_PASSWORD:?set secret}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: inventory-api
+      OIDC_CLIENT_SECRET: ${INVENTORY_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
+      REDIS_DSN: redis://redis:6379
+      ELASTIC_HOST: elasticsearch:9200
+    depends_on:
+      mysql-inventory: {condition: service_healthy}
+      keycloak: {condition: service_started}
+      rabbitmq: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  inventory-migrate:
+    image: bro-world/inventory-service:local
+    profiles: [maintenance]
+    environment: *inventory-env
+    depends_on:
+      mysql-inventory: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction && php bin/console messenger:setup-transports --no-interaction"]
+  inventory-worker:
+    image: bro-world/inventory-service:local
+    environment: *inventory-env
+    command: ["php", "bin/console", "messenger:consume", "inventory_catalog", "inventory_events", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
+    restart: unless-stopped
+    stop_grace_period: 45s
+  inventory-outbox:
+    image: bro-world/inventory-service:local
+    environment: *inventory-env
+    entrypoint: ["/bin/sh", "/app/platform-outbox.sh"]
+    command: ["app:inventory:outbox"]
+    restart: unless-stopped
+    stop_grace_period: 45s
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    environment:
+      RABBITMQ_DEFAULT_USER: bro_world
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set secret}
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.24
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes: [elastic-data:/usr/share/elasticsearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  keycloak-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set secret}
+    volumes: [keycloak-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.5
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      JAVA_OPTS_KC_HEAP: "-Xms128m -Xmx512m"
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set secret}
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set secret}
+      KC_HOSTNAME: http://localhost:8081
+      USER_OIDC_SECRET: ${USER_OIDC_SECRET:?set secret}
+      CATALOG_OIDC_SECRET: ${CATALOG_OIDC_SECRET:?set secret}
+      INVENTORY_OIDC_SECRET: ${INVENTORY_OIDC_SECRET:?set secret}
+      PLATFORM_CLI_SECRET: ${PLATFORM_CLI_SECRET:?set secret}
+    ports: ["127.0.0.1:8081:8080"]
+    volumes: [./infrastructure/platform/keycloak/bro-world-realm.json:/opt/keycloak/data/import/bro-world-realm.json:ro]
+    depends_on:
+      keycloak-db: {condition: service_healthy}
+  kong:
+    image: kong:3.9.1
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: "off"
+      KONG_STATUS_LISTEN: 0.0.0.0:8100
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+    ports: ["127.0.0.1:8100:8000"]
+    volumes: [./infrastructure/platform/kong/kong.yml:/kong/kong.yml:ro]
+    depends_on:
+      user-service: {condition: service_healthy}
+      catalog-service: {condition: service_healthy}
+      inventory-service: {condition: service_healthy}
+volumes:
+  mysql-user-data:
+  mysql-catalog-data:
+  mysql-inventory-data:
+  rabbitmq-data:
+  elastic-data:
+  keycloak-data:

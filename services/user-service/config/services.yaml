@@ -1,0 +1,12 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            $eventStore: '@broadway.event_store.dbal'
+    App\User\Infrastructure\ProfileStore: ~
+    App\User\Application\UpdateProfileHandler: ~
+    App\User\Application\GetProfileHandler: ~
+    UI\Http\Rest\Controller\User\:
+        resource: '../src/UI/Http/Rest/Controller/User/'
+        tags: ['controller.service_arguments']

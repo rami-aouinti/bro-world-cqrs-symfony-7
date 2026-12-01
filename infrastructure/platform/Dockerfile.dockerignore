@@ -1,0 +1,7 @@
+.git
+.env*
+**/.env*
+**/vendor
+**/var
+**/node_modules
+config/packages/jwt
