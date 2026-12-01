@@ -8,13 +8,13 @@ use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request};
 use Symfony\Component\Routing\Attribute\Route;
 final readonly class SuggestionController {
- public function __construct(private Connection $db,private ElasticProductIndex $index){}
+ public function __construct(private Connection $db,private ElasticProductIndex $index,private \App\Catalog\Infrastructure\ReadModel\SearchCandidateCache $searchCache){}
  #[Route('/catalog/public/suggestions',methods:['GET'])]
  public function suggest(Request $r):JsonResponse{
   $q=mb_substr(trim($r->query->getString('q')),0,80);
   if(mb_strlen($q)<2)return new JsonResponse(['items'=>[],'search_engine'=>'none']);
   $ids=[];$engine='mysql';
-  try{$ids=array_values(array_unique(array_filter($this->index->suggest($q),static fn($id)=>is_string($id)&&Uuid::isValid($id))));$engine='hybrid';}catch(\Exception){}
+  try{$ids=array_values(array_unique(array_filter($this->searchCache->remember('suggest',$q,fn()=>$this->index->suggest($q)),static fn($id)=>is_string($id)&&Uuid::isValid($id))));$engine='hybrid';}catch(\Exception){}
   $rows=[];
   if($ids){
    $placeholders=implode(',',array_fill(0,count($ids),'?'));

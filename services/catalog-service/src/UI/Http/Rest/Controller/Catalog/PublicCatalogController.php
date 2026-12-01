@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 final readonly class PublicCatalogController
 {
     private const SELECT='SELECT p.id,p.name,p.cents,p.currency,p.sku,p.description,f.payload FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
-    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger,private \App\Catalog\Application\Media\ManageMedia $media,private \App\Catalog\Application\Bundles\ManageBundles $bundles,private \App\Catalog\Application\Pricing\ManageTiers $tiers,private \App\Catalog\Infrastructure\ReadModel\PublicProductBatch $batch) {}
+    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger,private \App\Catalog\Application\Media\ManageMedia $media,private \App\Catalog\Application\Bundles\ManageBundles $bundles,private \App\Catalog\Application\Pricing\ManageTiers $tiers,private \App\Catalog\Infrastructure\ReadModel\PublicProductBatch $batch,private \App\Catalog\Infrastructure\ReadModel\SearchCandidateCache $searchCache) {}
     #[Route('', methods:['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -25,7 +25,7 @@ final readonly class PublicCatalogController
             $literal="(p.name LIKE ? ESCAPE '!' OR p.sku LIKE ? ESCAPE '!' OR p.description LIKE ? ESCAPE '!' OR EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.name LIKE ? ESCAPE '!'))";
             $searchParams=array_fill(0,4,'%'.strtr($q,['!'=>'!!','%'=>'!%','_'=>'!_']).'%');
             try {
-                $candidates=$this->index->publicCandidates($q);
+                $candidates=$this->searchCache->remember('search',$q,fn()=>$this->index->publicCandidates($q));
                 $rank=array_values(array_filter($candidates['ids'],static fn($id)=>is_string($id)&&Uuid::isValid($id)));
                 $truncated=$candidates['truncated'];$engine='hybrid';
             } catch (\Exception $e) { $this->logger->warning('Public search fallback',['exception'=>$e::class]); }
