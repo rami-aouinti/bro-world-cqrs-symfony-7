@@ -11,6 +11,7 @@ use App\Catalog\Application\Command\PublishProduct\PublishProductCommand;
 use App\Catalog\Application\Command\ArchiveProduct\ArchiveProductCommand;
 use App\Catalog\Application\Query\GetProduct\GetProductQuery;
 use App\Catalog\Application\Query\ListProducts\ListProductsQuery;
+use App\Catalog\Application\Query\{ProductPageQuery, SearchProductsQuery};
 use App\Shared\Application\Command\CommandBusInterface;
 use App\Shared\Application\Query\QueryBusInterface;
 use Ramsey\Uuid\Uuid;
@@ -63,6 +64,24 @@ final class ProductController
     {
         $this->commands->handle(new ArchiveProductCommand($this->id($id)));
         return new JsonResponse(null, 204);
+    }
+
+    #[Route('/page', methods: ['GET'], priority: 10)]
+    public function page(Request $request): JsonResponse { return new JsonResponse($this->queries->ask($this->filters($request))); }
+
+    #[Route('/search', methods: ['GET'], priority: 10)]
+    public function search(Request $request): JsonResponse { return new JsonResponse($this->queries->ask(new SearchProductsQuery((string) $request->query->get('q', ''), $this->filters($request)))); }
+
+    private function filters(Request $request): ProductPageQuery
+    {
+        $params = $request->query;
+        return new ProductPageQuery(
+            $params->getInt('page', 1), $params->getInt('limit', 20),
+            $params->get('status'), $params->get('currency'),
+            $params->has('minCents') ? $params->getInt('minCents') : null,
+            $params->has('maxCents') ? $params->getInt('maxCents') : null,
+            (string) $params->get('sort', 'name')
+        );
     }
 
     #[Route('/{id}', methods: ['GET'])]

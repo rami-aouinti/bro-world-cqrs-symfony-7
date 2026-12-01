@@ -11,6 +11,7 @@ RUN apk upgrade --no-cache \
         php83-xmlwriter \
         php83-posix \
         php83-fileinfo \
+        php83-pecl-redis \
         php83-pecl-amqp
 
 FROM jorge07/alpine-php:${PHP_VERSION}-dev AS php-dev
@@ -26,6 +27,7 @@ RUN apk upgrade --no-cache \
         php83-xmlwriter \
         php83-posix \
         php83-fileinfo \
+        php83-pecl-redis \
         php83-pecl-amqp \
         mysql-client
 

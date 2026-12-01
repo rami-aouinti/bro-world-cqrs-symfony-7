@@ -85,6 +85,15 @@ services:
       elasticsearch:
         condition: service_healthy
 
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   mysql:
     image: mysql:8.0.33
     command: --default-authentication-plugin=mysql_native_password

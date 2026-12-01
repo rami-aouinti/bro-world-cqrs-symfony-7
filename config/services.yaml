@@ -5,6 +5,7 @@ parameters:
     hosts:
       - '%env(ELASTIC_HOST)%'
 
+  env(REDIS_DSN): 'redis://redis:6379'
   env(ELASTIC_HOST): 'elasticsearch:9200'
   env(DATABASE_URL): 'mysql://root:api@mysql:3306/api?serverVersion=8.0'
 
@@ -23,6 +24,7 @@ services:
         autoconfigure: true
         public: false
         bind:
+          $redisDsn: '%env(REDIS_DSN)%'
           $elasticConfig: '%elastic%'
           $eventBus: '@broadway.event_handling.event_bus'
           $eventStore: '@broadway.event_store.dbal'
@@ -69,6 +71,8 @@ services:
 
     App\Catalog\Domain\Repository\ProductRepositoryInterface: '@App\Catalog\Infrastructure\Repository\ProductStore'
     App\Catalog\Application\Query\ProductReadRepositoryInterface: '@App\Catalog\Infrastructure\ReadModel\ProductReadRepository'
+
+    App\Catalog\Application\Query\ProductSearchInterface: '@App\Catalog\Infrastructure\ReadModel\ElasticProductIndex'
 
     ### Interface bindings
     App\User\Domain\Repository\UserReadModelRepositoryInterface: '@App\User\Infrastructure\ReadModel\Mysql\MysqlReadModelUserRepository'

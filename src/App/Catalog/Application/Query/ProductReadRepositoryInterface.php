@@ -8,4 +8,5 @@ interface ProductReadRepositoryInterface
 {
     public function find(string $id): array;
     public function all(): array;
+    public function page(ProductPageQuery $query): array;
 }
