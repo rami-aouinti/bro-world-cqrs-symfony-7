@@ -142,3 +142,16 @@ Les projections Catalog/Inventory sont asynchrones ; une lecture immédiate apr�
     docker compose --env-file .env.microservices -f compose.microservices.yaml up -d --no-deps catalog-service user-service catalog-worker catalog-outbox admin shop
 
 - Le chart Helm ne déploie pas encore les frontends. Les fichiers OpenAPI existants doivent être complétés pour les nouvelles routes. Les dépendances npm sont épinglées au niveau direct, générer et versionner package-lock.json avant publication.
+
+## Feed Import Service — DummyJSON
+
+Job indépendant PHP 8.4 CLI, déclenché à la demande (profil Compose feed). Il récupère https://dummyjson.com/products?limit=0, conserve chaque payload JSON complet et l'historique des exécutions dans son propre SQLite persistant, puis transmet chaque produit via Kong avec un token machine. La version locale réutilise platform-cli ; un client à privilèges minimaux est nécessaire pour la production.
+
+Catalog reçoit PUT /api/catalog/feeds/dummyjson/{externalId} (catalog.write), attribue un UUID déterministe et stocke les données brutes dans catalog_feed_products. L'identité externe unique, la transaction et le hash évitent les doublons lors des réimports. Les créations utilisent ProductCreated, ProductDetailsChanged et ProductPublished avec le repository Event Sourcing/outbox existant. Les modifications de prix/détails sont appliquées aux produits non archivés ; le titre original de l'aggregate reste immuable, et le payload brut conserve le nouveau titre. Les produits archivés ne sont pas republiés. Les métadonnées enrichies sont stockées séparément des événements, elles ne sont pas reconstruites par replay. Aucun import de stock réel : le stock DummyJSON est informatif, Inventory conserve son propre état. La devise USD est une convention de démonstration, car la source ne fournit pas de devise.
+
+    docker compose --env-file .env.microservices -f compose.microservices.yaml --profile feed build catalog-service shop feed-import-service
+    docker compose --env-file .env.microservices -f compose.microservices.yaml run --rm --no-deps catalog-migrate
+    docker compose --env-file .env.microservices -f compose.microservices.yaml up -d --no-deps catalog-service catalog-worker catalog-outbox shop
+    ./scripts/platform-import-dummyjson.sh
+
+Attendre la convergence des projections et ouvrir http://localhost:5173/. Les GET /api/catalog/public/products et /api/catalog/public/products/{id} sont anonymes, seuls les produits publiés sont visibles. Les emails des avis restent dans le payload privé, jamais dans l'API publique. Les opérations d'écriture restent protégées. Les images sont chargées depuis cdn.dummyjson.com ; elles ne sont pas téléchargées localement. Un réimport ne supprime pas les produits absents du feed. Le job ne possède pas encore d'API de contrôle, scheduler, RabbitMQ pour le transport du feed, ni chart Helm.
