@@ -69,6 +69,8 @@ final readonly class PublicCatalogController
     {
         $raw=$row['payload']===null?[]:json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
         unset($row['payload']);
+        $row['canonical_path']=\App\Catalog\Application\Content\ProductSeo::path($row['id'],$row['name']);
+        if($detail)$row['canonical_url']=\App\Catalog\Application\Content\ProductSeo::origin().$row['canonical_path'];
         $fields=['category','brand','thumbnail','images','rating','discountPercentage','availabilityStatus','tags'];
         if($detail) { $fields=array_merge($fields,['weight','dimensions','warrantyInformation','shippingInformation','returnPolicy','minimumOrderQuantity']); }
         foreach($fields as $key) { if(isset($raw[$key])) { $row[$key]=$raw[$key]; } }
