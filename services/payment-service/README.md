@@ -43,3 +43,10 @@ docker compose --env-file .env.microservices -f compose.microservices.yaml --pro
 docker compose --env-file .env.microservices -f compose.microservices.yaml --profile commerce exec payment-service php bin/console app:payment:outbox --status
 docker compose --env-file .env.microservices -f compose.microservices.yaml --profile commerce exec order-service php bin/console messenger:failed:show --transport=payment_failed
 ```
+
+## Sandbox provider and operations tooling
+The checkout remains simulated. Stripe and PayPal adapters offer **read-only sandbox inspection**; no authorization, capture, refund or customer payment flow is sent to external providers. Supply optional credentials in .env.microservices (never commit them). Use app:payment:provider:inspect stripe pi_... or paypal ORDER_ID inside payment-service.
+Set PAYMENT_SANDBOX_WEBHOOKS=1 and provider-specific webhook secrets/ID to accept signed sandbox webhook POSTs via Kong at /api/payments/webhooks/stripe or /paypal. The inbox retains only IDs, type, raw-body hash and receipt time; it does not change order or payment state. Use a public HTTPS endpoint only in a controlled sandbox; default is disabled.
+Run app:payment:reconcile to compare payment projections against event history (read-only, not a financial settlement reconciliation; run against quiescent data to avoid transient discrepancies). The internal /api/payments/metrics endpoint returns Prometheus text and requires X-Commerce-Secret. It is not routed by Kong. Configure your internal scraper with that header; no Grafana or OpenTelemetry stack is deployed by this change.
+The React admin offers filtering, pagination and read-only details. scripts/payment-load.js is a read-only k6 benchmark requiring an admin test token. Run k6 run scripts/payment-load.js after starting the platform. Production image excludes PHPUnit; use the development dependencies or the Docker toolchain stage to run tests.
+Permanent checkout capture errors still need operator recovery: inventory does not support reversing confirmed reservations. No automatic inventory restock is performed. Existing paid orders remain unchanged.

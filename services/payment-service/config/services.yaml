@@ -12,3 +12,10 @@ services:
         arguments:
             $sender: '@messenger.transport.payment_events'
     UI\Cli\Command\PaymentOutboxCommand: ~
+    App\Payment\Provider\SandboxHttp: ~
+    App\Payment\Provider\StripeSandbox: ~
+    App\Payment\Provider\PayPalSandbox: ~
+    App\Payment\Application\WebhookInbox: ~
+    App\Payment\Application\PaymentReconciliation: ~
+    UI\Cli\Command\ProviderInspectCommand: ~
+    UI\Cli\Command\PaymentReconcileCommand: ~

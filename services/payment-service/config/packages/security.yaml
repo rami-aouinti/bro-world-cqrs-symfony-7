@@ -12,6 +12,14 @@ security:
     access_control:
         - path: '^/health/'
           roles: PUBLIC_ACCESS
+        - path: '^/api/payments/(?:webhooks/(?:stripe|paypal)|metrics)(?:/|$)'
+          roles: ROLE_PLATFORM_ADMIN
+        - path: '^/api/payments(?:/|$)'
+          roles: ROLE_USER
+        - path: '^/'
+          roles: ROLE_NO_ACCESS
+
+          roles: PUBLIC_ACCESS
         - path: '^/api/payments/admin(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
         - path: '^/api/payments(?:/|$)'

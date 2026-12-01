@@ -50,6 +50,10 @@ services:
         paths: ["~/api/payments/(?:admin|[0-9a-fA-F-]{36})$"]
         methods: [GET]
         strip_path: false
+      - name: payment-webhooks
+        paths: ["~/api/payments/webhooks/(?:stripe|paypal)$"]
+        methods: [POST]
+        strip_path: false
 plugins:
   - name: correlation-id
     config:
