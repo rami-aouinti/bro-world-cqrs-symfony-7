@@ -4,14 +4,14 @@ namespace App\Commerce;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class Checkout {
- public function __construct(private Connection $db,private Http $http){}
+ public function __construct(private Connection $db,private Http $http,private Coupons $coupons){}
  public function create(string $id,string $owner,array $data):array {
   if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
   $items=$data['items']??null;$shipping=$data['shipping']??null;
   if(!is_array($items)||count($items)<1||count($items)>10||!is_array($shipping))throw new \InvalidArgumentException('Invalid cart');
   $clean=[];foreach(['name','address','city','postalCode','country'] as $k){$v=$shipping[$k]??null;if(!is_string($v)||trim($v)===''||mb_strlen($v)>200)throw new \InvalidArgumentException('Invalid shipping address');$clean[$k]=trim($v);}
   $quantities=[];foreach($items as $item){$p=$item['id']??'';$q=$item['quantity']??null;if(!is_string($p)||!Uuid::isValid($p)||!is_int($q)||$q<1||$q>99||isset($quantities[$p]))throw new \InvalidArgumentException('Invalid cart line');$quantities[$p]=$q;}
-  ksort($quantities);$hash=hash('sha256',json_encode([$quantities,$clean],JSON_THROW_ON_ERROR));
+  $coupon=Coupons::code($data['coupon']??'');ksort($quantities);$hash=hash('sha256',json_encode($coupon===''?[$quantities,$clean]:[$quantities,$clean,$coupon],JSON_THROW_ON_ERROR));
   if(!$this->db->fetchOne('SELECT GET_LOCK(?,5)',['checkout:'.$id]))throw new \RuntimeException('Checkout busy');
   try {
    $old=$this->db->fetchAssociative('SELECT owner_hash,request_hash FROM shop_orders WHERE id=?',[$id]);
@@ -20,7 +20,10 @@ final readonly class Checkout {
    foreach($quantities as $p=>$q){
     $product=$this->http->call('http://catalog-service:8080/api/catalog/public/products/'.$p);$c=(int)$product['cents'];$cur=$product['currency'];
     if($c<1||($currency!==null&&$currency!==$cur))throw new \InvalidArgumentException('Mixed currencies are not supported');
-    $currency=$cur;$total+=$c*$q;$line=['id'=>$p,'name'=>$product['name'],'cents'=>$c,'quantity'=>$q];
+    $base=(int)($product['base_cents']??$c);
+    foreach($product['price_tiers']??[] as $tier){if($q>=(int)$tier['min_quantity'])$c=min($c,(int)$tier['cents']);}
+    if($c<1)throw new \RuntimeException('Invalid tier price');
+    $currency=$cur;$total+=$c*$q;$line=['id'=>$p,'name'=>$product['name'],'cents'=>$c,'quantity'=>$q,'base_cents'=>$base,'discounted'=>$c<$base];
     $bundle=$product['bundle']??null;
     if($bundle!==null){
      if(($bundle['configuration_available']??false)!==true||count($bundle['components']??[])<2||count($bundle['components'])>10)throw new \InvalidArgumentException('Bundle unavailable');
@@ -35,7 +38,8 @@ final readonly class Checkout {
    }
    if(count($stock)>30||max($stock)>9900)throw new \InvalidArgumentException('Expanded cart exceeds reservation limits');
    ksort($stock);
-   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock){
+   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon){
+    $discount=$this->coupons->claim($coupon,$id,$owner,$currency,$lines,$total);$total-=$discount;
     $this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);
     foreach($stock as $productId=>$quantity)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$productId,'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$productId)->toString(),'quantity'=>$quantity,'status'=>'new']);
    });
@@ -45,6 +49,7 @@ final readonly class Checkout {
  public function read(string $id,string $owner):array {
   $row=$this->db->fetchAssociative('SELECT id,status,cents,currency,items,shipping,payment_choice,last_error,created_at FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);
   if(!$row)return [];
+  $row['pricing']=$this->db->fetchAssociative('SELECT code AS coupon,discount_cents FROM order_coupon_claims WHERE order_id=?',[$id])?:null;
   $row['items']=json_decode($row['items'],true,512,JSON_THROW_ON_ERROR);$row['shipping']=json_decode($row['shipping'],true,512,JSON_THROW_ON_ERROR);return $row;
  }
  public function advance(string $id,string $owner,string $choice):array {
@@ -79,7 +84,7 @@ final readonly class Checkout {
  }
  private function release(string $id,string $owner,string $token):array{
   foreach($this->db->fetchAllAssociative("SELECT * FROM order_steps WHERE order_id=? AND status='reserved'",[$id]) as $s){$this->http->call($this->url($s).'/release','POST',null,$token);$this->step($s,'released');}
-  $this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);return $this->read($id,$owner);
+  $this->db->transactional(function()use($id){$this->coupons->release($id);$this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);});return $this->read($id,$owner);
  }
  private function url(array $s):string{return 'http://inventory-service:8080/api/inventory/products/'.$s['product_id'].'/reservations/'.$s['reservation_id'];}
  private function step(array $s,string $status):void{$this->db->update('order_steps',['status'=>$status],['order_id'=>$s['order_id'],'product_id'=>$s['product_id']]);}

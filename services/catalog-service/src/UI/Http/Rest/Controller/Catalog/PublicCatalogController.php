@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 final readonly class PublicCatalogController
 {
     private const SELECT='SELECT p.id,p.name,p.cents,p.currency,p.sku,p.description,f.payload FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
-    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger,private \App\Catalog\Application\Media\ManageMedia $media,private \App\Catalog\Application\Bundles\ManageBundles $bundles) {}
+    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger,private \App\Catalog\Application\Media\ManageMedia $media,private \App\Catalog\Application\Bundles\ManageBundles $bundles,private \App\Catalog\Application\Pricing\ManageTiers $tiers) {}
     #[Route('', methods:['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -86,6 +86,7 @@ final readonly class PublicCatalogController
         if($detail) {
             $content['relations']=array_map(fn($p)=>$this->pricing->effective($p,$now),$content['relations']);
             $row['bundle']=$this->bundles->publicDefinition($row['id'],$row['currency']);
+            $row['price_tiers']=$this->tiers->list($row['id']);
             $row['content']=$content;
             $row['attributes']=$this->variants->attributes($row['id']);
             $row['variants']=$this->variants->family($row['id'],true);
