@@ -22,8 +22,8 @@ final readonly class PublicCatalogController
         $params=[];
         $engine='mysql';$truncated=false;$rank=[];$searchParams=[];
         if($q!=='') {
-            $literal="(p.name LIKE ? OR p.sku LIKE ? OR p.description LIKE ? OR EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.name LIKE ?))";
-            $searchParams=array_fill(0,4,'%'.$q.'%');
+            $literal="(p.name LIKE ? ESCAPE '!' OR p.sku LIKE ? ESCAPE '!' OR p.description LIKE ? ESCAPE '!' OR EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.name LIKE ? ESCAPE '!'))";
+            $searchParams=array_fill(0,4,'%'.strtr($q,['!'=>'!!','%'=>'!%','_'=>'!_']).'%');
             try {
                 $candidates=$this->index->publicCandidates($q);
                 $rank=array_values(array_filter($candidates['ids'],static fn($id)=>is_string($id)&&Uuid::isValid($id)));
@@ -32,12 +32,17 @@ final readonly class PublicCatalogController
             if($rank){$literal='('.$literal.' OR p.id IN ('.implode(',',array_fill(0,count($rank),'?')).'))';$searchParams=array_merge($searchParams,$rank);}
             $where.=' AND '.$literal;$params=$searchParams;
         }
+        $min=$request->query->has('minCents')?$request->query->getInt('minCents'):null;
+        $max=$request->query->has('maxCents')?$request->query->getInt('maxCents'):null;
         $currency=$request->query->getString('currency');$sort=$request->query->getString('sort','relevance');
         $option=$request->query->getString('option');
         if($currency!==''&&!in_array($currency,['EUR','USD','GBP'],true))throw new \InvalidArgumentException('Invalid currency');
         if(!in_array($sort,['relevance','name','price_asc','price_desc'],true))throw new \InvalidArgumentException('Invalid sort');
         if(in_array($sort,['price_asc','price_desc'],true)&&$currency==='')throw new \InvalidArgumentException('Currency required for base price sort');
+        if(($min!==null||$max!==null)&&($currency===''||($min!==null&&$min<0)||($max!==null&&$max<0)||($min!==null&&$max!==null&&$min>$max)))throw new \InvalidArgumentException('Invalid base price range');
         if($currency!==''){$where.=' AND p.currency=?';$params[]=$currency;}
+        if($min!==null){$where.=' AND p.cents>=?';$params[]=$min;}
+        if($max!==null){$where.=' AND p.cents<=?';$params[]=$max;}
         if($option!==''){if(!Uuid::isValid($option))throw new \InvalidArgumentException('Invalid option');$where.=' AND EXISTS (SELECT 1 FROM catalog_product_attribute_options a WHERE a.product_id=p.id AND a.option_id=?)';$params[]=$option;}
         $facetWhere=$where;$facetParams=$params;
         $categoryClause=" AND EXISTS (SELECT 1 FROM catalog_product_categories pc JOIN catalog_categories c ON c.id=pc.category_id WHERE pc.product_id=p.id AND c.active=1 AND c.slug=?)";
@@ -81,7 +86,7 @@ final readonly class PublicCatalogController
         $row['brand_details']=$brand?:null;
         $variant=$this->db->fetchAssociative('SELECT parent_id,image_url FROM catalog_variants WHERE product_id=?',[$row['id']]);
         if($variant){$row['parent_id']=$variant['parent_id'];if($variant['image_url']){$row['thumbnail']=$variant['image_url'];$row['images']=[$variant['image_url']];}}
-        $content=$this->content->publicContent($row['id']);
+        $content=$detail?$this->content->publicContent($row['id']):$this->content->content($row['id']);
         if(!empty($content['images'])){$row['images']=$content['images'];$row['thumbnail']=$content['images'][0];}
         $uploaded=$this->media->urls($row['id']);
         if($uploaded){$row['images']=array_values(array_unique(array_merge($uploaded,$row['images']??[])));$row['thumbnail']=$uploaded[0];}

@@ -51,15 +51,31 @@ final class ElasticProductIndex implements ProductSearchInterface
     public function publicCandidates(string $term): array
     {
         $result=$this->client->search(['index'=>self::INDEX,'client'=>['timeout'=>2,'connect_timeout'=>1],'body'=>[
-            'size'=>1000,'track_total_hits'=>true,'_source'=>false,
+            'size'=>1000,'track_total_hits'=>1001,'timeout'=>'1200ms','_source'=>false,
             'query'=>['bool'=>['filter'=>[['term'=>['status'=>'published']]],'should'=>[
-                ['multi_match'=>['query'=>$term,'fields'=>['name^4','description'],'fuzziness'=>'AUTO','operator'=>'and']],
+                ['match_phrase'=>['name'=>['query'=>$term,'boost'=>10]]],
+                ['multi_match'=>['query'=>$term,'fields'=>['name^5','description'],'fuzziness'=>'AUTO','prefix_length'=>1,'max_expansions'=>25,'operator'=>'and']],
                 ['match_phrase_prefix'=>['name'=>['query'=>$term,'boost'=>3,'max_expansions'=>30]]],
                 ['term'=>['sku'=>['value'=>strtoupper($term),'boost'=>8]]],
             ],'minimum_should_match'=>1]],
             'sort'=>[['_score'=>'desc'],['id'=>'asc']],
         ]]);
-        return ['ids'=>array_column($result['hits']['hits'],'_id'),'truncated'=>(int)$result['hits']['total']['value']>1000];
+        if(($result['timed_out']??false)||($result['_shards']['failed']??0)>0)throw new \RuntimeException('Incomplete Elasticsearch response');
+        return ['ids'=>array_column($result['hits']['hits'],'_id'),'truncated'=>(int)$result['hits']['total']['value']>1000||($result['hits']['total']['relation']??'eq')!=='eq'];
+    }
+
+    public function suggest(string $term):array
+    {
+        $result=$this->client->search(['index'=>self::INDEX,'client'=>['timeout'=>1.5,'connect_timeout'=>0.5],'body'=>[
+            'size'=>8,'track_total_hits'=>false,'timeout'=>'800ms','_source'=>false,
+            'query'=>['bool'=>['filter'=>[['term'=>['status'=>'published']]],'should'=>[
+                ['match_phrase_prefix'=>['name'=>['query'=>$term,'boost'=>8,'max_expansions'=>20]]],
+                ['match'=>['name'=>['query'=>$term,'operator'=>'and','fuzziness'=>'AUTO','prefix_length'=>1,'max_expansions'=>15]]],
+                ['term'=>['sku'=>['value'=>strtoupper($term),'boost'=>10]]],
+            ],'minimum_should_match'=>1]],'sort'=>[['_score'=>'desc'],['id'=>'asc']],
+        ]]);
+        if(($result['timed_out']??false)||($result['_shards']['failed']??0)>0)throw new \RuntimeException('Incomplete suggestions');
+        return array_column($result['hits']['hits'],'_id');
     }
 
     public function reset(): void
