@@ -17,13 +17,15 @@ final readonly class PublicCatalogController
         $limit=max(1,min(50,$request->query->getInt('limit',12)));
         $q=mb_substr(trim($request->query->getString('q')),0,100);
         $category=mb_substr(trim($request->query->getString('category')),0,100);
+        $brand=mb_substr(trim($request->query->getString('brand')),0,160);
         $where="p.status='published'";
         $params=[];
         if($q!=='') { $where.=" AND (p.name LIKE ? OR p.sku LIKE ? OR p.description LIKE ? OR JSON_UNQUOTE(JSON_EXTRACT(f.payload,'$.brand')) LIKE ?)"; $params=array_fill(0,4,'%'.$q.'%'); }
-        if($category!=='') { $where.=" AND JSON_UNQUOTE(JSON_EXTRACT(f.payload,'$.category'))=?"; $params[]=$category; }
+        if($category!=='') { $where.=" AND EXISTS (SELECT 1 FROM catalog_product_categories pc JOIN catalog_categories c ON c.id=pc.category_id WHERE pc.product_id=p.id AND c.active=1 AND c.slug=?)"; $params[]=$category; }
+        if($brand!=='') { $where.=" AND EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.slug=?)"; $params[]=$brand; }
         $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id WHERE '.$where,$params);
         $items=$this->db->fetchAllAssociative(self::SELECT.' WHERE '.$where.' ORDER BY p.name,p.id LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
-        $categories=$this->db->fetchFirstColumn("SELECT DISTINCT JSON_UNQUOTE(JSON_EXTRACT(f.payload,'$.category')) AS category FROM catalog_products p JOIN catalog_feed_products f ON f.product_id=p.id WHERE p.status='published' ORDER BY category");
+        $categories=$this->db->fetchFirstColumn("SELECT slug FROM catalog_categories WHERE active=1 ORDER BY position,name");
         return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string'))]);
     }
     #[Route('/{id}', methods:['GET'])]
@@ -40,6 +42,11 @@ final readonly class PublicCatalogController
         $fields=['category','brand','thumbnail','images','rating','discountPercentage','availabilityStatus','tags'];
         if($detail) { $fields=array_merge($fields,['weight','dimensions','warrantyInformation','shippingInformation','returnPolicy','minimumOrderQuantity']); }
         foreach($fields as $key) { if(isset($raw[$key])) { $row[$key]=$raw[$key]; } }
+        $row['categories']=$this->db->fetchAllAssociative('SELECT c.id,c.slug,c.name FROM catalog_product_categories pc JOIN catalog_categories c ON c.id=pc.category_id WHERE pc.product_id=? AND c.active=1 ORDER BY c.position,c.name',[$row['id']]);
+        $brand=$this->db->fetchAssociative('SELECT b.id,b.slug,b.name FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=? AND b.active=1',[$row['id']]);
+        $row['category']=$row['categories'][0]['name']??null;
+        $row['brand']=$brand['name']??null;
+        $row['brand_details']=$brand?:null;
         if($detail) {
             $row['reviews']=array_map(static fn(array $review)=>array_intersect_key($review,array_flip(['rating','comment','date','reviewerName'])),array_filter($raw['reviews']??[],'is_array'));
             $row['meta']=array_intersect_key($raw['meta']??[],array_flip(['barcode','qrCode','createdAt','updatedAt']));

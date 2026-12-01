@@ -11,7 +11,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final readonly class FeedController
 {
-    public function __construct(private Connection $db,private ProductRepositoryInterface $products) {}
+    public function __construct(private Connection $db,private ProductRepositoryInterface $products,private \App\Catalog\Infrastructure\Repository\TaxonomyStore $taxonomy) {}
     #[Route('/catalog/feeds/dummyjson/{externalId}', methods:['PUT'])]
     public function import(string $externalId,Request $request): JsonResponse
     {
@@ -33,6 +33,7 @@ final readonly class FeedController
             $product->changeDetails(new Sku($p['sku']),new ProductDescription($p['description']));
             if ($created) { $product->publish(); }
             $this->products->store($product);
+            if ($created) { $this->taxonomy->import($id,$p); }
             $this->db->executeStatement('UPDATE catalog_feed_products SET payload=?,payload_hash=?,imported_at=UTC_TIMESTAMP() WHERE product_id=?',[$json,$hash,$id]);
             return $created?'created':'updated';
         });

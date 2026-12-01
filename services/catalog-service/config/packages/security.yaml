@@ -19,6 +19,11 @@ security:
         - path: '^/api/catalog/public/products(?:/[^/]+)?$'
           roles: PUBLIC_ACCESS
           methods: [GET, HEAD]
+        - path: '^/api/catalog/public/(categories|brands)$'
+          roles: PUBLIC_ACCESS
+          methods: [GET, HEAD]
+        - path: '^/api/catalog/taxonomy(?:/|$)'
+          roles: ROLE_PLATFORM_ADMIN
         - path: '^/api/catalog/feeds(?:/|$)'
           roles: ROLE_CATALOG_WRITE
         - path: '^/api/catalog/suppliers(?:/|$)'
