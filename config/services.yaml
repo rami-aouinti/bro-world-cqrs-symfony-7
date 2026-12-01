@@ -11,6 +11,7 @@ parameters:
 
   exception_to_status:
     InvalidArgumentException: 400
+    App\Inventory\Domain\Exception\StockConflict: 409
     App\Catalog\Domain\Exception\ProductStateConflict: 409
     Broadway\EventStore\Exception\DuplicatePlayheadException: 409
     App\User\Domain\Exception\InvalidCredentialsException: 401
@@ -52,7 +53,7 @@ services:
 
     App\:
         resource: '../src/App/*'
-        exclude: ['../src/App/**/{Migrations,EventSubscriber}', '../src/App/Catalog/Domain/{Event,ValueObject,Exception,Product.php}', '../src/App/Catalog/Application/Command/**/*Command.php', '../src/App/Catalog/Application/Query/**/*Query.php']
+        exclude: ['../src/App/**/{Migrations,EventSubscriber}', '../src/App/Catalog/Domain/{Event,ValueObject,Exception,Product.php}', '../src/App/Catalog/Application/Command/**/*Command.php', '../src/App/Catalog/Application/Query/**/*Query.php', '../src/App/Inventory/Domain/{Event,Exception,Stock.php}', '../src/App/Inventory/Application/Command/StockCommand.php', '../src/App/Inventory/Application/Query/GetStockQuery.php']
     UI\:
         resource: '../src/UI/*'
         exclude: '../src/UI/**/{EventSubscriber}'
@@ -73,6 +74,9 @@ services:
     App\Catalog\Application\Query\ProductReadRepositoryInterface: '@App\Catalog\Infrastructure\ReadModel\ProductReadRepository'
 
     App\Catalog\Application\Query\ProductSearchInterface: '@App\Catalog\Infrastructure\ReadModel\ElasticProductIndex'
+
+    App\Inventory\Domain\Repository\StockRepository: '@App\Inventory\Infrastructure\StockStore'
+    App\Inventory\Application\Query\StockReadRepository: '@App\Inventory\Infrastructure\SqlStockReadRepository'
 
     ### Interface bindings
     App\User\Domain\Repository\UserReadModelRepositoryInterface: '@App\User\Infrastructure\ReadModel\Mysql\MysqlReadModelUserRepository'

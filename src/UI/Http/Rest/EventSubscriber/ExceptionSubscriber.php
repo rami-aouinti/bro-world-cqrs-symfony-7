@@ -28,7 +28,7 @@ final class ExceptionSubscriber implements EventSubscriberInterface
     public function onKernelException(ExceptionEvent $event): void
     {
         $request = $event->getRequest();
-        if ($request->getContentTypeFormat() !== 'json' && !str_starts_with($request->getPathInfo(), '/api/catalog/')) {
+        if ($request->getContentTypeFormat() !== 'json' && !str_starts_with($request->getPathInfo(), '/api/catalog/') && !str_starts_with($request->getPathInfo(), '/api/inventory/')) {
             return;
         }
 

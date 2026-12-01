@@ -72,6 +72,28 @@ services:
       rmq:
         condition: service_healthy
 
+  workers_inventory:
+    <<: *app-build
+    volumes: *app-volumes
+    command: ["php", "/app/bin/console", "messenger:consume", "inventory_catalog", "inventory_events", "--time-limit=3600", "--memory-limit=256M"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rmq:
+        condition: service_healthy
+
+  inventory_outbox:
+    <<: *app-build
+    volumes: *app-volumes
+    command: ["sh", "-c", "while true; do php /app/bin/console app:inventory:outbox; sleep 2; done"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rmq:
+        condition: service_healthy
+
   workers_users:
     <<: *app-build
     volumes: *app-volumes

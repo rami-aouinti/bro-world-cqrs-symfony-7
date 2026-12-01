@@ -52,6 +52,34 @@ framework:
                     queues:
                         users:
                             binding_keys: ['#.User.#']
+            inventory_catalog:
+                dsn: "%env(MESSENGER_TRANSPORT_DSN)%"
+                retry_strategy:
+                    max_retries: 5
+                    delay: 2000
+                    multiplier: 2
+                options:
+                    exchange:
+                        name: events
+                        type: topic
+                    queues:
+                        inventory_catalog:
+                            binding_keys: ['App.Catalog.Domain.Event.ProductCreated', 'App.Catalog.Domain.Event.ProductArchived']
+
+            inventory_events:
+                dsn: "%env(MESSENGER_TRANSPORT_DSN)%"
+                retry_strategy:
+                    max_retries: 5
+                    delay: 2000
+                    multiplier: 2
+                options:
+                    exchange:
+                        name: events
+                        type: topic
+                    queues:
+                        inventory_events:
+                            binding_keys: ['App.Inventory.Domain.Event.#']
+
             failed:
                 dsn: "%env(MESSENGER_TRANSPORT_DSN)%"
                 options:
