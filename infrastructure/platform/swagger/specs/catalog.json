@@ -1808,6 +1808,24 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "minCents",
+            "in": "query",
+            "description": "Base price in cents; requires currency",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxCents",
+            "in": "query",
+            "description": "Base price in cents; requires currency",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         ]
       }
@@ -3489,6 +3507,29 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/catalog/public/suggestions": {
+      "get": {
+        "summary": "Public product autocomplete",
+        "security": [],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to eight published products"
           }
         }
       }
