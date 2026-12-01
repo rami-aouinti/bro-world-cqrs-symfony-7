@@ -155,3 +155,14 @@ Catalog reçoit PUT /api/catalog/feeds/dummyjson/{externalId} (catalog.write), a
     ./scripts/platform-import-dummyjson.sh
 
 Attendre la convergence des projections et ouvrir http://localhost:5173/. Les GET /api/catalog/public/products et /api/catalog/public/products/{id} sont anonymes, seuls les produits publiés sont visibles. Les emails des avis restent dans le payload privé, jamais dans l'API publique. Les opérations d'écriture restent protégées. Les images sont chargées depuis cdn.dummyjson.com ; elles ne sont pas téléchargées localement. Un réimport ne supprime pas les produits absents du feed. Le job ne possède pas encore d'API de contrôle, scheduler, RabbitMQ pour le transport du feed, ni chart Helm.
+
+## Commerce — panier, commandes et paiement de démonstration
+
+Démarrage backend : `./scripts/platform-commerce-up.sh`. Après une modification frontend : `docker compose --env-file .env.microservices -f compose.microservices.yaml build shop admin` puis `docker compose --env-file .env.microservices -f compose.microservices.yaml up -d --no-deps shop admin`. Recréer Swagger avec le profil tools pour charger les nouveaux contrats.
+
+- Shop public : /, /products/:id et /cart. Le panier conserve les quantités localement et refuse les devises mixtes, maximum 10 produits distincts et 99 unités par produit.
+- Checkout /checkout, historique /orders et paiement /orders/:id : connexion Keycloak platform-web avec PKCE. L'adresse est stockée temporairement dans sessionStorage uniquement pendant la reprise de la création ; le token n'est pas persisté par le code React.
+- L'UUID de commande est stable pendant les retries. L'utilisateur doit valider le prix serveur avant de simuler le paiement. Le choix de paiement est conservé côté serveur et repris par l'interface. Le paiement interne n'est pas routé publiquement par Kong.
+- Avant de commander, utiliser Admin > Inventaire > Réceptionner pour ajouter du stock physique de démonstration. Les quantités fictives du feed ne sont pas importées dans Inventory. Le paiement peut être accepté ou refusé ; aucun numéro de carte et aucun débit réel.
+- Admin > Commandes / Paiements : listes des 100 dernières opérations. Swagger : Order Service et Payment Service. L'identité du propriétaire est vérifiée côté serveur.
+- Order et Payment ont des bases MySQL distinctes. Saga synchrone avec étapes persistées, reprise manuelle de la même commande. Pas de réconciliation automatique des réservations abandonnées, pas de capture PSP, pas de remboursements, pas de calcul fiscal ni de livraison réelle. Ne pas utiliser en production. Pas de Helm commerce ni de workflow CI commerce dédié pour le moment.

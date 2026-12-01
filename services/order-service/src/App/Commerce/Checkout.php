@@ -23,7 +23,7 @@ final readonly class Checkout {
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
  }
  public function read(string $id,string $owner):array {
-  $row=$this->db->fetchAssociative('SELECT id,status,cents,currency,items,shipping,last_error,created_at FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);
+  $row=$this->db->fetchAssociative('SELECT id,status,cents,currency,items,shipping,payment_choice,last_error,created_at FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);
   if(!$row)return [];
   $row['items']=json_decode($row['items'],true,512,JSON_THROW_ON_ERROR);$row['shipping']=json_decode($row['shipping'],true,512,JSON_THROW_ON_ERROR);return $row;
  }
