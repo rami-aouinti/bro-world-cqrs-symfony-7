@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+namespace App\Commerce;
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+final readonly class Checkout {
+ public function __construct(private Connection $db,private Http $http){}
+ public function create(string $id,string $owner,array $data):array {
+  if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
+  $items=$data['items']??null;$shipping=$data['shipping']??null;
+  if(!is_array($items)||count($items)<1||count($items)>10||!is_array($shipping))throw new \InvalidArgumentException('Invalid cart');
+  $clean=[];foreach(['name','address','city','postalCode','country'] as $k){$v=$shipping[$k]??null;if(!is_string($v)||trim($v)===''||mb_strlen($v)>200)throw new \InvalidArgumentException('Invalid shipping address');$clean[$k]=trim($v);}
+  $quantities=[];foreach($items as $item){$p=$item['id']??'';$q=$item['quantity']??null;if(!is_string($p)||!Uuid::isValid($p)||!is_int($q)||$q<1||$q>99||isset($quantities[$p]))throw new \InvalidArgumentException('Invalid cart line');$quantities[$p]=$q;}
+  ksort($quantities);$hash=hash('sha256',json_encode([$quantities,$clean],JSON_THROW_ON_ERROR));
+  if(!$this->db->fetchOne('SELECT GET_LOCK(?,5)',['checkout:'.$id]))throw new \RuntimeException('Checkout busy');
+  try {
+   $old=$this->db->fetchAssociative('SELECT owner_hash,request_hash FROM shop_orders WHERE id=?',[$id]);
+   if($old){if($old['owner_hash']!==$owner||$old['request_hash']!==$hash)throw new \InvalidArgumentException('Order ID conflict');return $this->read($id,$owner);}
+   $lines=[];$total=0;$currency=null;
+   foreach($quantities as $p=>$q){$product=$this->http->call('http://catalog-service:8080/api/catalog/public/products/'.$p);$c=(int)$product['cents'];$cur=$product['currency'];if($c<1||($currency!==null&&$currency!==$cur))throw new \InvalidArgumentException('Mixed currencies are not supported');$currency=$cur;$total+=$c*$q;$lines[]=['id'=>$p,'name'=>$product['name'],'cents'=>$c,'quantity'=>$q];}
+   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean){$this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);foreach($lines as $l)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$l['id'],'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$l['id'])->toString(),'quantity'=>$l['quantity'],'status'=>'new']);});
+   return $this->read($id,$owner);
+  }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
+ }
+ public function read(string $id,string $owner):array {
+  $row=$this->db->fetchAssociative('SELECT id,status,cents,currency,items,shipping,last_error,created_at FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);
+  if(!$row)return [];
+  $row['items']=json_decode($row['items'],true,512,JSON_THROW_ON_ERROR);$row['shipping']=json_decode($row['shipping'],true,512,JSON_THROW_ON_ERROR);return $row;
+ }
+ public function advance(string $id,string $owner,string $choice):array {
+  if(!Uuid::isValid($id)||!in_array($choice,['approve','decline'],true))throw new \InvalidArgumentException('Invalid simulation choice');
+  if(!$this->db->fetchOne('SELECT GET_LOCK(?,0)',['checkout:'.$id]))throw new \RuntimeException('Checkout already running; retry');
+  try {
+   $order=$this->db->fetchAssociative('SELECT * FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);if(!$order)return [];
+   if(in_array($order['status'],['paid','cancelled'],true))return $this->read($id,$owner);
+   if($order['payment_choice']!==null&&$order['payment_choice']!==$choice)throw new \InvalidArgumentException('Payment attempt already chosen');
+   $this->db->update('shop_orders',['payment_choice'=>$choice],['id'=>$id]);
+   $token=$this->http->machineToken();
+   if($order['status']==='compensating')return $this->release($id,$owner,$token);
+   if($order['status']!=='authorized'){
+    foreach($this->db->fetchAllAssociative('SELECT * FROM order_steps WHERE order_id=? ORDER BY product_id',[$id]) as $s){if($s['status']==='reserved')continue;
+     try{$this->http->call($this->url($s),'PUT',['quantity'=>(int)$s['quantity']],$token);$this->step($s,'reserved');}
+     catch(\RuntimeException $e){if($e->getMessage()==='Dependency HTTP 409'){$this->status($id,'compensating','Insufficient stock');return $this->release($id,$owner,$token);}throw $e;}
+    }
+    $this->status($id,'reserved');
+    $secret=getenv('COMMERCE_INTERNAL_SECRET');if(!$secret)throw new \RuntimeException('Internal secret missing');
+    $payment=$this->http->call('http://payment-service:8080/api/payments/internal/'.$id,'PUT',['cents'=>(int)$order['cents'],'currency'=>$order['currency'],'owner_hash'=>$owner,'choice'=>$choice],$token,['X-Commerce-Secret: '.$secret]);
+    if($payment['status']==='declined'){$this->status($id,'compensating','Payment declined');return $this->release($id,$owner,$token);}
+    if($payment['status']!=='authorized')throw new \RuntimeException('Unexpected payment status');
+    $this->status($id,'authorized');
+   }
+   foreach($this->db->fetchAllAssociative('SELECT * FROM order_steps WHERE order_id=?',[$id]) as $s){if($s['status']==='confirmed')continue;$this->http->call($this->url($s).'/confirm','POST',null,$token);$this->step($s,'confirmed');}
+   $this->status($id,'paid');return $this->read($id,$owner);
+  }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
+ }
+ private function release(string $id,string $owner,string $token):array{
+  foreach($this->db->fetchAllAssociative("SELECT * FROM order_steps WHERE order_id=? AND status='reserved'",[$id]) as $s){$this->http->call($this->url($s).'/release','POST',null,$token);$this->step($s,'released');}
+  $this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);return $this->read($id,$owner);
+ }
+ private function url(array $s):string{return 'http://inventory-service:8080/api/inventory/products/'.$s['product_id'].'/reservations/'.$s['reservation_id'];}
+ private function step(array $s,string $status):void{$this->db->update('order_steps',['status'=>$status],['order_id'=>$s['order_id'],'product_id'=>$s['product_id']]);}
+ private function status(string $id,string $status,?string $error=null):void{$this->db->update('shop_orders',['status'=>$status,'last_error'=>$error],['id'=>$id]);}
+}
