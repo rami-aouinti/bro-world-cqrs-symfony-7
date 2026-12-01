@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain;
 
-use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived};
-use App\Catalog\Domain\ValueObject\{Money, ProductStatus};
+use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived, ProductDetailsChanged};
+use App\Catalog\Domain\ValueObject\{Money, ProductStatus, Sku, ProductDescription};
+use App\Catalog\Domain\Specification\PublishableProduct;
 use Broadway\EventSourcing\EventSourcedAggregateRoot;
 use Ramsey\Uuid\Uuid;
 
@@ -17,8 +18,11 @@ final class Product extends EventSourcedAggregateRoot
     private string $name;
     private Money $price;
     private ProductStatus $status;
+    private ?string $sku = null;
+    private ?string $description = null;
+    private bool $legacy = true;
 
-    public static function create(string $id, string $name, Money $price): self
+    public static function create(string $id, string $name, Money $price, bool $legacy = true): self
     {
         $id = Uuid::fromString($id)->toString();
         $name = trim($name);
@@ -26,7 +30,7 @@ final class Product extends EventSourcedAggregateRoot
             throw new \InvalidArgumentException('Product name must contain 1 to 255 bytes.');
         }
         $product = new self();
-        $product->apply(new ProductCreated($id, $name, $price->cents, $price->currency));
+        $product->apply(new ProductCreated($id, $name, $price->cents, $price->currency, $legacy));
         return $product;
     }
 
@@ -43,10 +47,22 @@ final class Product extends EventSourcedAggregateRoot
 
     public function publish(): void
     {
-        if ($this->status !== ProductStatus::Draft) {
-            throw new \InvalidArgumentException('Only draft products can be published.');
-        }
+        (new PublishableProduct())->assertSatisfied($this->status, $this->sku, $this->description, $this->legacy);
         $this->apply(new ProductPublished($this->id));
+    }
+
+    public function changeDetails(Sku $sku, ProductDescription $description): void
+    {
+        $this->assertMutable();
+        if ($this->sku !== $sku->value || $this->description !== $description->value) {
+            $this->apply(new ProductDetailsChanged($this->id, $sku->value, $description->value));
+        }
+    }
+
+    protected function applyProductDetailsChanged(ProductDetailsChanged $event): void
+    {
+        $this->sku = $event->sku;
+        $this->description = $event->description;
     }
 
     public function archive(): void
@@ -68,6 +84,7 @@ final class Product extends EventSourcedAggregateRoot
         $this->name = $event->name;
         $this->price = new Money($event->cents, $event->currency);
         $this->status = ProductStatus::Draft;
+        $this->legacy = $event->legacy;
     }
 
     protected function applyProductPriceChanged(ProductPriceChanged $event): void
@@ -87,14 +104,15 @@ final class Product extends EventSourcedAggregateRoot
 
     public function snapshotState(): array
     {
-        return ['schema_version' => 1, 'id' => $this->id, 'name' => $this->name,
+        return ['schema_version' => 2, 'id' => $this->id, 'name' => $this->name,
             'cents' => $this->price->cents, 'currency' => $this->price->currency,
+            'sku' => $this->sku, 'description' => $this->description, 'legacy' => $this->legacy,
             'status' => $this->status->value, 'playhead' => $this->getPlayhead()];
     }
 
     public static function fromSnapshot(array $state): self
     {
-        if (($state['schema_version'] ?? null) !== 1 || !is_int($state['playhead']) || $state['playhead'] < 0) {
+        if (!in_array($state['schema_version'] ?? null, [1, 2], true) || !is_int($state['playhead']) || $state['playhead'] < 0) {
             throw new \InvalidArgumentException('Unsupported snapshot.');
         }
         $product = new self();
@@ -102,6 +120,9 @@ final class Product extends EventSourcedAggregateRoot
         $product->name = $state['name'];
         $product->price = new Money($state['cents'], $state['currency']);
         $product->status = ProductStatus::from($state['status']);
+        $product->sku = $state['sku'] ?? null;
+        $product->description = $state['description'] ?? null;
+        $product->legacy = $state['legacy'] ?? true;
         $product->snapshotOffset = $state['playhead'] + 1;
         return $product;
     }
@@ -120,7 +141,8 @@ final class Product extends EventSourcedAggregateRoot
             if (!($message->getPayload() instanceof ProductCreated
                 || $message->getPayload() instanceof ProductPriceChanged
                 || $message->getPayload() instanceof ProductPublished
-                || $message->getPayload() instanceof ProductArchived)) {
+                || $message->getPayload() instanceof ProductArchived
+                || $message->getPayload() instanceof ProductDetailsChanged)) {
                 throw new \InvalidArgumentException('Not a product stream.');
             }
             if ($message->getPlayhead() === 0 && !$message->getPayload() instanceof ProductCreated) {

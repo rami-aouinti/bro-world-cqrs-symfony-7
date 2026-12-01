@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Catalog;
 
 use App\Catalog\Application\Command\CreateProduct\CreateProductCommand;
+use App\Catalog\Application\Command\ChangeProductDetails\ChangeProductDetailsCommand;
 use App\Catalog\Application\Command\ChangeProductPrice\ChangeProductPriceCommand;
 use App\Catalog\Application\Command\PublishProduct\PublishProductCommand;
 use App\Catalog\Application\Command\ArchiveProduct\ArchiveProductCommand;
@@ -29,6 +30,17 @@ final class ProductController
         $id = Uuid::uuid4()->toString();
         $this->commands->handle(new CreateProductCommand($id, $data['name'], $this->cents($data), $this->currency($data)));
         return new JsonResponse(['id' => $id], 201, ['Location' => '/api/catalog/products/' . $id]);
+    }
+
+    #[Route('/{id}/details', methods: ['PATCH'])]
+    public function details(string $id, Request $request): JsonResponse
+    {
+        $data = $request->toArray();
+        if (!is_string($data['sku'] ?? null) || !is_string($data['description'] ?? null)) {
+            throw new \InvalidArgumentException('sku and description are required.');
+        }
+        $this->commands->handle(new ChangeProductDetailsCommand($this->id($id), $data['sku'], $data['description']));
+        return new JsonResponse(null, 204);
     }
 
     #[Route('/{id}/price', methods: ['PATCH'])]

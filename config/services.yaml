@@ -10,6 +10,7 @@ parameters:
 
   exception_to_status:
     InvalidArgumentException: 400
+    App\Catalog\Domain\Exception\ProductStateConflict: 409
     Broadway\EventStore\Exception\DuplicatePlayheadException: 409
     App\User\Domain\Exception\InvalidCredentialsException: 401
     App\User\Domain\Exception\ForbiddenException: 403
@@ -49,7 +50,7 @@ services:
 
     App\:
         resource: '../src/App/*'
-        exclude: ['../src/App/**/{Migrations,EventSubscriber}', '../src/App/Catalog/Domain/{Event,ValueObject,Product.php}', '../src/App/Catalog/Application/Command/**/*Command.php', '../src/App/Catalog/Application/Query/**/*Query.php']
+        exclude: ['../src/App/**/{Migrations,EventSubscriber}', '../src/App/Catalog/Domain/{Event,ValueObject,Exception,Product.php}', '../src/App/Catalog/Application/Command/**/*Command.php', '../src/App/Catalog/Application/Query/**/*Query.php']
     UI\:
         resource: '../src/UI/*'
         exclude: '../src/UI/**/{EventSubscriber}'

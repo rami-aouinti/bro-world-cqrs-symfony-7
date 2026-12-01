@@ -22,6 +22,7 @@ final class ElasticSearchEventRepository extends ElasticSearchRepository impleme
         $payload = $message->getPayload()->serialize();
         if (isset($payload['credentials']['password'])) { unset($payload['credentials']['password']); }
         $document = [
+            'id' => $message->getId() . ':' . $message->getPlayhead(),
             'type' => $message->getType(),
             'payload' => $payload,
             'aggregate_id' => $message->getId(),

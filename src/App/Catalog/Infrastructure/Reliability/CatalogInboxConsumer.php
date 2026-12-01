@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Infrastructure\Reliability;
 
-use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived};
+use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived, ProductDetailsChanged};
 use App\Catalog\Infrastructure\ReadModel\ProductProjector;
 use Broadway\Domain\DomainMessage;
 use Doctrine\DBAL\Connection;
@@ -21,7 +21,7 @@ final class CatalogInboxConsumer
     {
         $payload = $message->getPayload();
         if (!$payload instanceof ProductCreated && !$payload instanceof ProductPriceChanged
-            && !$payload instanceof ProductPublished && !$payload instanceof ProductArchived) { return; }
+            && !$payload instanceof ProductPublished && !$payload instanceof ProductArchived && !$payload instanceof ProductDetailsChanged) { return; }
         $eventId = Uuid::uuid5(Uuid::NAMESPACE_URL, 'catalog:' . $message->getId() . ':' . $message->getPlayhead())->toString();
         $this->connection->transactional(function () use ($message, $eventId): void {
             try {

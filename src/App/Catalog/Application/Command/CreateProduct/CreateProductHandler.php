@@ -15,7 +15,7 @@ final class CreateProductHandler implements CommandHandlerInterface
 
     public function __invoke(CreateProductCommand $command): void
     {
-        $product = Product::create($command->id, $command->name, new Money($command->cents, $command->currency));
+        $product = Product::create($command->id, $command->name, new Money($command->cents, $command->currency), $command->legacy);
         $this->repository->store($product);
     }
 }
