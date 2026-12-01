@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace UI\Http\Rest\Controller\Catalog;
+
+use App\Catalog\Application\Command\CreateProduct\CreateProductCommand;
+use App\Catalog\Application\Command\ChangeProductPrice\ChangeProductPriceCommand;
+use App\Catalog\Application\Command\PublishProduct\PublishProductCommand;
+use App\Catalog\Application\Command\ArchiveProduct\ArchiveProductCommand;
+use App\Catalog\Application\Query\GetProduct\GetProductQuery;
+use App\Catalog\Application\Query\ListProducts\ListProductsQuery;
+use App\Shared\Application\Command\CommandBusInterface;
+use App\Shared\Application\Query\QueryBusInterface;
+use Ramsey\Uuid\Uuid;
+use Symfony\Component\HttpFoundation\{JsonResponse, Request};
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/catalog/products')]
+final class ProductController
+{
+    public function __construct(private readonly CommandBusInterface $commands, private readonly QueryBusInterface $queries) {}
+
+    #[Route('', methods: ['POST'])]
+    public function create(Request $request): JsonResponse
+    {
+        $data = $request->toArray();
+        if (!is_string($data['name'] ?? null)) { throw new \InvalidArgumentException('name is required'); }
+        $id = Uuid::uuid4()->toString();
+        $this->commands->handle(new CreateProductCommand($id, $data['name'], $this->cents($data), $this->currency($data)));
+        return new JsonResponse(['id' => $id], 201, ['Location' => '/api/catalog/products/' . $id]);
+    }
+
+    #[Route('/{id}/price', methods: ['PATCH'])]
+    public function price(string $id, Request $request): JsonResponse
+    {
+        $data = $request->toArray();
+        $this->commands->handle(new ChangeProductPriceCommand($this->id($id), $this->cents($data), $this->currency($data)));
+        return new JsonResponse(null, 204);
+    }
+
+    #[Route('/{id}/publish', methods: ['POST'])]
+    public function publish(string $id): JsonResponse
+    {
+        $this->commands->handle(new PublishProductCommand($this->id($id)));
+        return new JsonResponse(null, 204);
+    }
+
+    #[Route('/{id}/archive', methods: ['POST'])]
+    public function archive(string $id): JsonResponse
+    {
+        $this->commands->handle(new ArchiveProductCommand($this->id($id)));
+        return new JsonResponse(null, 204);
+    }
+
+    #[Route('/{id}', methods: ['GET'])]
+    public function get(string $id): JsonResponse { return new JsonResponse($this->queries->ask(new GetProductQuery($this->id($id)))); }
+
+    #[Route('', methods: ['GET'])]
+    public function list(): JsonResponse { return new JsonResponse($this->queries->ask(new ListProductsQuery())); }
+
+    private function id(string $id): string { return Uuid::fromString($id)->toString(); }
+    private function cents(array $data): int
+    {
+        if (!is_int($data['cents'] ?? null)) { throw new \InvalidArgumentException('cents must be an integer'); }
+        return $data['cents'];
+    }
+    private function currency(array $data): string
+    {
+        if (!is_string($data['currency'] ?? null)) { throw new \InvalidArgumentException('currency must be a string'); }
+        return $data['currency'];
+    }
+}

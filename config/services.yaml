@@ -48,7 +48,7 @@ services:
 
     App\:
         resource: '../src/App/*'
-        exclude: '../src/App/**/{Migrations,EventSubscriber}'
+        exclude: ['../src/App/**/{Migrations,EventSubscriber}', '../src/App/Catalog/Domain/{Event,ValueObject,Product.php}', '../src/App/Catalog/Application/Command/**/*Command.php', '../src/App/Catalog/Application/Query/**/*Query.php']
     UI\:
         resource: '../src/UI/*'
         exclude: '../src/UI/**/{EventSubscriber}'
@@ -64,6 +64,9 @@ services:
     App\Shared\Infrastructure\Bus\AsyncEvent\MessengerAsyncEventBus:
         arguments:
           - '@messenger.bus.event.async'
+
+    App\Catalog\Domain\Repository\ProductRepositoryInterface: '@App\Catalog\Infrastructure\Repository\ProductStore'
+    App\Catalog\Application\Query\ProductReadRepositoryInterface: '@App\Catalog\Infrastructure\ReadModel\ProductReadRepository'
 
     ### Interface bindings
     App\User\Domain\Repository\UserReadModelRepositoryInterface: '@App\User\Infrastructure\ReadModel\Mysql\MysqlReadModelUserRepository'
