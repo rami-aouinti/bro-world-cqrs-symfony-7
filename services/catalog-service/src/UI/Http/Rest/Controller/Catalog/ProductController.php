@@ -55,8 +55,7 @@ final class ProductController
     #[Route('/{id}/publish', methods: ['POST'])]
     public function publish(string $id): JsonResponse
     {
-        $this->commands->handle(new PublishProductCommand($this->id($id)));
-        return new JsonResponse(null, 204);
+        return new JsonResponse(['error'=>'Use the lifecycle approval and publication endpoint'],409);
     }
 
     #[Route('/{id}/archive', methods: ['POST'])]

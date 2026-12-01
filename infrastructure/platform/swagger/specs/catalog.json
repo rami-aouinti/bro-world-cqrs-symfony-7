@@ -765,7 +765,7 @@
       "post": {
         "operationId": "publishProduct",
         "summary": "Publish product",
-        "description": "Required realm role: catalog.write. platform.admin also grants access. Requires SKU and description for new products.",
+        "description": "Use the lifecycle approval and publication endpoint.",
         "tags": [
           "Products"
         ],
@@ -781,59 +781,11 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Command accepted; no response body"
-          },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, expired or invalid bearer token"
-          },
-          "403": {
-            "description": "Insufficient Keycloak realm role"
-          },
-          "404": {
-            "description": "Resource not found or projection not yet available",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "409": {
-            "description": "Business state or concurrent write conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Gateway rate limit exceeded"
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "description": "Lifecycle required"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/catalog/products/{id}/archive": {
@@ -3425,6 +3377,82 @@
           },
           "403": {
             "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/catalog/lifecycle/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Authoritative lifecycle state and event history (admin)",
+        "responses": {
+          "200": {
+            "description": "State and events"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Apply lifecycle transition (admin)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action",
+                  "reason",
+                  "version"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "submit",
+                      "approve",
+                      "reject",
+                      "publish",
+                      "suspend",
+                      "resume",
+                      "revise"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New aggregate state"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Invalid transition or concurrent change"
           }
         }
       }
