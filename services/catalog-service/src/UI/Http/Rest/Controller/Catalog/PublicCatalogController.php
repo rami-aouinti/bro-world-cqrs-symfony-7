@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 final readonly class PublicCatalogController
 {
     private const SELECT='SELECT p.id,p.name,p.cents,p.currency,p.sku,p.description,f.payload FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
-    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger) {}
+    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger,private \App\Catalog\Application\Media\ManageMedia $media) {}
     #[Route('', methods:['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -81,6 +81,8 @@ final readonly class PublicCatalogController
         if($variant){$row['parent_id']=$variant['parent_id'];if($variant['image_url']){$row['thumbnail']=$variant['image_url'];$row['images']=[$variant['image_url']];}}
         $content=$this->content->publicContent($row['id']);
         if(!empty($content['images'])){$row['images']=$content['images'];$row['thumbnail']=$content['images'][0];}
+        $uploaded=$this->media->urls($row['id']);
+        if($uploaded){$row['images']=array_values(array_unique(array_merge($uploaded,$row['images']??[])));$row['thumbnail']=$uploaded[0];}
         if($detail) {
             $content['relations']=array_map(fn($p)=>$this->pricing->effective($p,$now),$content['relations']);
             $row['content']=$content;

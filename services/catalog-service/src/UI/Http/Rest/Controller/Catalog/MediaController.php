@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+namespace UI\Http\Rest\Controller\Catalog;
+use App\Catalog\Application\Media\ManageMedia;
+use Symfony\Component\HttpFoundation\{JsonResponse,Request,Response};
+use Symfony\Component\Routing\Attribute\Route;
+final readonly class MediaController {
+ public function __construct(private ManageMedia $media){}
+ #[Route('/catalog/media/{product}',methods:['GET'])]
+ public function list(string $product):JsonResponse{return new JsonResponse(['items'=>$this->media->list($product)]);}
+ #[Route('/catalog/media/{product}',methods:['POST'])]
+ public function upload(string $product,Request $r):JsonResponse{return new JsonResponse(['items'=>$this->media->upload($product,$r->toArray())],201);}
+ #[Route('/catalog/media/{product}/{id}',methods:['PUT'])]
+ public function update(string $product,string $id,Request $r):JsonResponse{return new JsonResponse(['items'=>$this->media->update($product,$id,$r->toArray())]);}
+ #[Route('/catalog/media/{product}/{id}',methods:['DELETE'])]
+ public function delete(string $product,string $id):JsonResponse{$this->media->remove($product,$id);return new JsonResponse(null,204);}
+ #[Route('/catalog/public/media/{id}',methods:['GET'])]
+ public function publicFile(string $id):Response{return $this->response($this->media->file($id));}
+ #[Route('/catalog/media/{product}/{id}/file',methods:['GET'])]
+ public function preview(string $product,string $id):Response{return $this->response($this->media->file($id,$product));}
+ private function response(?array $file):Response{
+  if(!$file)return new JsonResponse(['error'=>'Media not found'],404);
+  return new Response($file['data'],200,['Content-Type'=>$file['mime'],'X-Content-Type-Options'=>'nosniff','Content-Security-Policy'=>"default-src 'none'; sandbox",'Cache-Control'=>'no-store','Content-Disposition'=>'inline']);
+ }
+}
