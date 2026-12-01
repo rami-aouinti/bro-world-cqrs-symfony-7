@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain;
 
-use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived, ProductDetailsChanged};
+use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived, ProductDetailsChanged, ProductLifecycleChanged};
 use App\Catalog\Domain\ValueObject\{Money, ProductStatus, Sku, ProductDescription};
 use App\Catalog\Domain\Specification\PublishableProduct;
 use Broadway\EventSourcing\EventSourcedAggregateRoot;
@@ -36,7 +36,7 @@ final class Product extends EventSourcedAggregateRoot
 
     public function changePrice(Money $price): void
     {
-        $this->assertMutable();
+        $this->assertEditable();
         if ($price->currency !== $this->price->currency) {
             throw new \InvalidArgumentException('Currency cannot change.');
         }
@@ -51,9 +51,32 @@ final class Product extends EventSourcedAggregateRoot
         $this->apply(new ProductPublished($this->id));
     }
 
+    public function transition(string $action, string $actor, string $reason): void
+    {
+        if (strlen($actor)!==64 || mb_strlen($reason)>500 || trim($reason)==='') throw new \InvalidArgumentException('A reason is required (1-500 characters).');
+        $target = match ($action) {
+            'submit' => $this->status===ProductStatus::Draft ? ProductStatus::InReview : null,
+            'approve' => $this->status===ProductStatus::InReview ? ProductStatus::Approved : null,
+            'reject' => $this->status===ProductStatus::InReview ? ProductStatus::Draft : null,
+            'publish' => $this->status===ProductStatus::Approved ? ProductStatus::Published : null,
+            'suspend' => $this->status===ProductStatus::Published ? ProductStatus::Suspended : null,
+            'resume' => $this->status===ProductStatus::Suspended ? ProductStatus::Published : null,
+            'revise' => in_array($this->status,[ProductStatus::Approved,ProductStatus::Suspended],true) ? ProductStatus::Draft : null,
+            default => null,
+        };
+        if ($target===null) throw new \App\Catalog\Domain\Exception\ProductStateConflict('Invalid lifecycle transition.');
+        if (in_array($target,[ProductStatus::InReview,ProductStatus::Approved,ProductStatus::Published],true) && ($this->sku===null || $this->description===null)) throw new \App\Catalog\Domain\Exception\ProductStateConflict('SKU and description required.');
+        $this->apply(new ProductLifecycleChanged($this->id,$this->status->value,$target->value,$actor,trim($reason)));
+    }
+
+    protected function applyProductLifecycleChanged(ProductLifecycleChanged $event):void
+    {
+        $this->status=ProductStatus::from($event->to);
+    }
+
     public function changeDetails(Sku $sku, ProductDescription $description): void
     {
-        $this->assertMutable();
+        $this->assertEditable();
         if ($this->sku !== $sku->value || $this->description !== $description->value) {
             $this->apply(new ProductDetailsChanged($this->id, $sku->value, $description->value));
         }
@@ -69,6 +92,12 @@ final class Product extends EventSourcedAggregateRoot
     {
         $this->assertMutable();
         $this->apply(new ProductArchived($this->id));
+    }
+
+    private function assertEditable():void
+    {
+        $this->assertMutable();
+        if (in_array($this->status,[ProductStatus::InReview,ProductStatus::Approved],true)) throw new \App\Catalog\Domain\Exception\ProductStateConflict('Return product to draft before editing reviewed fields.');
     }
 
     private function assertMutable(): void
@@ -142,7 +171,8 @@ final class Product extends EventSourcedAggregateRoot
                 || $message->getPayload() instanceof ProductPriceChanged
                 || $message->getPayload() instanceof ProductPublished
                 || $message->getPayload() instanceof ProductArchived
-                || $message->getPayload() instanceof ProductDetailsChanged)) {
+                || $message->getPayload() instanceof ProductDetailsChanged
+                || $message->getPayload() instanceof ProductLifecycleChanged)) {
                 throw new \InvalidArgumentException('Not a product stream.');
             }
             if ($message->getPlayhead() === 0 && !$message->getPayload() instanceof ProductCreated) {

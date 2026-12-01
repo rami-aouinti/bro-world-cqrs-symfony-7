@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Infrastructure\ReadModel;
 
-use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived, ProductDetailsChanged};
+use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived, ProductDetailsChanged, ProductLifecycleChanged};
 use Broadway\Domain\DomainMessage;
 use Doctrine\DBAL\Connection;
 
@@ -26,6 +26,7 @@ final class ProductProjector
         $changes = match (true) {
             $event instanceof ProductDetailsChanged => ['sku' => $event->sku, 'description' => $event->description],
             $event instanceof ProductPriceChanged => ['cents' => $event->cents, 'currency' => $event->currency],
+            $event instanceof ProductLifecycleChanged => ['status' => $event->to],
             $event instanceof ProductPublished => ['status' => 'published'],
             $event instanceof ProductArchived => ['status' => 'archived'],
             default => null,

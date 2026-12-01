@@ -13,7 +13,7 @@ final readonly class ProductPageQuery implements QueryInterface
         if ($page < 1 || $limit < 1 || $limit > 100 || $page > intdiv(10000, $limit)) {
             throw new \InvalidArgumentException('Invalid pagination (maximum window 10000).');
         }
-        if ($status !== null && !in_array($status, ['draft', 'published', 'archived'], true)) { throw new \InvalidArgumentException('Invalid status.'); }
+        if ($status !== null && !in_array($status, ['draft', 'in_review', 'approved', 'published', 'suspended', 'archived'], true)) { throw new \InvalidArgumentException('Invalid status.'); }
         if ($currency !== null && !in_array($currency, ['EUR','USD','GBP'], true)) { throw new \InvalidArgumentException('Invalid currency.'); }
         if (($minCents !== null || $maxCents !== null || in_array($sort, ['price_asc','price_desc'], true)) && $currency === null) { throw new \InvalidArgumentException('Currency required for price filters or sorting.'); }
         if (($minCents !== null && $minCents < 0) || ($maxCents !== null && $maxCents < 0) || ($minCents !== null && $maxCents !== null && $minCents > $maxCents)) { throw new \InvalidArgumentException('Invalid price range.'); }
