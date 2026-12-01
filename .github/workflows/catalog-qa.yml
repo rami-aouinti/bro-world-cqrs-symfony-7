@@ -15,7 +15,6 @@ jobs:
       - run: bash scripts/catalog-qa.sh
       - name: Build React applications
         run: |
-          docker compose --env-file /dev/null -f compose.microservices.yaml config >/dev/null 2>&1 || true
           docker build -f frontends/Dockerfile --build-arg APP=shop frontends
           docker build -f frontends/Dockerfile --build-arg APP=admin frontends
       - name: Start platform and validate public API
@@ -24,5 +23,7 @@ jobs:
           bash scripts/platform-media-up.sh
           docker compose --env-file .env.microservices -f compose.microservices.yaml exec -T catalog-service php bin/console lint:container
           bash scripts/catalog-public-smoke.sh
+          bash scripts/catalog-security-smoke.sh
+          bash scripts/platform-smoke.sh
       - if: failure()
         run: docker compose --env-file .env.microservices -f compose.microservices.yaml --profile media logs --tail=80 catalog-service catalog-media-worker || true
