@@ -14,12 +14,17 @@ security:
         ROLE_CATALOG_WRITE: [ROLE_CATALOG_READ]
         ROLE_INVENTORY_WRITE: [ROLE_INVENTORY_READ]
     access_control:
-        - { path: ^/health/, roles: PUBLIC_ACCESS }
-        - { path: '^/api/catalog/public/products(?:/[^/]+)?: [GET, HEAD], roles: ROLE_CATALOG_READ }
-        - { path: ^/api/catalog/, roles: ROLE_CATALOG_WRITE }
-        - { path: ^/, roles: ROLE_NO_ACCESS }
-, methods: [GET, HEAD], roles: PUBLIC_ACCESS }
-        - { path: '^/api/catalog/suppliers(?:/|$)', roles: ROLE_PLATFORM_ADMIN }
-        - { path: ^/api/catalog/, methods: [GET, HEAD], roles: ROLE_CATALOG_READ }
-        - { path: ^/api/catalog/, roles: ROLE_CATALOG_WRITE }
-        - { path: ^/, roles: ROLE_NO_ACCESS }
+        - path: '^/health/'
+          roles: PUBLIC_ACCESS
+        - path: '^/api/catalog/public/products(?:/[^/]+)?$'
+          roles: PUBLIC_ACCESS
+          methods: [GET, HEAD]
+        - path: '^/api/catalog/suppliers(?:/|$)'
+          roles: ROLE_PLATFORM_ADMIN
+        - path: '^/api/catalog/'
+          roles: ROLE_CATALOG_READ
+          methods: [GET, HEAD]
+        - path: '^/api/catalog/'
+          roles: ROLE_CATALOG_WRITE
+        - path: '^/'
+          roles: ROLE_NO_ACCESS
