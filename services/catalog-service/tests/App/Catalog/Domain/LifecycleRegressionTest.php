@@ -31,7 +31,14 @@ final class LifecycleRegressionTest extends TestCase {
   $restored=Product::fromSnapshot($p->snapshotState());$version=$p->getPlayhead();
   $restored->transition('approve',str_repeat('a',64),'QA');
   self::assertSame($version+1,$restored->getPlayhead());
-  foreach($restored->getUncommittedEvents() as $message)self::assertSame($version+1,$message->getPlayhead());
-  $p->initializeState($restored->getUncommittedEvents());self::assertSame(ProductStatus::Approved,$p->status());
+  $tail=iterator_to_array($restored->getUncommittedEvents());
+  self::assertCount(1,$tail);
+  self::assertInstanceOf(ProductLifecycleChanged::class,$tail[0]->getPayload());
+  self::assertSame($version+1,$tail[0]->getPlayhead());
+  self::assertSame(ProductStatus::Approved,$restored->status());
+  $replayed=Product::fromSnapshot($p->snapshotState());
+  $replayed->initializeState(new \Broadway\Domain\DomainEventStream($tail));
+  self::assertSame(ProductStatus::Approved,$replayed->status());
+  self::assertSame($restored->snapshotState(),$replayed->snapshotState());
  }
 }
