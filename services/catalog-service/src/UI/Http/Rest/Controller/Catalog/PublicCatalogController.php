@@ -16,11 +16,11 @@ final readonly class PublicCatalogController
         $page=max(1,min(500,$request->query->getInt('page',1)));
         $limit=max(1,min(50,$request->query->getInt('limit',12)));
         $q=mb_substr(trim($request->query->getString('q')),0,100);
-        $category=mb_substr(trim($request->query->getString('category')),0,100);
+        $category=mb_substr(trim($request->query->getString('category')),0,160);
         $brand=mb_substr(trim($request->query->getString('brand')),0,160);
         $where="p.status='published'";
         $params=[];
-        if($q!=='') { $where.=" AND (p.name LIKE ? OR p.sku LIKE ? OR p.description LIKE ? OR JSON_UNQUOTE(JSON_EXTRACT(f.payload,'$.brand')) LIKE ?)"; $params=array_fill(0,4,'%'.$q.'%'); }
+        if($q!=='') { $where.=" AND (p.name LIKE ? OR p.sku LIKE ? OR p.description LIKE ? OR EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.name LIKE ?))"; $params=array_fill(0,4,'%'.$q.'%'); }
         if($category!=='') { $where.=" AND EXISTS (SELECT 1 FROM catalog_product_categories pc JOIN catalog_categories c ON c.id=pc.category_id WHERE pc.product_id=p.id AND c.active=1 AND c.slug=?)"; $params[]=$category; }
         if($brand!=='') { $where.=" AND EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.slug=?)"; $params[]=$brand; }
         $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id WHERE '.$where,$params);
