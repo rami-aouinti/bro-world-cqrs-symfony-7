@@ -1,0 +1,7 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\Blog\PageStore: ~
+    UI\Http\Rest\Controller\BlogController:
+        tags: ['controller.service_arguments']
