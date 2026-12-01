@@ -1,0 +1,9 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    UI\Http\Rest\Controller\:
+        resource: '../src/UI/Http/Rest/Controller/'
+        tags: ['controller.service_arguments']
+    App\Commerce\:
+        resource: '../src/App/Commerce/'
