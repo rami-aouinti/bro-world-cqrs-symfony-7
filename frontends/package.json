@@ -1,0 +1,19 @@
+{
+  "name": "bro-world-frontends",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite --host 0.0.0.0"
+  },
+  "dependencies": {
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "react-router-dom": "7.9.4",
+    "keycloak-js": "26.2.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.1"
+  }
+}

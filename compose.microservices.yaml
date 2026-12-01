@@ -299,6 +299,22 @@ services:
       - ./infrastructure/platform/swagger/nginx.conf:/etc/nginx/templates/default.conf.template:ro
     ports: ["127.0.0.1:8083:8080"]
     restart: unless-stopped
+  shop:
+    image: bro-world/shop:local
+    build:
+      context: ./frontends
+      args: {APP: shop}
+    ports: ["127.0.0.1:5173:8080"]
+    restart: unless-stopped
+    depends_on:
+      kong: {condition: service_healthy}
+      admin: {condition: service_started}
+  admin:
+    image: bro-world/admin:local
+    build:
+      context: ./frontends
+      args: {APP: admin}
+    restart: unless-stopped
 volumes:
   mysql-user-data:
   mysql-catalog-data:

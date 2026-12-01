@@ -123,3 +123,22 @@ Le token expire après 300 secondes. Ne pas partager le token ou le secret du cl
 Le serveur relatif par défaut utilise un proxy same-origin vers Kong, évitant les problèmes CORS et conservant la sécurité des APIs.
 Les 16 opérations métier sont décrites dans trois contrats OpenAPI 3.0.3 maintenus manuellement (pas de génération automatique depuis les contrôleurs). Les health checks internes ne sont pas exposés par Kong et ne sont donc pas inclus.
 Les projections Catalog/Inventory sont asynchrones ; une lecture immédiate après une commande peut renvoyer 404 ou un état antérieur.
+
+## Frontends React
+
+- Shop public : http://localhost:5173/ ; uniquement les produits publiés, recherche et détail.
+- Admin : http://localhost:5173/admin/ ; application React séparée, proxifiée par le Shop pour réutiliser le client Keycloak platform-web existant (Authorization Code + PKCE).
+- API calls same-origin via Kong; aucun secret client ni token machine dans le navigateur.
+- Dans Keycloak (http://localhost:8081), realm bro-world, créer un utilisateur humain, définir son mot de passe, lui attribuer le rôle realm platform.admin. Ne pas utiliser le compte service platform-cli dans le navigateur.
+- Produits : brouillon, détails, prix, publication, archivage ; inventaire : réception, réservation, confirmation, libération.
+- Utilisateurs : liste paginée des profils existants, gestion des identités dans la console Keycloak (pas de CRUD d'identité dans React).
+- Fournisseurs : annuaire CRUD simple dans Catalog (table catalog_suppliers), réservé au rôle platform.admin. Pas encore de lien produit-fournisseur, workflow achats, ni Event Sourcing fournisseurs.
+- Public API : GET /api/catalog/public/products et /{id}; seules les projections publiées sont retournées, aucun stock interne ni données personnelles.
+- Pas de paiement, panier, commande, stockage d'images ni catalogue de catégories dans cette première version.
+- Démarrage après git pull :
+    
+    docker compose --env-file .env.microservices -f compose.microservices.yaml build catalog-service user-service shop admin
+    docker compose --env-file .env.microservices -f compose.microservices.yaml run --rm --no-deps catalog-migrate
+    docker compose --env-file .env.microservices -f compose.microservices.yaml up -d --no-deps catalog-service user-service catalog-worker catalog-outbox admin shop
+
+- Le chart Helm ne déploie pas encore les frontends. Les fichiers OpenAPI existants doivent être complétés pour les nouvelles routes. Les dépendances npm sont épinglées au niveau direct, générer et versionner package-lock.json avant publication.
