@@ -7,7 +7,14 @@ try{
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin,{waitUntil:'domcontentloaded'});
- await page.getByRole('heading',{name:'Nos produits'}).waitFor();
+ await page.getByRole('region',{name:'Produits'}).waitFor();
+ await page.getByRole('button',{name:'Filtres & tri'}).click();
+ await page.getByRole('dialog',{name:'Filtres & tri'}).waitFor();
+ await page.getByRole('button',{name:'Fermer les filtres'}).click();
+ await page.getByRole('dialog',{name:'Filtres & tri'}).waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Compte',exact:true}).click();
+ await page.getByRole('button',{name:'Login',exact:true}).waitFor();
+ await page.keyboard.press('Escape');
  const response=await page.request.get(origin+'/api/catalog/public/products?limit=1');
  assert.equal(response.status(),200);
  const {items}=await response.json();
@@ -20,7 +27,7 @@ try{
  await page.goto(origin);
  await page.getByRole('searchbox').fill('iph');
  await page.getByRole('button',{name:'Rechercher',exact:true}).click();
- await page.getByRole('heading',{name:'Nos produits'}).waitFor();
+ await page.getByRole('region',{name:'Produits'}).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Browser smoke passed');
 }finally{await browser.close()}
