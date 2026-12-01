@@ -15,5 +15,5 @@ doctrine:
         mapping_types:
             uuid_binary: binary
     orm:
+        enable_native_lazy_objects: true
         auto_mapping: false
-        auto_generate_proxy_classes: false
