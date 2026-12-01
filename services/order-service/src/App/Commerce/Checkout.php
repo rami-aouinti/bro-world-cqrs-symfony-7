@@ -16,9 +16,29 @@ final readonly class Checkout {
   try {
    $old=$this->db->fetchAssociative('SELECT owner_hash,request_hash FROM shop_orders WHERE id=?',[$id]);
    if($old){if($old['owner_hash']!==$owner||$old['request_hash']!==$hash)throw new \InvalidArgumentException('Order ID conflict');return $this->read($id,$owner);}
-   $lines=[];$total=0;$currency=null;
-   foreach($quantities as $p=>$q){$product=$this->http->call('http://catalog-service:8080/api/catalog/public/products/'.$p);$c=(int)$product['cents'];$cur=$product['currency'];if($c<1||($currency!==null&&$currency!==$cur))throw new \InvalidArgumentException('Mixed currencies are not supported');$currency=$cur;$total+=$c*$q;$lines[]=['id'=>$p,'name'=>$product['name'],'cents'=>$c,'quantity'=>$q];}
-   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean){$this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);foreach($lines as $l)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$l['id'],'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$l['id'])->toString(),'quantity'=>$l['quantity'],'status'=>'new']);});
+   $lines=[];$total=0;$currency=null;$stock=[];
+   foreach($quantities as $p=>$q){
+    $product=$this->http->call('http://catalog-service:8080/api/catalog/public/products/'.$p);$c=(int)$product['cents'];$cur=$product['currency'];
+    if($c<1||($currency!==null&&$currency!==$cur))throw new \InvalidArgumentException('Mixed currencies are not supported');
+    $currency=$cur;$total+=$c*$q;$line=['id'=>$p,'name'=>$product['name'],'cents'=>$c,'quantity'=>$q];
+    $bundle=$product['bundle']??null;
+    if($bundle!==null){
+     if(($bundle['configuration_available']??false)!==true||count($bundle['components']??[])<2||count($bundle['components'])>10)throw new \InvalidArgumentException('Bundle unavailable');
+     $line['components']=$bundle['components'];
+     foreach($bundle['components'] as $component){
+      $child=$component['id']??null;$units=$component['quantity']??null;
+      if(!is_string($child)||!Uuid::isValid($child)||!is_int($units)||$units<1||$units>10)throw new \RuntimeException('Invalid catalog bundle definition');
+      $stock[$child]=($stock[$child]??0)+$units*$q;
+     }
+    }else{$stock[$p]=($stock[$p]??0)+$q;}
+    $lines[]=$line;
+   }
+   if(count($stock)>30||max($stock)>9900)throw new \InvalidArgumentException('Expanded cart exceeds reservation limits');
+   ksort($stock);
+   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock){
+    $this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);
+    foreach($stock as $productId=>$quantity)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$productId,'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$productId)->toString(),'quantity'=>$quantity,'status'=>'new']);
+   });
    return $this->read($id,$owner);
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
  }

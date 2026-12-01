@@ -32,7 +32,7 @@ security:
         - path: '^/api/catalog/public/media/[^/]+$'
           roles: PUBLIC_ACCESS
           methods: [GET, HEAD]
-        - path: '^/api/catalog/(attributes|variants|content|pricing|media)(?:/|$)'
+        - path: '^/api/catalog/(attributes|variants|content|pricing|media|bundles)(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
         - path: '^/api/catalog/taxonomy(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
