@@ -7,7 +7,7 @@ final class S3MediaStorage {
   if(!$endpoint||!$access||!$secret||!defined('CURLOPT_AWS_SIGV4'))throw new \RuntimeException('Media storage not configured');
   $path='/catalog-media'.($key!==''?'/'.$key:'');
   $ch=curl_init($endpoint.$path);
-  $options=[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>5,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_AWS_SIGV4=>'aws:amz:us-east-1:s3',CURLOPT_USERPWD=>$access.':'.$secret,CURLOPT_HTTPHEADER=>['Content-Type: '.$mime,'x-amz-content-sha256: '.hash('sha256',$data),'Expect:']];
+  $options=[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>5,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_AWS_SIGV4=>'aws:amz:us-east-1:s3',CURLOPT_USERPWD=>$access.':'.$secret,CURLOPT_HTTPHEADER=>['Content-Type: '.$mime,'x-amz-content-sha256: '.hash('sha256',$data)]];
   if($method==='PUT')$options[CURLOPT_POSTFIELDS]=$data;
   if($method==='HEAD')$options[CURLOPT_NOBODY]=true;
   curl_setopt_array($ch,$options);$body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
@@ -15,9 +15,9 @@ final class S3MediaStorage {
   return [$status,$body];
  }
  public function put(string $key,string $data,string $mime):void{
-  [$status]=$this->request('PUT',$key,$data,$mime);
+  [$status,$body]=$this->request('PUT',$key,$data,$mime);
   if($status===404){[$created]=$this->request('PUT');if($created!==200&&$created!==409)throw new \RuntimeException('Cannot initialize media bucket');[$status]=$this->request('PUT',$key,$data,$mime);}
-  if($status!==200)throw new \RuntimeException('Media upload failed: HTTP '.$status);
+  if($status!==200){preg_match('~<Code>([A-Za-z0-9]+)</Code>~',$body,$matches);throw new \RuntimeException('Media upload failed: HTTP '.$status. (isset($matches[1])?' ('.$matches[1].')':''));}
  }
  public function get(string $key):string{
   [$status,$data]=$this->request('GET',$key);if($status!==200)throw new \RuntimeException('Media unavailable: HTTP '.$status);return $data;
