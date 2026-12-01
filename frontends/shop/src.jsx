@@ -8,7 +8,7 @@ import {ThemeToggle} from '../shared/theme';
 import {CommerceProvider,CartLink,AddToCart,Cart,Checkout,Orders,OrderPage} from './commerce';
 import {CustomerReviews,ReviewPage} from './reviews';
 const base='/api/catalog/public/products';
-const image=url=>{try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
+const image=url=>{if(typeof url==='string'&&/^\/api\/catalog\/public\/media\/[0-9a-f-]{36}$/i.test(url))return url;try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
 function Photo({url,name}){const [failed,setFailed]=useState(false);const src=image(url);return src&&!failed?<img className="shop-image" src={src} alt={name} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<div className="product-art">◇</div>}
 function Rating({value}){return value!=null?<span className="rating">★ {Number(value).toFixed(1)} / 5</span>:null}
 function Price({product:p}){return <div>{p.promotion&&<div className="row"><span className="pill">{p.promotion.name}</span><del className="muted">{money({...p,cents:p.base_cents})}</del></div>}<p className="price">{money(p)}</p></div>}
