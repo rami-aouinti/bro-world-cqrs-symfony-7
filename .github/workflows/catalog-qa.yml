@@ -1,0 +1,28 @@
+name: Catalog quality gates
+on:
+  push:
+    branches: [main]
+    paths: ['services/catalog-service/**','packages/**','frontends/**','infrastructure/platform/**','scripts/catalog-*','scripts/platform-*','compose.microservices.yaml','.github/workflows/catalog-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/catalog-qa.sh
+      - name: Build React applications
+        run: |
+          docker compose --env-file /dev/null -f compose.microservices.yaml config >/dev/null 2>&1 || true
+          docker build -f frontends/Dockerfile --build-arg APP=shop frontends
+          docker build -f frontends/Dockerfile --build-arg APP=admin frontends
+      - name: Start platform and validate public API
+        run: |
+          bash scripts/platform-up.sh
+          bash scripts/platform-media-up.sh
+          docker compose --env-file .env.microservices -f compose.microservices.yaml exec -T catalog-service php bin/console lint:container
+          bash scripts/catalog-public-smoke.sh
+      - if: failure()
+        run: docker compose --env-file .env.microservices -f compose.microservices.yaml --profile media logs --tail=80 catalog-service catalog-media-worker || true
