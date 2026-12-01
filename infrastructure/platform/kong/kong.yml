@@ -54,6 +54,15 @@ services:
         paths: ["~/api/payments/webhooks/(?:stripe|paypal)$"]
         methods: [POST]
         strip_path: false
+  - name: blog-service
+    url: http://blog-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: blog-api
+        paths: [/api/blog]
+        strip_path: false
 plugins:
   - name: correlation-id
     config:

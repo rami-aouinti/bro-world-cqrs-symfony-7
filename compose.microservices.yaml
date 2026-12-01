@@ -58,6 +58,62 @@ services:
     depends_on:
       mysql-user: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-blog:
+    profiles: [blog]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${BLOG_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: blog_db
+      MYSQL_USER: blog_app
+      MYSQL_PASSWORD: ${BLOG_DB_PASSWORD:-}
+    volumes: [mysql-blog-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  blog-service:
+    profiles: [blog]
+    image: bro-world/blog-service:local
+    build:
+      <<: *build
+      args: {SERVICE: blog}
+    environment: &blog-env
+      SERVICE_NAME: blog-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${BLOG_APP_SECRET:-}
+      DATABASE_HOST: mysql-blog
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: blog_db
+      DATABASE_USER: blog_app
+      DATABASE_PASSWORD: ${BLOG_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
+      REDIS_DSN: redis://redis:6379
+      ELASTIC_HOST: elasticsearch:9200
+    depends_on:
+      mysql-blog: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  blog-migrate:
+    image: bro-world/blog-service:local
+    profiles: [blog-maintenance]
+    environment: *blog-env
+    depends_on:
+      mysql-blog: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
   rustfs:
     image: ${CATALOG_RUSTFS_IMAGE:-rustfs/rustfs:latest}
     profiles: [media]
@@ -514,6 +570,7 @@ services:
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
 volumes:
+  mysql-blog-data:
   catalog-prometheus-data:
   catalog-grafana-data:
   media-data:
