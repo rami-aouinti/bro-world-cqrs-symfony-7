@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 final readonly class PublicCatalogController
 {
     private const SELECT='SELECT p.id,p.name,p.cents,p.currency,p.sku,p.description,f.payload FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
-    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger,private \App\Catalog\Application\Media\ManageMedia $media,private \App\Catalog\Application\Bundles\ManageBundles $bundles,private \App\Catalog\Application\Pricing\ManageTiers $tiers) {}
+    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger,private \App\Catalog\Application\Media\ManageMedia $media,private \App\Catalog\Application\Bundles\ManageBundles $bundles,private \App\Catalog\Application\Pricing\ManageTiers $tiers,private \App\Catalog\Infrastructure\ReadModel\PublicProductBatch $batch) {}
     #[Route('', methods:['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -49,7 +49,7 @@ final readonly class PublicCatalogController
         $brandClause=" AND EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.slug=?)";
         if($category!==''){$where.=$categoryClause;$params[]=$category;}
         if($brand!==''){$where.=$brandClause;$params[]=$brand;}
-        $from=' FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
+        $from=' FROM catalog_products p';
         $total=(int)$this->db->fetchOne('SELECT COUNT(*)'.$from.' WHERE '.$where,$params);
         $order='p.name,p.id';$orderParams=[];
         if($sort==='price_asc')$order='p.cents ASC,p.id';
@@ -61,7 +61,8 @@ final readonly class PublicCatalogController
         $brandFacets=$this->db->fetchAllAssociative('SELECT b.slug,b.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_brands pb ON pb.product_id=p.id JOIN catalog_brands b ON b.id=pb.brand_id AND b.active=1 WHERE '.$facetWhere.($category!==''?$categoryClause:'').' GROUP BY b.slug,b.name ORDER BY b.name',array_merge($facetParams,$category!==''?[$category]:[]));
         $optionFacets=$this->db->fetchAllAssociative('SELECT o.id,o.label,a.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_attribute_options pa ON pa.product_id=p.id JOIN catalog_attribute_options o ON o.id=pa.option_id JOIN catalog_attributes a ON a.id=pa.attribute_id WHERE '.$where.' GROUP BY o.id,o.label,a.name ORDER BY a.name,o.label LIMIT 200',$params);
         $now=gmdate('Y-m-d H:i:s');
-        return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string')),'facets'=>['categories'=>$categoryFacets,'brands'=>$brandFacets,'options'=>$optionFacets],'search_engine'=>$engine,'search_truncated'=>$truncated]);
+        $batch=$this->batch->load(array_column($items,'id'),$now);
+        return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now,$batch[$r['id']]),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string')),'facets'=>['categories'=>$categoryFacets,'brands'=>$brandFacets,'options'=>$optionFacets],'search_engine'=>$engine,'search_truncated'=>$truncated]);
     }
     #[Route('/{id}', methods:['GET'])]
     public function detail(string $id): JsonResponse
@@ -70,7 +71,7 @@ final readonly class PublicCatalogController
         $row=$this->db->fetchAssociative(self::SELECT." WHERE p.id=? AND p.status='published'",[$id]);
         return $row===false?new JsonResponse(['error'=>'Product not found'],404):new JsonResponse($this->present($row,true,gmdate('Y-m-d H:i:s')));
     }
-    private function present(array $row,bool $detail,string $now): array
+    private function present(array $row,bool $detail,string $now,?array $batch=null): array
     {
         $raw=$row['payload']===null?[]:json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
         unset($row['payload']);
@@ -79,17 +80,29 @@ final readonly class PublicCatalogController
         $fields=['category','brand','thumbnail','images','rating','discountPercentage','availabilityStatus','tags'];
         if($detail) { $fields=array_merge($fields,['weight','dimensions','warrantyInformation','shippingInformation','returnPolicy','minimumOrderQuantity']); }
         foreach($fields as $key) { if(isset($raw[$key])) { $row[$key]=$raw[$key]; } }
-        $row['categories']=$this->db->fetchAllAssociative('SELECT c.id,c.slug,c.name FROM catalog_product_categories pc JOIN catalog_categories c ON c.id=pc.category_id WHERE pc.product_id=? AND c.active=1 ORDER BY c.position,c.name',[$row['id']]);
-        $brand=$this->db->fetchAssociative('SELECT b.id,b.slug,b.name FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=? AND b.active=1',[$row['id']]);
+        $row['categories']=$batch!==null?($batch['categories']??[]):$this->db->fetchAllAssociative('SELECT c.id,c.slug,c.name FROM catalog_product_categories pc JOIN catalog_categories c ON c.id=pc.category_id WHERE pc.product_id=? AND c.active=1 ORDER BY c.position,c.name',[$row['id']]);
+        $brand=$batch!==null?($batch['brands'][0]??null):$this->db->fetchAssociative('SELECT b.id,b.slug,b.name FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=? AND b.active=1',[$row['id']]);
         $row['category']=$row['categories'][0]['name']??null;
         $row['brand']=$brand['name']??null;
         $row['brand_details']=$brand?:null;
-        $variant=$this->db->fetchAssociative('SELECT parent_id,image_url FROM catalog_variants WHERE product_id=?',[$row['id']]);
+        $variant=$batch!==null?($batch['variants'][0]??null):$this->db->fetchAssociative('SELECT parent_id,image_url FROM catalog_variants WHERE product_id=?',[$row['id']]);
         if($variant){$row['parent_id']=$variant['parent_id'];if($variant['image_url']){$row['thumbnail']=$variant['image_url'];$row['images']=[$variant['image_url']];}}
-        $content=$detail?$this->content->publicContent($row['id']):$this->content->content($row['id']);
+        $content=$batch!==null?json_decode($batch['content'][0]['content']??'{}',true,512,JSON_THROW_ON_ERROR):($detail?$this->content->publicContent($row['id']):$this->content->content($row['id']));
         if(!empty($content['images'])){$row['images']=$content['images'];$row['thumbnail']=$content['images'][0];}
-        $uploaded=$this->media->urls($row['id']);
-        if($uploaded)$row['responsive_images']=$this->media->responsive($row['id']);
+        $uploaded=$batch!==null?array_map(static fn($r)=>'/api/catalog/public/media/'.$r['id'],$batch['media']??[]):$this->media->urls($row['id']);
+        if($uploaded){
+            if($batch===null)$row['responsive_images']=$this->media->responsive($row['id']);
+            else{
+                $responsive=[];
+                foreach($batch['responsive']??[] as $r){
+                    $url='/api/catalog/public/media/'.$r['id'];
+                    $responsive[$url]['alt_text']=$r['alt_text'];
+                    $responsive[$url]['variants'][]=['url'=>$url.'?size='.$r['size_name'],'width'=>(int)$r['width'],'height'=>(int)$r['height']];
+                }
+                $row['responsive_images']=$responsive;
+            }
+        }
+        if($batch!==null)$row['price_tiers']=array_map(static fn($r)=>['min_quantity'=>(int)$r['min_quantity'],'cents'=>(int)$r['cents']],$batch['tiers']??[]);
         if($uploaded){$row['images']=array_values(array_unique(array_merge($uploaded,$row['images']??[])));$row['thumbnail']=$uploaded[0];}
         if($detail) {
             $content['relations']=array_map(fn($p)=>$this->pricing->effective($p,$now),$content['relations']);
@@ -103,6 +116,6 @@ final readonly class PublicCatalogController
             $row['meta']=array_intersect_key($raw['meta']??[],array_flip(['barcode','qrCode','createdAt','updatedAt']));
             $row['sourceStock']=$raw['stock']??null;
         }
-        return $this->pricing->effective($row,$now);
+        return $batch!==null?$this->pricing->applyPromotions($row,$batch['promotions']??[]):$this->pricing->effective($row,$now);
     }
 }

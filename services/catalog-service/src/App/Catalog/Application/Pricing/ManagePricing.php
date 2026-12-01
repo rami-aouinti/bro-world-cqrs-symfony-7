@@ -27,9 +27,13 @@ final readonly class ManagePricing {
   return ['id'=>$promotion]+$row;
  }
  public function effective(array $p,string $now):array{
+  return $this->applyPromotions($p,$this->db->fetchAllAssociative('SELECT id,name,kind,amount,ends_at,currency FROM catalog_promotions WHERE product_id=? AND currency=? AND active=1 AND starts_at<=? AND ends_at>? ORDER BY id',[$p['id'],$p['currency'],$now,$now]));
+ }
+ public function applyPromotions(array $p,array $promotions):array{
   $base=(int)$p['cents'];if($base<1)return $p;
   $best=$base;$winner=null;
-  foreach($this->db->fetchAllAssociative('SELECT id,name,kind,amount,ends_at FROM catalog_promotions WHERE product_id=? AND currency=? AND active=1 AND starts_at<=? AND ends_at>? ORDER BY id',[$p['id'],$p['currency'],$now,$now]) as $r){
+  foreach($promotions as $r){
+   if($r['currency']!==$p['currency'])continue;
    if($r['kind']==='fixed'&&(int)$r['amount']>=$base)continue;
    $price=PromotionPrice::calculate($base,$r['kind'],(int)$r['amount']);if($price<$best){$best=$price;$winner=$r;}
   }
