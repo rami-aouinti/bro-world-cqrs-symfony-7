@@ -32,7 +32,13 @@ final readonly class ShipmentEventInboxHandler
                 [strtolower($message->eventId)]
             );
 
-            if (!$event || !in_array($event['processing_status'], ['pending', 'deferred'], true)) {
+            if (!$event) {
+                return null;
+            }
+            if ($event['processing_status'] === 'applied') {
+                return (string) $event['order_id'];
+            }
+            if (!in_array($event['processing_status'], ['pending', 'deferred'], true)) {
                 return null;
             }
 
