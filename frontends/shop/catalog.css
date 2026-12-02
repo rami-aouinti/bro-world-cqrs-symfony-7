@@ -61,3 +61,12 @@
 @media(max-width:850px){.store-editorial{min-height:320px;grid-template-columns:1fr minmax(180px,.7fr);padding:38px 28px}.store-editorial-proof{gap:9px 14px}.store-editorial-proof span{font-size:10px}.store-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.store-editorial{grid-template-columns:1fr;min-height:0;padding:36px 22px 24px;gap:4px}.store-editorial h1{font-size:clamp(43px,12vw,62px)}.store-editorial-copy>p{font-size:13px;max-width:340px}.store-editorial-proof{gap:8px 12px;margin-top:20px}.store-editorial-proof span{font-size:9px}.store-editorial-art{width:190px;margin:0 -4px 0 auto;aspect-ratio:1.25}.store-art-core{width:42%}.store-art-core>span{font-size:60px}.store-art-tag{font-size:7px}.store-results-head{align-items:flex-start;margin:28px auto 14px}.store-results-head h2{font-size:25px}.store-results-head p{max-width:210px;font-size:11px}.store-results-head .store-filter-button{min-height:39px;padding:8px 11px;font-size:11px;white-space:nowrap}.store-active-filters{gap:6px}.store-active-filters button{font-size:10px;padding:6px 8px}.store-product>a{padding:8px 8px 12px}.store-product-foot>strong{font-size:15px}.store-product-foot>span{font-size:9px}.store-product-meta{align-items:flex-start;flex-direction:column;gap:3px}.store-product h3{font-size:12px;margin-bottom:10px}.store-trust-strip{justify-content:flex-start;gap:10px 20px;margin-top:34px;padding:18px 16px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.store-editorial-art *{animation:none!important}}
+
+
+/* Rendering budget: defer off-screen product card painting on long catalogs. */
+.store-product{content-visibility:auto;contain-intrinsic-size:auto 370px}
+.store-product-foot>strong{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.store-product-foot del{color:var(--muted);font-size:11px;font-weight:500;letter-spacing:0}
+.store-product:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+.store-active-filters button:focus-visible,.store-categories button:focus-visible{outline-offset:2px}
+@media(max-width:600px){.store-product{contain-intrinsic-size:auto 300px}.store-product-foot del{font-size:10px}}
