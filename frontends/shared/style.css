@@ -237,3 +237,14 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
 
 /* Shared directional adjustments; content retains semantic direction. */
 [dir=rtl] .admin-shell th,[dir=rtl] .admin-shell td{text-align:start}[dir=rtl] .ui-page-header,[dir=rtl] .bw-action-bar{text-align:start}[dir=rtl] .cart-count{right:auto;left:-6px}[dir=rtl] .search-suggestions{left:-12px;right:-45px}[dir=rtl] .bw-command-item{text-align:start}[dir=rtl] .bw-rich-content,[dir=rtl] .tiptap{text-align:start}
+
+/* Shared catalog-style pagination, Shop and Admin. */
+.bw-pagination{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:32px 0 16px;width:100%}
+.bw-pagination button,.admin-shell .admin-content .bw-pagination button{display:inline-flex;align-items:center;justify-content:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);min-width:40px;height:40px;padding:8px;border-radius:9px;box-shadow:none;font-size:14px;font-weight:600;line-height:1}
+.bw-pagination button[aria-current=page],.admin-shell .admin-content .bw-pagination button[aria-current=page]{background:#1b2b40;color:#fff;border-color:#1b2b40}
+.bw-pagination button:disabled{opacity:.42;cursor:default}
+.bw-pagination button:not(:disabled):not([aria-current]):hover{background:var(--surface2);border-color:var(--accent)}
+.bw-pagination button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bw-pagination svg{width:17px;height:17px;flex:none}
+[dir=rtl] .bw-pagination svg{transform:scaleX(-1)}
+@media(max-width:420px){.bw-pagination{gap:4px}.bw-pagination button,.admin-shell .admin-content .bw-pagination button{min-width:34px;height:36px;padding:5px}}

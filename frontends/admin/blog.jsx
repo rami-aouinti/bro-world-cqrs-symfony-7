@@ -1,3 +1,4 @@
+import {Pagination} from '../shared/components/Pagination';
 import {useLocale} from '../shared/locale';
 import {T} from '../shared/locale';
 import {ActionBar} from '../shared/components/ActionBar';
@@ -195,11 +196,7 @@ export function BlogAdmin({call}) {
           </tr>)}</tbody>
         </table>
       </div>}
-      {results && (page > 1 || results.total > results.limit) && <nav className="row" aria-label={t("Pagination")}>
-        <button className="secondary" disabled={page === 1} onClick={() => setPage(current => current - 1)}><T>{"Précédent"}</T></button>
-        <span>{t('Page')} {page} · {results.total} {t('pages éditoriales')}</span>
-        <button className="secondary" disabled={page * results.limit >= results.total} onClick={() => setPage(current => current + 1)}><T>{"Suivant"}</T></button>
-      </nav>}
+      {results&&<Pagination page={page} total={results.total} pageSize={results.limit} onChange={setPage}/>}
     </section>
   </>;
 }
