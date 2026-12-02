@@ -58,7 +58,7 @@ final class ShipmentWebhookControllerTest extends TestCase
         $db = $this->createMock(Connection::class);
         $db->expects(self::never())->method('transactional');
         $bus = $this->createMock(MessageBusInterface::class);
-        $handler = new ShipmentEventInboxHandler($db, $bus);
+        $handler = new ShipmentEventInboxHandler($db, new ShipmentTransitionPolicy(), $bus);
 
         $this->expectException(UnrecoverableMessageHandlingException::class);
         $handler(new ShipmentEventReceived('not-a-uuid'));
