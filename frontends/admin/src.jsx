@@ -34,7 +34,7 @@ function CommerceList({type}){const isOrder=type==='orders',d=useData('/api/'+ty
 function Dashboard(){
   const products=useData(catalog+'/page?page=1&limit=20');
   const orders=useData('/api/orders/admin');
-  const payments=useData('/api/payments/admin');
+  const payments=useData('/api/payments/admin?limit=20&offset=0');
   const users=useData(profiles+'?page=1');
   const modules=[['Produits','products','Cycle de vie du catalogue'],['Inventaire','inventory','Stocks et réservations'],['Utilisateurs','users','Profils et identités'],['Fournisseurs','suppliers','Annuaire fournisseurs'],['Catégories','categories','Arborescence du catalogue'],['Marques','brands','Gestion des marques'],['Attributs','attributes','Groupes, options et variantes'],['Avis clients','reviews','Modération des commentaires'],['Coupons','coupons','Codes promotionnels'],['Commandes','orders','Suivi des commandes'],['Paiements','payments','Autorisations simulées'],['Blog & CMS','blog','Pages éditoriales et footer']];
   const rows=Array.isArray(orders.data?.items)?orders.data.items:[];
