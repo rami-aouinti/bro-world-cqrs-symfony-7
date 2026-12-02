@@ -12,6 +12,9 @@ final readonly class InvoiceEmailRequested
         public string $eventId,
         public string $invoiceNumber,
         public string $recipient,
+        public ?string $invoiceId = null,
+        public ?string $sha256 = null,
+        public bool $paymentConfirmed = false,
     ) {
     }
 }

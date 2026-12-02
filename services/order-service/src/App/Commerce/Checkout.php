@@ -5,7 +5,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class Checkout {
  public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments,private Billing\AutomaticInvoiceSnapshot $invoiceSnapshots){}
- public function create(string $id,string $owner,array $data):array {
+ public function create(string $id,string $owner,array $data,?string $verifiedEmail=null):array {
   if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
   $items=$data['items']??null;$shipping=$data['shipping']??null;
   if(!is_array($items)||count($items)<1||count($items)>10||!is_array($shipping))throw new \InvalidArgumentException('Invalid cart');
@@ -40,9 +40,10 @@ final readonly class Checkout {
    }
    if(count($stock)>30||max($stock)>9900)throw new \InvalidArgumentException('Expanded cart exceeds reservation limits');
    ksort($stock);
-   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing){
+   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail){
     $discount=$this->coupons->claim($coupon,$id,$owner,$currency,$lines,$total);$total-=$discount;
     $snapshot=$this->invoiceSnapshots->enabled()&&$billing!==null?$this->invoiceSnapshots->build($id,$owner,$currency,$lines,$total,$billing):null;
+    if($snapshot!==null&&$verifiedEmail!==null&&strlen($verifiedEmail)<=254&&filter_var($verifiedEmail,FILTER_VALIDATE_EMAIL))$snapshot['verified_email']=$verifiedEmail;
     $this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'invoice_snapshot'=>$snapshot===null?null:json_encode($snapshot,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);
     foreach($stock as $productId=>$quantity)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$productId,'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$productId)->toString(),'quantity'=>$quantity,'status'=>'new']);
     $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>null,'to_status'=>'pending','actor_type'=>'system','actor_id'=>null,'reason'=>'Order created','created_at'=>gmdate('Y-m-d H:i:s')]);

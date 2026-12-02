@@ -19,6 +19,7 @@ final readonly class ArchiveInvoiceDocuments
         private InvoicePdfRenderer $renderer,
         private InvoiceDocumentStorage $storage,
         private LoggerInterface $logger,
+        private AutomaticInvoiceEmail $emails,
     ) {
     }
 
@@ -78,6 +79,7 @@ final readonly class ArchiveInvoiceDocuments
                             ], JSON_THROW_ON_ERROR),
                         ]);
                     }
+                    $this->emails->enqueueIfReady($id);
                 });
             } catch (\RuntimeException $exception) {
                 $this->logger->warning('Invoice PDF archive attempt failed', [

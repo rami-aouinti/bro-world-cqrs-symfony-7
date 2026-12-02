@@ -15,7 +15,7 @@ final readonly class OrderController {
  #[Route('/orders/{id}',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['PUT'])]
  public function create(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
   try {
-   return new JsonResponse($this->checkout->create($id,$this->owner($u),$r->toArray()));
+   return new JsonResponse($this->checkout->create($id,$this->owner($u),$r->toArray(),$u->email));
   } catch (\Symfony\Component\HttpFoundation\Exception\JsonException) {
    return new JsonResponse(['error'=>'Invalid checkout request'],400);
   } catch (\InvalidArgumentException $e) {

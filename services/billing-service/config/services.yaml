@@ -19,6 +19,7 @@ services:
     UI\Http\Rest\Controller\InvoiceController:
         tags: ['controller.service_arguments']
     App\Billing\Application\Document\ArchiveInvoiceDocuments: ~
+    App\Billing\Application\Document\AutomaticInvoiceEmail: ~
     App\Billing\Application\Document\GetInvoicePdfHandler: ~
     UI\Cli\ArchiveInvoiceDocumentsCommand: ~
     App\Billing\Infrastructure\Document\GotenbergInvoicePdfRenderer:

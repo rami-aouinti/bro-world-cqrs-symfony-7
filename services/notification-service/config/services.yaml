@@ -5,6 +5,13 @@ services:
     App\Notification\Application\CommandHandler: ~
     App\Notification\Application\QueryHandler: ~
     App\Notification\Infrastructure\Queue: ~
+    App\Notification\Infrastructure\InvoiceAttachmentReader:
+        arguments:
+            $endpoint: '%env(NOTIFICATION_INVOICE_S3_ENDPOINT)%'
+            $bucket: '%env(NOTIFICATION_INVOICE_S3_BUCKET)%'
+            $region: '%env(NOTIFICATION_INVOICE_S3_REGION)%'
+            $accessKey: '%env(NOTIFICATION_INVOICE_S3_ACCESS_KEY)%'
+            $secretKey: '%env(NOTIFICATION_INVOICE_S3_SECRET_KEY)%'
     App\Notification\Infrastructure\SmtpTransport:
         arguments:
             $dsn: '%env(NOTIFICATION_SMTP_DSN)%'
@@ -23,3 +30,9 @@ services:
 parameters:
     env(NOTIFICATION_SHOP_ORIGIN): 'http://localhost:5173'
     env(MESSENGER_TRANSPORT_DSN): 'amqp://guest:guest@localhost:5672/%2f'
+
+    env(NOTIFICATION_INVOICE_S3_ENDPOINT): ''
+    env(NOTIFICATION_INVOICE_S3_BUCKET): billing-invoices
+    env(NOTIFICATION_INVOICE_S3_REGION): us-east-1
+    env(NOTIFICATION_INVOICE_S3_ACCESS_KEY): ''
+    env(NOTIFICATION_INVOICE_S3_SECRET_KEY): ''

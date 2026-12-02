@@ -2,10 +2,10 @@
 declare(strict_types=1);
 namespace App\Notification\Domain;
 final class NotificationFactory {
- public static function create(array $data):Notification{
+ public static function create(array $data,bool $trustedQueue=false):Notification{
   foreach(['channel','recipient','subject','body'] as $k){if(!is_string($data[$k]??null))throw new \InvalidArgumentException('Invalid '.$k);}
   return match($data['channel']){
-   'email'=>new EmailNotification($data['recipient'],$data['subject'],$data['body']),
+   'email'=>new EmailNotification($data['recipient'],$data['subject'],$data['body'],$trustedQueue?($data['invoice_id']??null):null,$trustedQueue?($data['sha256']??null):null,$trustedQueue?($data['invoice_number']??null):null),
    'push'=>new PushNotification($data['recipient'],$data['subject'],$data['body']),
    default=>throw new \InvalidArgumentException('Unsupported channel')
   };

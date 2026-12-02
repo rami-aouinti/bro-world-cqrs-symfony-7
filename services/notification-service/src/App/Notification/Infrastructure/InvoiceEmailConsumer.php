@@ -32,9 +32,10 @@ final readonly class InvoiceEmailConsumer
         try {
             $email = new EmailNotification(
                 $message->recipient,
-                'Your invoice '.$message->invoiceNumber,
-                "Your invoice is available in your account. Sign in to view and download it:\n"
+                ($message->paymentConfirmed ? 'Payment successful – invoice ' : 'Your invoice ').$message->invoiceNumber,
+                ($message->paymentConfirmed ? "Thank you for your order. Your payment was confirmed.\n\n" : "")."Your invoice is available in your account. Sign in to view and download it:\n"
                     .rtrim($this->shopOrigin, '/').'/profile?tab=invoices',
+                $message->invoiceId, $message->sha256, $message->invoiceNumber,
             );
             $this->queue->enqueue(new SendNotification(
                 $message->eventId,

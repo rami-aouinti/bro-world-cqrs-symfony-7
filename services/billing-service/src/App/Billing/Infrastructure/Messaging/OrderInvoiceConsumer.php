@@ -15,14 +15,17 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 #[AsMessageHandler(bus: 'messenger.bus.event.async', fromTransport: 'billing_order_invoices')]
 final readonly class OrderInvoiceConsumer
 {
-    public function __construct(private CommandBusInterface $commands)
+    public function __construct(private CommandBusInterface $commands, private \Doctrine\DBAL\Connection $db, private \App\Billing\Application\Document\AutomaticInvoiceEmail $emails)
     {
     }
 
     public function __invoke(OrderReadyForInvoicing $message): void
     {
         try {
-            $this->commands->handle(new IssueInvoice(InvoiceSnapshot::fromArray($message->orderId, $message->snapshot)));
+            $this->db->transactional(function () use ($message): void {
+                $this->commands->handle(new IssueInvoice(InvoiceSnapshot::fromArray($message->orderId, $message->snapshot)));
+                $this->emails->register($message->orderId, $message->snapshot['verified_email'] ?? null);
+            });
         } catch (\InvalidArgumentException | InvoiceConflict $exception) {
             throw new UnrecoverableMessageHandlingException($exception->getMessage(), 0, $exception);
         }

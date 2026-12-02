@@ -59,6 +59,8 @@ final readonly class BillingOutboxRelay
                     ),
                     InvoiceEmailRequested::ROUTING_KEY => new InvoiceEmailRequested(
                         $eventId, $this->field($payload, 'invoice_number'), $this->field($payload, 'recipient'),
+                        $invoiceId, (string) $this->db->fetchOne('SELECT sha256 FROM billing_invoice_documents WHERE invoice_id = ?', [$invoiceId]),
+                        ($payload['payment_confirmed'] ?? false) === true,
                     ),
                     default => throw new \UnexpectedValueException('Unsupported billing event type'),
                 };
