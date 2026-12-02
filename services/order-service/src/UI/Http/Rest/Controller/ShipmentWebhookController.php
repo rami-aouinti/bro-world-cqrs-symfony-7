@@ -93,7 +93,7 @@ final readonly class ShipmentWebhookController
         $json = json_encode($payload, JSON_THROW_ON_ERROR);
         $hash = hash('sha256', $json);
         $eventId = Uuid::uuid4()->toString();
-        $receivedAt = (new \\DateTimeImmutable('now', new \\DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $receivedAt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
 
         try {
             $stored = $this->db->transactional(function () use ($provider, $payload, $json, $hash, $eventId, $receivedAt): array {
