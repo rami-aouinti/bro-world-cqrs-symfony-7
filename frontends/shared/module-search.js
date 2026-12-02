@@ -1,0 +1,2 @@
+export const normalizeSearch=value=>String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+export function matchModules(groups,query){const terms=normalizeSearch(query).split(/\s+/).filter(Boolean);return groups.flatMap(([group,items])=>items.map(([path,label,icon])=>({path,label,icon,group}))).filter(item=>terms.every(term=>normalizeSearch(item.label+' '+item.group).includes(term)))}
