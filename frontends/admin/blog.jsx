@@ -1,4 +1,5 @@
-import {TextEditor} from '../shared/components/TextEditor';
+import {RichEditor} from '../shared/components/RichEditor';
+import {RichContent} from '../shared/components/RichContent';
 import {useEffect, useState} from 'react';
 import {EmptyState, LoadingState, PageHeader} from '../shared/ui';
 import './blog.css';
@@ -30,7 +31,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
             </select></label>
             <label>Position<input required type="number" min={0} max={10000} value={form.position} onChange={event => update('position', event.target.valueAsNumber)}/></label>
           </div>
-          <TextEditor value={form.description} onChange={value=>update('description',value)}/>
+          <RichEditor disabled={busy||!!record?.archived} value={form.description} onChange={value=>update('description',value)}/>
           <button disabled={!changed}>Enregistrer le brouillon</button>
         </fieldset>
         <button type="button" className="secondary" disabled={busy} onClick={onClose}>Fermer l’éditeur</button>
@@ -40,7 +41,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
       <h2>Aperçu</h2>
       <p className="muted">{categories[form.category]} · /pages/{form.slug}</p>
       <h3>{form.title || 'Titre de la page'}</h3>
-      <div className="blog-preview-content">{form.description || 'Le contenu de la page apparaît ici.'}</div>
+      <RichContent className="blog-preview-content" value={form.description || 'Le contenu de la page apparaît ici.'}/>
     </section>
   </div>;
 }

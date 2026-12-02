@@ -1,0 +1,19 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {useEditor,EditorContent,useEditorState} from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import {Bold,Italic,Strikethrough,Heading2,Heading3,List,ListOrdered,Quote,Undo2,Redo2,Minus,Code} from 'lucide-react';
+import {decodeRich,encodeRich,legacyHtml} from '../rich-content';
+import {sanitizeRich} from './RichContent';
+const extensions=[StarterKit.configure({heading:{levels:[2,3]},link:false,underline:false})];
+export function RichEditor({value,onChange,disabled=false,maxLength=20000}){
+ const initial=()=>sanitizeRich(decodeRich(value)??legacyHtml(value));
+ const last=useRef(value),change=useRef(onChange),[error,setError]=useState('');
+ change.current=onChange;
+ const editor=useEditor({extensions,content:initial(),editable:!disabled,immediatelyRender:false,editorProps:{attributes:{'aria-label':'Contenu riche',role:'textbox','aria-multiline':'true'}},onUpdate:({editor})=>{const next=encodeRich(sanitizeRich(editor.getHTML()));if(next.length>maxLength){setError('Limite de 20 000 caractères HTML atteinte.');editor.commands.setContent(sanitizeRich(decodeRich(last.current)??legacyHtml(last.current)),{emitUpdate:false});return}setError('');last.current=next;change.current(next)}});
+ useEffect(()=>{if(editor&&value!==last.current){last.current=value;editor.commands.setContent(initial(),{emitUpdate:false});setError('')}},[editor,value]);
+ useEffect(()=>{editor?.setEditable(!disabled)},[editor,disabled]);
+ const active=useEditorState({editor,selector:({editor:e})=>e?['bold','italic','strike','bulletList','orderedList','blockquote','codeBlock'].filter(n=>e.isActive(n)).concat(e.isActive('heading',{level:2})?['h2']:[],e.isActive('heading',{level:3})?['h3']:[]):[]});
+ if(!editor)return <p role="status">Chargement de l’éditeur…</p>;
+ const tools=[['bold','Gras',Bold,c=>c.toggleBold()],['italic','Italique',Italic,c=>c.toggleItalic()],['strike','Barré',Strikethrough,c=>c.toggleStrike()],['h2','Titre 2',Heading2,c=>c.toggleHeading({level:2})],['h3','Titre 3',Heading3,c=>c.toggleHeading({level:3})],['bulletList','Liste',List,c=>c.toggleBulletList()],['orderedList','Liste numérotée',ListOrdered,c=>c.toggleOrderedList()],['blockquote','Citation',Quote,c=>c.toggleBlockquote()],['codeBlock','Bloc de code',Code,c=>c.toggleCodeBlock()],['hr','Séparateur',Minus,c=>c.setHorizontalRule()],['undo','Annuler',Undo2,c=>c.undo()],['redo','Rétablir',Redo2,c=>c.redo()]];
+ return <div className="bw-rich-editor"><div className="bw-rich-toolbar" role="group" aria-label="Mise en forme">{tools.map(([key,label,Icon,command])=><button type="button" className="secondary" key={key} title={label} aria-label={label} aria-pressed={active?.includes(key)||false} disabled={disabled} onClick={()=>command(editor.chain().focus()).run()}><Icon size={18}/></button>)}</div><EditorContent editor={editor}/><div className="bw-editor-footer"><small>Tiptap · contenu HTML filtré</small><small>{value.length} / {maxLength}</small></div>{error&&<p role="alert" className="error">{error}</p>}</div>
+}
