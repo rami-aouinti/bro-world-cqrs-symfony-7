@@ -18,6 +18,8 @@ The order service remains the source of truth for commercial orders, payment sta
 3. Shipping Service consumes `order_events` and idempotently creates one `preparing` shipment per order.
 4. Carrier webhooks are authenticated with HMAC-SHA256, persisted to `shipment_events`, and paired with `shipment_outbox` rows in one local transaction.
 5. The shipping outbox relay dispatches `ShipmentEventReceived`; the worker applies valid transitions and retains deferred or ignored events for audit.
+6. Every applied shipment transition is written to a second transactional outbox and published as `shipment.status_changed.v1`.
+7. Order Service consumes those integration events, deduplicates them through its projection inbox, and updates its shipment read model and history. The admin order detail therefore remains compatible while Shipping owns the source data.
 
 ## Reliability
 
@@ -44,8 +46,9 @@ The commerce profile now includes:
 - `mysql-shipping` and `shipping-service`;
 - `shipping-migrate`;
 - `shipping-worker` consuming both `order_events` and `shipment_events`;
-- `shipping-outbox`;
-- `order-integration-outbox` for the paid-order event publisher.
+- `shipping-outbox` for carrier event ingestion and `shipping-integration-outbox` for lifecycle publication;
+- `order-integration-outbox` for the paid-order event publisher;
+- `order-shipment-consumer` for the Shipping-to-Order projection.
 
 Run `scripts/platform-commerce-up.sh` after the core platform is running. It creates missing shipping database credentials and the webhook secret in the local environment file.
 
