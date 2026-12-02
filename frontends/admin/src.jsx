@@ -70,7 +70,7 @@ function CommerceList({type}){
           <div className="commerce-detail__heading"><div><p className="ui-page-header__eyebrow">FICHE {isOrder?'COMMANDE':'PAIEMENT'}</p><h2>{selected.id||selected.order_id||'Détail'}</h2></div><button className="secondary commerce-close" onClick={()=>setSelected(null)} aria-label="Fermer le détail">×</button></div>
           <div className="commerce-detail__summary"><span>Statut actuel</span><StatusBadge status={selected.status}/><strong>{money(selected)}</strong><small>Créée le {dateLabel(selected.created_at)}</small></div>
           <h3>Informations disponibles</h3>
-          <dl className="commerce-detail__fields">{Object.entries(selected).filter(([key,value])=>!['id','order_id','status','cents','currency','created_at'].includes(key)&&value!==null&&value!==undefined).map(([key,value])=><div key={key}><dt>{fieldLabel(key)}</dt><dd>{typeof value==='object'?<pre>{formatValue(value)}</pre>:formatValue(value)}</dd></div>)}</dl>
+          <dl className="commerce-detail__fields">{Object.entries(selected).filter(([key,value])=>!['id','order_id','status','cents','currency','created_at'].includes(key)&&!/(password|token|secret|authorization|card.?number|cvv|cvc)/i.test(key)&&value!==null&&value!==undefined).map(([key,value])=><div key={key}><dt>{fieldLabel(key)}</dt><dd>{typeof value==='object'?<pre>{formatValue(value)}</pre>:formatValue(value)}</dd></div>)}</dl>
           <p className="dashboard-footnote">Fiche en lecture seule : seules les informations effectivement renvoyées par l'API sont affichées.</p>
         </aside>}
       </div>
