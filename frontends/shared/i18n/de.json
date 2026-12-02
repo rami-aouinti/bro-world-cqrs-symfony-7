@@ -919,5 +919,16 @@
   "admin.catalog.tab.classification": "Klassifizierung und Varianten",
   "admin.catalog.tab.content": "Inhalte und Medien",
   "admin.catalog.tab.relations": "Produktpakete",
-  "admin.catalog.tab.pricing": "Erweiterte Preise"
+  "admin.catalog.tab.pricing": "Erweiterte Preise",
+  "admin.orders.metric.total": "Gelieferte Aufträge",
+  "admin.orders.metric.paid": "Bezahlt",
+  "admin.orders.metric.pending": "Ausstehend",
+  "admin.orders.metric.cancelled": "Storniert",
+  "admin.orders.sections": "Bestelldetails",
+  "admin.orders.tab.overview": "Übersicht",
+  "admin.orders.tab.payment": "Zahlung",
+  "admin.orders.tab.shipping": "Versand",
+  "admin.orders.tab.history": "Verlauf",
+  "admin.orders.shippingUnavailable": "Versandaktionen sind für bezahlte Bestellungen verfügbar.",
+  "admin.payments.remaining": "Erstattbarer Betrag"
 }

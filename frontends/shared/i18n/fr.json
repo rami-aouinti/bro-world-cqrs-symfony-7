@@ -919,5 +919,16 @@
   "admin.catalog.tab.classification": "Classification et variantes",
   "admin.catalog.tab.content": "Contenu et médias",
   "admin.catalog.tab.relations": "Lots",
-  "admin.catalog.tab.pricing": "Tarification avancée"
+  "admin.catalog.tab.pricing": "Tarification avancée",
+  "admin.orders.metric.total": "Commandes retournées",
+  "admin.orders.metric.paid": "Payées",
+  "admin.orders.metric.pending": "En attente",
+  "admin.orders.metric.cancelled": "Annulées",
+  "admin.orders.sections": "Détails de commande",
+  "admin.orders.tab.overview": "Vue générale",
+  "admin.orders.tab.payment": "Paiement",
+  "admin.orders.tab.shipping": "Expédition",
+  "admin.orders.tab.history": "Historique",
+  "admin.orders.shippingUnavailable": "Les opérations logistiques sont disponibles pour les commandes payées.",
+  "admin.payments.remaining": "Solde remboursable"
 }

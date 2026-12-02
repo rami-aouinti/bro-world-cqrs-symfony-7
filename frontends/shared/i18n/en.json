@@ -919,5 +919,16 @@
   "admin.catalog.tab.classification": "Classification & variants",
   "admin.catalog.tab.content": "Content & media",
   "admin.catalog.tab.relations": "Bundles",
-  "admin.catalog.tab.pricing": "Advanced pricing"
+  "admin.catalog.tab.pricing": "Advanced pricing",
+  "admin.orders.metric.total": "Orders returned",
+  "admin.orders.metric.paid": "Paid",
+  "admin.orders.metric.pending": "Pending",
+  "admin.orders.metric.cancelled": "Cancelled",
+  "admin.orders.sections": "Order details",
+  "admin.orders.tab.overview": "Overview",
+  "admin.orders.tab.payment": "Payment",
+  "admin.orders.tab.shipping": "Shipping",
+  "admin.orders.tab.history": "History",
+  "admin.orders.shippingUnavailable": "Shipping operations are available for paid orders.",
+  "admin.payments.remaining": "Refundable balance"
 }

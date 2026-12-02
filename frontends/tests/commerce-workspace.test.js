@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {orderMetrics,paymentBalances} from '../admin/commerce-workspace-model.js';
+test('order metrics reflect only returned orders',()=>assert.deepEqual(orderMetrics([{status:'paid'},{status:'pending'},{status:'cancelled'},{status:'other'}]),{total:4,paid:1,pending:1,cancelled:1}));
+test('remaining refund balance is never negative',()=>{assert.deepEqual(paymentBalances({captured_cents:1000,refunded_cents:300}),{captured:1000,refunded:300,remaining:700});assert.equal(paymentBalances({captured_cents:100,refunded_cents:200}).remaining,0)});

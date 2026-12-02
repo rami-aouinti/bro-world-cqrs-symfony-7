@@ -1,0 +1,2 @@
+export function orderMetrics(rows){return {total:rows.length,paid:rows.filter(r=>r.status==='paid').length,pending:rows.filter(r=>r.status==='pending').length,cancelled:rows.filter(r=>r.status==='cancelled').length}}
+export function paymentBalances(row){const captured=Number(row.captured_cents??0),refunded=Number(row.refunded_cents??0);return {captured,refunded,remaining:Math.max(0,captured-refunded)}}

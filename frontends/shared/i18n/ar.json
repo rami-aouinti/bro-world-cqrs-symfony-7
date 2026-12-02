@@ -979,5 +979,16 @@
   "admin.catalog.tab.classification": "التصنيف والمتغيرات",
   "admin.catalog.tab.content": "المحتوى والوسائط",
   "admin.catalog.tab.relations": "الحزم",
-  "admin.catalog.tab.pricing": "التسعير المتقدم"
+  "admin.catalog.tab.pricing": "التسعير المتقدم",
+  "admin.orders.metric.total": "الطلبات المسترجعة",
+  "admin.orders.metric.paid": "مدفوعة",
+  "admin.orders.metric.pending": "قيد الانتظار",
+  "admin.orders.metric.cancelled": "ملغاة",
+  "admin.orders.sections": "تفاصيل الطلب",
+  "admin.orders.tab.overview": "نظرة عامة",
+  "admin.orders.tab.payment": "الدفع",
+  "admin.orders.tab.shipping": "الشحن",
+  "admin.orders.tab.history": "السجل",
+  "admin.orders.shippingUnavailable": "عمليات الشحن متاحة للطلبات المدفوعة.",
+  "admin.payments.remaining": "الرصيد القابل للاسترداد"
 }
