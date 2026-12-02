@@ -78,15 +78,9 @@ final readonly class ShipmentEventInboxHandler
             }
 
             $current = $order['shipment_status'];
-            $allowed = [
-                'preparing' => [null, 'preparing'],
-                'shipped' => ['preparing', 'shipped'],
-                'delivered' => ['shipped', 'delivered'],
-            ];
-            if (!in_array($current, $allowed[$state], true)) {
-                $rank = ['preparing' => 1, 'shipped' => 2, 'delivered' => 3];
-                $currentRank = $current === null ? 0 : ($rank[$current] ?? 0);
-                if ($rank[$state] > $currentRank + 1) {
+            $decision = $this->transitionPolicy->evaluate($current, $state);
+            if ($decision !== ShipmentTransitionPolicy::APPLY) {
+                if ($decision === ShipmentTransitionPolicy::DEFER) {
                     $this->defer($event['id'], 'Waiting for the preceding shipment transition');
                 } else {
                     $this->finish($event['id'], 'ignored', 'Invalid or regressive shipment transition');
@@ -110,7 +104,7 @@ final readonly class ShipmentEventInboxHandler
                 return null;
             }
 
-            $timestamp = $occurredAt->format('Y-m-d H:i:s');
+            $timestamp = $occurredAt->format('Y-m-d H:i:s.u');
             $fields = ['shipment_status' => $state, 'carrier' => $carrier, 'tracking_number' => $tracking];
             if ($state === 'shipped' && $current !== 'shipped') {
                 $fields['shipped_at'] = $timestamp;
