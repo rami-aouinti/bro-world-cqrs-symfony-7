@@ -17,3 +17,4 @@ services:
     App\Reporting\Infrastructure\Payments\PaymentMovementConsumer: ~
     UI\Http\Rest\Controller\PaymentSummaryController:
         tags: ['controller.service_arguments']
+    UI\Cli\Command\PaymentReportingSummaryCommand: ~

@@ -83,3 +83,27 @@ COMMIT;
 ## Quality and operations
 
 Unit tests cover the technical probe, payment movement validation and date range validation. The MySQL projection tests run when `REPORTING_TEST_DATABASE_URL` points to a MySQL test database. They use connection-local temporary tables. PHPStan level 1, PHP/YAML lint and Composer validation via shared QA script. Logs use shared Monolog configuration. Future business contract/integration tests, metrics, k6 workloads, alerts and dashboards must be added alongside real use cases. Runtime validation is required. Broadway dependencies are abandoned upstream; migration strategy should be tracked.
+
+## Replay and reconcile historical payments
+
+Build and deploy the current Payment and Reporting images before using these commands.
+Run `bash scripts/platform-reporting-up.sh` to apply Reporting migrations and start the consumer.
+Choose a closed UTC period up to 366 days. Wait for the Payment outbox and Reporting consumer
+to catch up before comparing two snapshots.
+
+```bash
+bash scripts/platform-reporting-reconcile.sh 2026-12-01 2027-01-01
+dc exec -T payment-service php bin/console app:payment:reporting 2026-12-01 2027-01-01 --replay --limit=100
+```
+
+Continue with `--after=<nextCursor>` until `nextCursor` is null. A failed batch can be rerun
+with the same cursor. The replay uses the original published outbox payloads and event IDs
+and publishes through the dedicated `reporting_payment_history` exchange. It leaves outbox
+publication state intact and delivers only to the Reporting queue. Pending events still
+follow the normal publisher. Keep the date range fixed for every page.
+
+Run reconciliation again after consumption. It compares daily Payment event-history totals
+with the Reporting projection, including gross, refunded and net amounts and counts per
+currency. Exit code 1 means the snapshots differ and prints the affected rows.
+Matching totals do not prove event-by-event equality. Payment history that has no
+published outbox payload is visible in the comparison and cannot be recovered by this replay.

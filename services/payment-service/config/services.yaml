@@ -19,3 +19,8 @@ services:
     App\Payment\Application\PaymentReconciliation: ~
     UI\Cli\Command\ProviderInspectCommand: ~
     UI\Cli\Command\PaymentReconcileCommand: ~
+    App\Payment\Application\PaymentReportingSummary: ~
+    App\Payment\Application\PaymentReportingReplay:
+        arguments:
+            $sender: '@messenger.transport.reporting_history'
+    UI\Cli\Command\PaymentReportingCommand: ~

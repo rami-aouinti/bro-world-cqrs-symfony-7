@@ -27,3 +27,13 @@ framework:
                     delay: 1000
                     multiplier: 2
                     max_delay: 30000
+            reporting_history:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: reporting_payment_history
+                        type: topic
+                    queues:
+                        reporting_payment_captures:
+                            binding_keys: ['payment.captured.v1', 'payment.partially_refunded.v1', 'payment.refunded.v1']
