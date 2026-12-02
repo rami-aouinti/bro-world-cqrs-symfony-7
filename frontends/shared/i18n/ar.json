@@ -915,5 +915,17 @@
   "auth.modal.frameRegister": "نموذج التسجيل الآمن",
   "auth.modal.formUnavailable": "إذا لم يظهر النموذج، أعد المحاولة أو افتح الصفحة الآمنة.",
   "auth.modal.retry": "إعادة المحاولة",
-  "auth.modal.openProvider": "فتح الصفحة الآمنة"
+  "auth.modal.openProvider": "فتح الصفحة الآمنة",
+  "payment.lab.title": "بيئة اختبار الدفع",
+  "payment.lab.description": "اختبار معزول بقيمة 10 يورو. لا يؤثر على الأموال الحقيقية أو الطلبات أو المخزون أو الفواتير.",
+  "payment.lab.disabled": "مزود الاختبار غير مفعّل أو غير مُعدّ.",
+  "payment.lab.invalid": "طلب اختبار غير صالح.",
+  "payment.lab.unavailable": "المزود غير متاح. أعد نفس المحاولة.",
+  "payment.lab.approve": "قبول الاختبار",
+  "payment.lab.decline": "رفض الاختبار",
+  "payment.lab.start": "بدء الاختبار",
+  "payment.lab.succeeded": "ناجح",
+  "payment.lab.declined": "مرفوض",
+  "payment.lab.pending": "قيد الانتظار",
+  "payment.lab.cancelled": "تم إلغاء الاختبار"
 }

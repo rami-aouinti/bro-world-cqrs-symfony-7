@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+
+namespace UI\Http\Rest\Controller;
+
+use App\Payment\Application\SandboxCheckoutLab;
+use BroWorld\Core\Security\TokenUser;
+use Symfony\Component\HttpFoundation\{JsonResponse,Request};
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+
+#[Route('/payments/sandbox')]
+final readonly class SandboxCheckoutController
+{
+    public function __construct(private SandboxCheckoutLab $lab) {}
+    #[Route('/config', methods:['GET'])]
+    public function config(): JsonResponse { return new JsonResponse($this->lab->config(),200,['Cache-Control'=>'no-store']); }
+    #[Route('/start', methods:['POST'])]
+    public function start(Request $request, #[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->run(function()use($request,$user){
+            $d=$request->toArray();
+            return $this->lab->start($this->owner($user),(string)($d['provider']??''),(string)($d['attempt']??''),(string)($d['scenario']??'approve'));
+        });
+    }
+    #[Route('/status', methods:['POST'])]
+    public function status(Request $request, #[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->run(function()use($request,$user){
+            $d=$request->toArray();
+            return $this->lab->status($this->owner($user),(string)($d['provider']??''),(string)($d['attempt']??''),(string)($d['reference']??''));
+        });
+    }
+    private function owner(TokenUser $user): string {return hash('sha256',$user->issuer."\n".$user->subject);}
+    private function run(callable $fn): JsonResponse
+    {
+        try{return new JsonResponse($fn(),200,['Cache-Control'=>'no-store']);}
+        catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException){return new JsonResponse(['error'=>'payment.lab.invalid'],400);}
+        catch(\DomainException){return new JsonResponse(['error'=>'payment.lab.disabled'],409);}
+        catch(\Throwable){return new JsonResponse(['error'=>'payment.lab.unavailable'],503);}
+    }
+}

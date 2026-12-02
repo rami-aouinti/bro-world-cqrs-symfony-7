@@ -855,5 +855,17 @@
   "auth.modal.frameRegister": "Sicheres Registrierungsformular",
   "auth.modal.formUnavailable": "Wenn das Formular nicht erscheint, erneut versuchen oder die sichere Seite öffnen.",
   "auth.modal.retry": "Erneut versuchen",
-  "auth.modal.openProvider": "Sichere Seite öffnen"
+  "auth.modal.openProvider": "Sichere Seite öffnen",
+  "payment.lab.title": "Zahlungs-Sandbox",
+  "payment.lab.description": "Isolierter 10-€-Test. Kein echtes Geld, keine Bestellung, kein Lagerbestand und keine Rechnung werden verändert.",
+  "payment.lab.disabled": "Sandbox-Anbieter deaktiviert oder nicht konfiguriert.",
+  "payment.lab.invalid": "Ungültige Sandbox-Anfrage.",
+  "payment.lab.unavailable": "Anbieter nicht verfügbar. Wiederholen Sie denselben Versuch.",
+  "payment.lab.approve": "Test akzeptieren",
+  "payment.lab.decline": "Test ablehnen",
+  "payment.lab.start": "Sandbox-Test starten",
+  "payment.lab.succeeded": "Erfolgreich",
+  "payment.lab.declined": "Abgelehnt",
+  "payment.lab.pending": "Ausstehend",
+  "payment.lab.cancelled": "Test abgebrochen"
 }

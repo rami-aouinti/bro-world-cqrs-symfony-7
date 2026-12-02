@@ -855,5 +855,17 @@
   "auth.modal.frameRegister": "Secure registration form",
   "auth.modal.formUnavailable": "If the form does not appear, retry or open the secure page.",
   "auth.modal.retry": "Retry",
-  "auth.modal.openProvider": "Open secure page"
+  "auth.modal.openProvider": "Open secure page",
+  "payment.lab.title": "Payment sandbox",
+  "payment.lab.description": "Isolated €10 test. No real money, shop order, stock or invoice is affected.",
+  "payment.lab.disabled": "Sandbox provider not configured or disabled.",
+  "payment.lab.invalid": "Invalid sandbox request.",
+  "payment.lab.unavailable": "Provider unavailable. Retry the same attempt.",
+  "payment.lab.approve": "Approve test",
+  "payment.lab.decline": "Decline test",
+  "payment.lab.start": "Start sandbox test",
+  "payment.lab.succeeded": "Succeeded",
+  "payment.lab.declined": "Declined",
+  "payment.lab.pending": "Pending",
+  "payment.lab.cancelled": "Test cancelled"
 }

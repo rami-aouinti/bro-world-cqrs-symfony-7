@@ -855,5 +855,17 @@
   "auth.modal.frameRegister": "Formulaire d’inscription sécurisé",
   "auth.modal.formUnavailable": "Si le formulaire ne s’affiche pas, réessayez ou ouvrez la page sécurisée.",
   "auth.modal.retry": "Réessayer",
-  "auth.modal.openProvider": "Ouvrir la page sécurisée"
+  "auth.modal.openProvider": "Ouvrir la page sécurisée",
+  "payment.lab.title": "Sandbox de paiement",
+  "payment.lab.description": "Test isolé de 10 €. Aucun argent réel, commande, stock ou facture n’est affecté.",
+  "payment.lab.disabled": "Prestataire sandbox désactivé ou non configuré.",
+  "payment.lab.invalid": "Requête sandbox invalide.",
+  "payment.lab.unavailable": "Prestataire indisponible. Réessayez la même tentative.",
+  "payment.lab.approve": "Accepter le test",
+  "payment.lab.decline": "Refuser le test",
+  "payment.lab.start": "Démarrer le test",
+  "payment.lab.succeeded": "Réussi",
+  "payment.lab.declined": "Refusé",
+  "payment.lab.pending": "En attente",
+  "payment.lab.cancelled": "Test annulé"
 }

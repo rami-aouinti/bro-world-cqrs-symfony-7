@@ -338,3 +338,5 @@
 .shop-auth-recovery{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
 .shop-auth-recovery button{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:7px 10px;box-shadow:none}
 @media(max-width:600px){.shop-auth-embedded .shop-auth-content{padding:22px 18px 18px;gap:13px}.shop-auth-embedded h2{font-size:24px}}
+
+.payment-lab{display:grid;gap:18px}.payment-lab-intro h2{display:flex;align-items:center;gap:10px}.payment-lab-intro p{color:var(--muted)}.payment-lab-intro>strong{font-size:27px}.payment-lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}.payment-lab-grid .card{display:grid;gap:12px;align-content:start}.payment-lab-grid .card>svg{color:var(--accent)}.payment-lab-grid h3{margin:0}.payment-lab-grid .row{flex-wrap:wrap}.payment-lab-result{display:flex;gap:14px;align-items:center}.payment-lab-result p{margin:0}

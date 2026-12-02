@@ -1,0 +1,97 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Payment\Application;
+
+use App\Payment\Provider\SandboxHttp;
+use Ramsey\Uuid\Uuid;
+
+/** Isolated development lab. Never mutates shop_payments or order state. */
+final readonly class SandboxCheckoutLab
+{
+    private const SHOP = 'http://localhost:5173/payment-sandbox';
+    private const PAYPAL = 'https://api-m.sandbox.paypal.com';
+    private const CENTS = 1000;
+
+    public function __construct(private SandboxHttp $http) {}
+
+    public function config(): array
+    {
+        $enabled = getenv('PAYMENT_SANDBOX_CHECKOUT') === '1';
+        return ['enabled'=>$enabled, 'fake'=>$enabled, 'stripe'=>$enabled && str_starts_with(getenv('STRIPE_TEST_SECRET') ?: '', 'sk_test_'),
+            'paypal'=>$enabled && (bool)getenv('PAYPAL_SANDBOX_CLIENT_ID') && (bool)getenv('PAYPAL_SANDBOX_CLIENT_SECRET'),
+            'cents'=>self::CENTS, 'currency'=>'EUR'];
+    }
+
+    private function key(): string
+    {
+        $key = getenv('APP_SECRET') ?: '';
+        if (strlen($key) < 16) throw new \RuntimeException('Sandbox signing secret unavailable');
+        return $key;
+    }
+
+    private function binding(string $owner, string $attempt): string
+    {
+        return hash_hmac('sha256', $owner.':'.$attempt, $this->key());
+    }
+
+    private function paypalToken(): string
+    {
+        $result = $this->http->request(self::PAYPAL.'/v1/oauth2/token',
+            ['Content-Type: application/x-www-form-urlencoded'],
+            getenv('PAYPAL_SANDBOX_CLIENT_ID').':'.getenv('PAYPAL_SANDBOX_CLIENT_SECRET'), 'grant_type=client_credentials');
+        return $result['access_token'];
+    }
+
+    public function start(string $owner, string $provider, string $attempt, string $scenario): array
+    {
+        if (!Uuid::isValid($attempt) || !in_array($provider,['fake','stripe','paypal'],true)) throw new \InvalidArgumentException('Invalid sandbox request');
+        if (!$this->config()[$provider]) throw new \DomainException('Sandbox provider disabled');
+        $binding=$this->binding($owner,$attempt);
+        if ($provider==='fake') {
+            if (!in_array($scenario,['approve','decline'],true)) throw new \InvalidArgumentException('Invalid sandbox scenario');
+            return ['provider'=>'fake','status'=>$scenario==='approve'?'succeeded':'declined','cents'=>self::CENTS,'currency'=>'EUR'];
+        }
+        if ($provider==='stripe') {
+            $payload=['mode'=>'payment','success_url'=>self::SHOP.'?provider=stripe&attempt='.$attempt.'&reference={CHECKOUT_SESSION_ID}',
+                'cancel_url'=>self::SHOP.'?cancelled=1','client_reference_id'=>$binding,
+                'line_items'=>[['quantity'=>1,'price_data'=>['currency'=>'eur','unit_amount'=>self::CENTS,'product_data'=>['name'=>'Bro World sandbox test']]]],
+                'payment_method_types'=>['card']];
+            $p=$this->http->request('https://api.stripe.com/v1/checkout/sessions',
+                ['Authorization: Bearer '.getenv('STRIPE_TEST_SECRET'),'Idempotency-Key: lab-'.$binding,'Content-Type: application/x-www-form-urlencoded'],null,http_build_query($payload));
+            if (($p['livemode']??true)!==false || !str_starts_with($p['url']??'','https://checkout.stripe.com/')) throw new \RuntimeException('Unexpected Stripe sandbox response');
+            return ['provider'=>'stripe','url'=>$p['url']];
+        }
+        $p=$this->http->request(self::PAYPAL.'/v2/checkout/orders',
+            ['Authorization: Bearer '.$this->paypalToken(),'Content-Type: application/json','PayPal-Request-Id: '.substr($binding,0,36)],null,
+            json_encode(['intent'=>'CAPTURE','purchase_units'=>[['custom_id'=>$binding,'amount'=>['currency_code'=>'EUR','value'=>'10.00']]],
+                'payment_source'=>['paypal'=>['experience_context'=>['return_url'=>self::SHOP.'?provider=paypal&attempt='.$attempt,'cancel_url'=>self::SHOP.'?cancelled=1','user_action'=>'PAY_NOW']]]],JSON_THROW_ON_ERROR));
+        foreach($p['links']??[] as $link) {
+            if (in_array($link['rel']??null,['approve','payer-action'],true) && str_starts_with($link['href']??'','https://www.sandbox.paypal.com/')) return ['provider'=>'paypal','url'=>$link['href']];
+        }
+        throw new \RuntimeException('PayPal approval URL unavailable');
+    }
+
+    public function status(string $owner,string $provider,string $attempt,string $reference): array
+    {
+        if (!Uuid::isValid($attempt) || !in_array($provider,['stripe','paypal'],true)) throw new \InvalidArgumentException('Invalid sandbox request');
+        if (!$this->config()[$provider]) throw new \DomainException('Sandbox provider disabled');
+        $binding=$this->binding($owner,$attempt);
+        if ($provider==='stripe') {
+            if (!preg_match('/^cs_test_[a-zA-Z0-9_]+$/D',$reference)) throw new \InvalidArgumentException('Invalid sandbox reference');
+            $p=$this->http->request('https://api.stripe.com/v1/checkout/sessions/'.rawurlencode($reference),['Authorization: Bearer '.getenv('STRIPE_TEST_SECRET')]);
+            if (($p['livemode']??true)!==false || !hash_equals($binding,(string)($p['client_reference_id']??'')) || ($p['amount_total']??null)!==self::CENTS || ($p['currency']??null)!=='eur') throw new \DomainException('Sandbox transaction mismatch');
+            return ['provider'=>'stripe','status'=>($p['payment_status']??null)==='paid'?'succeeded':'pending','cents'=>self::CENTS,'currency'=>'EUR'];
+        }
+        if (!preg_match('/^[a-zA-Z0-9]{8,64}$/D',$reference)) throw new \InvalidArgumentException('Invalid sandbox reference');
+        $headers=['Authorization: Bearer '.$this->paypalToken(),'Content-Type: application/json'];
+        $url=self::PAYPAL.'/v2/checkout/orders/'.rawurlencode($reference);
+        $p=$this->http->request($url,$headers);
+        $unit=$p['purchase_units'][0]??[];
+        if (count($p['purchase_units']??[])!==1 || !hash_equals($binding,(string)($unit['custom_id']??'')) || ($unit['amount']['currency_code']??null)!=='EUR' || ($unit['amount']['value']??null)!=='10.00') throw new \DomainException('Sandbox transaction mismatch');
+        if (($p['status']??null)==='APPROVED') $p=$this->http->request($url.'/capture',[...$headers,'PayPal-Request-Id: '.substr(hash('sha256','capture:'.$binding),0,36)],null,'{}');
+        $capture=$p['purchase_units'][0]['payments']['captures'][0]??[];
+        $paid=($p['status']??null)==='COMPLETED' && ($capture['status']??null)==='COMPLETED' && ($capture['amount']['currency_code']??null)==='EUR' && ($capture['amount']['value']??null)==='10.00';
+        return ['provider'=>'paypal','status'=>$paid?'succeeded':'pending','cents'=>self::CENTS,'currency'=>'EUR'];
+    }
+}
