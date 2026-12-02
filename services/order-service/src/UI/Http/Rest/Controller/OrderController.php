@@ -34,6 +34,19 @@ final readonly class OrderController {
   $order['coupon']=$this->db->fetchAssociative('SELECT code,discount_cents FROM order_coupon_claims WHERE order_id=?',[$order['id']])?:null;
   $events=$this->db->fetchAllAssociative('SELECT payload FROM order_payment_inbox WHERE order_id=? ORDER BY aggregate_version',[$order['id']]);
   $order['payment_history']=array_map(static fn(array $event):array=>json_decode($event['payload'],true,512,JSON_THROW_ON_ERROR),$events);
+  $order['status_history']=$this->db->fetchAllAssociative('SELECT from_status,to_status,actor_type,actor_id,reason,created_at FROM order_status_history WHERE order_id=? ORDER BY id DESC',[$order['id']]);
   return new JsonResponse($order);
+ }
+ #[Route('/orders/admin/{id}/cancel',methods:['POST'],priority:20)]
+ public function adminCancel(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
+  try{
+   $data=$r->toArray();$reason=$data['reason']??null;
+   if(!is_string($reason))return new JsonResponse(['error'=>'Cancellation reason is required'],400);
+   $row=$this->checkout->adminCancel($id,$u->subject,$reason);
+   return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);
+  }catch(\\InvalidArgumentException|\\Symfony\\Component\\HttpFoundation\\Exception\\JsonException){return new JsonResponse(['error'=>'Invalid cancellation request'],400);}
+  catch(\\DomainException $e){return new JsonResponse(['error'=>$e->getMessage()],409);}
+  catch(\\RuntimeException){return new JsonResponse(['error'=>'Checkout is running or could not be locked; retry shortly'],409);}
+  catch(\\Doctrine\\DBAL\\Exception){return new JsonResponse(['error'=>'Order storage unavailable'],503);}
  }
 }
