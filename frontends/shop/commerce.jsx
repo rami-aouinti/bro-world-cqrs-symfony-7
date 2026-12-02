@@ -1,4 +1,4 @@
-import {ShoppingBag,Trash2,Package,ArrowRight,Minus,Plus} from 'lucide-react';
+import {ShoppingBag,Trash2,Package,ArrowRight,Minus,Plus,CheckCircle2,XCircle,MapPin,CreditCard,ShieldCheck,FlaskConical,FileText,RefreshCw} from 'lucide-react';
 import {useLocale} from '../shared/locale';
 import {savedLocale} from '../shared/i18n/index';
 import {T} from '../shared/locale';
@@ -7,6 +7,9 @@ import {Link,useNavigate,useParams} from 'react-router-dom';
 import Keycloak from 'keycloak-js';
 import {api,money} from '../shared/api';
 import {BrandLogoList,useBrandAssets} from '../shared/brand-logos';
+import {IconButton} from '../shared/components/IconButton';
+import {RadioCardGroup} from '../shared/components/RadioCardGroup';
+import './order-payment.css';
 const CartContext=createContext(null);
 const CART='bro-world-cart-v1';
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem(CART)||'[]');return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&Number.isInteger(x.quantity)&&x.quantity>0&&x.quantity<=99&&['EUR','USD','GBP'].includes(x.currency)).slice(0,10):[]}catch{return []}};
@@ -99,8 +102,36 @@ function OrderView(){const {t}=useLocale();const cards=useAccountEntries('cards'
  const selectedCard=cards.items.find(card=>card.id===cardId);
  const pay=async()=>{if(lock.current)return;const paymentChoice=locked?choice:(selectedCard?.scenario||choice);setChoice(paymentChoice);lock.current=true;setBusy(true);setError('');try{sessionStorage.setItem(key,paymentChoice);setLocked(true);const result=await call('/api/orders/'+id+'/checkout',{method:'POST',body:{choice:paymentChoice}});setOrder(result);if(result.status==='paid'){clearPurchased(result.items);sessionStorage.removeItem(key)}else if(result.status==='cancelled')sessionStorage.removeItem(key)}catch(e){setError(e.message)}finally{setBusy(false);lock.current=false}};
  if(!order)return <>{error?<p className="error">{t(error)}</p>:<p><T>{"Chargement..."}</T></p>}<button onClick={refresh}><T>{"Actualiser"}</T></button></>;
- const finished=['paid','cancelled'].includes(order.status);
- return <section className="customer-page customer-payment" aria-label={t(order.status==='paid'?'Commande confirmée':order.status==='cancelled'?'Commande annulée':'Paiement')}><nav className="product-breadcrumb" aria-label={t("Fil d’Ariane")}><Link to="/orders"><T>{"Mes commandes"}</T></Link><span>/</span><span aria-current="page">{t(order.status==='paid'?'Commande confirmée':order.status==='cancelled'?'Commande annulée':'Paiement')}</span></nav><div className="commerce-layout"><section className="card"><h2>{t(statusLabels[order.status]||order.status)}</h2>{order.last_error&&<p className="notice">{order.last_error}</p>}{finished?<><p>{t(order.status==='paid'?'Le paiement simulé a été accepté et le stock confirmé.':'La commande a été annulée. Aucun paiement réel effectué.')}</p>{order.status==='paid'&&<Link className="btn secondary" to="/account?tab=invoices">{t("account.invoices")}</Link>}<Link className="btn" to="/"><T>{"Retour au catalogue"}</T></Link></>:<><p className="notice"><T>{"Mode démonstration — aucun débit, aucune donnée bancaire."}</T></p><div className="bw-payment-methods-panel"><div><Link to="/payment-sandbox" className="btn secondary">{t("payment.lab.title")}</Link><h3><T>{"Moyens de paiement"}</T></h3><p><T>{"Logos des moyens de paiement présentés dans la boutique."}</T></p></div><BrandLogoList items={brandAssets.paymentMethods} label={t("Moyens de paiement")}/></div>{!locked&&<><fieldset className="card"><legend>{t('checkout.demoMethod')}</legend><label><input type="radio" name="demo-payment" checked={!cardId&&choice==='approve'} disabled={busy} onChange={()=>{setCardId('');setChoice('approve')}}/>{t('checkout.demoApprove')}</label><label><input type="radio" name="demo-payment" checked={!cardId&&choice==='decline'} disabled={busy} onChange={()=>{setCardId('');setChoice('decline')}}/>{t('checkout.demoDecline')}</label><p className="muted">{t('checkout.demoOptional')}</p></fieldset>{cards.loading?<p role="status"><T>{"Chargement des cartes…"}</T></p>:cards.error?<p className="error" role="alert">{t(cards.error)}</p>:<><label><T>{"Carte de démonstration"}</T><select value={cardId} disabled={busy} onChange={e=>setCardId(e.target.value)}><option value=""><T>{"Choisir une carte"}</T></option>{cards.items.map(card=><option key={card.id} value={card.id}>{card.label}</option>)}</select></label><p><Link to={'/profile?return='+encodeURIComponent('/orders/'+id)}><T>{"Gérer mes cartes de démonstration"}</T></Link></p></>}</>}<button disabled={busy} onClick={pay}>{busy?t('Traitement en cours...'):locked?t('Reprendre le traitement'):t('payment.pay',{amount:money(order)})}</button><button disabled={busy} className="secondary" onClick={refresh}><T>{"Actualiser"}</T></button></>}{error&&<p className="error" role="alert">{t(error)} — {t('order.resume')}</p>}<h3><T>{"Livraison"}</T></h3><p>{order.shipping.name}<br/>{order.shipping.address}<br/>{order.shipping.postalCode} {order.shipping.city}<br/>{order.shipping.country}</p></section><Summary items={order.items} currency={order.currency} cents={order.cents} pricing={order.pricing}/></div></section>;
+ const finished=['paid','cancelled'].includes(order.status), paid=order.status==='paid';
+ const heading=t(paid?'order.confirmedTitle':finished?'Commande annulée':'Paiement');
+ return <section className="customer-page customer-payment bw-order-page" aria-label={heading}>
+  <nav className="product-breadcrumb" aria-label={t("Fil d’Ariane")}><Link to="/orders">{t("Mes commandes")}</Link><span>/</span><span aria-current="page">{heading}</span></nav>
+  <div className="bw-order-layout">
+   <section className="card bw-order-main">
+    {finished?<div className="bw-order-result" data-result={paid?'success':'cancelled'}>
+      <span className="bw-order-result-icon">{paid?<CheckCircle2 aria-hidden="true"/>:<XCircle aria-hidden="true"/>}</span>
+      <div><h1>{heading}</h1><p>{t(paid?'Le paiement simulé a été accepté et le stock confirmé.':'La commande a été annulée. Aucun paiement réel effectué.')}</p></div>
+      <div className="bw-order-actions"><Link className="btn" to="/">{t("Retour au catalogue")}<ArrowRight size={16} aria-hidden="true"/></Link>{paid&&<Link className="btn secondary" to="/account?tab=invoices"><FileText size={17} aria-hidden="true"/>{t("account.invoices")}</Link>}</div>
+     </div>:<>
+      <div className="bw-order-heading"><div><h1>{heading}</h1><p className="muted">{t(statusLabels[order.status]||order.status)}</p></div><IconButton icon={RefreshCw} label={t('Actualiser')} disabled={busy} onClick={refresh}/></div>
+      <div className="bw-payment-demo-notice"><ShieldCheck size={21} aria-hidden="true"/><p>{t("Mode démonstration — aucun débit, aucune donnée bancaire.")}</p></div>
+      <div className="bw-order-methods"><div className="bw-order-subheading"><h2>{t("Moyens de paiement")}</h2><Link className="bw-order-text-link" to="/payment-sandbox"><FlaskConical size={15} aria-hidden="true"/>{t("payment.lab.title")}</Link></div><BrandLogoList items={brandAssets.paymentMethods} label={t("Moyens de paiement")}/></div>
+      {!locked&&<><RadioCardGroup name="demo-payment" legend={t('checkout.demoMethod')} value={cardId?'':choice} disabled={busy} onChange={value=>{setCardId('');setChoice(value)}} options={[{value:'approve',title:t('checkout.demoApprove'),description:t('payment.approveHelp'),icon:CheckCircle2},{value:'decline',title:t('checkout.demoDecline'),description:t('payment.declineHelp'),icon:XCircle}]}/><p className="bw-payment-hint">{t('checkout.demoOptional')}</p>
+      <div className="bw-order-saved-card"><div className="bw-order-subheading"><h2><CreditCard size={18} aria-hidden="true"/>{t("Carte de démonstration")}</h2><Link className="bw-order-text-link" to={'/profile?return='+encodeURIComponent('/orders/'+id)}>{t("Gérer mes cartes de démonstration")}</Link></div>
+      {cards.loading?<p role="status">{t("Chargement des cartes…")}</p>:cards.error?<p className="error" role="alert">{t(cards.error)}</p>:<select aria-label={t("Carte de démonstration")} value={cardId} disabled={busy} onChange={e=>setCardId(e.target.value)}><option value="">{t("Choisir une carte")}</option>{cards.items.map(card=><option key={card.id} value={card.id}>{card.label}</option>)}</select>}</div></>}
+     </>}
+    {order.last_error&&<p className="notice">{order.last_error}</p>}
+    {error&&<p className="error" role="alert">{t(error)} — {t('order.resume')}</p>}
+    <div className="bw-order-address"><MapPin size={21} aria-hidden="true"/><div><h2>{t("Livraison")}</h2><address><strong>{order.shipping.name}</strong><span>{order.shipping.address}</span><span>{order.shipping.postalCode} {order.shipping.city}</span><span>{order.shipping.country}</span></address></div></div>
+    {!finished&&<div className="bw-order-pay-actions"><button className="btn" disabled={busy} onClick={pay}>{busy?t('Traitement en cours...'):locked?t('Reprendre le traitement'):t('payment.pay',{amount:money(order)})}<ArrowRight size={18} aria-hidden="true"/></button></div>}
+   </section>
+   <aside className="card bw-order-summary"><h2>{t("Récapitulatif")}</h2>
+    <div className="bw-order-items">{order.items.map(item=><div className="bw-order-item" key={item.id}><span className="bw-order-product-icon"><Package size={20} aria-hidden="true"/></span><div><strong>{item.name}</strong><small>{t('order.quantity',{count:item.quantity})}</small></div><strong>{money({cents:Number(item.cents)*item.quantity,currency:order.currency})}</strong></div>)}</div>
+    <dl className="bw-order-totals"><div><dt>{t('order.subtotal')}</dt><dd>{money({cents:order.items.reduce((sum,item)=>sum+Number(item.cents)*item.quantity,0),currency:order.currency})}</dd></div>{order.pricing&&<div><dt>{t('Coupon')} {order.pricing.coupon}</dt><dd>− {money({cents:order.pricing.discount_cents,currency:order.currency})}</dd></div>}<div className="bw-order-grand-total"><dt>{t('Total')}</dt><dd>{money(order)}</dd></div></dl>
+    <div className="bw-order-summary-note"><ShieldCheck size={17} aria-hidden="true"/><span>{t("Démonstration : aucun frais de livraison ni taxe supplémentaire calculés.")}</span></div>
+   </aside>
+  </div>
+ </section>;
 }
 export function OrderPage(){return <Authenticated><OrderView/></Authenticated>}
 function OrderList(){

@@ -898,5 +898,11 @@
   "Billing policy does not cover this order": "Billing is not configured for this country or currency.",
   "Invoice tax rounding requires manual review": "Invoice tax rounding requires manual review.",
   "Invalid checkout request": "Invalid checkout request.",
-  "Invalid billing address": "Invalid billing address."
+  "Invalid billing address": "Invalid billing address.",
+  "order.confirmedTitle": "Order confirmed",
+  "payment.approveHelp": "Approve the simulated payment and confirm your order.",
+  "payment.declineHelp": "Test how the shop handles a declined payment.",
+  "order.quantity": "Quantity: {{count}}",
+  "order.subtotal": "Subtotal",
+  "invoice.refresh": "Refresh invoices"
 }

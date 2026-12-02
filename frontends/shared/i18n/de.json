@@ -898,5 +898,11 @@
   "Billing policy does not cover this order": "Die Rechnungsstellung ist für dieses Land oder diese Währung nicht eingerichtet.",
   "Invoice tax rounding requires manual review": "Die Steuerrundung erfordert eine manuelle Prüfung.",
   "Invalid checkout request": "Ungültige Bestellanfrage.",
-  "Invalid billing address": "Ungültige Rechnungsadresse."
+  "Invalid billing address": "Ungültige Rechnungsadresse.",
+  "order.confirmedTitle": "Bestellung bestätigt",
+  "payment.approveHelp": "Simulierte Zahlung akzeptieren und Bestellung bestätigen.",
+  "payment.declineHelp": "Testen Sie das Verhalten bei einer abgelehnten Zahlung.",
+  "order.quantity": "Menge: {{count}}",
+  "order.subtotal": "Zwischensumme",
+  "invoice.refresh": "Rechnungen aktualisieren"
 }

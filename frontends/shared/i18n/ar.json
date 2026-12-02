@@ -958,5 +958,11 @@
   "Billing policy does not cover this order": "الفوترة غير مهيأة لهذا البلد أو هذه العملة.",
   "Invoice tax rounding requires manual review": "يتطلب تقريب الضريبة مراجعة يدوية.",
   "Invalid checkout request": "طلب شراء غير صالح.",
-  "Invalid billing address": "عنوان فوترة غير صالح."
+  "Invalid billing address": "عنوان فوترة غير صالح.",
+  "order.confirmedTitle": "تم تأكيد الطلب",
+  "payment.approveHelp": "اقبل الدفع التجريبي وأكد طلبك.",
+  "payment.declineHelp": "اختبر سلوك المتجر عند رفض الدفع.",
+  "order.quantity": "الكمية: {{count}}",
+  "order.subtotal": "المجموع الفرعي",
+  "invoice.refresh": "تحديث الفواتير"
 }

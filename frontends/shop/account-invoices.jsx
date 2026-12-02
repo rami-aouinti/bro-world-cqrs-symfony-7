@@ -1,4 +1,7 @@
 import {useEffect, useState} from 'react';
+import {RefreshCw} from 'lucide-react';
+import {IconButton} from '../shared/components/IconButton';
+import './order-payment.css';
 import {Link} from 'react-router-dom';
 import {useLocale} from '../shared/locale';
 import {call} from './commerce';
@@ -73,11 +76,9 @@ export function AccountInvoices() {
   }
 
   return <section className="card" aria-labelledby="account-invoices-title">
-    <div className="row">
+    <div className="bw-invoice-toolbar">
       <h2 id="account-invoices-title">{t('account.invoices')}</h2>
-      <button type="button" className="secondary" disabled={(!page && !error) || downloading !== null} onClick={() => load(before)}>
-        {t('Actualiser')}
-      </button>
+      <IconButton icon={RefreshCw} label={t('invoice.refresh')} loading={!page && !error} disabled={downloading !== null || emailing !== null} onClick={() => load(before)}/>
     </div>
     {!page && !error && <p role="status">{t('Chargement…')}</p>}
     {error && <p className="error" role="alert">{t('invoice.loadError')}</p>}

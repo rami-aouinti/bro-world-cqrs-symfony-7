@@ -898,5 +898,11 @@
   "Billing policy does not cover this order": "La facturation n’est pas configurée pour ce pays ou cette devise.",
   "Invoice tax rounding requires manual review": "L’arrondi fiscal nécessite une vérification manuelle.",
   "Invalid checkout request": "Demande de commande invalide.",
-  "Invalid billing address": "Adresse de facturation invalide."
+  "Invalid billing address": "Adresse de facturation invalide.",
+  "order.confirmedTitle": "Commande confirmée",
+  "payment.approveHelp": "Acceptez le paiement simulé et confirmez votre commande.",
+  "payment.declineHelp": "Testez le comportement de la boutique en cas de refus.",
+  "order.quantity": "Quantité : {{count}}",
+  "order.subtotal": "Sous-total",
+  "invoice.refresh": "Actualiser les factures"
 }
