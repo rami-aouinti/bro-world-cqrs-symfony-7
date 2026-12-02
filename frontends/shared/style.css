@@ -146,3 +146,26 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
 .commerce-cancel-panel textarea{width:100%;min-width:0;resize:vertical;padding:10px 12px;border:1px solid var(--border,#d1d5db);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit}
 .commerce-cancel-panel .ui-button--danger{background:#b91c1c;color:#fff;border-color:#b91c1c}
 .commerce-status-history li p{margin:2px 0 0;color:var(--muted,#6b7280);font-size:.84rem;line-height:1.45}
+
+
+/* Structured order inspector */
+.commerce-order-section{margin:1.35rem 0;padding-top:1.1rem;border-top:1px solid var(--border,#e5e7eb)}
+.commerce-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.8rem}
+.commerce-section-heading h3,.commerce-order-section>h3{margin:0 0 .3rem}
+.commerce-section-heading p{margin:0;color:var(--muted,#64748b);font-size:.82rem}
+.commerce-section-heading>strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.commerce-line-items{display:grid;gap:.55rem}
+.commerce-line-item{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem;border:1px solid var(--border,#e5e7eb);border-radius:12px;background:var(--surface-subtle,rgba(148,163,184,.06))}
+.commerce-line-item>div:last-child{text-align:right}
+.commerce-line-item strong,.commerce-line-item small{display:block}
+.commerce-line-item small{margin-top:.2rem;color:var(--muted,#64748b);font-size:.78rem;overflow-wrap:anywhere}
+.commerce-shipping-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:1rem;border:1px solid var(--border,#e5e7eb);border-radius:12px}
+.commerce-shipping-card span{min-width:0}
+.commerce-shipping-card small,.commerce-shipping-card strong{display:block}
+.commerce-shipping-card small{color:var(--muted,#64748b);font-size:.75rem}
+.commerce-shipping-card strong{margin-top:.2rem;overflow-wrap:anywhere;font-size:.9rem}
+.commerce-stock-steps{display:grid;gap:.5rem}
+.commerce-stock-step{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:.75rem;padding:.7rem .8rem;border:1px solid var(--border,#e5e7eb);border-radius:10px}
+.commerce-stock-step code{overflow-wrap:anywhere;font-size:.75rem}
+.commerce-stock-step>span{font-size:.8rem;color:var(--muted,#64748b);white-space:nowrap}
+@media(max-width:640px){.commerce-shipping-card{grid-template-columns:1fr}.commerce-stock-step{grid-template-columns:minmax(0,1fr) auto}.commerce-stock-step .status-badge{grid-column:1/-1;justify-self:start}}
