@@ -52,3 +52,8 @@ html.bw-embedded .pf-v5-c-login__main-footer-band-item{background:transparent!im
 html.bw-embedded .pf-v5-c-login__main-footer-links{margin:0!important;padding:0!important}
 html.bw-embedded .pf-v5-c-alert{margin:0 0 12px!important}
 html.bw-embedded :focus-visible{outline:2px solid var(--bw-accent);outline-offset:2px}
+
+/* Match the Shop surface even when PatternFly paints the iframe canvas. */
+html.bw-embedded,html.bw-embedded body{background-color:var(--bw-surface)!important;background-image:none!important}
+html.bw-embedded .pf-v5-c-login,html.bw-embedded .pf-v5-c-login__container,html.bw-embedded .pf-v5-c-login__main,html.bw-embedded .pf-v5-c-login__main-header,html.bw-embedded .pf-v5-c-login__main-body,html.bw-embedded .pf-v5-c-login__main-footer,html.bw-embedded .pf-v5-c-login__main-footer-band,html.bw-embedded #kc-content,html.bw-embedded #kc-content-wrapper,html.bw-embedded #kc-form,html.bw-embedded #kc-form-wrapper,html.bw-embedded #kc-register-form,html.bw-embedded #kc-form-login,html.bw-embedded .pf-v5-c-form,html.bw-embedded .pf-v5-c-form__group,html.bw-embedded .pf-v5-c-form__group-control,html.bw-embedded .pf-v5-c-form__group-label,html.bw-embedded #kc-info,html.bw-embedded #kc-info-wrapper{background-color:var(--bw-surface)!important;background-image:none!important}
+html.bw-embedded .pf-v5-c-input-group .pf-v5-c-button::after,html.bw-embedded .pf-v5-c-input-group .pf-v5-c-button::before{display:none!important}
