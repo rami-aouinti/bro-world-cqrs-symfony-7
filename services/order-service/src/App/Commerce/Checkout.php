@@ -4,7 +4,7 @@ namespace App\Commerce;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class Checkout {
- public function __construct(private Connection $db,private Http $http,private Coupons $coupons){}
+ public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments){}
  public function create(string $id,string $owner,array $data):array {
   if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
   $items=$data['items']??null;$shipping=$data['shipping']??null;
@@ -69,17 +69,12 @@ final readonly class Checkout {
      catch(\RuntimeException $e){if($e->getMessage()==='Dependency HTTP 409'){$this->status($id,'compensating','Insufficient stock');return $this->release($id,$owner,$token);}throw $e;}
     }
     $this->status($id,'reserved');
-    $secret=getenv('COMMERCE_INTERNAL_SECRET');if(!$secret)throw new \RuntimeException('Internal secret missing');
-    $payment=$this->http->call('http://payment-service:8080/api/payments/internal/'.$id,'PUT',['cents'=>(int)$order['cents'],'currency'=>$order['currency'],'owner_hash'=>$owner,'choice'=>$choice],$token,['X-Commerce-Secret: '.$secret]);
-    if($payment['status']==='declined'){$this->status($id,'compensating','Payment declined');return $this->release($id,$owner,$token);}
-    if($payment['status']!=='authorized')throw new \RuntimeException('Unexpected payment status');
+    $decision=$this->payments->authorize($id,$owner,(int)$order['cents'],$order['currency'],$choice,$token);
+    if($decision==='declined'){$this->status($id,'compensating','Payment declined');return $this->release($id,$owner,$token);}
     $this->status($id,'authorized');
    }
    foreach($this->db->fetchAllAssociative('SELECT * FROM order_steps WHERE order_id=?',[$id]) as $s){if($s['status']==='confirmed')continue;$this->http->call($this->url($s).'/confirm','POST',null,$token);$this->step($s,'confirmed');}
-   $secret=getenv('COMMERCE_INTERNAL_SECRET');if(!$secret)throw new \RuntimeException('Internal secret missing');
-   $captureId=Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':capture')->toString();
-   $capture=$this->http->call('http://payment-service:8080/api/payments/internal/'.$id.'/capture','POST',null,$token,['X-Commerce-Secret: '.$secret,'Idempotency-Key: '.$captureId]);
-   if(($capture['status']??null)!=='captured'||(int)($capture['captured_cents']??0)!==(int)$order['cents'])throw new \RuntimeException('Unexpected capture result');
+   $this->payments->capture($id,(int)$order['cents'],$token);
    $this->status($id,'paid');return $this->read($id,$owner);
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
  }

@@ -18,3 +18,7 @@ Next lot: connect authorization/capture/cancel/refund to the existing order saga
 `payment_sandbox_attempts` stores owner-bound attempts; `payment_sandbox_events` records status changes. Retries with the same attempt ID reuse the recorded provider session, while conflicting provider/scenario requests are rejected. The last 50 owned attempts are exposed in the history endpoint. Existing lab sessions created before the migration must be restarted; there is no historical backfill. This remains a separate test journal, not a financial ledger.
 
 Run `docker compose --env-file .env.microservices -f compose.microservices.yaml exec -T payment-service php bin/console doctrine:migrations:migrate --no-interaction` after rebuilding.
+
+## Order saga adapter (fake only)
+
+The existing commercial saga now calls `OrderPaymentGateway` for authorization and capture. The adapter checks order identity, status and exact captured amount; capture retains the original deterministic operation UUID. `FakePaymentProvider` explicitly owns simulated authorization. The commercial API rejects external provider names instead of interpreting them as fake approvals. The sandbox lab remains independent. External authorization, stock reservation expiry, provider capture/cancel/refund and verified webhook reconciliation must be implemented together before enabling Stripe or PayPal for commercial orders. No migration for this adapter change.

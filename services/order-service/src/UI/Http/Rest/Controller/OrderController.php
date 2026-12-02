@@ -38,7 +38,7 @@ final readonly class OrderController {
  }
  #[Route('/orders/{id}/checkout',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['POST'])]
  public function pay(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
-  try{$row=$this->checkout->advance($id,$this->owner($u),$r->toArray()['choice']??'');return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);}catch(\RuntimeException $e){return new JsonResponse(['error'=>'Checkout interrupted. Retry this order.'],503);}
+  try{$data=$r->toArray();if(!is_string($data['choice']??null)||!in_array($data['choice'],['approve','decline'],true)||($data['provider']??'fake')!=='fake')return new JsonResponse(['error'=>'Invalid simulation choice or provider'],400);$row=$this->checkout->advance($id,$this->owner($u),$data['choice']);return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);}catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException){return new JsonResponse(['error'=>'Invalid checkout request or conflicting attempt'],400);}catch(\RuntimeException $e){return new JsonResponse(['error'=>'Checkout interrupted. Retry this order.'],503);}
  }
  #[Route('/orders',methods:['GET'])]
  public function list(#[CurrentUser] TokenUser $u):JsonResponse{return new JsonResponse(['items'=>$this->db->fetchAllAssociative('SELECT id,status,cents,currency,created_at FROM shop_orders WHERE owner_hash=? ORDER BY created_at DESC LIMIT 100',[$this->owner($u)])]);}
