@@ -11,6 +11,8 @@ framework:
             messenger.bus.event.async:
                 default_middleware: allow_no_handlers
         failure_transport: payment_failed
+        routing:
+            App\\Commerce\\Shipping\\Messaging\\ShipmentEventReceived: shipment_events
         transports:
             payment_events:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
@@ -22,6 +24,21 @@ framework:
                     queues:
                         order_payment_events:
                             binding_keys: ['payment.#']
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 30000
+            shipment_events:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: shipment_events
+                        type: topic
+                    queues:
+                        order_shipment_events:
+                            binding_keys: ['shipment.#']
                 retry_strategy:
                     max_retries: 5
                     delay: 1000
