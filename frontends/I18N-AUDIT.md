@@ -1,0 +1,3 @@
+# Frontend translation audit
+
+Run npm install, then npm run audit:i18n. Use npm run audit:i18n -- --json for structured findings or --strict to fail on all findings. The CI report is currently informational except syntax errors because legacy untranslated strings remain. The Babel AST audit detects raw JSX text, selected attributes, literal conditional branches and missing static translation keys; dynamic lookup maps, API content and concatenated expressions require additional review. It does not translate data automatically. Playwright covers public Shop navigation and language switching; authenticated Admin and profile require a running Keycloak environment and test account. No backend changes are required for this audit.

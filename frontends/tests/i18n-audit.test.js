@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {auditSource} from '../scripts/audit-i18n.mjs';
+test('detects raw text, attributes, conditional branches and missing keys',()=>{const source=`function X(){return <><h1>Bonjour</h1><input placeholder="Nom"/><p>{ok?'Oui':'Non'}</p><T>{"known"}</T><T>{"missing"}</T><p>{t('known')}</p><p>{t('absent')}</p></>}`;const findings=auditSource(source,'fixture.jsx',{known:'Known'});assert.deepEqual(findings.map(x=>x.kind),['raw-text','raw-attribute','raw-expression','raw-expression','missing-key','missing-key'])});
+test('does not flag business data and technical identifiers',()=>{assert.equal(auditSource('<><p>{product.name}</p><label>SKU</label><input value={id}/></>','fixture.jsx',{}).length,0)});

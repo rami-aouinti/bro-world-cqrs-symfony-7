@@ -19,6 +19,12 @@ jobs:
           node-version: '22'
       - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - run: npm test
+      - run: npm run audit:i18n -- --json > i18n-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-i18n-audit
+          path: frontends/i18n-audit.json
       - run: npm run build -- --mode shop
       - run: npm run build -- --mode admin
       - run: npx playwright install --with-deps chromium
