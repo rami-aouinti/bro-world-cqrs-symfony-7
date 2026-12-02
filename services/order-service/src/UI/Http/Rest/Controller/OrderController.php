@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace UI\Http\Rest\Controller;
 use App\Commerce\Checkout;
+use App\Commerce\ShipmentTrackingLink;
 use BroWorld\Core\Security\TokenUser;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request};
@@ -30,6 +31,7 @@ final readonly class OrderController {
   if(!$order)return new JsonResponse(['error'=>'Order not found'],404);
   $order['items']=json_decode($order['items'],true,512,JSON_THROW_ON_ERROR);
   $order['shipping']=json_decode($order['shipping'],true,512,JSON_THROW_ON_ERROR);
+  $order['tracking_url']=ShipmentTrackingLink::forCarrier($order['carrier'],$order['tracking_number']);
   $order['steps']=$this->db->fetchAllAssociative('SELECT product_id,quantity,status FROM order_steps WHERE order_id=? ORDER BY product_id',[$order['id']]);
   $order['coupon']=$this->db->fetchAssociative('SELECT code,discount_cents FROM order_coupon_claims WHERE order_id=?',[$order['id']])?:null;
   $events=$this->db->fetchAllAssociative('SELECT payload FROM order_payment_inbox WHERE order_id=? ORDER BY aggregate_version',[$order['id']]);
