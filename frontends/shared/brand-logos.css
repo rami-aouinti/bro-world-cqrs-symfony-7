@@ -1,0 +1,10 @@
+.bw-brand-logos{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.bw-brand-logo{box-sizing:border-box;display:grid;place-items:center;flex:0 0 auto;min-width:76px;width:76px;height:46px;padding:8px 12px;border:1px solid rgba(148,163,184,.24);border-radius:9px;background:#fff}
+.bw-brand-logo img{display:block;width:100%;max-width:52px;height:28px;object-fit:contain}
+.bw-brand-logo-fallback{color:#243247;font-size:11px;font-weight:800;text-align:center;line-height:1.2}
+.bw-payment-methods-panel{display:grid;gap:12px;margin:18px 0 22px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.bw-payment-methods-panel h3{margin:0;font-size:14px}
+.bw-payment-methods-panel p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.bw-footer-partners .bw-brand-logo{min-width:64px;width:64px;height:40px;padding:6px}
+.bw-footer-partners .bw-brand-logo img{max-width:46px;height:25px}
+@media(max-width:600px){.bw-brand-logos{gap:7px}.bw-brand-logo{min-width:68px;width:68px;height:43px;padding:7px}.bw-payment-methods-panel{padding:14px}}
