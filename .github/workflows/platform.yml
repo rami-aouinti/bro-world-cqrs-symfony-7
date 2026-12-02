@@ -42,6 +42,6 @@ jobs:
       - name: Helm rendering
         run: |
           helm lint deployment/helm/bro-world --set services.user.image=bro-world/user-service:ci --set services.catalog.image=bro-world/catalog-service:ci --set services.inventory.image=bro-world/inventory-service:ci --set services.shipping.image=bro-world/shipping-service:ci
-          helm template bro-world deployment/helm/bro-world --set services.user.image=bro-world/user-service:ci --set services.catalog.image=bro-world/catalog-service:ci --set services.inventory.image=bro-world/inventory-service:ci > /tmp/platform.yaml
+          helm template bro-world deployment/helm/bro-world --set services.user.image=bro-world/user-service:ci --set services.catalog.image=bro-world/catalog-service:ci --set services.inventory.image=bro-world/inventory-service:ci --set services.shipping.image=bro-world/shipping-service:ci > /tmp/platform.yaml
       - if: failure()
         run: docker compose --env-file .env.microservices -f compose.microservices.yaml logs --tail=80 || true
