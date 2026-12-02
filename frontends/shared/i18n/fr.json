@@ -875,5 +875,10 @@
   "payment.lab.manual": "Autorisation manuelle",
   "payment.lab.authorized": "Autorisé — non capturé",
   "payment.lab.capture": "Capturer",
-  "payment.lab.cancel": "Annuler l’autorisation"
+  "payment.lab.cancel": "Annuler l’autorisation",
+  "payment.lab.refund": "Rembourser",
+  "payment.lab.refundAmount": "Montant à rembourser (centimes)",
+  "payment.lab.refundHistory": "Historique des remboursements",
+  "payment.lab.refunded": "Remboursé",
+  "payment.lab.failed": "Échec"
 }

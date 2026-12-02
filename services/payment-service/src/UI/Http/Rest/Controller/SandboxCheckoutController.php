@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller;
 
 use App\Payment\Application\SandboxCheckoutLab;
+use App\Payment\Application\SandboxRefunds;
 use BroWorld\Core\Security\TokenUser;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request};
 use Symfony\Component\Routing\Attribute\Route;
@@ -12,7 +13,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[Route('/payments/sandbox')]
 final readonly class SandboxCheckoutController
 {
-    public function __construct(private SandboxCheckoutLab $lab) {}
+    public function __construct(private SandboxCheckoutLab $lab, private SandboxRefunds $refunds) {}
     #[Route('/config', methods:['GET'])]
     public function config(): JsonResponse { return new JsonResponse($this->lab->config(),200,['Cache-Control'=>'no-store']); }
     #[Route('/history', methods:['GET'])]
@@ -44,6 +45,29 @@ final readonly class SandboxCheckoutController
             if (!is_string($d['attempt']??null)||!is_string($d['action']??null)) throw new \InvalidArgumentException();
             return $this->lab->manualOperation($this->owner($user),$d['attempt'],$d['action']);
         });
+    }
+    #[Route('/refresh', methods:['POST'])]
+    public function refresh(Request $request, #[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->run(function()use($request,$user){
+            $d=$request->toArray();
+            if (!is_string($d['attempt']??null)) throw new \InvalidArgumentException();
+            return $this->lab->refreshOwned($this->owner($user),$d['attempt']);
+        });
+    }
+    #[Route('/refund', methods:['POST'])]
+    public function refund(Request $request, #[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->run(function()use($request,$user){
+            $d=$request->toArray();
+            if (!is_string($d['attempt']??null)||!is_string($d['operation']??null)||!is_int($d['cents']??null)) throw new \InvalidArgumentException();
+            return $this->refunds->refund($this->owner($user),$d['attempt'],$d['operation'],$d['cents']);
+        });
+    }
+    #[Route('/refund-history', methods:['GET'])]
+    public function refundHistory(#[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->run(fn()=>$this->refunds->history($this->owner($user)));
     }
     private function owner(TokenUser $user): string {return hash('sha256',$user->issuer."\n".$user->subject);}
     private function run(callable $fn): JsonResponse

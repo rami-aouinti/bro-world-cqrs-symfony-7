@@ -30,3 +30,7 @@ Choose Manual authorization in the sandbox lab. Hosted Checkout creates a manual
 ## PayPal manual authorization
 
 The manual option creates a sandbox order with intent AUTHORIZE. The server verifies the order binding, authorizes after buyer approval, reads the actual authorization resource, and exposes capture and void actions. The full EUR 10.00 capture is verified against the provider order and authorization. Stable request IDs protect retries. Eventual provider visibility can require another status check; no commercial order is mutated.
+
+## Refunds and recovery
+
+The refund journal reserves pending/unknown amounts before any provider call. Full and partial refunds are available for Fake, Stripe test and PayPal sandbox captures. A repeated operation UUID must retain the same amount. Unknown outcomes stay reserved; after one hour without a provider refund reference the system refuses to resubmit automatically. Known pending refunds can be refreshed from the history. Customer-owned pending payments can be refreshed without the original callback URL. Apply the new migration before using this version. No commercial orders or invoices are changed. Provider-side external refunds and automatic webhook reconciliation are not yet imported into the journal.

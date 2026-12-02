@@ -14,6 +14,7 @@ final class SandboxHttp
         $status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
         curl_close($curl);
         if (!is_string($raw)||$status<200||$status>=300) throw new \RuntimeException('Provider request failed (HTTP '.$status.')');
+        if ($status===204 && $raw==='') return [];
         return json_decode($raw,true,512,JSON_THROW_ON_ERROR);
     }
 }

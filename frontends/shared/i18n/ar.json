@@ -935,5 +935,10 @@
   "payment.lab.manual": "تفويض يدوي",
   "payment.lab.authorized": "تم التفويض دون تحصيل",
   "payment.lab.capture": "تحصيل",
-  "payment.lab.cancel": "إلغاء التفويض"
+  "payment.lab.cancel": "إلغاء التفويض",
+  "payment.lab.refund": "استرداد",
+  "payment.lab.refundAmount": "مبلغ الاسترداد بالسنت",
+  "payment.lab.refundHistory": "سجل الاسترداد",
+  "payment.lab.refunded": "تم الاسترداد",
+  "payment.lab.failed": "فشل"
 }

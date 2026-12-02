@@ -68,7 +68,7 @@ final readonly class SandboxAttemptStore
 
     public static function allows(string $from,string $to): bool
     {
-        return $from===$to||($from==='pending'&&in_array($to,['authorized','succeeded','declined','expired','cancelled'],true))||($from==='authorized'&&in_array($to,['succeeded','cancelled'],true));
+        return $from===$to||($from==='pending'&&in_array($to,['authorized','succeeded','declined','expired','cancelled'],true))||($from==='authorized'&&in_array($to,['succeeded','cancelled','expired','declined'],true));
     }
 
     public function response(array $row,bool $includeUrl=true): array
@@ -80,8 +80,8 @@ final readonly class SandboxAttemptStore
 
     public function history(string $owner): array
     {
-        $rows=$this->db->fetchAllAssociative('SELECT id,provider,scenario,status,cents,currency,created_at,updated_at FROM payment_sandbox_attempts WHERE owner_hash=? ORDER BY created_at DESC,id DESC LIMIT 50',[$owner]);
-        return array_map(static fn(array $r)=>array_replace($r,['cents'=>(int)$r['cents']]),$rows);
+        $rows=$this->db->fetchAllAssociative('SELECT a.id,a.provider,a.scenario,a.status,a.cents,a.currency,a.created_at,a.updated_at,(SELECT COALESCE(SUM(r.cents),0) FROM payment_sandbox_refunds r WHERE r.attempt_id=a.id AND r.status IN ('created','pending','succeeded')) AS reserved_refund_cents,(SELECT COALESCE(SUM(r.cents),0) FROM payment_sandbox_refunds r WHERE r.attempt_id=a.id AND r.status='succeeded') AS refunded_cents FROM payment_sandbox_attempts a WHERE a.owner_hash=? ORDER BY a.created_at DESC,a.id DESC LIMIT 50',[$owner]);
+        return array_map(static fn(array $r)=>array_replace($r,['cents'=>(int)$r['cents'],'reserved_refund_cents'=>(int)$r['reserved_refund_cents'],'refunded_cents'=>(int)$r['refunded_cents']]),$rows);
     }
 
     private function row(string $id): array

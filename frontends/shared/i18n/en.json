@@ -875,5 +875,10 @@
   "payment.lab.manual": "Manual authorization",
   "payment.lab.authorized": "Authorized — not captured",
   "payment.lab.capture": "Capture",
-  "payment.lab.cancel": "Cancel authorization"
+  "payment.lab.cancel": "Cancel authorization",
+  "payment.lab.refund": "Refund",
+  "payment.lab.refundAmount": "Refund amount (cents)",
+  "payment.lab.refundHistory": "Refund history",
+  "payment.lab.refunded": "Refunded",
+  "payment.lab.failed": "Failed"
 }

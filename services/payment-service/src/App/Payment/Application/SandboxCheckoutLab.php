@@ -32,7 +32,7 @@ final readonly class SandboxCheckoutLab
         return $key;
     }
 
-    private function binding(string $owner, string $attempt): string
+    public function binding(string $owner, string $attempt): string
     {
         return hash_hmac('sha256', $owner.':'.$attempt, $this->key());
     }
@@ -99,6 +99,14 @@ final readonly class SandboxCheckoutLab
             $result=$this->providerStatus($owner,$provider,$attempt,$reference,$old['scenario']);
             return $this->attempts->recordStatus($attempt,$result['status']);
         });
+    }
+
+    public function refreshOwned(string $owner,string $attempt): array
+    {
+        if (!$this->config()['enabled']||!Uuid::isValid($attempt)) throw new \InvalidArgumentException('Invalid attempt');
+        $row=$this->attempts->owned($owner,$attempt);
+        if (!in_array($row['provider'],['stripe','paypal'],true)||!$row['provider_reference']) return $this->attempts->response($row,false);
+        return $this->status($owner,$row['provider'],$attempt,$row['provider_reference']);
     }
 
     public function history(string $owner): array

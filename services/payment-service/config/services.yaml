@@ -27,3 +27,5 @@ services:
     App\Payment\Application\SandboxCheckoutLab: ~
     App\Payment\Application\SandboxAttemptStore: ~
     App\Payment\Provider\FakePaymentProvider: ~
+    App\Payment\Application\SandboxRefunds: ~
+    App\Payment\Provider\SandboxRefundProvider: ~

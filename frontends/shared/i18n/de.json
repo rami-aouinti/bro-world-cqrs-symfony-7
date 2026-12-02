@@ -875,5 +875,10 @@
   "payment.lab.manual": "Manuelle Autorisierung",
   "payment.lab.authorized": "Autorisiert — nicht eingezogen",
   "payment.lab.capture": "Einziehen",
-  "payment.lab.cancel": "Autorisierung stornieren"
+  "payment.lab.cancel": "Autorisierung stornieren",
+  "payment.lab.refund": "Erstatten",
+  "payment.lab.refundAmount": "Erstattungsbetrag (Cent)",
+  "payment.lab.refundHistory": "Erstattungsverlauf",
+  "payment.lab.refunded": "Erstattet",
+  "payment.lab.failed": "Fehlgeschlagen"
 }
