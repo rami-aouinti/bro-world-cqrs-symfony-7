@@ -927,9 +927,13 @@
   "payment.lab.succeeded": "ناجح",
   "payment.lab.declined": "مرفوض",
   "payment.lab.pending": "قيد الانتظار",
-  "payment.lab.cancelled": "تم إلغاء الاختبار",
+  "payment.lab.cancelled": "ملغى",
   "payment.lab.history": "سجل محاولات الاختبار",
   "payment.lab.emptyHistory": "لا توجد محاولات بعد",
   "payment.lab.created": "تم الإنشاء",
-  "payment.lab.expired": "منتهي الصلاحية"
+  "payment.lab.expired": "منتهي الصلاحية",
+  "payment.lab.manual": "تفويض يدوي",
+  "payment.lab.authorized": "تم التفويض دون تحصيل",
+  "payment.lab.capture": "تحصيل",
+  "payment.lab.cancel": "إلغاء التفويض"
 }

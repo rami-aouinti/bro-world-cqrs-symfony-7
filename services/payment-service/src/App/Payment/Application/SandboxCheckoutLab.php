@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Payment\Application;
 
 use App\Payment\Provider\SandboxHttp;
+use App\Payment\Provider\StripeSandbox;
 use Ramsey\Uuid\Uuid;
 
 /** Isolated development lab. Never mutates shop_payments or order state. */
@@ -13,7 +14,7 @@ final readonly class SandboxCheckoutLab
     private const PAYPAL = 'https://api-m.sandbox.paypal.com';
     private const CENTS = 1000;
 
-    public function __construct(private SandboxHttp $http, private SandboxAttemptStore $attempts) {}
+    public function __construct(private SandboxHttp $http, private SandboxAttemptStore $attempts, private StripeSandbox $stripe) {}
 
     public function config(): array
     {
@@ -46,7 +47,7 @@ final readonly class SandboxCheckoutLab
     public function start(string $owner, string $provider, string $attempt, string $scenario): array
     {
         if (!Uuid::isValid($attempt) || !in_array($provider,['fake','stripe','paypal'],true)
-            || !in_array($scenario,$provider==='fake'?['approve','decline']:['approve'],true)) throw new \InvalidArgumentException('Invalid sandbox request');
+            || !in_array($scenario,$provider==='fake'?['approve','decline']:($provider==='stripe'?['approve','manual']:['approve']),true)) throw new \InvalidArgumentException('Invalid sandbox request');
         if (!$this->config()[$provider]) throw new \DomainException('Sandbox provider disabled');
         return $this->attempts->locked($attempt,function()use($owner,$provider,$attempt,$scenario){
             $old=$this->attempts->begin($owner,$provider,$attempt,$scenario);
@@ -70,6 +71,7 @@ final readonly class SandboxCheckoutLab
                 'cancel_url'=>self::SHOP.'?cancelled=1','client_reference_id'=>$binding,
                 'line_items'=>[['quantity'=>1,'price_data'=>['currency'=>'eur','unit_amount'=>self::CENTS,'product_data'=>['name'=>'Bro World sandbox test']]]],
                 'payment_method_types'=>['card']];
+            if ($scenario==='manual') $payload['payment_intent_data']=['capture_method'=>'manual','metadata'=>['sandbox_binding'=>$binding]];
             $p=$this->http->request('https://api.stripe.com/v1/checkout/sessions',
                 ['Authorization: Bearer '.getenv('STRIPE_TEST_SECRET'),'Idempotency-Key: lab-'.$binding,'Content-Type: application/x-www-form-urlencoded'],null,http_build_query($payload));
             if (($p['livemode']??true)!==false || !str_starts_with($p['url']??'','https://checkout.stripe.com/')) throw new \RuntimeException('Unexpected Stripe sandbox response');
@@ -92,8 +94,8 @@ final readonly class SandboxCheckoutLab
         return $this->attempts->locked($attempt,function()use($owner,$provider,$attempt,$reference){
             $old=$this->attempts->owned($owner,$attempt);
             if ($old['provider']!==$provider || !hash_equals((string)$old['provider_reference'],$reference)) throw new \DomainException('Sandbox transaction mismatch');
-            if (in_array($old['status'],['succeeded','declined','expired'],true)) return $this->attempts->response($old);
-            $result=$this->providerStatus($owner,$provider,$attempt,$reference);
+            if (in_array($old['status'],['succeeded','declined','expired','cancelled'],true)) return $this->attempts->response($old);
+            $result=$this->providerStatus($owner,$provider,$attempt,$reference,$old['scenario']);
             return $this->attempts->recordStatus($attempt,$result['status']);
         });
     }
@@ -104,7 +106,7 @@ final readonly class SandboxCheckoutLab
         return ['items'=>$this->attempts->history($owner)];
     }
 
-    private function providerStatus(string $owner,string $provider,string $attempt,string $reference): array
+    private function providerStatus(string $owner,string $provider,string $attempt,string $reference,string $scenario): array
     {
         if (!Uuid::isValid($attempt) || !in_array($provider,['stripe','paypal'],true)) throw new \InvalidArgumentException('Invalid sandbox request');
         if (!$this->config()[$provider]) throw new \DomainException('Sandbox provider disabled');
@@ -113,6 +115,10 @@ final readonly class SandboxCheckoutLab
             if (!preg_match('/^cs_test_[a-zA-Z0-9_]+$/D',$reference)) throw new \InvalidArgumentException('Invalid sandbox reference');
             $p=$this->http->request('https://api.stripe.com/v1/checkout/sessions/'.rawurlencode($reference),['Authorization: Bearer '.getenv('STRIPE_TEST_SECRET')]);
             if (($p['livemode']??true)!==false || !hash_equals($binding,(string)($p['client_reference_id']??'')) || ($p['amount_total']??null)!==self::CENTS || ($p['currency']??null)!=='eur') throw new \DomainException('Sandbox transaction mismatch');
+            if ($scenario==='manual' && !empty($p['payment_intent'])) {
+                $intent=$this->stripe->manualIntent($p['payment_intent'],$binding,self::CENTS,'EUR');
+                return ['status'=>self::manualStatus($intent['status'])];
+            }
             return ['provider'=>'stripe','status'=>($p['payment_status']??null)==='paid'?'succeeded':(($p['status']??null)==='expired'?'expired':'pending'),'cents'=>self::CENTS,'currency'=>'EUR'];
         }
         if (!preg_match('/^[a-zA-Z0-9]{8,64}$/D',$reference)) throw new \InvalidArgumentException('Invalid sandbox reference');
@@ -125,5 +131,35 @@ final readonly class SandboxCheckoutLab
         $capture=$p['purchase_units'][0]['payments']['captures'][0]??[];
         $paid=($p['status']??null)==='COMPLETED' && ($capture['status']??null)==='COMPLETED' && ($capture['amount']['currency_code']??null)==='EUR' && ($capture['amount']['value']??null)==='10.00';
         return ['provider'=>'paypal','status'=>$paid?'succeeded':'pending','cents'=>self::CENTS,'currency'=>'EUR'];
+    }
+
+    public static function manualStatus(string $status): string
+    {
+        return match($status) {
+            'requires_capture'=>'authorized',
+            'succeeded'=>'succeeded',
+            'canceled'=>'cancelled',
+            default=>'pending',
+        };
+    }
+
+    public function manualOperation(string $owner,string $attempt,string $action): array
+    {
+        if (!Uuid::isValid($attempt)||!in_array($action,['capture','cancel'],true)) throw new \InvalidArgumentException('Invalid operation');
+        if (!$this->config()['stripe']) throw new \DomainException('Stripe disabled');
+        return $this->attempts->locked($attempt,function()use($owner,$attempt,$action){
+            $old=$this->attempts->owned($owner,$attempt);
+            if ($old['provider']!=='stripe'||$old['scenario']!=='manual') throw new \DomainException('Manual Stripe attempt required');
+            $terminal=$action==='capture'?'succeeded':'cancelled';
+            if ($old['status']===$terminal) return $this->attempts->response($old,false);
+            if ($old['status']!=='authorized') throw new \DomainException('Authorization required');
+            $binding=$this->binding($owner,$attempt);
+            $reference=$old['provider_reference'];
+            if (!preg_match('/^cs_test_[a-zA-Z0-9_]+$/D',$reference)) throw new \DomainException('Invalid session');
+            $session=$this->http->request('https://api.stripe.com/v1/checkout/sessions/'.rawurlencode($reference),['Authorization: Bearer '.getenv('STRIPE_TEST_SECRET')]);
+            if (($session['livemode']??true)!==false||!hash_equals($binding,(string)($session['client_reference_id']??''))||!is_string($session['payment_intent']??null)) throw new \DomainException('Session mismatch');
+            $intent=$this->stripe->operate($session['payment_intent'],$binding,self::CENTS,'EUR',$action);
+            return $this->attempts->recordStatus($attempt,self::manualStatus($intent['status']));
+        });
     }
 }

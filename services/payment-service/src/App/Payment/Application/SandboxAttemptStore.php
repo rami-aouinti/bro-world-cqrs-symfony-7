@@ -54,7 +54,7 @@ final readonly class SandboxAttemptStore
 
     public function recordStatus(string $id,string $status): array
     {
-        if (!in_array($status,['pending','succeeded','declined','expired'],true)) throw new \UnexpectedValueException('Invalid status');
+        if (!in_array($status,['pending','authorized','succeeded','declined','expired','cancelled'],true)) throw new \UnexpectedValueException('Invalid status');
         return $this->db->transactional(function()use($id,$status){
             $old=$this->row($id);
             if (!self::allows($old['status'],$status)) throw new \DomainException('Invalid sandbox transition');
@@ -68,7 +68,7 @@ final readonly class SandboxAttemptStore
 
     public static function allows(string $from,string $to): bool
     {
-        return $from===$to||($from==='pending'&&in_array($to,['succeeded','declined','expired'],true));
+        return $from===$to||($from==='pending'&&in_array($to,['authorized','succeeded','declined','expired','cancelled'],true))||($from==='authorized'&&in_array($to,['succeeded','cancelled'],true));
     }
 
     public function response(array $row,bool $includeUrl=true): array

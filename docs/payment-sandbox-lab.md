@@ -22,3 +22,7 @@ Run `docker compose --env-file .env.microservices -f compose.microservices.yaml 
 ## Order saga adapter (fake only)
 
 The existing commercial saga now calls `OrderPaymentGateway` for authorization and capture. The adapter checks order identity, status and exact captured amount; capture retains the original deterministic operation UUID. `FakePaymentProvider` explicitly owns simulated authorization. The commercial API rejects external provider names instead of interpreting them as fake approvals. The sandbox lab remains independent. External authorization, stock reservation expiry, provider capture/cancel/refund and verified webhook reconciliation must be implemented together before enabling Stripe or PayPal for commercial orders. No migration for this adapter change.
+
+## Stripe manual authorization
+
+Choose Manual authorization in the sandbox lab. Hosted Checkout creates a manual-capture PaymentIntent. The return status checks the bound intent and exact authorized amount; an authorized intent is not a successful captured payment. Capture or cancel from the owned attempt history. Operations use stable provider idempotency keys and verify the resulting intent before persisting a terminal state. A retry after a provider success and local database failure reconciles the already terminal intent. Existing automatic Stripe Checkout remains unchanged. No new schema migration is required. Only full capture is supported in this lot; external refunds, expiry reconciliation and commercial Order Saga integration remain separate work.

@@ -867,9 +867,13 @@
   "payment.lab.succeeded": "Erfolgreich",
   "payment.lab.declined": "Abgelehnt",
   "payment.lab.pending": "Ausstehend",
-  "payment.lab.cancelled": "Test abgebrochen",
+  "payment.lab.cancelled": "Storniert",
   "payment.lab.history": "Testverlauf",
   "payment.lab.emptyHistory": "Noch keine Versuche",
   "payment.lab.created": "Erstellt",
-  "payment.lab.expired": "Abgelaufen"
+  "payment.lab.expired": "Abgelaufen",
+  "payment.lab.manual": "Manuelle Autorisierung",
+  "payment.lab.authorized": "Autorisiert — nicht eingezogen",
+  "payment.lab.capture": "Einziehen",
+  "payment.lab.cancel": "Autorisierung stornieren"
 }

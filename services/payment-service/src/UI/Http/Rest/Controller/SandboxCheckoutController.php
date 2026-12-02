@@ -36,6 +36,15 @@ final readonly class SandboxCheckoutController
             return $this->lab->status($this->owner($user),(string)($d['provider']??''),(string)($d['attempt']??''),(string)($d['reference']??''));
         });
     }
+    #[Route('/manual-operation', methods:['POST'])]
+    public function manualOperation(Request $request, #[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->run(function()use($request,$user){
+            $d=$request->toArray();
+            if (!is_string($d['attempt']??null)||!is_string($d['action']??null)) throw new \InvalidArgumentException();
+            return $this->lab->manualOperation($this->owner($user),$d['attempt'],$d['action']);
+        });
+    }
     private function owner(TokenUser $user): string {return hash('sha256',$user->issuer."\n".$user->subject);}
     private function run(callable $fn): JsonResponse
     {
