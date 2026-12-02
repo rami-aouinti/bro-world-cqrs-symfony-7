@@ -102,8 +102,11 @@ final readonly class ShipmentEventInboxHandler
                 $fields['delivered_at'] = $timestamp;
             }
 
-            if ($current !== $state) {
+            $metadataChanged = $carrier !== $order['carrier'] || $tracking !== $order['tracking_number'];
+            if ($current !== $state || $metadataChanged) {
                 $this->db->update('shop_orders', $fields, ['id' => $order['id']]);
+            }
+            if ($current !== $state) {
                 $this->db->insert('order_shipment_history', [
                     'order_id' => $order['id'],
                     'from_status' => $current,
