@@ -72,6 +72,16 @@ services:
       - name: configuration-api
         paths: [/api/configuration]
         strip_path: false
+  - name: notification-service
+    url: http://notification-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: notification-api
+        paths: [/api/notifications]
+        methods: [GET, PUT]
+        strip_path: false
 plugins:
   - name: correlation-id
     config:

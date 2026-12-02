@@ -170,6 +170,96 @@ services:
     depends_on:
       mysql-configuration: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-notification:
+    profiles: [notification]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${NOTIFICATION_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: notification_db
+      MYSQL_USER: notification_app
+      MYSQL_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-}
+    volumes: [mysql-notification-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  notification-service:
+    profiles: [notification]
+    image: bro-world/notification-service:local
+    build:
+      <<: *build
+      args: {SERVICE: notification}
+    environment: &notification-env
+      NOTIFICATION_SMTP_DSN: ${NOTIFICATION_SMTP_DSN:-smtp://mailpit:1025}
+      NOTIFICATION_FROM: ${NOTIFICATION_FROM:-notifications@bro-world.local}
+      NOTIFICATION_MERCURE_URL: http://mercure/.well-known/mercure
+      NOTIFICATION_MERCURE_PUBLISHER_KEY: ${NOTIFICATION_MERCURE_PUBLISHER_KEY:-}
+      SERVICE_NAME: notification-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${NOTIFICATION_APP_SECRET:-}
+      DATABASE_HOST: mysql-notification
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: notification_db
+      DATABASE_USER: notification_app
+      DATABASE_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
+      REDIS_DSN: redis://redis:6379
+      ELASTIC_HOST: elasticsearch:9200
+    depends_on:
+      mysql-notification: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  notification-migrate:
+    image: bro-world/notification-service:local
+    profiles: [notification-maintenance]
+    environment: *notification-env
+    depends_on:
+      mysql-notification: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  notification-worker:
+    profiles: [notification]
+    image: bro-world/notification-service:local
+    environment: *notification-env
+    command: ["php", "bin/console", "app:notification:consume", "--no-interaction"]
+    depends_on:
+      mysql-notification: {condition: service_healthy}
+      mailpit: {condition: service_started}
+      mercure: {condition: service_started}
+    restart: unless-stopped
+    stop_grace_period: 30s
+  mailpit:
+    profiles: [notification]
+    image: axllent/mailpit:v1.21.8
+    ports: ["127.0.0.1:8025:8025"]
+    environment:
+      MP_MAX_MESSAGES: "500"
+    restart: unless-stopped
+  mercure:
+    profiles: [notification]
+    image: dunglas/mercure:v0.18.3
+    environment:
+      SERVER_NAME: ":80"
+      MERCURE_PUBLISHER_JWT_KEY: ${NOTIFICATION_MERCURE_PUBLISHER_KEY:-}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${NOTIFICATION_MERCURE_SUBSCRIBER_KEY:-}
+      MERCURE_EXTRA_DIRECTIVES: |
+        cors_origins http://localhost:5173
+    ports: ["127.0.0.1:3001:80"]
+    volumes: [notification-mercure-data:/data, notification-mercure-config:/config]
+    restart: unless-stopped
   rustfs:
     image: ${CATALOG_RUSTFS_IMAGE:-rustfs/rustfs:latest}
     profiles: [media]
@@ -443,6 +533,7 @@ services:
       - ./infrastructure/platform/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
       - ./infrastructure/platform/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
       - ./infrastructure/platform/monitoring/grafana/catalog.json:/var/lib/grafana/dashboards/catalog.json:ro
+      - ./infrastructure/platform/monitoring/grafana/notification.json:/var/lib/grafana/dashboards/notification.json:ro
     restart: unless-stopped
   adminer:
     image: adminer:4.8.1
@@ -456,7 +547,7 @@ services:
     image: swaggerapi/swagger-ui:v5.18.2
     profiles: [tools]
     environment:
-      URLS: '[{"url":"/specs/user.json","name":"User Service"},{"url":"/specs/catalog.json","name":"Catalog Service"},{"url":"/specs/inventory.json","name":"Inventory Service"},{"url":"/specs/order.json","name":"Order Service"},{"url":"/specs/payment.json","name":"Payment Service"},{"url":"/specs/blog.json","name":"Blog CMS Service"}]'
+      URLS: '[{"url":"/specs/user.json","name":"User Service"},{"url":"/specs/catalog.json","name":"Catalog Service"},{"url":"/specs/inventory.json","name":"Inventory Service"},{"url":"/specs/order.json","name":"Order Service"},{"url":"/specs/payment.json","name":"Payment Service"},{"url":"/specs/blog.json","name":"Blog CMS Service"},{"url":"/specs/notification.json","name":"Notification Service"}]'
       URLS_PRIMARY_NAME: Catalog Service
       VALIDATOR_URL: "none"
       PERSIST_AUTHORIZATION: "false"
@@ -652,6 +743,9 @@ services:
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
 volumes:
+  mysql-notification-data:
+  notification-mercure-data:
+  notification-mercure-config:
   mysql-configuration-data:
   mysql-blog-data:
   catalog-prometheus-data:

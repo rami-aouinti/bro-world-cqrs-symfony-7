@@ -1,0 +1,47 @@
+{
+  "uid": "notification-overview",
+  "title": "Notification Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Queue and delivery status",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "expr": "notification_jobs",
+          "legendFormat": "{{channel}} / {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Delivery transitions per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "expr": "rate(notification_events_total[5m])*60",
+          "legendFormat": "{{event}}"
+        }
+      ]
+    }
+  ]
+}
