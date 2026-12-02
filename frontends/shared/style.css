@@ -127,3 +127,13 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
 .commerce-history li{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--border,#e5e7eb);border-radius:12px;background:var(--surface,#fff)}
 .commerce-history li strong{text-transform:capitalize}
 .commerce-history li span{font-size:.82rem;color:var(--muted,#6b7280)}
+
+.commerce-payment-panel{margin:18px 0;padding:16px;border:1px solid var(--border,#e5e7eb);border-radius:14px;background:var(--surface,#fff)}
+.commerce-payment-panel h3,.commerce-payment-panel h4{margin:0 0 12px}
+.commerce-payment-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.commerce-payment-metrics span{display:flex;flex-direction:column;gap:4px;color:var(--muted,#6b7280);font-size:.8rem}
+.commerce-payment-metrics strong{color:var(--text,#111827);font-size:.95rem}
+.commerce-refund-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin:14px 0;padding-top:14px;border-top:1px solid var(--border,#e5e7eb)}
+.commerce-refund-form label{display:grid;gap:6px;font-size:.84rem;font-weight:600}
+.commerce-refund-form input{min-width:0;width:100%;padding:10px 12px;border:1px solid var(--border,#d1d5db);border-radius:9px;background:var(--surface,#fff);color:inherit}
+@media(max-width:640px){.commerce-payment-metrics{grid-template-columns:1fr}.commerce-refund-form{grid-template-columns:1fr}}
