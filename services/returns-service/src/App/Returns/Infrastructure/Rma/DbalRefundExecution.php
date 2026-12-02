@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Returns\Infrastructure\Rma;
 
 use App\Returns\Application\Rma\ExecuteRefund;
+use App\Returns\Application\Rma\PaymentRefundGateway;
 use App\Returns\Application\Rma\RefundExecution;
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 
 final readonly class DbalRefundExecution implements RefundExecution
 {
-    public function __construct(private Connection $db, private HttpPaymentRefund $payment)
+    public function __construct(private Connection $db, private PaymentRefundGateway $payment)
     {
     }
 
@@ -33,8 +35,11 @@ final readonly class DbalRefundExecution implements RefundExecution
         }
 
         $cents = (int) $allocation['cents'];
-        $version = $cents === 0 ? null
-            : $this->payment->refund($allocation['order_id'], $command->returnId, $cents, $command->authorization);
+        $version = null;
+        if ($cents > 0) {
+            $operationId = Uuid::uuid5(Uuid::NAMESPACE_URL, 'bro-world:returns:refund:'.$command->returnId)->toString();
+            $version = $this->payment->refund($allocation['order_id'], $operationId, $cents, $command->authorization);
+        }
 
         $this->db->executeStatement(
             'UPDATE return_refund_allocations

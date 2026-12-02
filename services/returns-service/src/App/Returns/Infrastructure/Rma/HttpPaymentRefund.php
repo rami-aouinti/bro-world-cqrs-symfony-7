@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Returns\Infrastructure\Rma;
 
 use App\Returns\Application\Rma\OrderUnavailable;
+use App\Returns\Application\Rma\PaymentRefundGateway;
 use Ramsey\Uuid\Uuid;
 
-final class HttpPaymentRefund
+final class HttpPaymentRefund implements PaymentRefundGateway
 {
-    public function refund(string $orderId, string $returnId, int $cents, string $authorization): int
+    public function refund(string $orderId, string $operationId, int $cents, string $authorization): int
     {
         if (!Uuid::isValid($orderId) || !preg_match('/^Bearer [^\s]+$/iD', $authorization)) {
             throw new \InvalidArgumentException('Invalid refund request.');
         }
 
-        $key = Uuid::uuid5(Uuid::NAMESPACE_URL, 'bro-world:returns:refund:'.$returnId)->toString();
         $curl = curl_init('http://payment-service:8080/api/payments/admin/'.$orderId.'/refund');
         if ($curl === false) {
             throw new OrderUnavailable('Payment unavailable.');
@@ -26,7 +26,7 @@ final class HttpPaymentRefund
             CURLOPT_POSTFIELDS => json_encode(['cents' => $cents], JSON_THROW_ON_ERROR),
             CURLOPT_HTTPHEADER => [
                 'Authorization: '.$authorization,
-                'Idempotency-Key: '.$key,
+                'Idempotency-Key: '.$operationId,
                 'Content-Type: application/json',
                 'Accept: application/json',
             ],
