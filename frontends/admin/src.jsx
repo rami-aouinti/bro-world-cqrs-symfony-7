@@ -96,7 +96,7 @@ function CommerceList({type}){
             <div className="commerce-payment-metrics"><span>État <strong>{paymentDetail.data.status}</strong></span><span>Capturé <strong>{money({cents:paymentDetail.data.captured_cents,currency:paymentDetail.data.currency})}</strong></span><span>Remboursé <strong>{money({cents:paymentDetail.data.refunded_cents,currency:paymentDetail.data.currency})}</strong></span></div>
             {['captured','partially_refunded'].includes(paymentDetail.data.status)&&Number(paymentDetail.data.captured_cents)>Number(paymentDetail.data.refunded_cents)&&<form className="commerce-refund-form" onSubmit={event=>{event.preventDefault();submitRefund()}}>
               <label>Montant à rembourser (centimes)<input type="number" min="1" max={Number(paymentDetail.data.captured_cents)-Number(paymentDetail.data.refunded_cents)} step="1" value={refundCents} onChange={event=>{setRefundCents(event.target.value);setRefundKey(crypto.randomUUID())}}/></label>
-              <Button disabled={refundBusy||!refundCents} loading={refundBusy}>Rembourser</Button>
+              <Button disabled={refundBusy||!refundCents}>Rembourser</Button>
               {refundMessage&&<p className="notice" role="status">{refundMessage}</p>}{refundError&&<p className="error" role="alert">{refundError}</p>}
             </form>}
             <h4>Journal du paiement</h4>{paymentDetail.data.history?.length?<ol className="commerce-history">{paymentDetail.data.history.map(event=><li key={event.version}><strong>{event.status}</strong><span>{dateLabel(event.occurred_at)} · {event.cents>0?money({cents:event.cents,currency:paymentDetail.data.currency}):'—'} · version {event.version}</span></li>)}</ol>:<p className="dashboard-footnote">Aucun événement de paiement enregistré.</p>}
