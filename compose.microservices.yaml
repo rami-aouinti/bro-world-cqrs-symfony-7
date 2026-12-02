@@ -561,6 +561,17 @@ services:
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
     stop_grace_period: 30s
+  order-outbox:
+    image: bro-world/order-service:local
+    profiles: [commerce]
+    environment: *order-env
+    entrypoint: ["/bin/sh", "/app/platform-outbox.sh"]
+    command: ["app:shipment:outbox"]
+    depends_on:
+      mysql-order: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+    stop_grace_period: 30s
   mysql-payment:
     image: mysql:8.0.33
     profiles: [commerce]
