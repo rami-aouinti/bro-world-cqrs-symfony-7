@@ -122,7 +122,7 @@ spec:
           {{- else if eq $name "catalog" }}
           command: ["php", "bin/console", "messenger:consume", "events", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
           {{- else if eq $name "shipping" }}
-          command: ["php", "bin/console", "messenger:consume", "shipment_events", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+          command: ["php", "bin/console", "messenger:consume", "shipment_events", "order_events", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
           {{- else }}
           command: ["php", "bin/console", "messenger:consume", "inventory_catalog", "inventory_events", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
           {{- end }}
