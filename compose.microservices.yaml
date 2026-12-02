@@ -531,9 +531,11 @@ services:
       OIDC_ALLOW_HTTP: "1"
       PLATFORM_CLI_SECRET: ${PLATFORM_CLI_SECRET:?set secret}
       COMMERCE_INTERNAL_SECRET: ${COMMERCE_INTERNAL_SECRET:-}
+      SHIPMENT_WEBHOOK_SECRET: ${SHIPMENT_WEBHOOK_SECRET:-}
       MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-order: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
       keycloak: {condition: service_started}
     restart: unless-stopped
     healthcheck:
@@ -545,7 +547,20 @@ services:
     image: bro-world/order-service:local
     profiles: [commerce]
     environment: *order-env
-    command: ["php", "bin/console", "doctrine:migrations:migrate", "--no-interaction"]
+    depends_on:
+      mysql-order: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction && php bin/console messenger:setup-transports --no-interaction"]
+  order-worker:
+    image: bro-world/order-service:local
+    profiles: [commerce]
+    environment: *order-env
+    command: ["php", "bin/console", "messenger:consume", "shipment_events", "--time-limit=3600", "--memory-limit=128M", "--sleep=1", "--no-interaction"]
+    depends_on:
+      mysql-order: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+    stop_grace_period: 30s
   mysql-payment:
     image: mysql:8.0.33
     profiles: [commerce]
