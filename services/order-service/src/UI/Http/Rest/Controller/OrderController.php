@@ -47,10 +47,10 @@ final readonly class OrderController {
    if(!is_string($state)||($carrier!==null&&!is_string($carrier))||($tracking!==null&&!is_string($tracking)))return new JsonResponse(['error'=>'Invalid shipment request'],400);
    $row=$this->checkout->adminUpdateShipment($id,$u->subject,$state,$carrier,$tracking);
    return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);
-  }catch(\\InvalidArgumentException|\\Symfony\\Component\\HttpFoundation\\Exception\\JsonException){return new JsonResponse(['error'=>'Invalid shipment request'],400);}
-  catch(\\DomainException $e){return new JsonResponse(['error'=>$e->getMessage()],409);}
-  catch(\\RuntimeException){return new JsonResponse(['error'=>'Shipment update is running or unavailable; retry shortly'],409);}
-  catch(\\Doctrine\\DBAL\\Exception){return new JsonResponse(['error'=>'Order storage unavailable'],503);}
+  }catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException){return new JsonResponse(['error'=>'Invalid shipment request'],400);}
+  catch(\DomainException $e){return new JsonResponse(['error'=>$e->getMessage()],409);}
+  catch(\RuntimeException){return new JsonResponse(['error'=>'Shipment update is running or unavailable; retry shortly'],409);}
+  catch(\Doctrine\DBAL\Exception){return new JsonResponse(['error'=>'Order storage unavailable'],503);}
  }
  #[Route('/orders/admin/{id}/cancel',methods:['POST'],priority:20)]
  public function adminCancel(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
