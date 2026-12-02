@@ -7,10 +7,13 @@ for key in ORDER_DB_ROOT_PASSWORD ORDER_DB_PASSWORD ORDER_APP_SECRET PAYMENT_DB_
   grep -q "^${key}=" .env.microservices || printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> .env.microservices
 done
 dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile commerce)
-"${dc[@]}" build order-service payment-service shipping-service shop admin
+"${dc[@]}" build inventory-service order-service payment-service shipping-service shop admin
 "${dc[@]}" up -d --wait mysql-order mysql-payment mysql-shipping
-for s in order payment shipping; do "${dc[@]}" run --rm --no-deps "$s-migrate"; done
-"${dc[@]}" up -d --wait --no-deps order-service payment-service shipping-service
-"${dc[@]}" up -d --no-deps order-payment-consumer order-shipment-consumer payment-outbox order-integration-outbox shipping-worker shipping-outbox shipping-integration-outbox
+for s in order payment shipping; do
+  "${dc[@]}" run --rm --no-deps "$s-service" php bin/console lint:container
+  "${dc[@]}" run --rm --no-deps "$s-migrate"
+done
+"${dc[@]}" up -d --wait --no-deps inventory-service order-service payment-service shipping-service
+"${dc[@]}" up -d --no-deps inventory-worker inventory-outbox order-worker order-outbox order-checkout-recovery order-payment-consumer order-shipment-consumer payment-outbox order-integration-outbox shipping-worker shipping-outbox shipping-integration-outbox
 "${dc[@]}" up -d --no-deps shop admin
 "${dc[@]}" up -d --no-deps --force-recreate kong

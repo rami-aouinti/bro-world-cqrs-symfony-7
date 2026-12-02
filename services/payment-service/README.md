@@ -50,3 +50,22 @@ Set PAYMENT_SANDBOX_WEBHOOKS=1 and provider-specific webhook secrets/ID to accep
 Run app:payment:reconcile to compare payment projections against event history (read-only, not a financial settlement reconciliation; run against quiescent data to avoid transient discrepancies). The internal /api/payments/metrics endpoint returns Prometheus text and requires X-Commerce-Secret. It is not routed by Kong. Configure your internal scraper with that header; no Grafana or OpenTelemetry stack is deployed by this change.
 The React admin offers filtering, pagination and read-only details. scripts/payment-load.js is a read-only k6 benchmark requiring an admin test token. Run k6 run scripts/payment-load.js after starting the platform. Production image excludes PHPUnit; use the development dependencies or the Docker toolchain stage to run tests.
 Permanent checkout capture errors still need operator recovery: inventory does not support reversing confirmed reservations. No automatic inventory restock is performed. Existing paid orders remain unchanged.
+
+## Checkout recovery worker
+
+`scripts/platform-commerce-up.sh` rebuilds Inventory alongside Commerce and
+starts `order-checkout-recovery`. Once payment has been explicitly selected,
+the recovery worker retries unfinished orders with the original operation
+identifiers. The authoritative Payment record determines the next step.
+
+- Captured, matching amount and currency → finish the order and enqueue one
+  `order.paid.v1`.
+- Cancelled or declined with zero captured → idempotently reverse each stock
+  reservation already recorded by Order and release the coupon.
+- Unavailable, authorized, refunded or otherwise ambiguous → retain the order
+  for recovery or investigation. No stock reversal follows an ambiguous read.
+
+The Order admin detail shows the last recovery stage, the number of failed
+attempts and the next retry date. The new internal Payment read matches the
+order owner and requires the Commerce secret. It stays behind the internal
+network. Activation still uses the simulated provider.

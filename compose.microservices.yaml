@@ -653,6 +653,17 @@ services:
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
     stop_grace_period: 30s
+  order-checkout-recovery:
+    image: bro-world/order-service:local
+    profiles: [commerce]
+    environment: *order-env
+    entrypoint: ["/bin/sh", "/app/platform-outbox.sh"]
+    command: ["app:order:recover-checkouts"]
+    depends_on:
+      mysql-order: {condition: service_healthy}
+      order-service: {condition: service_healthy}
+    restart: unless-stopped
+    stop_grace_period: 30s
   order-worker:
     image: bro-world/order-service:local
     profiles: [commerce]

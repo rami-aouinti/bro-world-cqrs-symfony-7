@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventory\Infrastructure;
 
-use App\Inventory\Domain\Event\{StockOpened,StockReceived,StockReserved,StockReleased,StockConfirmed,StockClosed};
+use App\Inventory\Domain\Event\{StockOpened,StockReceived,StockReserved,StockReleased,StockConfirmed,StockReversed,StockClosed};
 use Broadway\Domain\DomainMessage;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -17,7 +17,7 @@ final class InventoryProjection
     public function __invoke(DomainMessage $message): void
     {
         $e=$message->getPayload(); $v=$message->getPlayhead();
-        if (!$e instanceof StockOpened && !$e instanceof StockReceived && !$e instanceof StockReserved && !$e instanceof StockReleased && !$e instanceof StockConfirmed && !$e instanceof StockClosed) { return; }
+        if (!$e instanceof StockOpened && !$e instanceof StockReceived && !$e instanceof StockReserved && !$e instanceof StockReleased && !$e instanceof StockConfirmed && !$e instanceof StockReversed && !$e instanceof StockClosed) { return; }
         $this->connection->transactional(function () use ($e,$v): void {
             try { $this->connection->insert('inventory_inbox',['aggregate_id'=>$e->id,'playhead'=>$v]); }
             catch (UniqueConstraintViolationException) { return; }
@@ -26,7 +26,7 @@ final class InventoryProjection
                 return;
             }
             $changes=match(true) {
-                $e instanceof StockReceived=>[$e->quantity,0],
+                $e instanceof StockReceived || $e instanceof StockReversed=>[$e->quantity,0],
                 $e instanceof StockReserved=>[0,$e->quantity],
                 $e instanceof StockReleased=>[0,-$e->quantity],
                 $e instanceof StockConfirmed=>[-$e->quantity,-$e->quantity],

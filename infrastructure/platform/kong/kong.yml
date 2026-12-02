@@ -61,8 +61,12 @@ services:
     retries: 0
     routes:
       - name: payment-api
-        paths: ["~/api/payments/(?:admin|[0-9a-fA-F-]{36})$"]
+        paths: ["~/api/payments/(?:admin(?:/[0-9a-fA-F-]{36})?|[0-9a-fA-F-]{36})$"]
         methods: [GET]
+        strip_path: false
+      - name: payment-admin-refund
+        paths: ["~/api/payments/admin/[0-9a-fA-F-]{36}/refund$"]
+        methods: [POST]
         strip_path: false
       - name: payment-webhooks
         paths: ["~/api/payments/webhooks/(?:stripe|paypal)$"]

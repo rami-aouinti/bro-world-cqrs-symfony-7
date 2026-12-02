@@ -1,0 +1,37 @@
+name: Commerce recovery
+on:
+  push:
+    paths: ['services/**', 'packages/**', 'infrastructure/platform/**', 'compose.microservices.yaml', 'scripts/platform-*.sh', '.github/workflows/commerce-recovery.yml']
+  pull_request:
+    paths: ['services/**', 'packages/**', 'infrastructure/platform/**', 'compose.microservices.yaml', 'scripts/platform-*.sh', '.github/workflows/commerce-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  container-lint:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [user, catalog, inventory, order, payment, shipping, notification, blog, configuration]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infrastructure/platform/Dockerfile --build-arg SERVICE=${{ matrix.service }} -t bro-world-lint .
+      - run: docker run --rm -e APP_ENV=prod bro-world-lint php bin/console lint:container
+  commerce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/platform-up.sh
+      - run: bash scripts/platform-commerce-up.sh
+      - run: bash scripts/platform-smoke.sh
+      - run: bash scripts/platform-commerce-recovery-smoke.sh
+      - run: |
+          for service in order inventory payment; do
+            docker run --rm -v "$PWD:/workspace" -w "/workspace/services/$service-service" bro-world/php84-toolchain sh -ec '
+              composer install --no-scripts --no-interaction --prefer-dist
+              if [ -f phpunit.xml.dist ]; then vendor/bin/phpunit; else vendor/bin/phpunit tests; fi
+            '
+          done
+      - if: failure()
+        run: docker compose --env-file .env.microservices -f compose.microservices.yaml --profile commerce ps -a

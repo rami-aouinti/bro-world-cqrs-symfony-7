@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventory\Domain;
 
-use App\Inventory\Domain\Event\{StockOpened,StockReceived,StockReserved,StockReleased,StockConfirmed,StockClosed};
+use App\Inventory\Domain\Event\{StockOpened,StockReceived,StockReserved,StockReleased,StockConfirmed,StockReversed,StockClosed};
 use App\Inventory\Domain\Exception\StockConflict;
 use Broadway\EventSourcing\EventSourcedAggregateRoot;
 use Ramsey\Uuid\Uuid;
@@ -54,6 +54,29 @@ final class Stock extends EventSourcedAggregateRoot
     public function release(string $reservationId): void { $this->finish($reservationId, false); }
     public function confirm(string $reservationId): void { $this->finish($reservationId, true); }
     public function close(): void { if (!$this->closed) { $this->apply(new StockClosed($this->id)); } }
+
+    public function reverse(string $reservationId): void
+    {
+        $reservationId = Uuid::fromString($reservationId)->toString();
+        $reservation = $this->reservations[$reservationId] ?? null;
+        if ($reservation === null) {
+            throw new StockConflict('Reservation not found.');
+        }
+        if ($reservation['status'] === 'reserved') {
+            $this->release($reservationId);
+        } elseif ($reservation['status'] === 'confirmed') {
+            if ($reservation['quantity'] > 1000000000 - $this->onHand) {
+                throw new StockConflict('Stock capacity exceeded.');
+            }
+            $this->apply(new StockReversed($this->id, $reservationId, $reservation['quantity']));
+        }
+    }
+
+    protected function applyStockReversed(StockReversed $event): void
+    {
+        $this->onHand += $event->quantity;
+        $this->reservations[$event->reservationId]['status'] = 'reversed';
+    }
 
     private function finish(string $reservationId, bool $confirm): void
     {

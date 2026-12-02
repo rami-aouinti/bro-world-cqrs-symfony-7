@@ -56,36 +56,69 @@ final readonly class Checkout {
  public function advance(string $id,string $owner,string $choice):array {
   if(!Uuid::isValid($id)||!in_array($choice,['approve','decline'],true))throw new \InvalidArgumentException('Invalid simulation choice');
   if(!$this->db->fetchOne('SELECT GET_LOCK(?,0)',['checkout:'.$id]))throw new \RuntimeException('Checkout already running; retry');
+  $stage='load';
   try {
    $order=$this->db->fetchAssociative('SELECT * FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);if(!$order)return [];
    if(in_array($order['status'],['paid','cancelled'],true))return $this->read($id,$owner);
    if($order['payment_choice']!==null&&$order['payment_choice']!==$choice)throw new \InvalidArgumentException('Payment attempt already chosen');
    $this->db->update('shop_orders',['payment_choice'=>$choice],['id'=>$id]);
+   $stage='authentication';
    $token=$this->http->machineToken();
+   $stage='compensation';
    if($order['status']==='compensating')return $this->release($id,$owner,$token);
    if($order['status']!=='authorized'){
+    $stage='reservation';
     foreach($this->db->fetchAllAssociative('SELECT * FROM order_steps WHERE order_id=? ORDER BY product_id',[$id]) as $s){if($s['status']==='reserved')continue;
      try{$this->http->call($this->url($s),'PUT',['quantity'=>(int)$s['quantity']],$token);$this->step($s,'reserved');}
-     catch(\RuntimeException $e){if($e->getMessage()==='Dependency HTTP 409'){$this->status($id,'compensating','Insufficient stock');return $this->release($id,$owner,$token);}throw $e;}
+     catch(DependencyFailure $e){if($e->httpStatus===409){$this->status($id,'compensating','Insufficient stock');return $this->release($id,$owner,$token);}throw $e;}
     }
     $this->status($id,'reserved');
+    $stage='authorization';
     $secret=getenv('COMMERCE_INTERNAL_SECRET');if(!$secret)throw new \RuntimeException('Internal secret missing');
     $payment=$this->http->call('http://payment-service:8080/api/payments/internal/'.$id,'PUT',['cents'=>(int)$order['cents'],'currency'=>$order['currency'],'owner_hash'=>$owner,'choice'=>$choice],$token,['X-Commerce-Secret: '.$secret]);
     if($payment['status']==='declined'){$this->status($id,'compensating','Payment declined');return $this->release($id,$owner,$token);}
     if($payment['status']!=='authorized')throw new \RuntimeException('Unexpected payment status');
     $this->status($id,'authorized');
    }
+   $stage='stock_confirmation';
    foreach($this->db->fetchAllAssociative('SELECT * FROM order_steps WHERE order_id=?',[$id]) as $s){if($s['status']==='confirmed')continue;$this->http->call($this->url($s).'/confirm','POST',null,$token);$this->step($s,'confirmed');}
    $secret=getenv('COMMERCE_INTERNAL_SECRET');if(!$secret)throw new \RuntimeException('Internal secret missing');
    $captureId=Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':capture')->toString();
-   $capture=$this->http->call('http://payment-service:8080/api/payments/internal/'.$id.'/capture','POST',null,$token,['X-Commerce-Secret: '.$secret,'Idempotency-Key: '.$captureId]);
-   if(($capture['status']??null)!=='captured'||(int)($capture['captured_cents']??0)!==(int)$order['cents'])throw new \RuntimeException('Unexpected capture result');
+   $stage='capture';
+   $paymentUrl='http://payment-service:8080/api/payments/internal/'.$id;
+   $headers=['X-Commerce-Secret: '.$secret];
+   $captureFailure=null;
+   try {
+    $this->http->call($paymentUrl.'/capture','POST',null,$token,[...$headers,'Idempotency-Key: '.$captureId]);
+   } catch (DependencyFailure $failure) {
+    $captureFailure=$failure;
+   }
+   // The operation receipt can be historical, and a timeout can follow a successful commit.
+   $payment=$this->http->call($paymentUrl,'GET',null,$token,[...$headers,'X-Order-Owner: '.$owner]);
+   $outcome=CaptureOutcome::classify($payment,(int)$order['cents'],$order['currency']);
+   if ($outcome===CaptureOutcome::TerminalUncaptured) {
+    $stage='compensation';
+    $this->status($id,'compensating','Payment ended without capture');
+    return $this->release($id,$owner,$token);
+   }
+   if ($outcome!==CaptureOutcome::Captured) {
+    throw $captureFailure ?? new \RuntimeException('Payment capture has not been verified');
+   }
+   $stage='finalization';
    $this->status($id,'paid');return $this->read($id,$owner);
+  } catch (\RuntimeException | \JsonException $error) {
+   $this->db->executeStatement(
+    "UPDATE shop_orders SET recovery_stage=?, recovery_attempts=recovery_attempts+1,
+      recovery_after=DATE_ADD(UTC_TIMESTAMP(), INTERVAL LEAST(900, 15 * (recovery_attempts + 1)) SECOND)
+     WHERE id=? AND owner_hash=? AND payment_choice IS NOT NULL AND status NOT IN ('paid','cancelled')",
+    [$stage,$id,$owner],
+   );
+   throw $error;
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
  }
  private function release(string $id,string $owner,string $token):array{
-  foreach($this->db->fetchAllAssociative("SELECT * FROM order_steps WHERE order_id=? AND status='reserved'",[$id]) as $s){$this->http->call($this->url($s).'/release','POST',null,$token);$this->step($s,'released');}
-  $this->db->transactional(function()use($id){$this->coupons->release($id);$from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);$this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);if($from!==false&&$from!=='cancelled')$this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>'cancelled','actor_type'=>'system','actor_id'=>null,'reason'=>'Checkout compensation completed','created_at'=>gmdate('Y-m-d H:i:s')]);});return $this->read($id,$owner);
+  foreach($this->db->fetchAllAssociative("SELECT * FROM order_steps WHERE order_id=? AND status IN ('reserved','confirmed')",[$id]) as $s){$this->http->call($this->url($s).'/reverse','POST',null,$token);$this->step($s,'released');}
+  $this->db->transactional(function()use($id){$this->coupons->release($id);$from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);$this->db->update('shop_orders',['status'=>'cancelled','recovery_stage'=>null,'recovery_after'=>null],['id'=>$id]);if($from!==false&&$from!=='cancelled')$this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>'cancelled','actor_type'=>'system','actor_id'=>null,'reason'=>'Checkout compensation completed','created_at'=>gmdate('Y-m-d H:i:s')]);});return $this->read($id,$owner);
  }
  private function url(array $s):string{return 'http://inventory-service:8080/api/inventory/products/'.$s['product_id'].'/reservations/'.$s['reservation_id'];}
  private function step(array $s,string $status):void{$this->db->update('order_steps',['status'=>$status],['order_id'=>$s['order_id'],'product_id'=>$s['product_id']]);}
@@ -93,7 +126,7 @@ final readonly class Checkout {
   $this->db->transactional(function()use($id,$status,$error):void{
    $from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);
    if($from===false||$from===$status)return;
-   $this->db->update('shop_orders',['status'=>$status,'last_error'=>$error],['id'=>$id]);
+   $this->db->update('shop_orders',['status'=>$status,'last_error'=>$error,'recovery_stage'=>null,'recovery_after'=>null],['id'=>$id]);
    if($status==='paid'&&$from!=='paid'){
     $order=$this->db->fetchAssociative('SELECT shipping FROM shop_orders WHERE id=?',[$id]);
     if(!$order)throw new \RuntimeException('Paid order disappeared before publishing its integration event');

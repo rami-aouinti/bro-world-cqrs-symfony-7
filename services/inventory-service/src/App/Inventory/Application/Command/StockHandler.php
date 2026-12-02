@@ -17,6 +17,7 @@ final class StockHandler implements CommandHandlerInterface
             case 'receive': $stock->receive($command->quantity ?? 0); break;
             case 'reserve': $stock->reserve($command->reservationId ?? '', $command->quantity ?? 0); break;
             case 'release': $stock->release($command->reservationId ?? ''); break;
+            case 'reverse': $stock->reverse($command->reservationId ?? ''); break;
             case 'confirm': $stock->confirm($command->reservationId ?? ''); break;
             default: throw new \InvalidArgumentException('Unknown inventory command.');
         }

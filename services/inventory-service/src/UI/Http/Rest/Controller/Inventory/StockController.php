@@ -22,6 +22,8 @@ final class StockController
     public function release(string $id,string $reservationId): JsonResponse { return $this->dispatch($id,'release',null,$reservationId); }
     #[Route('/reservations/{reservationId}/confirm',methods:['POST'])]
     public function confirm(string $id,string $reservationId): JsonResponse { return $this->dispatch($id,'confirm',null,$reservationId); }
+    #[Route('/reservations/{reservationId}/reverse',methods:['POST'])]
+    public function reverse(string $id,string $reservationId): JsonResponse { return $this->dispatch($id,'reverse',null,$reservationId); }
     private function quantity(Request $request): int { $q=$request->toArray()['quantity']??null; if(!is_int($q)){throw new \InvalidArgumentException('quantity must be integer');} return $q; }
     private function dispatch(string $id,string $action,?int $quantity=null,?string $reservationId=null): JsonResponse
     {

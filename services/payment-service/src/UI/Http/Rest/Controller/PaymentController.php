@@ -27,6 +27,21 @@ final readonly class PaymentController
         return $row ? new JsonResponse($row) : new JsonResponse(['error' => 'Payment not found'], 404);
     }
 
+    #[Route('/payments/internal/{id}', methods: ['GET'])]
+    public function recoveryStatus(string $id, Request $request): JsonResponse
+    {
+        $secret = getenv('COMMERCE_INTERNAL_SECRET');
+        if (!$secret || !hash_equals($secret, $request->headers->get('X-Commerce-Secret', ''))) {
+            return new JsonResponse(['error' => 'Forbidden'], 403);
+        }
+        $owner = $request->headers->get('X-Order-Owner', '');
+        if (!Uuid::isValid($id) || !preg_match('/^[a-f0-9]{64}$/D', $owner)) {
+            return new JsonResponse(['error' => 'Invalid order or owner'], 400);
+        }
+        $row = $this->queries->owned(strtolower($id), $owner);
+        return new JsonResponse($row ?: ['error' => 'Payment not found'], $row ? 200 : 404, ['Cache-Control' => 'no-store']);
+    }
+
     #[Route('/payments/internal/{id}', methods: ['PUT'])]
     public function pay(string $id, Request $request): JsonResponse
     {

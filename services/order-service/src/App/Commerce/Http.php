@@ -8,7 +8,7 @@ final class Http {
   if($body!==null){$headers[]='Content-Type: application/json';curl_setopt($c,CURLOPT_POSTFIELDS,json_encode($body,JSON_THROW_ON_ERROR));}
   curl_setopt_array($c,[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT_MS=>1000,CURLOPT_TIMEOUT_MS=>3500,CURLOPT_FOLLOWLOCATION=>false]);
   $raw=curl_exec($c);$status=(int)curl_getinfo($c,CURLINFO_HTTP_CODE);curl_close($c);
-  if(!is_string($raw)||$status<200||$status>=300)throw new \RuntimeException('Dependency HTTP '.$status);
+  if(!is_string($raw)||$status<200||$status>=300)throw new DependencyFailure($status);
   return $raw===''?[]:json_decode($raw,true,512,JSON_THROW_ON_ERROR);
  }
  public function machineToken():string {

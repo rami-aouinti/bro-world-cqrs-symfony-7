@@ -23,6 +23,27 @@ final class StockTest extends TestCase
         $s->receive(10); $s->reserve($r,3); $s->release($r);
         self::assertSame(10,$s->state()['available']);
     }
+    public function testCompensatingConfirmedAndReservedLinesIsIdempotent(): void
+    {
+        $stock = Stock::open(Uuid::uuid4()->toString());
+        $confirmed = Uuid::uuid4()->toString();
+        $reserved = Uuid::uuid4()->toString();
+        $stock->receive(10);
+        $stock->reserve($confirmed, 3);
+        $stock->reserve($reserved, 2);
+        $stock->confirm($confirmed);
+        $stock->reverse($confirmed);
+        $stock->reverse($reserved);
+        $stock->reverse($confirmed);
+        $stock->reverse($reserved);
+
+        self::assertSame(10, $stock->state()['on_hand']);
+        self::assertSame(0, $stock->state()['reserved']);
+        $replay = new Stock();
+        $replay->initializeState($stock->getUncommittedEvents());
+        self::assertSame($stock->state(), $replay->state());
+    }
+
     public function testOversellRejected(): void
     {
         $s=Stock::open(Uuid::uuid4()->toString()); $s->receive(2);
