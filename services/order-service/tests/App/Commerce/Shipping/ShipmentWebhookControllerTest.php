@@ -10,7 +10,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
-use Symfony\Component\Messenger\MessageBusInterface;
 use UI\Http\Rest\Controller\ShipmentWebhookController;
 
 final class ShipmentWebhookControllerTest extends TestCase
@@ -18,8 +17,7 @@ final class ShipmentWebhookControllerTest extends TestCase
     public function testUnknownProviderIsRejectedBeforeAnyPersistence(): void
     {
         $db = $this->createMock(Connection::class);
-        $bus = $this->createMock(MessageBusInterface::class);
-        $controller = new ShipmentWebhookController($db, $bus, 'test-secret');
+        $controller = new ShipmentWebhookController($db, 'test-secret');
 
         $response = $controller->receive('unknown', new Request());
 
@@ -29,8 +27,7 @@ final class ShipmentWebhookControllerTest extends TestCase
     public function testWebhookIsUnavailableWhenSigningSecretIsNotConfigured(): void
     {
         $db = $this->createMock(Connection::class);
-        $bus = $this->createMock(MessageBusInterface::class);
-        $controller = new ShipmentWebhookController($db, $bus, '');
+        $controller = new ShipmentWebhookController($db, '');
 
         $response = $controller->receive('dhl', new Request());
 
@@ -41,9 +38,7 @@ final class ShipmentWebhookControllerTest extends TestCase
     {
         $db = $this->createMock(Connection::class);
         $db->expects(self::never())->method('transactional');
-        $bus = $this->createMock(MessageBusInterface::class);
-        $bus->expects(self::never())->method('dispatch');
-        $controller = new ShipmentWebhookController($db, $bus, 'test-secret');
+        $controller = new ShipmentWebhookController($db, 'test-secret');
 
         $request = Request::create('/api/webhooks/shipping/dhl', 'POST', server: [
             'HTTP_X_SHIPPING_SIGNATURE' => 'sha256=invalid',
@@ -58,8 +53,7 @@ final class ShipmentWebhookControllerTest extends TestCase
     {
         $db = $this->createMock(Connection::class);
         $db->expects(self::never())->method('transactional');
-        $bus = $this->createMock(MessageBusInterface::class);
-        $handler = new ShipmentEventInboxHandler($db, new ShipmentTransitionPolicy(), $bus);
+        $handler = new ShipmentEventInboxHandler($db, new ShipmentTransitionPolicy());
 
         $this->expectException(UnrecoverableMessageHandlingException::class);
         $handler(new ShipmentEventReceived('not-a-uuid'));
