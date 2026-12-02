@@ -42,6 +42,9 @@ final readonly class ShipmentWebhookController
         }
 
         $raw = $request->getContent();
+        if (strlen($raw) > 16384) {
+            return new JsonResponse(['error' => 'Webhook payload is too large'], 413);
+        }
         $signature = trim((string) $request->headers->get('X-Shipping-Signature', ''));
         if (str_starts_with($signature, 'sha256=')) {
             $signature = substr($signature, 7);
