@@ -35,7 +35,22 @@ final readonly class OrderController {
   $events=$this->db->fetchAllAssociative('SELECT payload FROM order_payment_inbox WHERE order_id=? ORDER BY aggregate_version',[$order['id']]);
   $order['payment_history']=array_map(static fn(array $event):array=>json_decode($event['payload'],true,512,JSON_THROW_ON_ERROR),$events);
   $order['status_history']=$this->db->fetchAllAssociative('SELECT from_status,to_status,actor_type,actor_id,reason,created_at FROM order_status_history WHERE order_id=? ORDER BY id DESC',[$order['id']]);
+  $order['shipment_history']=$this->db->fetchAllAssociative('SELECT from_status,to_status,carrier,tracking_number,actor_id,created_at FROM order_shipment_history WHERE order_id=? ORDER BY id DESC',[$order['id']]);
   return new JsonResponse($order);
+ }
+
+ #[Route('/orders/admin/{id}/shipment',methods:['POST'],priority:20)]
+ public function adminShipment(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
+  try{
+   $data=$r->toArray();
+   $state=$data['status']??null;$carrier=$data['carrier']??null;$tracking=$data['tracking_number']??null;
+   if(!is_string($state)||($carrier!==null&&!is_string($carrier))||($tracking!==null&&!is_string($tracking)))return new JsonResponse(['error'=>'Invalid shipment request'],400);
+   $row=$this->checkout->adminUpdateShipment($id,$u->subject,$state,$carrier,$tracking);
+   return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);
+  }catch(\\InvalidArgumentException|\\Symfony\\Component\\HttpFoundation\\Exception\\JsonException){return new JsonResponse(['error'=>'Invalid shipment request'],400);}
+  catch(\\DomainException $e){return new JsonResponse(['error'=>$e->getMessage()],409);}
+  catch(\\RuntimeException){return new JsonResponse(['error'=>'Shipment update is running or unavailable; retry shortly'],409);}
+  catch(\\Doctrine\\DBAL\\Exception){return new JsonResponse(['error'=>'Order storage unavailable'],503);}
  }
  #[Route('/orders/admin/{id}/cancel',methods:['POST'],priority:20)]
  public function adminCancel(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
