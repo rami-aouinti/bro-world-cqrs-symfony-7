@@ -26,3 +26,6 @@ services:
     UI\Http\Rest\Controller\ShipmentWebhookController:
         arguments:
             $webhookSecret: '%env(default:shipment_webhook_secret_fallback:SHIPMENT_WEBHOOK_SECRET)%'
+    App\Commerce\Application\OrderIntegrationOutboxRelay:
+        arguments:
+            $sender: '@messenger.transport.order_events'
