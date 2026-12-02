@@ -967,5 +967,17 @@
   "invoice.refresh": "تحديث الفواتير",
   "admin.navigation": "التنقل الإداري",
   "admin.dashboard.partial": "تعذر تحميل بعض الخدمات",
-  "admin.dashboard.loaded": "تم تحميل بيانات الخدمات"
+  "admin.dashboard.loaded": "تم تحميل بيانات الخدمات",
+  "admin.catalog.currency": "العملة",
+  "admin.catalog.list": "كتالوج المنتجات",
+  "admin.catalog.count": "نتائج الواجهة: {{formatted}}",
+  "admin.catalog.searchPage": "البحث في هذه الصفحة",
+  "admin.catalog.searchHint": "اسم المنتج أو رمز SKU",
+  "admin.catalog.filtered": "المنتجات المطابقة في هذه الصفحة: {{formatted}}",
+  "admin.catalog.sections": "أقسام المنتج",
+  "admin.catalog.tab.general": "عام",
+  "admin.catalog.tab.classification": "التصنيف والمتغيرات",
+  "admin.catalog.tab.content": "المحتوى والوسائط",
+  "admin.catalog.tab.relations": "الحزم",
+  "admin.catalog.tab.pricing": "التسعير المتقدم"
 }

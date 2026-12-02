@@ -1,0 +1,1 @@
+export function filterCatalogPage(items,search,locale='en'){const normalized=value=>String(value??'').normalize('NFKC').toLocaleLowerCase(locale);const q=normalized(search).trim();return q?items.filter(item=>[item.name,item.sku].some(value=>normalized(value).includes(q))):items}

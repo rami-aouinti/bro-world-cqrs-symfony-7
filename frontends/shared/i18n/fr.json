@@ -907,5 +907,17 @@
   "invoice.refresh": "Actualiser les factures",
   "admin.navigation": "Navigation administrative",
   "admin.dashboard.partial": "Certains services sont indisponibles",
-  "admin.dashboard.loaded": "Données des services chargées"
+  "admin.dashboard.loaded": "Données des services chargées",
+  "admin.catalog.currency": "Devise",
+  "admin.catalog.list": "Catalogue produits",
+  "admin.catalog.count": "Résultats API : {{formatted}}",
+  "admin.catalog.searchPage": "Rechercher sur cette page",
+  "admin.catalog.searchHint": "Nom du produit ou SKU",
+  "admin.catalog.filtered": "Produits correspondants sur cette page : {{formatted}}",
+  "admin.catalog.sections": "Sections du produit",
+  "admin.catalog.tab.general": "Général",
+  "admin.catalog.tab.classification": "Classification et variantes",
+  "admin.catalog.tab.content": "Contenu et médias",
+  "admin.catalog.tab.relations": "Lots",
+  "admin.catalog.tab.pricing": "Tarification avancée"
 }

@@ -907,5 +907,17 @@
   "invoice.refresh": "Refresh invoices",
   "admin.navigation": "Administration navigation",
   "admin.dashboard.partial": "Some services could not be loaded",
-  "admin.dashboard.loaded": "Service data loaded"
+  "admin.dashboard.loaded": "Service data loaded",
+  "admin.catalog.currency": "Currency",
+  "admin.catalog.list": "Product catalog",
+  "admin.catalog.count": "API results: {{formatted}}",
+  "admin.catalog.searchPage": "Search this page",
+  "admin.catalog.searchHint": "Product name or SKU",
+  "admin.catalog.filtered": "Matching products on this page: {{formatted}}",
+  "admin.catalog.sections": "Product sections",
+  "admin.catalog.tab.general": "General",
+  "admin.catalog.tab.classification": "Classification & variants",
+  "admin.catalog.tab.content": "Content & media",
+  "admin.catalog.tab.relations": "Bundles",
+  "admin.catalog.tab.pricing": "Advanced pricing"
 }

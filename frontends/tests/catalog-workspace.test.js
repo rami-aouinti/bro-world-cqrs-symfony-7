@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {filterCatalogPage} from '../admin/catalog-workspace-model.js';
+test('page search matches names and SKUs without mutating server rows',()=>{const rows=[{name:'Phone',sku:'A-1'},{name:'Cable',sku:'B-2'}];assert.deepEqual(filterCatalogPage(rows,' PHONE '),[rows[0]]);assert.deepEqual(filterCatalogPage(rows,'b-2'),[rows[1]]);assert.equal(filterCatalogPage(rows,''),rows);assert.deepEqual(filterCatalogPage(rows,'missing'),[]);});
