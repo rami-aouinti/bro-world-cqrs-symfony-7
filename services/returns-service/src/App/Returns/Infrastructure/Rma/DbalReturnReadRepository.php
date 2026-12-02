@@ -29,11 +29,27 @@ final readonly class DbalReturnReadRepository implements ReturnReadRepository
 
     public function findForAdmin(GetAdminReturn $query): ?array
     {
-        return $this->withLines($this->db->fetchAssociative(
+        $row = $this->withLines($this->db->fetchAssociative(
             'SELECT id, order_id, status, reason, requested_at, decided_at, decision_actor, decision_reason, inspected_at, inspection_actor
              FROM return_requests WHERE id = ?',
             [$query->id],
         ));
+        if ($row === null) {
+            return null;
+        }
+
+        $allocation = $this->db->fetchAssociative(
+            'SELECT cents, currency, line_amounts, allocated_at FROM return_refund_allocations WHERE return_id = ?',
+            [$query->id],
+        );
+        $row['refund_allocation'] = $allocation === false ? null : [
+            'cents' => (int) $allocation['cents'],
+            'currency' => $allocation['currency'],
+            'line_amounts' => json_decode($allocation['line_amounts'], false, 512, JSON_THROW_ON_ERROR),
+            'allocated_at' => $allocation['allocated_at'],
+        ];
+
+        return $row;
     }
 
     public function listForAdmin(ListReturns $query): array

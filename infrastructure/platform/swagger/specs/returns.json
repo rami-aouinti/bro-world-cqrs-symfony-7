@@ -421,6 +421,42 @@
           }
         }
       }
+    },
+    "/api/returns/admin/requests/{id}/refund-allocation": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Allocate the refund for an inspected return using Order and Payment data",
+        "responses": {
+          "204": {
+            "description": "Allocation saved or already present"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "404": {
+            "description": "Return not found"
+          },
+          "409": {
+            "description": "Refund cannot be allocated with the current inspection or pricing"
+          },
+          "503": {
+            "description": "Order, Payment or storage unavailable"
+          }
+        }
+      }
     }
   }
 }

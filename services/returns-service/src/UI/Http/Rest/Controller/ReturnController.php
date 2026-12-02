@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller;
 
-use App\Returns\Application\Rma\{DecideReturn, GetAdminReturn, GetReturn, InspectReturn, ListReturns, OrderEligibility, OrderUnavailable, RequestReturn};
+use App\Returns\Application\Rma\{DecideReturn, GetAdminReturn, GetReturn, InspectReturn, ListReturns, OrderEligibility, OrderUnavailable, RefundPricing, RequestReturn};
 use App\Returns\Domain\{InspectedReturnLine, ReturnDecision, ReturnLine, ReturnRequest, ReturnStatus};
 use App\Shared\Application\Command\CommandBusInterface;
 use App\Shared\Application\Query\QueryBusInterface;
@@ -25,6 +25,7 @@ final readonly class ReturnController
         private CommandBusInterface $commands,
         private QueryBusInterface $queries,
         private OrderEligibility $orders,
+        private RefundPricing $refundPricing,
     ) {
     }
 
@@ -198,6 +199,32 @@ final readonly class ReturnController
             return $this->error($e->getMessage(), 409);
         } catch (StorageException) {
             return $this->error('Return service temporarily unavailable.', 503);
+        }
+    }
+
+    #[Route('/returns/admin/requests/{id}/refund-allocation', requirements: ['id' => self::UUID], methods: ['PUT'])]
+    public function allocateRefund(string $id, Request $request): Response
+    {
+        try {
+            $id = strtolower($id);
+            $return = $this->queries->ask(new GetAdminReturn($id));
+            if ($return === null) {
+                return $this->error('Return not found.', 404);
+            }
+            if ($return['status'] !== ReturnStatus::Inspected->value) {
+                return $this->error('Only inspected returns can be allocated.', 409);
+            }
+
+            $command = $this->refundPricing->allocation($id, $return['order_id'], $request->headers->get('Authorization', ''));
+            $this->commands->handle($command);
+
+            return new Response(status: 204);
+        } catch (\DomainException|\InvalidArgumentException $e) {
+            return $this->error($e->getMessage(), 409);
+        } catch (\OutOfBoundsException) {
+            return $this->error('Return not found.', 404);
+        } catch (OrderUnavailable|StorageException) {
+            return $this->error('Refund allocation temporarily unavailable.', 503);
         }
     }
 
