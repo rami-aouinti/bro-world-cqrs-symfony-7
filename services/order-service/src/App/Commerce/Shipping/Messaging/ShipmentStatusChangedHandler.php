@@ -29,7 +29,7 @@ final readonly class ShipmentStatusChangedHandler
         $payload=['event_id'=>$eventId,'order_id'=>$orderId,'status'=>$event->status,'carrier'=>$event->carrier,'tracking_number'=>$event->trackingNumber,'occurred_at'=>$occurredAt->format('Y-m-d\TH:i:s.uP'),'shipped_at'=>$shippedAt?->format('Y-m-d\TH:i:s.uP'),'delivered_at'=>$deliveredAt?->format('Y-m-d\TH:i:s.uP')];
         $json=json_encode($payload,JSON_THROW_ON_ERROR);
         $hash=hash('sha256',$json);
-        $this->db->transactional(function()use($event,$orderId,$eventId,$occurredAt,$shippedAt,$deliveredAt,$payload,$json,$hash):void {
+        $this->db->transactional(function()use($orderId,$eventId,$occurredAt,$shippedAt,$deliveredAt,$json,$hash):void {
             $seen=$this->db->fetchAssociative('SELECT payload_hash FROM order_shipment_projection_inbox WHERE event_id=? FOR UPDATE',[$eventId]);
             if($seen) {
                 if(!hash_equals((string)$seen['payload_hash'],$hash)) throw new UnrecoverableMessageHandlingException('Conflicting shipment integration event identifier');
