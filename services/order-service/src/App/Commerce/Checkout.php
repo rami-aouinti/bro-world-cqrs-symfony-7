@@ -108,7 +108,7 @@ final readonly class Checkout {
   if(!$this->db->fetchOne('SELECT GET_LOCK(?,0)',['shipment:'.$id]))throw new \\RuntimeException('Shipment update already running');
   try{
    return $this->db->transactional(function()use($id,$actorId,$state,$carrier,$tracking):array{
-    $order=$this->db->fetchAssociative('SELECT id,status,shipment_status,carrier,tracking_number FROM shop_orders WHERE id=? FOR UPDATE',[$id]);
+    $order=$this->db->fetchAssociative('SELECT id,status,shipment_status,carrier,tracking_number,shipped_at,delivered_at FROM shop_orders WHERE id=? FOR UPDATE',[$id]);
     if(!$order)return [];
     if($order['status']!=='paid')throw new \\DomainException('Only paid orders can enter fulfillment');
     $current=$order['shipment_status'];
