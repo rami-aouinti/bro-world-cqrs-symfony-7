@@ -26,7 +26,7 @@ final readonly class OrderController {
  #[Route('/orders/admin/{id}',methods:['GET'],priority:10)]
  public function adminDetail(string $id):JsonResponse {
   if(!Uuid::isValid($id))return new JsonResponse(['error'=>'Invalid order ID'],400);
-  $order=$this->db->fetchAssociative('SELECT id,status,cents,currency,items,shipping,payment_choice,last_error,created_at FROM shop_orders WHERE id=?',[strtolower($id)]);
+  $order=$this->db->fetchAssociative('SELECT id,status,cents,currency,items,shipping,payment_choice,last_error,shipment_status,carrier,tracking_number,shipped_at,delivered_at,created_at FROM shop_orders WHERE id=?',[strtolower($id)]);
   if(!$order)return new JsonResponse(['error'=>'Order not found'],404);
   $order['items']=json_decode($order['items'],true,512,JSON_THROW_ON_ERROR);
   $order['shipping']=json_decode($order['shipping'],true,512,JSON_THROW_ON_ERROR);
