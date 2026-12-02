@@ -42,6 +42,7 @@ final readonly class Checkout {
     $discount=$this->coupons->claim($coupon,$id,$owner,$currency,$lines,$total);$total-=$discount;
     $this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);
     foreach($stock as $productId=>$quantity)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$productId,'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$productId)->toString(),'quantity'=>$quantity,'status'=>'new']);
+    $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>null,'to_status'=>'pending','actor_type'=>'system','actor_id'=>null,'reason'=>'Order created','created_at'=>gmdate('Y-m-d H:i:s')]);
    });
    return $this->read($id,$owner);
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
@@ -84,9 +85,38 @@ final readonly class Checkout {
  }
  private function release(string $id,string $owner,string $token):array{
   foreach($this->db->fetchAllAssociative("SELECT * FROM order_steps WHERE order_id=? AND status='reserved'",[$id]) as $s){$this->http->call($this->url($s).'/release','POST',null,$token);$this->step($s,'released');}
-  $this->db->transactional(function()use($id){$this->coupons->release($id);$this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);});return $this->read($id,$owner);
+  $this->db->transactional(function()use($id){$this->coupons->release($id);$from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);$this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);if($from!==false&&$from!=='cancelled')$this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>'cancelled','actor_type'=>'system','actor_id'=>null,'reason'=>'Checkout compensation completed','created_at'=>gmdate('Y-m-d H:i:s')]);});return $this->read($id,$owner);
  }
  private function url(array $s):string{return 'http://inventory-service:8080/api/inventory/products/'.$s['product_id'].'/reservations/'.$s['reservation_id'];}
  private function step(array $s,string $status):void{$this->db->update('order_steps',['status'=>$status],['order_id'=>$s['order_id'],'product_id'=>$s['product_id']]);}
- private function status(string $id,string $status,?string $error=null):void{$this->db->update('shop_orders',['status'=>$status,'last_error'=>$error],['id'=>$id]);}
+ private function status(string $id,string $status,?string $error=null):void{
+  $this->db->transactional(function()use($id,$status,$error):void{
+   $from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);
+   if($from===false||$from===$status)return;
+   $this->db->update('shop_orders',['status'=>$status,'last_error'=>$error],['id'=>$id]);
+   $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>$status,'actor_type'=>'system','actor_id'=>null,'reason'=>$error??'Checkout workflow','created_at'=>gmdate('Y-m-d H:i:s')]);
+  });
+ }
+ public function adminCancel(string $id,string $actorId,string $reason):array{
+  if(!Uuid::isValid($id)||trim($actorId)===''||mb_strlen($actorId)>128)throw new \\InvalidArgumentException('Invalid administrator');
+  $reason=trim($reason);
+  if(mb_strlen($reason)<5||mb_strlen($reason)>255)throw new \\InvalidArgumentException('A cancellation reason of 5 to 255 characters is required');
+  if(!$this->db->fetchOne('SELECT GET_LOCK(?,0)',['checkout:'.$id]))throw new \\RuntimeException('Checkout already running; retry');
+  try{
+   $order=$this->db->fetchAssociative('SELECT id,status,owner_hash FROM shop_orders WHERE id=?',[$id]);
+   if(!$order)return [];
+   if($order['status']==='cancelled')return $this->read($id,$order['owner_hash']);
+   if($order['status']!=='pending')throw new \\DomainException('Only pending orders can be cancelled by an administrator');
+   $active=(int)$this->db->fetchOne("SELECT COUNT(*) FROM order_steps WHERE order_id=? AND status<>'new'",[$id]);
+   if($active>0)throw new \\DomainException('Stock reservation has started; manual cancellation is blocked');
+   $this->db->transactional(function()use($id,$actorId,$reason):void{
+    $current=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);
+    if($current!=='pending')throw new \\DomainException('Order status changed; reload before retrying');
+    $this->coupons->release($id);
+    $this->db->update('shop_orders',['status'=>'cancelled','last_error'=>null],['id'=>$id]);
+    $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>'pending','to_status'=>'cancelled','actor_type'=>'admin','actor_id'=>$actorId,'reason'=>$reason,'created_at'=>gmdate('Y-m-d H:i:s')]);
+   });
+   return $this->read($id,$order['owner_hash']);
+  }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
+ }
 }
