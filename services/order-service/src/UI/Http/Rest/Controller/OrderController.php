@@ -13,7 +13,17 @@ final readonly class OrderController {
  public function __construct(private Checkout $checkout,private Connection $db,private ShipmentTrackingProviderRegistry $trackingProviders){}
  private function owner(TokenUser $u):string{return hash('sha256',$u->issuer."\n".$u->subject);}
  #[Route('/orders/{id}',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['PUT'])]
- public function create(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{return new JsonResponse($this->checkout->create($id,$this->owner($u),$r->toArray()));}
+ public function create(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
+  try {
+   return new JsonResponse($this->checkout->create($id,$this->owner($u),$r->toArray()));
+  } catch (\Symfony\Component\HttpFoundation\Exception\JsonException) {
+   return new JsonResponse(['error'=>'Invalid checkout request'],400);
+  } catch (\InvalidArgumentException $e) {
+   $message=$e->getMessage();
+   $safe=['Billing policy does not cover this order','Invoice tax rounding requires manual review','Invalid billing address','Invalid invoice gross amount','Order ID conflict','Invalid cart','Invalid shipping address','Invalid cart line','Mixed currencies are not supported','Bundle unavailable','Expanded cart exceeds reservation limits'];
+   return new JsonResponse(['error'=>in_array($message,$safe,true)?$message:'Invalid checkout request'],400);
+  }
+ }
  #[Route('/orders/{id}',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['GET'])]
  public function read(string $id,#[CurrentUser] TokenUser $u):JsonResponse{$row=$this->checkout->read($id,$this->owner($u));return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);}
  #[Route('/orders/{id}/return-eligibility', requirements: ['id' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'], methods: ['GET'])]

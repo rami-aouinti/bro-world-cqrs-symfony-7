@@ -894,5 +894,9 @@
   "billing.address": "Billing address",
   "billing.same": "Use my shipping address for billing",
   "billing.countryCode": "Billing country (two-letter ISO code)",
-  "billing.countryInvalid": "Enter a two-letter billing country code."
+  "billing.countryInvalid": "Enter a two-letter billing country code.",
+  "Billing policy does not cover this order": "Billing is not configured for this country or currency.",
+  "Invoice tax rounding requires manual review": "Invoice tax rounding requires manual review.",
+  "Invalid checkout request": "Invalid checkout request.",
+  "Invalid billing address": "Invalid billing address."
 }

@@ -894,5 +894,9 @@
   "billing.address": "Adresse de facturation",
   "billing.same": "Utiliser mon adresse de livraison pour la facturation",
   "billing.countryCode": "Pays de facturation (code ISO à deux lettres)",
-  "billing.countryInvalid": "Saisissez un code pays à deux lettres."
+  "billing.countryInvalid": "Saisissez un code pays à deux lettres.",
+  "Billing policy does not cover this order": "La facturation n’est pas configurée pour ce pays ou cette devise.",
+  "Invoice tax rounding requires manual review": "L’arrondi fiscal nécessite une vérification manuelle.",
+  "Invalid checkout request": "Demande de commande invalide.",
+  "Invalid billing address": "Adresse de facturation invalide."
 }

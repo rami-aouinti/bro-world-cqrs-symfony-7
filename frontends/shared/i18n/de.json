@@ -894,5 +894,9 @@
   "billing.address": "Rechnungsadresse",
   "billing.same": "Lieferadresse als Rechnungsadresse verwenden",
   "billing.countryCode": "Rechnungsland (zweistelliger ISO-Code)",
-  "billing.countryInvalid": "Geben Sie einen zweistelligen Ländercode ein."
+  "billing.countryInvalid": "Geben Sie einen zweistelligen Ländercode ein.",
+  "Billing policy does not cover this order": "Die Rechnungsstellung ist für dieses Land oder diese Währung nicht eingerichtet.",
+  "Invoice tax rounding requires manual review": "Die Steuerrundung erfordert eine manuelle Prüfung.",
+  "Invalid checkout request": "Ungültige Bestellanfrage.",
+  "Invalid billing address": "Ungültige Rechnungsadresse."
 }

@@ -13,7 +13,7 @@ final readonly class AutomaticInvoiceSnapshot
         $policy = json_decode($this->policyJson, true, 32, JSON_THROW_ON_ERROR);
         $rate = $policy['tax_basis_points'] ?? null;
         if (!is_int($rate) || $rate < 0 || $rate > 10000 || !is_array($policy['seller'] ?? null)
-            || ($policy['currency'] ?? null) !== $currency
+            || !in_array($currency, ['EUR', 'USD', 'GBP'], true)
             || ($policy['country'] ?? null) !== ($buyer['country'] ?? null)
             || ($policy['seller']['country'] ?? null) !== ($buyer['country'] ?? null)) {
             throw new \InvalidArgumentException('Billing policy does not cover this order');

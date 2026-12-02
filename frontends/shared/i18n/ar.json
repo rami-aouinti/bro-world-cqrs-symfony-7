@@ -954,5 +954,9 @@
   "billing.address": "عنوان الفاتورة",
   "billing.same": "استخدم عنوان الشحن للفوترة",
   "billing.countryCode": "بلد الفوترة (رمز من حرفين)",
-  "billing.countryInvalid": "أدخل رمز البلد من حرفين."
+  "billing.countryInvalid": "أدخل رمز البلد من حرفين.",
+  "Billing policy does not cover this order": "الفوترة غير مهيأة لهذا البلد أو هذه العملة.",
+  "Invoice tax rounding requires manual review": "يتطلب تقريب الضريبة مراجعة يدوية.",
+  "Invalid checkout request": "طلب شراء غير صالح.",
+  "Invalid billing address": "عنوان فوترة غير صالح."
 }
