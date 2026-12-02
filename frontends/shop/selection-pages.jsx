@@ -1,0 +1,21 @@
+import React,{useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {api,money} from '../shared/api';
+import {EmptyState,LoadingState,Button,PageHeader} from '../shared/ui';
+import {useSelection,SelectionActions} from './selection';
+const safeImage=value=>{if(typeof value!=='string')return null;if(/^\/api\/catalog\/public\/media\/[0-9a-f-]{36}$/i.test(value))return value;try{const u=new URL(value);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
+function useProducts(ids){
+ const key=ids.join(','),[state,setState]=useState({key:null,rows:[]}),[revision,setRevision]=useState(0);
+ useEffect(()=>{const controller=new AbortController();let alive=true;const values=key?key.split(','):[];setState({key:null,rows:[]});
+ (async()=>{const rows=[];for(let i=0;i<values.length;i+=4){if(controller.signal.aborted)return;const batch=await Promise.all(values.slice(i,i+4).map(async id=>{try{return {id,product:await api('/api/catalog/public/products/'+encodeURIComponent(id),{signal:controller.signal})}}catch{return {id,product:null}}}));rows.push(...batch)}if(alive)setState({key,rows})})();return()=>{alive=false;controller.abort()}},[key,revision]);
+ return {rows:state.rows,loading:state.key!==key,refresh:()=>setRevision(x=>x+1)}
+}
+function ProductImage({product}){const src=safeImage(product.thumbnail||product.images?.[0]);return src?<img className="bw-selection-photo" src={src} alt={product.name} loading="lazy" decoding="async" referrerPolicy="no-referrer"/>:<div className="bw-selection-photo" aria-hidden="true">◇</div>}
+export function SelectionPage({kind}){
+ const s=useSelection(),ids=s[kind],{rows,loading,refresh}=useProducts(ids),compare=kind==='compare';
+ const title=compare?'Comparer les produits':'Mes favoris';
+ const fields=[['Prix',p=>money(p)],['Marque',p=>p.brand],['Catégorie',p=>p.category],['Note source',p=>p.rating==null?null:p.rating+' / 5'],['Disponibilité catalogue',p=>p.availabilityStatus],['Garantie',p=>p.warrantyInformation],['Retour',p=>p.returnPolicy],['Poids source',p=>p.weight],['Dimensions source',p=>p.dimensions?Object.values(p.dimensions).join(' × '):null]];
+ return <section className="bw-selection-page"><PageHeader title={title} description={compare?'Comparez jusqu’à quatre produits, sans conversion de devise.':'Retrouvez les produits enregistrés sur ce navigateur.'} actions={<Link className="btn secondary" to="/">Catalogue</Link>}/>
+ {!ids.length?<EmptyState title={compare?'Aucun produit à comparer':'Aucun favori'} action={<Link className="btn" to="/">Découvrir les produits</Link>}/>:<><div className="row"><span>{ids.length} produit(s) · prix actualisés à la consultation</span><Button variant="secondary" onClick={refresh}>Actualiser</Button><Button variant="secondary" onClick={()=>{if(window.confirm('Vider cette sélection ?'))s.clear(kind)}}>Tout retirer</Button></div>{loading?<LoadingState/>:compare?<div className="tablewrap bw-compare-table"><table><thead><tr><th scope="col">Caractéristiques</th>{rows.map(({id,product:p})=><th scope="col" key={id}>{p?<><Link to={'/products/'+id}><ProductImage product={p}/><strong>{p.name}</strong></Link></>:<span>Produit indisponible</span>}<Button variant="secondary" onClick={()=>s.toggle(kind,id)}>Retirer</Button></th>)}</tr></thead><tbody>{fields.map(([name,render])=><tr key={name}><th scope="row">{name}</th>{rows.map(({id,product})=><td key={id}>{product?(render(product)??'—'):'—'}</td>)}</tr>)}</tbody></table></div>:<div className="store-product-grid">{rows.map(({id,product:p})=><article className="card bw-favorite-card" key={id}>{p?<><Link to={'/products/'+id}><ProductImage product={p}/><h3>{p.name}</h3><strong>{money(p)}</strong></Link><SelectionActions id={id}/></>:<><p>Produit indisponible.</p><Button variant="secondary" onClick={()=>s.toggle(kind,id)}>Retirer</Button></>}</article>)}</div>}</>}
+ </section>
+}
