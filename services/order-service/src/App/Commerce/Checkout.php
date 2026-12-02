@@ -138,6 +138,24 @@ final readonly class Checkout {
     if($state==='delivered')$fields['delivered_at']=$now;
     $this->db->update('shop_orders',$fields,['id'=>$id]);
     $this->db->insert('order_shipment_history',['order_id'=>$id,'from_status'=>$current,'to_status'=>$state,'carrier'=>$nextCarrier,'tracking_number'=>$nextTracking,'actor_id'=>$actorId,'created_at'=>$now]);
+
+    // Persist the accepted transition as an immutable event in the same transaction.
+    $eventPayload=['status'=>$state,'carrier'=>$nextCarrier,'tracking_number'=>$nextTracking];
+    $eventJson=json_encode($eventPayload,JSON_THROW_ON_ERROR);
+    $this->db->insert('order_shipment_events',[
+     'id'=>Uuid::uuid4()->toString(),
+     'order_id'=>$id,
+     'source'=>'admin',
+     'external_event_id'=>null,
+     'event_type'=>'shipment.status',
+     'occurred_at'=>$now,
+     'received_at'=>$now,
+     'payload_hash'=>hash('sha256',$eventJson),
+     'payload'=>$eventJson,
+     'processing_status'=>'applied',
+     'processed_at'=>$now,
+     'processing_error'=>null,
+    ]);
     return ['status'=>$state,'carrier'=>$nextCarrier,'tracking_number'=>$nextTracking,'shipped_at'=>$fields['shipped_at']??$order['shipped_at'],'delivered_at'=>$fields['delivered_at']??$order['delivered_at']];
    });
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['shipment:'.$id]);}
