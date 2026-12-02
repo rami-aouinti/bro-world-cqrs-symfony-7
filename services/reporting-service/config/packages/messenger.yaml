@@ -36,3 +36,33 @@ framework:
                         type: fanout
                     queues:
                         reporting_failed: ~
+            reporting_orders:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: reporting_failed
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: order_events
+                        type: topic
+                    queues:
+                        reporting_orders:
+                            binding_keys: ['order.reporting.paid.v1']
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+            reporting_billing:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: reporting_failed
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: billing_events
+                        type: topic
+                    queues:
+                        reporting_billing:
+                            binding_keys: ['billing.reporting.invoice_issued.v1', 'billing.reporting.credit_issued.v1']
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2

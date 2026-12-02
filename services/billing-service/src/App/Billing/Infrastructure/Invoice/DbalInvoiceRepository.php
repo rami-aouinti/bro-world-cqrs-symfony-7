@@ -9,6 +9,7 @@ use App\Billing\Application\Invoice\InvoiceRepository;
 use App\Billing\Domain\Invoice\Invoice;
 use App\Billing\Domain\Invoice\InvoiceSnapshot;
 use App\Shared\Contract\Billing\InvoiceIssued;
+use App\Shared\Contract\Reporting\CommerceReported;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -62,6 +63,16 @@ final readonly class DbalInvoiceRepository implements InvoiceRepository
                     'order_id' => $snapshot->orderId,
                     'invoice_number' => $invoice->number,
                     'issued_at' => $invoice->issuedAt->format('Y-m-d\TH:i:s.u\Z'),
+                ], JSON_THROW_ON_ERROR),
+            ]);
+            $this->db->insert('billing_invoice_outbox', [
+                'invoice_id' => $invoice->id,
+                'event_type' => CommerceReported::INVOICE,
+                'occurred_at' => $issuedAt,
+                'payload' => json_encode([
+                    'occurred_at' => $issuedAt,
+                    'currency' => $snapshot->data['currency'],
+                    'amount_minor' => $snapshot->data['gross_minor'],
                 ], JSON_THROW_ON_ERROR),
             ]);
             $this->db->executeStatement('UPDATE billing_invoice_sequence SET next_number = next_number + 1 WHERE id = 1');

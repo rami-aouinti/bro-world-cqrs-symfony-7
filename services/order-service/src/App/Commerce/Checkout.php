@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Commerce;
+use App\Shared\Contract\Reporting\CommerceReported;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class Checkout {
@@ -26,6 +27,8 @@ final readonly class Checkout {
     foreach($product['price_tiers']??[] as $tier){if($q>=(int)$tier['min_quantity'])$c=min($c,(int)$tier['cents']);}
     if($c<1)throw new \RuntimeException('Invalid tier price');
     $currency=$cur;$total+=$c*$q;$line=['id'=>$p,'name'=>$product['name'],'cents'=>$c,'quantity'=>$q,'base_cents'=>$base,'discounted'=>$c<$base];
+    $line['brand_id'] = $product['brand_details']['id'] ?? null;
+    $line['category_ids'] = array_values(array_filter(array_column($product['categories'] ?? [], 'id'), 'is_string'));
     $bundle=$product['bundle']??null;
     if($bundle!==null){
      if(($bundle['configuration_available']??false)!==true||count($bundle['components']??[])<2||count($bundle['components'])>10)throw new \InvalidArgumentException('Bundle unavailable');
@@ -94,7 +97,7 @@ final readonly class Checkout {
    if($from===false||$from===$status)return;
    $this->db->update('shop_orders',['status'=>$status,'last_error'=>$error],['id'=>$id]);
    if($status==='paid'&&$from!=='paid'){
-    $order=$this->db->fetchAssociative('SELECT shipping,invoice_snapshot FROM shop_orders WHERE id=?',[$id]);
+    $order=$this->db->fetchAssociative('SELECT shipping,invoice_snapshot,items,cents,currency FROM shop_orders WHERE id=?',[$id]);
     if(!$order)throw new \RuntimeException('Paid order disappeared before publishing its integration event');
     $shipping=json_decode((string)$order['shipping'],true,32,JSON_THROW_ON_ERROR);
     $paidAt=gmdate('Y-m-d H:i:s.u');
@@ -107,6 +110,24 @@ final readonly class Checkout {
      $invoiceEventId=Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:order:'.$id.':ready-for-invoicing')->toString();
      $this->db->executeStatement('INSERT INTO order_integration_outbox(event_id,event_type,payload,created_at) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)',[$invoiceEventId,\App\Shared\Contract\Billing\OrderReadyForInvoicing::ROUTING_KEY,json_encode(['order_id'=>$id,'snapshot'=>json_decode($order['invoice_snapshot'],true,32,JSON_THROW_ON_ERROR)],JSON_THROW_ON_ERROR),$paidAt]);
     }
+    $country = strtoupper((string) ($shipping['country'] ?? ''));
+    $lines = array_map(static fn (array $line): array => [
+     'productId' => (string) $line['id'], 'units' => (int) $line['quantity'],
+     'brandId' => $line['brand_id'] ?? null, 'categoryIds' => $line['category_ids'] ?? [],
+    ], json_decode((string) $order['items'], true, 32, JSON_THROW_ON_ERROR));
+    $this->db->insert('order_integration_outbox', [
+     'event_id' => Uuid::uuid5(Uuid::NAMESPACE_URL, 'bro-world:order:'.$id.':reporting-paid')->toString(),
+     'event_type' => CommerceReported::ORDER,
+     'created_at' => $paidAt,
+     'payload' => json_encode([
+      'id' => $id,
+      'occurred_at' => $paidAt,
+      'currency' => $order['currency'],
+      'amount_minor' => (int) $order['cents'],
+      'country' => preg_match('/^[A-Z]{2}$/D', $country) === 1 ? $country : null,
+      'lines' => $lines,
+     ], JSON_THROW_ON_ERROR),
+    ]);
    }
    $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>$status,'actor_type'=>'system','actor_id'=>null,'reason'=>$error??'Checkout workflow','created_at'=>gmdate('Y-m-d H:i:s')]);
   });

@@ -7,6 +7,7 @@ namespace App\Billing\Infrastructure\Messaging;
 use App\Shared\Contract\Billing\InvoiceDocumentReady;
 use App\Shared\Contract\Billing\InvoiceIssued;
 use App\Shared\Contract\Billing\InvoiceEmailRequested;
+use App\Shared\Contract\Reporting\CommerceReported;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
@@ -28,11 +29,11 @@ final readonly class BillingOutboxRelay
     {
         return $this->db->transactional(function (): bool {
             $row = $this->db->fetchAssociative(
-                'SELECT invoice_id, event_type, payload
+                'SELECT invoice_id, event_type, event_key, payload
                  FROM billing_invoice_outbox
                  WHERE published_at IS NULL
                    AND (retry_after IS NULL OR retry_after <= UTC_TIMESTAMP(6))
-                 ORDER BY occurred_at, invoice_id, event_type
+                 ORDER BY occurred_at, invoice_id, event_type, event_key
                  LIMIT 1 FOR UPDATE SKIP LOCKED',
             );
             if ($row === false) {
@@ -41,7 +42,9 @@ final readonly class BillingOutboxRelay
 
             $invoiceId = (string) $row['invoice_id'];
             $type = (string) $row['event_type'];
-            $eventId = Uuid::uuid5(Uuid::NAMESPACE_URL, 'urn:bro-world:billing:'.$type.':'.$invoiceId)->toString();
+            $key = (string) $row['event_key'];
+            $identity = $key === '' ? $invoiceId : $invoiceId.':'.$key;
+            $eventId = Uuid::uuid5(Uuid::NAMESPACE_URL, 'urn:bro-world:billing:'.$type.':'.$identity)->toString();
 
             try {
                 $payload = json_decode((string) $row['payload'], true, 32, JSON_THROW_ON_ERROR);
@@ -49,6 +52,11 @@ final readonly class BillingOutboxRelay
                     throw new \UnexpectedValueException('Invalid billing event payload');
                 }
                 $message = match ($type) {
+                    CommerceReported::INVOICE, CommerceReported::CREDIT => new CommerceReported(
+                        $type, $type === CommerceReported::INVOICE ? $invoiceId : $eventId,
+                        $this->field($payload, 'occurred_at'), $this->field($payload, 'currency'),
+                        $payload['amount_minor'] ?? null,
+                    ),
                     InvoiceIssued::ROUTING_KEY => new InvoiceIssued(
                         $eventId, $invoiceId, $this->field($payload, 'order_id'),
                         $this->field($payload, 'invoice_number'), $this->field($payload, 'issued_at'),
@@ -70,8 +78,8 @@ final readonly class BillingOutboxRelay
             } catch (TransportException | \JsonException | \UnexpectedValueException | \TypeError $exception) {
                 $this->db->executeStatement(
                     'UPDATE billing_invoice_outbox SET retry_after = UTC_TIMESTAMP(6) + INTERVAL 30 SECOND
-                     WHERE invoice_id = ? AND event_type = ?',
-                    [$invoiceId, $type],
+                     WHERE invoice_id = ? AND event_type = ? AND event_key = ?',
+                    [$invoiceId, $type, $key],
                 );
                 $this->logger->warning('Billing outbox publish deferred', [
                     'event_id' => $eventId,
@@ -86,8 +94,8 @@ final readonly class BillingOutboxRelay
                 'UPDATE billing_invoice_outbox
                  SET published_at = UTC_TIMESTAMP(6), retry_after = NULL,
                      payload = IF(event_type = ?, JSON_REMOVE(payload, \'$.recipient\'), payload)
-                 WHERE invoice_id = ? AND event_type = ?',
-                [InvoiceEmailRequested::ROUTING_KEY, $invoiceId, $type],
+                 WHERE invoice_id = ? AND event_type = ? AND event_key = ?',
+                [InvoiceEmailRequested::ROUTING_KEY, $invoiceId, $type, $key],
             );
 
             return true;

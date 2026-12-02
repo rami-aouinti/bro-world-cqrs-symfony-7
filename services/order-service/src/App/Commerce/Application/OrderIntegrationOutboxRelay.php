@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Commerce\Application;
 use App\Shared\Contract\Commerce\OrderPaid;
 use App\Shared\Contract\Billing\OrderReadyForInvoicing;
+use App\Shared\Contract\Reporting\CommerceReported;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpStamp;
@@ -21,6 +22,10 @@ final readonly class OrderIntegrationOutboxRelay
                 $type = (string) $row['event_type'];
                 $message = match ($type) {
                     'order.paid.v1' => new OrderPaid((string) $payload['order_id'], (array) $payload['shipping_address'], (string) $payload['paid_at']),
+                    CommerceReported::ORDER => new CommerceReported(
+                        $type, $payload['id'], $payload['occurred_at'], $payload['currency'],
+                        $payload['amount_minor'], $payload['country'], $payload['lines'],
+                    ),
                     OrderReadyForInvoicing::ROUTING_KEY => new OrderReadyForInvoicing((string) $payload['order_id'], (array) $payload['snapshot']),
                     default => throw new \RuntimeException('Unsupported integration event type'),
                 };

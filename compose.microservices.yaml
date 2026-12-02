@@ -232,7 +232,7 @@ services:
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
   billing-pdf-renderer:
     image: ${BILLING_PDF_RENDERER_IMAGE:-gotenberg/gotenberg:8}
-    profiles: [billing-documents]
+    profiles: [billing-documents, reporting]
     restart: unless-stopped
   billing-document-worker:
     image: bro-world/billing-service:local
@@ -284,6 +284,8 @@ services:
       args: {SERVICE: reporting}
     environment: &reporting-env
       SERVICE_NAME: reporting-service
+      REPORTING_PDF_ENDPOINT: ${REPORTING_PDF_ENDPOINT:-http://billing-pdf-renderer:3000}
+      REPORTING_ARCHIVE_DIRECTORY: /app/var/reporting-exports
       APP_ENV: prod
       APP_DEBUG: "0"
       APP_SECRET: ${REPORTING_APP_SECRET:-}
@@ -299,6 +301,7 @@ services:
       OIDC_CLIENT_ID: user-api
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
+    volumes: [reporting-exports:/app/var/reporting-exports:ro]
     depends_on:
       mysql-reporting: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -319,10 +322,39 @@ services:
     image: bro-world/reporting-service:local
     profiles: [reporting]
     environment: *reporting-env
-    command: ["php", "bin/console", "messenger:consume", "reporting_payment_captures", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    command: ["php", "bin/console", "messenger:consume", "reporting_payment_captures", "reporting_orders", "reporting_billing", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
     depends_on:
       reporting-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  reporting-scheduler:
+    image: bro-world/reporting-service:local
+    profiles: [reporting-schedules]
+    environment:
+      <<: *reporting-env
+      REPORTING_SCHEDULE_HOUR_UTC: ${REPORTING_SCHEDULE_HOUR_UTC:-03}
+      REPORTING_SCHEDULE_FORMAT: ${REPORTING_SCHEDULE_FORMAT:-csv}
+      REPORTING_SCHEDULE_EMAIL: ${REPORTING_SCHEDULE_EMAIL:-}
+      REPORTING_ADMIN_URL: ${REPORTING_ADMIN_URL:-}
+      REPORTING_NOTIFICATION_URL: ${REPORTING_NOTIFICATION_URL:-http://notification-service:8080}
+      REPORTING_NOTIFICATION_TOKEN_URL: ${REPORTING_NOTIFICATION_TOKEN_URL:-http://keycloak:8080/realms/bro-world/protocol/openid-connect/token}
+      REPORTING_NOTIFICATION_CLIENT_ID: ${REPORTING_NOTIFICATION_CLIENT_ID:-}
+      REPORTING_NOTIFICATION_CLIENT_SECRET: ${REPORTING_NOTIFICATION_CLIENT_SECRET:-}
+    volumes: [reporting-exports:/app/var/reporting-exports]
+    command:
+      - sh
+      - -ec
+      - |
+        while true; do
+          if [ "$$(date -u +%H)" = "$$REPORTING_SCHEDULE_HOUR_UTC" ]; then
+            for period in day month year; do
+              php bin/console app:reporting:scheduled-export "$$period" "$$REPORTING_SCHEDULE_FORMAT" --no-interaction || true
+            done
+          fi
+          sleep 60
+        done
+    depends_on:
+      reporting-service: {condition: service_healthy}
     restart: unless-stopped
   mysql-returns:
     profiles: [returns]
@@ -1463,6 +1495,7 @@ services:
 volumes:
   mysql-billing-data:
   mysql-reporting-data:
+  reporting-exports:
   mysql-returns-data:
   mysql-marketing-data:
   mysql-cart-data:

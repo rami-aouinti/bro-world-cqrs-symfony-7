@@ -38,7 +38,7 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
     && a2enmod rewrite headers \
     && printf '%s\n' 'export APACHE_RUN_USER=www-data' 'export APACHE_RUN_GROUP=www-data' 'export APACHE_PID_FILE=/tmp/apache2/apache2.pid' 'export APACHE_RUN_DIR=/tmp/apache2' 'export APACHE_LOCK_DIR=/tmp/apache2' 'export APACHE_LOG_DIR=/tmp/apache2' 'export LANG=C' > /etc/apache2/envvars \
-    && mkdir -p /tmp/apache2 /app/var/cache /app/var/log \
+    && mkdir -p /tmp/apache2 /app/var/cache /app/var/log /app/var/reporting-exports \
     && chown -R www-data:www-data /tmp/apache2 /app/var \
     && php -v
 USER www-data

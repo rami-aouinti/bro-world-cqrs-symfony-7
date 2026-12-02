@@ -7,6 +7,7 @@ namespace App\Billing\Infrastructure\CreditNote;
 use App\Billing\Application\CreditNote\CreditNoteWriter;
 use App\Billing\Application\CreditNote\IssueCreditNote;
 use App\Billing\Domain\CreditNote\CreditAllocation;
+use App\Shared\Contract\Reporting\CommerceReported;
 use Doctrine\DBAL\Connection;
 
 final readonly class DbalCreditNoteWriter implements CreditNoteWriter
@@ -82,11 +83,12 @@ final readonly class DbalCreditNoteWriter implements CreditNoteWriter
             if ($next < 1) {
                 throw new \RuntimeException('Billing credit note series is missing');
             }
+            $issuedAt = $this->db->fetchOne('SELECT UTC_TIMESTAMP(6)');
             $this->db->executeStatement(
                 'INSERT INTO billing_credit_notes (invoice_id, id, number, issued_at, fingerprint, snapshot)
-                 VALUES (?, ?, ?, UTC_TIMESTAMP(6), ?, ?)',
+                 VALUES (?, ?, ?, ?, ?, ?)',
                 [
-                    $command->invoiceId, $command->id, sprintf('CRN-%010d', $next), $fingerprint,
+                    $command->invoiceId, $command->id, sprintf('CRN-%010d', $next), $issuedAt, $fingerprint,
                     json_encode([
                         'invoice_number' => $invoice['number'],
                         'reason' => $command->reason,
@@ -102,6 +104,17 @@ final readonly class DbalCreditNoteWriter implements CreditNoteWriter
                     ], JSON_THROW_ON_ERROR),
                 ],
             );
+            $this->db->insert('billing_invoice_outbox', [
+                'invoice_id' => $command->invoiceId,
+                'event_type' => CommerceReported::CREDIT,
+                'event_key' => $command->id,
+                'occurred_at' => $issuedAt,
+                'payload' => json_encode([
+                    'occurred_at' => $issuedAt,
+                    'currency' => $original['currency'],
+                    'amount_minor' => $totalNet + $totalTax,
+                ], JSON_THROW_ON_ERROR),
+            ]);
             $this->db->executeStatement('UPDATE billing_credit_sequence SET next_number = next_number + 1 WHERE id = 1');
         });
     }

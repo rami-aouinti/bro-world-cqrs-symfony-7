@@ -74,11 +74,8 @@ COMMIT;
 
 ## Business roadmap
 
-- Invoice and credit note figures, order statistics.
-- Monthly and yearly summaries, geography and period comparisons.
-- Product, brand and category rankings, average basket and conversion.
-- Margins using purchase-cost snapshots.
-- CSV/XLSX/PDF exports, scheduled reports and interactive admin dashboards.
+- Historical backfill for Order and Billing analytics.
+- Margins using purchase-cost snapshots and conversion using session instrumentation.
 
 ## Quality and operations
 
@@ -107,3 +104,51 @@ with the Reporting projection, including gross, refunded and net amounts and cou
 currency. Exit code 1 means the snapshots differ and prints the affected rows.
 Matching totals do not prove event-by-event equality. Payment history that has no
 published outbox payload is visible in the comparison and cannot be recovered by this replay.
+
+## Admin analytics and exports
+
+Open `/admin/reporting` with a platform administrator account. Use day, month or year
+buckets on bounded UTC date ranges and optionally compare a second range. Amounts
+stay separated by currency. The average basket uses paid orders after order discounts.
+Rankings count ordered units and use the taxonomy IDs captured at checkout. An item in
+multiple categories contributes to each category. A country without a two-letter code
+is reported as unknown. Orders, invoices and credit notes begin appearing after their producers
+have been rebuilt and the Reporting queues are bound. The Payment replay does not
+backfill these new event types.
+
+For an existing local platform, provision the Reporting queues first, then rebuild the
+producers and their outbox workers. Apply Billing migrations before starting its new worker.
+
+```bash
+bash scripts/platform-reporting-up.sh
+dc --profile commerce up -d --build order-service
+dc --profile commerce up -d --force-recreate order-integration-outbox
+bash scripts/platform-billing-up.sh
+dc --profile billing-events up -d --force-recreate billing-outbox
+dc up -d --build admin
+```
+
+The dashboard, CSV, XLSX and PDF use the same query. PDF depends on the shared Gotenberg
+container. XLSX preserves exact amounts as text in minor units. Credit-note aggregates
+use the dedicated Billing outbox event. A dash indicates that Reporting has yet to
+receive any credit notes. Margin and conversion require cost
+snapshots and session instrumentation.
+
+Start the optional schedule profile after bringing up Reporting:
+
+```bash
+dc --profile reporting-schedules up -d reporting-scheduler
+dc exec -T reporting-scheduler php bin/console app:reporting:scheduled-export month xlsx --currency=EUR
+```
+
+The scheduler archives CSV for the last closed day, month and year at 03:00 UTC
+(by default). It retries within that hour and skips files already written. Set `REPORTING_SCHEDULE_FORMAT` to `xlsx` or `pdf` to change the scheduled format.
+The archive is available through the authenticated admin endpoint.
+
+For optional email delivery, configure `REPORTING_SCHEDULE_EMAIL`, `REPORTING_ADMIN_URL`
+(the public origin), and `REPORTING_NOTIFICATION_CLIENT_ID` and
+`REPORTING_NOTIFICATION_CLIENT_SECRET` with a Keycloak service account authorized
+for the Notification API. The scheduler queues one email per archive and recipient.
+The email links to the admin page, where an authenticated platform administrator
+can download the archive. Reports are generated for the latest closed period
+when the worker runs during the configured hour.

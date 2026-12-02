@@ -18,3 +18,25 @@ services:
     UI\Http\Rest\Controller\PaymentSummaryController:
         tags: ['controller.service_arguments']
     UI\Cli\Command\PaymentReportingSummaryCommand: ~
+    App\Reporting\Infrastructure\Analytics\CommerceConsumer: ~
+    App\Reporting\Infrastructure\Analytics\DbalAnalyticsReader: ~
+    App\Reporting\Application\Analytics\AnalyticsReader: '@App\Reporting\Infrastructure\Analytics\DbalAnalyticsReader'
+    App\Reporting\Application\Analytics\GetAnalyticsHandler: ~
+    UI\Http\Rest\Controller\AnalyticsController:
+        arguments:
+            $directory: '%env(REPORTING_ARCHIVE_DIRECTORY)%'
+        tags: ['controller.service_arguments']
+    App\Reporting\Infrastructure\Analytics\AnalyticsExport:
+        arguments:
+            $pdfEndpoint: '%env(REPORTING_PDF_ENDPOINT)%'
+    UI\Cli\Command\ScheduledAnalyticsCommand:
+        arguments:
+            $directory: '%env(REPORTING_ARCHIVE_DIRECTORY)%'
+    App\Reporting\Infrastructure\Analytics\ScheduledReportNotification:
+        arguments:
+            $recipient: '%env(string:default::REPORTING_SCHEDULE_EMAIL)%'
+            $adminUrl: '%env(string:default::REPORTING_ADMIN_URL)%'
+            $notificationUrl: '%env(string:default::REPORTING_NOTIFICATION_URL)%'
+            $tokenUrl: '%env(string:default::REPORTING_NOTIFICATION_TOKEN_URL)%'
+            $clientId: '%env(string:default::REPORTING_NOTIFICATION_CLIENT_ID)%'
+            $clientSecret: '%env(string:default::REPORTING_NOTIFICATION_CLIENT_SECRET)%'

@@ -1,0 +1,18 @@
+.reporting { display: grid; gap: 1rem; }
+.reporting-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; align-items: end; }
+.reporting-filters label, .reporting-controls label { display: grid; gap: .35rem; }
+.reporting-filters input, .reporting-filters select { width: 100%; }
+.reporting-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.reporting-period { display: grid; gap: 1rem; min-width: 0; }
+.reporting-period h2 small { margin-inline-start: .5rem; font-size: .75em; font-weight: normal; }
+.reporting-chart { display: grid; gap: .4rem; max-height: 16rem; overflow: auto; }
+.reporting-bar { display: grid; grid-template-columns: 7rem minmax(4rem, 1fr) minmax(5rem, auto); gap: .75rem; align-items: center; }
+.reporting-bar meter { width: 100%; accent-color: var(--accent, #6952db); }
+.reporting-table { overflow-x: auto; }
+.reporting-table th, .reporting-table td { white-space: nowrap; padding: .5rem; }
+.reporting-rankings { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.reporting-rankings ul { list-style: none; padding: 0; }
+.reporting-rankings li { display: flex; justify-content: space-between; gap: .5rem; overflow-wrap: anywhere; padding-block: .25rem; }
+
+.reporting-negative::-webkit-meter-optimum-value { background: #b44545; }
+.reporting-negative::-moz-meter-bar { background: #b44545; }

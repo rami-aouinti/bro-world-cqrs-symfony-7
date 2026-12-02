@@ -8,6 +8,7 @@ export async function api(path,{method='GET',body,token,headers:extraHeaders={},
   if(res.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/pdf') throw new Error('Unexpected PDF response');
   return res.blob();
  }
+ if(responseType==='blob') return res.blob();
  return res.status===204?null:res.json();
 }
 export const money=p=>new Intl.NumberFormat(typeof document==='undefined'?'en':document.documentElement.lang||'en',{style:'currency',currency:p.currency}).format(Number(p.cents)/100);
