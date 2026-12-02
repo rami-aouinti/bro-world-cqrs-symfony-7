@@ -10,3 +10,17 @@ framework:
                 middleware: ['App\Shared\Infrastructure\Bus\BusTimingMiddleware', handle_message]
             messenger.bus.event.async:
                 default_middleware: allow_no_handlers
+        transports:
+            billing_events:
+                dsn: '%env(BILLING_AMQP_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    connect_timeout: 3
+                    write_timeout: 5
+                    read_timeout: 5
+                    exchange:
+                        name: billing_events
+                        type: topic
+                    queues:
+                        billing_integration_events:
+                            binding_keys: ['billing.invoice.issued.v1', 'billing.invoice.document_ready.v1']

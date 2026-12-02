@@ -34,7 +34,7 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 
 The OpenAPI request schema is in `infrastructure/platform/swagger/specs/billing.json`. Set `owner_hash` to the same SHA-256 of issuer, newline and subject used by Order. Supply the seller and buyer, the currency, the lines and the confirmed `expected_gross_minor`. Each line's `net_minor` is the net amount for its entire quantity after discounts. Include shipping as a separate line when applicable. The caller supplies the tax rate in basis points. Billing rounds tax half up per line using integer arithmetic and rejects inconsistent gross totals. Country and currency codes are validated for shape. Jurisdiction rules and exemptions require a separate tax policy.
 
-The first version uses one issuer and one global number series. Use the same seller throughout an installation. The DBAL write repository serializes issuance through an InnoDB series row and commits the snapshot, number and `billing.invoice.issued.v1` outbox entry together. Read handlers query the committed projection of the invoice table through a separate read port. Outbox rows contain identifiers and issuance metadata. A relay will need to publish them before any worker can consume them.
+The first version uses one issuer and one global number series. Use the same seller throughout an installation. The DBAL write repository serializes issuance through an InnoDB series row and commits the snapshot, number and `billing.invoice.issued.v1` outbox entry together. Read handlers query the committed projection of the invoice table through a separate read port. Outbox rows contain identifiers and issuance metadata.
 
 The existing `OrderPaid` contract carries the order ID, delivery address and payment time. Automatic issuance requires a versioned upstream contract with the owner, billing data and amounts. The admin endpoint trusts its operator to verify the payment and snapshot before submitting. Credit notes, Notification, fiscal rules, DATEV and electronic invoicing are future work.
 
@@ -49,3 +49,28 @@ The optional `billing-documents` profile runs a Gotenberg renderer and a Billing
 3. Run `dc --profile billing --profile billing-documents up -d billing-pdf-renderer billing-document-worker` with the `dc` helper above. Download via `GET /api/billing/invoices/{orderId}/pdf` using the customer's token.
 
 The renderer produces an English A4 PDF from the immutable snapshot. The invoice outbox remains independent of the document queue. PDF readiness is stored in MySQL. Notification integration can build on it.
+
+## RabbitMQ integration events
+
+Apply the latest Billing migrations before starting the rebuilt API, document
+worker and optional outbox relay. For an existing installation, stop the old
+document worker before migration and recreate it afterwards so every new archive
+uses the transactional document-ready event.
+
+```bash
+dc --profile billing --profile billing-documents stop billing-document-worker
+bash scripts/platform-billing-up.sh
+dc --profile billing --profile billing-events up -d billing-outbox
+# If PDF archival is configured:
+dc --profile billing --profile billing-documents up -d billing-pdf-renderer billing-document-worker
+```
+
+The `billing_events` topic exchange routes `billing.invoice.issued.v1` and
+`billing.invoice.document_ready.v1` to the durable
+`billing_integration_events` queue. Existing ready documents are backfilled.
+The relay records publication only after broker confirmation. Delivery is
+at least once. Consumers should deduplicate using the stable event UUID
+carried in the contract and AMQP message ID. Consumers should handle each
+event independently. Payloads contain identifiers, the invoice number and
+a timestamp. The Notification service still needs a consumer and a verified
+recipient lookup before it can send a customer message.

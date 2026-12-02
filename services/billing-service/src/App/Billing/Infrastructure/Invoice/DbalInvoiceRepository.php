@@ -8,6 +8,7 @@ use App\Billing\Application\Invoice\InvoiceConflict;
 use App\Billing\Application\Invoice\InvoiceRepository;
 use App\Billing\Domain\Invoice\Invoice;
 use App\Billing\Domain\Invoice\InvoiceSnapshot;
+use App\Shared\Contract\Billing\InvoiceIssued;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -54,7 +55,7 @@ final readonly class DbalInvoiceRepository implements InvoiceRepository
             $this->db->insert('billing_invoice_documents', ['invoice_id' => $invoice->id]);
             $this->db->insert('billing_invoice_outbox', [
                 'invoice_id' => $invoice->id,
-                'event_type' => 'billing.invoice.issued.v1',
+                'event_type' => InvoiceIssued::ROUTING_KEY,
                 'occurred_at' => $issuedAt,
                 'payload' => json_encode([
                     'invoice_id' => $invoice->id,

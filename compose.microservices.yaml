@@ -213,6 +213,7 @@ services:
       BILLING_S3_REGION: ${BILLING_S3_REGION:-us-east-1}
       BILLING_S3_ACCESS_KEY: ${BILLING_S3_ACCESS_KEY:-}
       BILLING_S3_SECRET_KEY: ${BILLING_S3_SECRET_KEY:-}
+      BILLING_AMQP_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-billing: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -241,6 +242,15 @@ services:
       mysql-billing: {condition: service_healthy}
       billing-pdf-renderer: {condition: service_started}
     command: ["sh", "-ec", "while true; do php bin/console app:billing:archive-invoices --no-interaction; sleep 10; done"]
+    restart: unless-stopped
+  billing-outbox:
+    image: bro-world/billing-service:local
+    profiles: [billing-events]
+    environment: *billing-env
+    depends_on:
+      mysql-billing: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    command: ["sh", "-ec", "while true; do php bin/console app:billing:publish-outbox --no-interaction; sleep 5; done"]
     restart: unless-stopped
   mysql-reporting:
     profiles: [reporting]

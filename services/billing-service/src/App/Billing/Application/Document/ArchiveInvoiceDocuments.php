@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Billing\Application\Document;
 
 use App\Billing\Application\Invoice\InvoiceReadRepository;
+use App\Shared\Contract\Billing\InvoiceDocumentReady;
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 
@@ -54,11 +57,28 @@ final readonly class ArchiveInvoiceDocuments
                     throw new \RuntimeException('Archived invoice PDF is missing or invalid');
                 }
 
-                $this->db->executeStatement(
-                    "UPDATE billing_invoice_documents SET sha256 = ?, ready_at = UTC_TIMESTAMP(6)
-                     WHERE invoice_id = ? AND sha256 IS NULL",
-                    [hash('sha256', $pdf), $id],
-                );
+                $checksum = hash('sha256', $pdf);
+                $this->db->transactional(function () use ($id, $invoice, $checksum): void {
+                    $readyAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+                    $timestamp = $readyAt->format('Y-m-d H:i:s.u');
+                    $updated = $this->db->executeStatement(
+                        'UPDATE billing_invoice_documents SET sha256 = ?, ready_at = ?
+                         WHERE invoice_id = ? AND sha256 IS NULL',
+                        [$checksum, $timestamp, $id],
+                    );
+                    if ($updated === 1) {
+                        $this->db->insert('billing_invoice_outbox', [
+                            'invoice_id' => $id,
+                            'event_type' => InvoiceDocumentReady::ROUTING_KEY,
+                            'occurred_at' => $timestamp,
+                            'payload' => json_encode([
+                                'order_id' => $invoice->orderId,
+                                'invoice_number' => $invoice->number,
+                                'ready_at' => $readyAt->format('Y-m-d\TH:i:s.u\Z'),
+                            ], JSON_THROW_ON_ERROR),
+                        ]);
+                    }
+                });
             } catch (\RuntimeException $exception) {
                 $this->logger->warning('Invoice PDF archive attempt failed', [
                     'invoice_id' => $id,

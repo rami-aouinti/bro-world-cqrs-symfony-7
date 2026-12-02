@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Billing\Infrastructure\Messaging;
+
+use App\Shared\Contract\Billing\InvoiceDocumentReady;
+use App\Shared\Contract\Billing\InvoiceIssued;
+use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
+use Ramsey\Uuid\Uuid;
+use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpStamp;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Exception\TransportException;
+use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
+
+final readonly class BillingOutboxRelay
+{
+    public function __construct(
+        private Connection $db,
+        private SenderInterface $sender,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function publishOne(): bool
+    {
+        return $this->db->transactional(function (): bool {
+            $row = $this->db->fetchAssociative(
+                'SELECT invoice_id, event_type, payload
+                 FROM billing_invoice_outbox
+                 WHERE published_at IS NULL
+                   AND (retry_after IS NULL OR retry_after <= UTC_TIMESTAMP(6))
+                 ORDER BY occurred_at, invoice_id, event_type
+                 LIMIT 1 FOR UPDATE SKIP LOCKED',
+            );
+            if ($row === false) {
+                return false;
+            }
+
+            $invoiceId = (string) $row['invoice_id'];
+            $type = (string) $row['event_type'];
+            $eventId = Uuid::uuid5(Uuid::NAMESPACE_URL, 'urn:bro-world:billing:'.$type.':'.$invoiceId)->toString();
+
+            try {
+                $payload = json_decode((string) $row['payload'], true, 32, JSON_THROW_ON_ERROR);
+                if (!is_array($payload)
+                    || !is_string($payload['order_id'] ?? null)
+                    || !is_string($payload['invoice_number'] ?? null)
+                    || !is_string($payload[$type === InvoiceIssued::ROUTING_KEY ? 'issued_at' : 'ready_at'] ?? null)
+                ) {
+                    throw new \UnexpectedValueException('Invalid billing event payload');
+                }
+                $message = match ($type) {
+                    InvoiceIssued::ROUTING_KEY => new InvoiceIssued(
+                        $eventId, $invoiceId, $payload['order_id'], $payload['invoice_number'], $payload['issued_at'],
+                    ),
+                    InvoiceDocumentReady::ROUTING_KEY => new InvoiceDocumentReady(
+                        $eventId, $invoiceId, $payload['order_id'], $payload['invoice_number'], $payload['ready_at'],
+                    ),
+                    default => throw new \UnexpectedValueException('Unsupported billing event'),
+                };
+                $this->sender->send(new Envelope($message, [
+                    new AmqpStamp($type, AMQP_NOPARAM, ['delivery_mode' => 2, 'message_id' => $eventId]),
+                ]));
+            } catch (TransportException | \JsonException | \UnexpectedValueException | \TypeError $exception) {
+                $this->db->executeStatement(
+                    'UPDATE billing_invoice_outbox SET retry_after = UTC_TIMESTAMP(6) + INTERVAL 30 SECOND
+                     WHERE invoice_id = ? AND event_type = ?',
+                    [$invoiceId, $type],
+                );
+                $this->logger->warning('Billing outbox publish deferred', [
+                    'event_id' => $eventId,
+                    'event_type' => $type,
+                    'error_type' => $exception::class,
+                ]);
+
+                return true;
+            }
+
+            $this->db->executeStatement(
+                'UPDATE billing_invoice_outbox SET published_at = UTC_TIMESTAMP(6), retry_after = NULL
+                 WHERE invoice_id = ? AND event_type = ?',
+                [$invoiceId, $type],
+            );
+
+            return true;
+        });
+    }
+}

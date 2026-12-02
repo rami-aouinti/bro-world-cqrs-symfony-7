@@ -33,7 +33,12 @@ services:
             $secretKey: '%env(BILLING_S3_SECRET_KEY)%'
     App\Billing\Application\Document\InvoicePdfRenderer: '@App\Billing\Infrastructure\Document\GotenbergInvoicePdfRenderer'
     App\Billing\Application\Document\InvoiceDocumentStorage: '@App\Billing\Infrastructure\Document\S3InvoiceDocumentStorage'
+    App\Billing\Infrastructure\Messaging\BillingOutboxRelay:
+        arguments:
+            $sender: '@messenger.transport.billing_events'
+    UI\Cli\PublishBillingOutboxCommand: ~
 parameters:
+    env(BILLING_AMQP_DSN): 'amqp://guest:guest@localhost:5672/%2f'
     env(BILLING_PDF_RENDERER_URL): ''
     env(BILLING_S3_ENDPOINT): ''
     env(BILLING_S3_BUCKET): billing-invoices
