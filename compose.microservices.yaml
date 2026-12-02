@@ -1075,7 +1075,9 @@ services:
       INVENTORY_OIDC_SECRET: ${INVENTORY_OIDC_SECRET:?set secret}
       PLATFORM_CLI_SECRET: ${PLATFORM_CLI_SECRET:?set secret}
     ports: ["127.0.0.1:8081:8080"]
-    volumes: [./infrastructure/platform/keycloak/bro-world-realm.json:/opt/keycloak/data/import/bro-world-realm.json:ro]
+    volumes:
+      - ./infrastructure/platform/keycloak/bro-world-realm.json:/opt/keycloak/data/import/bro-world-realm.json:ro
+      - ./infrastructure/platform/keycloak/themes/bro-world:/opt/keycloak/themes/bro-world:ro
     depends_on:
       keycloak-db: {condition: service_healthy}
   kong:

@@ -1,0 +1,12 @@
+/* Inherit Keycloak's native login and registration forms and validation. */
+body{background:radial-gradient(ellipse at 50% 0%,#263c5c,#101722 70%) !important}
+.pf-v5-c-login{background:transparent!important;min-height:100vh}
+.pf-v5-c-login__main{border-radius:22px;overflow:hidden;box-shadow:0 24px 80px #0005;border:1px solid #8195ae44}
+.pf-v5-c-login__main-header,.pf-v5-c-login__main-body{padding-inline:clamp(20px,4vw,36px)}
+.pf-v5-c-login__main-header h1{font-weight:750;letter-spacing:-.025em}
+#kc-header-wrapper{font-weight:800;letter-spacing:.13em;color:#f1f5fb;text-transform:uppercase}
+.pf-v5-c-form-control{border-radius:9px;min-height:44px}
+.pf-v5-c-button.pf-m-primary{background:#3156d3;border-radius:10px;min-height:44px;font-weight:650}
+.pf-v5-c-button.pf-m-primary:hover{background:#2445b9}
+.pf-v5-c-form__group{margin-block:8px}
+.pf-v5-c-button:focus-visible,.pf-v5-c-form-control:focus-visible{outline:2px solid #7ba3ff;outline-offset:3px}
