@@ -62,16 +62,16 @@ final readonly class PaymentController
             $data = $request->toArray();
             $amount = $data['cents'] ?? null;
             if (!is_int($amount) || $amount < 1 || !Uuid::isValid($request->headers->get('Idempotency-Key',''))) {
-                throw new \\InvalidArgumentException('Invalid refund request');
+                throw new \InvalidArgumentException('Invalid refund request');
             }
             return new JsonResponse($this->lifecycle->execute($id,$request->headers->get('Idempotency-Key'), 'refund', $amount));
-        } catch (JsonException|\\InvalidArgumentException) {
+        } catch (JsonException|\InvalidArgumentException) {
             return new JsonResponse(['error'=>'Invalid refund request'],400);
-        } catch (\\OutOfBoundsException) {
+        } catch (\OutOfBoundsException) {
             return new JsonResponse(['error'=>'Payment not found'],404);
-        } catch (\\DomainException) {
+        } catch (\DomainException) {
             return new JsonResponse(['error'=>'Refund exceeds the refundable balance or conflicts with an existing operation'],409);
-        } catch (\\Doctrine\\DBAL\\Exception) {
+        } catch (\Doctrine\DBAL\Exception) {
             return new JsonResponse(['error'=>'Payment storage unavailable; retry with the same idempotency key'],503);
         }
     }
