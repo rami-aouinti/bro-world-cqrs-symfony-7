@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {businessText,customerName,orderNumber,createReferenceLoader} from '../admin/references.js';
+test('technical ids do not become labels',()=>{assert.equal(businessText('12345678-1234-1234-1234-123456789abc','SKU-123'),'SKU-123');assert.equal(orderNumber({id:'12345678-1234-1234-1234-123456789abc'}),'');assert.equal(customerName({shipping:{name:'Example Customer'}}),'Example Customer')});
+test('deduplicates requests and bounds concurrency',async()=>{let calls=0;const load=createReferenceLoader(async path=>{calls++;return path},2);assert.deepEqual(await Promise.all([load('a'),load('a'),load('b')]),['a','a','b']);assert.equal(calls,2)});
