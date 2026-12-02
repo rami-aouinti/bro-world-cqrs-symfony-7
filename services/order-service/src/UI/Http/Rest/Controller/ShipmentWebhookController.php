@@ -75,6 +75,9 @@ final readonly class ShipmentWebhookController
         } catch (\Throwable) {
             return new JsonResponse(['error' => 'Invalid event timestamp'], 400);
         }
+        if ($occurredAt > new \DateTimeImmutable('+5 minutes', new \DateTimeZone('UTC'))) {
+            return new JsonResponse(['error' => 'Event timestamp is too far in the future'], 400);
+        }
 
         $payload = [
             'event_id' => trim($data['event_id']),
