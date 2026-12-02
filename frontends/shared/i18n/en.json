@@ -817,5 +817,7 @@
   "supplier.days_one": "{{count}} day",
   "supplier.days_other": "{{count}} days",
   "variants.created_one": "{{count}} variant created",
-  "variants.created_other": "{{count}} variants created"
+  "variants.created_other": "{{count}} variants created",
+  "Une erreur est survenue.": "Something went wrong.",
+  "Des favoris restent enregistrés sur cet appareil car la liste est pleine.": "Some favorites are still saved on this device because the list is full."
 }

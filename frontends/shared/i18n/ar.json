@@ -877,5 +877,7 @@
   "variants.created_zero": "تم إنشاء {{count}} أنواع",
   "variants.created_two": "تم إنشاء {{count}} أنواع",
   "variants.created_few": "تم إنشاء {{count}} أنواع",
-  "variants.created_many": "تم إنشاء {{count}} أنواع"
+  "variants.created_many": "تم إنشاء {{count}} أنواع",
+  "Une erreur est survenue.": "حدث خطأ.",
+  "Des favoris restent enregistrés sur cet appareil car la liste est pleine.": "تبقى بعض المفضلات محفوظة على هذا الجهاز لأن القائمة ممتلئة."
 }

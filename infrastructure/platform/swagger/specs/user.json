@@ -150,6 +150,186 @@
           }
         }
       }
+    },
+    "/api/users/me/wishlist": {
+      "get": {
+        "operationId": "getWishlist",
+        "summary": "Read the current account wishlist",
+        "tags": [
+          "Wishlist"
+        ],
+        "responses": {
+          "200": {
+            "description": "Wishlist after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wishlist"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient Keycloak realm role"
+          }
+        }
+      }
+    },
+    "/api/users/me/wishlist/items": {
+      "delete": {
+        "operationId": "clearWishlist",
+        "summary": "Clear the current account wishlist",
+        "tags": [
+          "Wishlist"
+        ],
+        "responses": {
+          "200": {
+            "description": "Wishlist after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wishlist"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient Keycloak realm role"
+          }
+        }
+      }
+    },
+    "/api/users/me/wishlist/items/{productId}": {
+      "parameters": [
+        {
+          "name": "productId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "addWishlistItem",
+        "summary": "Add a wishlisted product",
+        "tags": [
+          "Wishlist"
+        ],
+        "responses": {
+          "200": {
+            "description": "Wishlist after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wishlist"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient Keycloak realm role"
+          },
+          "400": {
+            "description": "Invalid product IDs"
+          },
+          "409": {
+            "description": "Wishlist limit of 50 reached"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeWishlistItem",
+        "summary": "Remove a wishlisted product",
+        "tags": [
+          "Wishlist"
+        ],
+        "responses": {
+          "200": {
+            "description": "Wishlist after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wishlist"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient Keycloak realm role"
+          },
+          "400": {
+            "description": "Invalid product IDs"
+          }
+        }
+      }
+    },
+    "/api/users/me/wishlist/merge": {
+      "post": {
+        "operationId": "mergeWishlist",
+        "summary": "Merge guest favorites into the current wishlist",
+        "tags": [
+          "Wishlist"
+        ],
+        "responses": {
+          "200": {
+            "description": "Wishlist after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wishlist"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient Keycloak realm role"
+          },
+          "400": {
+            "description": "Invalid product IDs"
+          }
+        },
+        "description": "Existing favorites retain their order. New IDs are appended in request order until the list reaches 50. The returned list identifies the IDs stored by the server.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "productIds"
+                ],
+                "properties": {
+                  "productIds": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -229,6 +409,22 @@
         "required": [
           "display_name"
         ]
+      },
+      "Wishlist": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
       }
     }
   }
