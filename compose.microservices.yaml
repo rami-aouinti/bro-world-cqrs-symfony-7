@@ -642,6 +642,17 @@ services:
       mysql-order: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction && php bin/console messenger:setup-transports --no-interaction"]
+  order-integration-outbox:
+    image: bro-world/order-service:local
+    profiles: [commerce]
+    environment: *order-env
+    entrypoint: ["/bin/sh", "/app/platform-outbox.sh"]
+    command: ["app:order:integration-outbox"]
+    depends_on:
+      mysql-order: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+    stop_grace_period: 30s
   order-worker:
     image: bro-world/order-service:local
     profiles: [commerce]
@@ -725,7 +736,7 @@ services:
     image: bro-world/shipping-service:local
     profiles: [commerce]
     environment: *shipping-env
-    command: ["php", "bin/console", "messenger:consume", "shipment_events", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--sleep=1", "--no-interaction"]
+    command: ["php", "bin/console", "messenger:consume", "shipment_events", "order_events", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--sleep=1", "--no-interaction"]
     depends_on:
       mysql-shipping: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
