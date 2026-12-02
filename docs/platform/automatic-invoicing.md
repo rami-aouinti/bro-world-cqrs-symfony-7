@@ -5,3 +5,6 @@ Rebuild Order and Shop, migrate Order, start Billing using scripts/platform-bill
 
 ## Checkout recovery
 The invoice snapshot migration must be discovered under the configured App\\Shared\\Infrastructure\\Persistence\\Doctrine\\Migrations namespace. Apply order-migrate before starting the rebuilt service. The Store lets customers edit a failed draft after checking the authenticated order endpoint; an existing order is resumed instead of creating a duplicate, and an ambiguous network/server failure preserves the draft. Editing a confirmed absent order restores its form fields and generates a new ID at submission.
+
+## Local demonstration configuration
+Run `bash scripts/platform-invoice-demo-configure.sh` to append the fictional German demo seller and 19% single-rate policy if no policy exists. The browser startup script invokes this helper when explicitly started with `--demo`. Existing policies (including explicitly empty policies) are preserved. Recreate order-service and order-integration-outbox to load the environment. This only enables new checkouts with confirmed billing addresses; Billing workers and PDF storage must be started separately. Never use the fictional seller or demo tax policy for real transactions.

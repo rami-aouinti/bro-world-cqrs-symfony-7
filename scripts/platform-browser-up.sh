@@ -36,6 +36,10 @@ for key in "${secrets[@]}"; do
     fi
 done
 
+if [[ "${1:-}" == --demo ]]; then
+    bash scripts/platform-invoice-demo-configure.sh
+fi
+
 dc=(docker compose --env-file "$env_file" -f compose.microservices.yaml --profile commerce)
 apis=()
 databases=()
