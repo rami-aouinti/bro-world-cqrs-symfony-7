@@ -2,13 +2,14 @@
 declare(strict_types=1);
 namespace App\Shipping\Messaging;
 use App\Shared\Contract\Commerce\OrderPaid;
+use App\Shipping\Application\ShipmentIntegrationOutbox;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 #[AsMessageHandler(bus:'messenger.bus.event.async',fromTransport:'order_events')]
 final readonly class OrderPaidHandler
 {
-    public function __construct(private Connection $db) {}
+    public function __construct(private Connection $db,private ShipmentIntegrationOutbox $integrationOutbox) {}
     public function __invoke(OrderPaid $event):void {
         if(!Uuid::isValid($event->orderId)) throw new \InvalidArgumentException('Invalid order identifier in OrderPaid event');
         $address=[];
@@ -30,6 +31,7 @@ final readonly class OrderPaidHandler
                 "INSERT INTO shipment_events(id,order_id,source,external_event_id,event_type,occurred_at,received_at,payload_hash,payload,processing_status,processed_at) VALUES(?,?,'order',?,'shipment.preparing',?,?,?,?, 'applied',?) ON DUPLICATE KEY UPDATE external_event_id=VALUES(external_event_id)",
                 [$initialEventId,$orderId,'order-paid:'.$orderId,$paidAt,$now,hash('sha256',$initialPayload),$initialPayload,$now]
             );
+            $this->integrationOutbox->record($initialEventId,$orderId,'preparing',null,null,(new \DateTimeImmutable($paidAt,new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.uP'),null,null);
             $this->db->executeStatement("UPDATE shipment_outbox o INNER JOIN shipment_events e ON e.id=o.event_id SET o.published_at=NULL,o.last_error=NULL WHERE e.order_id=? AND e.processing_status='deferred'",[$orderId]);
         });
     }
