@@ -36,7 +36,7 @@ The OpenAPI request schema is in `infrastructure/platform/swagger/specs/billing.
 
 The first version uses one issuer and one global number series. Use the same seller throughout an installation. The DBAL write repository serializes issuance through an InnoDB series row and commits the snapshot, number and `billing.invoice.issued.v1` outbox entry together. Read handlers query the committed projection of the invoice table through a separate read port. Outbox rows contain identifiers and issuance metadata.
 
-The existing `OrderPaid` contract carries the order ID, delivery address and payment time. The Order invoice-request workflow below supplies a complete snapshot for asynchronous issuance. The admin endpoint trusts its operator to verify the payment and snapshot before submitting. Credit notes, fiscal rules, DATEV and electronic invoicing are future work.
+The existing `OrderPaid` contract carries the order ID, delivery address and payment time. The Order invoice-request workflow below supplies a complete snapshot for asynchronous issuance. The admin endpoint trusts its operator to verify the payment and snapshot before submitting. Fiscal rules, DATEV and electronic invoicing are future work.
 
 After rebuilding, apply the Billing migration using the startup command above. Verify matching replays, changed-snapshot conflicts, concurrent submissions and owner isolation against MySQL. The unit suite includes calculation and replay-fingerprint coverage.
 
@@ -123,3 +123,24 @@ Set `NOTIFICATION_SHOP_ORIGIN` to the public Store origin when it differs from
 the recipient from its published outbox payload after the broker confirms the
 message. Restrict broker access to the invoice email queue and the failure
 queue, which can retain recipient data. The event UUID deduplicates SMTP jobs.
+
+## Credit notes
+
+Rebuild and migrate Billing. A platform administrator can issue an
+immutable credit note using
+`PUT /api/billing/admin/invoices/{invoiceId}/credit-notes/{creditNoteId}`.
+Use a stable UUID for the credit note request, and supply for example
+`{"reason":"Returned product","lines":[{"line":1,"net_minor":500}]}`.
+The line index starts at 1 in the original invoice snapshot. Amounts are
+positive credit amounts in minor currency units. Crediting all remaining
+amounts issues a full credit. Billing uses the original VAT rates and
+allocates the difference between the cumulative rounded tax before and
+after each credit, so partial credits reconcile with the original tax.
+A matching replay returns the existing note. Changed requests or credits
+above the remaining line balance return 409.
+
+The customer can read an issued note via
+`GET /api/billing/invoices/{invoiceId}/credit-notes/{creditNoteId}`.
+Billing checks ownership against the original invoice. This increment records
+the accounting adjustment in Billing. Payment refunds, Returns automation,
+credit note PDF and Store presentation require separate integration.
