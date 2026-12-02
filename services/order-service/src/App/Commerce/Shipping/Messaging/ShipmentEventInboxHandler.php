@@ -5,14 +5,19 @@ namespace App\Commerce\Shipping\Messaging;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
 #[AsMessageHandler(bus: 'messenger.bus.event.async', fromTransport: 'shipment_events')]
 final readonly class ShipmentEventInboxHandler
 {
-    public function __construct(private Connection $db)
-    {
+    public function __construct(
+        private Connection $db,
+        #[Target('messenger.bus.event.async')]
+        private MessageBusInterface $eventBus,
+    ) {
     }
 
     public function __invoke(ShipmentEventReceived $message): void
@@ -21,14 +26,14 @@ final readonly class ShipmentEventInboxHandler
             throw new UnrecoverableMessageHandlingException('Invalid shipment event identifier');
         }
 
-        $this->db->transactional(function () use ($message): void {
+        $orderId = $this->db->transactional(function () use ($message): ?string {
             $event = $this->db->fetchAssociative(
                 'SELECT * FROM order_shipment_events WHERE id = ? FOR UPDATE',
                 [strtolower($message->eventId)]
             );
 
-            if (!$event || $event['processing_status'] !== 'pending') {
-                return;
+            if (!$event || !in_array($event['processing_status'], ['pending', 'deferred'], true)) {
+                return null;
             }
 
             $payload = json_decode((string) $event['payload'], true, 512, JSON_THROW_ON_ERROR);
@@ -40,7 +45,7 @@ final readonly class ShipmentEventInboxHandler
 
             if (!$order || $order['status'] !== 'paid') {
                 $this->finish($event['id'], 'ignored', 'Order not found or not paid');
-                return;
+                return null;
             }
 
             $occurredAt = new \DateTimeImmutable((string) $event['occurred_at'], new \DateTimeZone('UTC'));
@@ -51,7 +56,7 @@ final readonly class ShipmentEventInboxHandler
             );
             if ($latest !== false && $latest !== null && $occurredAt <= new \DateTimeImmutable((string) $latest, new \DateTimeZone('UTC'))) {
                 $this->finish($event['id'], 'ignored', 'Stale or out-of-order shipment event');
-                return;
+                return null;
             }
 
             $state = match ($event['event_type']) {
@@ -63,7 +68,7 @@ final readonly class ShipmentEventInboxHandler
 
             if ($state === null) {
                 $this->finish($event['id'], 'ignored', 'Unsupported shipment event type');
-                return;
+                return null;
             }
 
             $current = $order['shipment_status'];
@@ -73,24 +78,30 @@ final readonly class ShipmentEventInboxHandler
                 'delivered' => ['shipped', 'delivered'],
             ];
             if (!in_array($current, $allowed[$state], true)) {
-                $this->finish($event['id'], 'ignored', 'Invalid shipment state transition');
-                return;
+                $rank = ['preparing' => 1, 'shipped' => 2, 'delivered' => 3];
+                $currentRank = $current === null ? 0 : ($rank[$current] ?? 0);
+                if ($rank[$state] > $currentRank + 1) {
+                    $this->defer($event['id'], 'Waiting for the preceding shipment transition');
+                } else {
+                    $this->finish($event['id'], 'ignored', 'Invalid or regressive shipment transition');
+                }
+                return null;
             }
 
             $carrier = isset($payload['carrier']) && $payload['carrier'] !== '' ? $payload['carrier'] : $order['carrier'];
             $tracking = isset($payload['tracking_number']) && $payload['tracking_number'] !== '' ? $payload['tracking_number'] : $order['tracking_number'];
             if ($state === 'shipped' && (!$carrier || !$tracking)) {
                 $this->finish($event['id'], 'ignored', 'Carrier and tracking number are required');
-                return;
+                return null;
             }
             if (in_array($current, ['shipped', 'delivered'], true)
                 && ($carrier !== $order['carrier'] || $tracking !== $order['tracking_number'])) {
                 $this->finish($event['id'], 'ignored', 'Carrier and tracking data are immutable after shipment');
-                return;
+                return null;
             }
             if ($current === 'delivered' && $state !== 'delivered') {
                 $this->finish($event['id'], 'ignored', 'Delivered shipment is immutable');
-                return;
+                return null;
             }
 
             $timestamp = $occurredAt->format('Y-m-d H:i:s');
@@ -119,7 +130,29 @@ final readonly class ShipmentEventInboxHandler
             }
 
             $this->finish($event['id'], 'applied', null);
+            return (string) $order['id'];
         });
+
+        if ($orderId !== null) {
+            $deferred = $this->db->fetchAllAssociative(
+                "SELECT id FROM order_shipment_events
+                 WHERE order_id = ? AND processing_status = 'deferred'
+                 ORDER BY occurred_at ASC, received_at ASC",
+                [$orderId]
+            );
+            foreach ($deferred as $event) {
+                $this->eventBus->dispatch(new ShipmentEventReceived((string) $event['id']));
+            }
+        }
+    }
+
+    private function defer(string $eventId, string $reason): void
+    {
+        $this->db->update('order_shipment_events', [
+            'processing_status' => 'deferred',
+            'processed_at' => null,
+            'processing_error' => $reason,
+        ], ['id' => $eventId]);
     }
 
     private function finish(string $eventId, string $status, ?string $error): void
