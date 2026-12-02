@@ -1,18 +1,19 @@
 import {ShopConfigProvider, themeVariables, useShopConfig} from '../shared/shop-config';
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useState,lazy,Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Routes,Route,Link,useParams,useNavigate,useLocation} from 'react-router-dom';
 import {api,money} from '../shared/api';
 import '../shared/style.css';
 import './catalog.css';
 import {StoreFooter,CmsPage} from './footer';
-import {AccountPage} from './account';
+
 import {StoreHeader,StoreIcon} from './store-header';
 import {useSearchParams} from 'react-router-dom';
 import {CommerceProvider,CartLink,AddToCart,Cart,Checkout,Orders,OrderPage} from './commerce';
 import {CustomerReviews,ReviewPage} from './reviews';
 import {useProductSeo} from './seo';
-import {EmptyState} from '../shared/ui';
+import {EmptyState,LoadingState} from '../shared/ui';
+const AccountPage=lazy(()=>import('./account').then(m=>({default:m.AccountPage})));
 
 const base='/api/catalog/public/products';
 const image=url=>{if(typeof url==='string'&&/^\/api\/catalog\/public\/media\/[0-9a-f-]{36}$/i.test(url))return url;try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
@@ -56,5 +57,5 @@ function ShopTitle(){
  },[pathname,shopTitle]);
  return null;
 }
-function ShopApp(){const settings=useShopConfig();return <BrowserRouter><ShopTitle/><CommerceProvider><div className="shop-shell" style={themeVariables(settings)}><StoreHeader/><main><Routes><Route path="/" element={<Catalog/>}/><Route path="/products/:id" element={<Detail/>}/><Route path="/products/:id/:slug" element={<Detail/>}/><Route path="/products/:id/review" element={<ReviewPage/>}/><Route path="/profile" element={<AccountPage/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/orders" element={<Orders/>}/><Route path="/orders/:id" element={<OrderPage/>}/><Route path="/pages/:slug" element={<CmsPage/>}/><Route path="*" element={<p>Page introuvable. <Link to="/">Retour</Link></p>}/></Routes></main><StoreFooter/></div></CommerceProvider></BrowserRouter>}
+function ShopApp(){const settings=useShopConfig();return <BrowserRouter><ShopTitle/><CommerceProvider><div className="shop-shell" style={themeVariables(settings)}><StoreHeader/><main><Suspense fallback={<LoadingState/>}><Routes><Route path="/" element={<Catalog/>}/><Route path="/products/:id" element={<Detail/>}/><Route path="/products/:id/:slug" element={<Detail/>}/><Route path="/products/:id/review" element={<ReviewPage/>}/><Route path="/profile" element={<AccountPage/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/orders" element={<Orders/>}/><Route path="/orders/:id" element={<OrderPage/>}/><Route path="/pages/:slug" element={<CmsPage/>}/><Route path="*" element={<p>Page introuvable. <Link to="/">Retour</Link></p>}/></Routes></Suspense></main><StoreFooter/></div></CommerceProvider></BrowserRouter>}
 createRoot(document.getElementById('root')).render(<App/>);

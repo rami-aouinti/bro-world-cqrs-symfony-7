@@ -1,0 +1,81 @@
+{
+  "note": "Candidate packages, not installed. Run compatibility check before adding dependencies.",
+  "stages": [
+    {
+      "name": "foundation",
+      "runtime": [
+        "tailwindcss",
+        "@tailwindcss/vite",
+        "lucide-react",
+        "sonner",
+        "motion",
+        "@tanstack/react-query",
+        "zustand",
+        "react-hook-form",
+        "zod",
+        "@radix-ui/react-dialog",
+        "class-variance-authority",
+        "clsx",
+        "tailwind-merge"
+      ],
+      "dev": [
+        "shadcn",
+        "openapi-typescript"
+      ]
+    },
+    {
+      "name": "admin",
+      "runtime": [
+        "@tanstack/react-table",
+        "@tanstack/react-virtual",
+        "recharts",
+        "@fullcalendar/core",
+        "@fullcalendar/react",
+        "@fullcalendar/daygrid",
+        "@tiptap/react",
+        "@tiptap/starter-kit",
+        "@monaco-editor/react",
+        "monaco-editor",
+        "@xyflow/react",
+        "@dnd-kit/core",
+        "@dnd-kit/sortable",
+        "react-grid-layout",
+        "dompurify"
+      ],
+      "dev": []
+    },
+    {
+      "name": "shop",
+      "runtime": [
+        "embla-carousel-react",
+        "yet-another-react-lightbox",
+        "react-dropzone",
+        "react-easy-crop",
+        "@stripe/react-stripe-js",
+        "@stripe/stripe-js",
+        "@paypal/react-paypal-js",
+        "react-i18next",
+        "i18next",
+        "date-fns",
+        "react-phone-number-input",
+        "web-vitals"
+      ],
+      "dev": []
+    },
+    {
+      "name": "quality",
+      "runtime": [],
+      "dev": [
+        "vitest",
+        "@playwright/test",
+        "storybook",
+        "@storybook/react-vite",
+        "msw",
+        "@testing-library/react",
+        "@testing-library/dom",
+        "rollup-plugin-visualizer",
+        "jsdom"
+      ]
+    }
+  ]
+}

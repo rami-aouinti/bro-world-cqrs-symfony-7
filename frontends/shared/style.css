@@ -210,3 +210,9 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
 .configuration-preview { border-bottom: 4px solid var(--shop-secondary); }
 .configuration-preview-header { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--shop-primary); border-bottom: 4px solid var(--shop-accent); color: white; }
 .configuration-preview-header img { object-fit: contain; }
+
+/* Shared accessibility and data surfaces */
+.bw-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.tablewrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.tablewrap th{text-align:start;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.ui-button,.btn,.theme-toggle{transition:none!important;animation:none!important;transform:none!important}}
