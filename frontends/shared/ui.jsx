@@ -1,3 +1,4 @@
+import {useLocale} from './locale';
 import React from 'react';
 
 const statusLabels = {
@@ -26,21 +27,25 @@ export function Card({as:Element='section',className='',children,...props}) {
 }
 
 export function PageHeader({eyebrow,title,description,actions}) {
+ const {t}=useLocale();
   return <div className="ui-page-header">
-    <div>{eyebrow&&<p className="ui-page-header__eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description&&<p className="ui-page-header__description">{description}</p>}</div>
+    <div>{eyebrow&&<p className="ui-page-header__eyebrow">{eyebrow}</p>}<h1>{t(title)}</h1>{description&&<p className="ui-page-header__description">{t(description)}</p>}</div>
     {actions&&<div className="ui-page-header__actions">{actions}</div>}
   </div>;
 }
 
 export function StatusBadge({status,label}) {
+ const {t}=useLocale();
   const value=String(status||'unknown').toLowerCase();
-  return <span className={`ui-status ui-status--${value.replace(/[^a-z0-9_-]/g,'')}`}><span className="ui-status__dot" aria-hidden="true"/>{label||statusLabels[value]||status||'Inconnu'}</span>;
+  return <span className={`ui-status ui-status--${value.replace(/[^a-z0-9_-]/g,'')}`}><span className="ui-status__dot" aria-hidden="true"/>{t(label||statusLabels[value]||status||'Unknown')}</span>;
 }
 
 export function LoadingState({label='Chargement…'}) {
-  return <div className="ui-loading" role="status"><span className="ui-loading__spinner" aria-hidden="true"/><span>{label}</span></div>;
+ const {t}=useLocale();
+  return <div className="ui-loading" role="status"><span className="ui-loading__spinner" aria-hidden="true"/><span>{t(label)}</span></div>;
 }
 
 export function EmptyState({title='Aucun résultat',description,action}) {
-  return <div className="ui-empty-state"><span className="ui-empty-state__icon" aria-hidden="true">⌕</span><h2>{title}</h2>{description&&<p>{description}</p>}{action&&<div>{action}</div>}</div>;
+ const {t}=useLocale();
+  return <div className="ui-empty-state"><span className="ui-empty-state__icon" aria-hidden="true">⌕</span><h2>{t(title)}</h2>{description&&<p>{t(description)}</p>}{action&&<div>{action}</div>}</div>;
 }

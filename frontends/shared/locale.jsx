@@ -1,11 +1,12 @@
+import {translateText} from './messages';
 import React,{createContext,useContext,useEffect,useState,useRef,useId} from 'react';
 const dictionaries={fr:['Langue','Rechercher','Favoris','Comparer','Historique','Mon compte','Catalogue','Chargement…'],de:['Sprache','Suchen','Merkliste','Vergleichen','Verlauf','Mein Konto','Katalog','Wird geladen…'],en:['Language','Search','Favorites','Compare','History','My account','Catalog','Loading…'],ar:['اللغة','بحث','المفضلة','مقارنة','السجل','حسابي','الكتالوج','جار التحميل…']};
 const keys=['language','search','favorites','compare','history','account','catalog','loading'];
-const Context=createContext({locale:'fr',setLocale:()=>{},t:key=>dictionaries.fr[keys.indexOf(key)]||key});
+const Context=createContext({locale:'en',setLocale:()=>{},t:key=>dictionaries.en[keys.indexOf(key)]||translateText(key,'en')});
 export function LocaleProvider({children}){
- const [locale,setLocale]=useState(()=>{try{const x=localStorage.getItem('bw-ui-locale');return Object.hasOwn(dictionaries,x)?x:'fr'}catch{return 'fr'}});
+ const [locale,setLocale]=useState(()=>{try{const x=localStorage.getItem('bw-ui-locale');return Object.hasOwn(dictionaries,x)?x:'en'}catch{return 'en'}});
  useEffect(()=>{document.documentElement.lang=locale;document.documentElement.dir=locale==='ar'?'rtl':'ltr';try{localStorage.setItem('bw-ui-locale',locale)}catch{}},[locale]);
- return <Context.Provider value={{locale,setLocale,t:key=>dictionaries[locale][keys.indexOf(key)]||key}}>{children}</Context.Provider>
+ return <Context.Provider value={{locale,setLocale,t:key=>dictionaries[locale][keys.indexOf(key)]||translateText(key,locale)}}>{children}</Context.Provider>
 }
 export const useLocale=()=>useContext(Context);
 const languages=[{id:'fr',name:'Français'},{id:'de',name:'Deutsch'},{id:'en',name:'English'},{id:'ar',name:'العربية'}];
@@ -20,3 +21,5 @@ export function LanguageSelect(){
  useEffect(()=>{if(!open)return;const outside=e=>{if(!wrap.current?.contains(e.target))setOpen(false)};const key=e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus()}};document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key)}},[open]);
  return <div ref={wrap} className="bw-language-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}><button ref={trigger} type="button" className="store-icon bw-language-trigger" aria-label={t('language')+': '+current.name} aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(v=>!v)}><Flag locale={current.id}/><svg className="bw-language-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" stroke="currentColor" fill="none" strokeWidth="1.5"/></svg></button>{open&&<div id={id} className="bw-language-options" role="group" aria-label={t('language')}>{languages.map(l=><button type="button" key={l.id} lang={l.id} aria-pressed={locale===l.id} onClick={()=>{setLocale(l.id);setOpen(false);trigger.current?.focus()}}><Flag locale={l.id}/><span>{l.name}</span>{locale===l.id&&<span aria-hidden="true" className="bw-language-check">✓</span>}</button>)}</div>}</div>
 }
+
+export function T({children}){const {t}=useLocale();return t(children)}

@@ -1,3 +1,4 @@
+import {T} from '../shared/locale';
 import {useEffect, useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Authenticated, call, useAccountEntries} from './commerce';
@@ -75,17 +76,17 @@ function ProfileDetails() {
   }
 
   return <section className="card">
-    <h2>Mes informations</h2>
+    <h2><T>{"Mes informations"}</T></h2>
     {error && <p className="error" role="alert">{error}</p>}
-    {!details ? (!error && <p role="status">Chargement…</p>) : <form onSubmit={save}>
+    {!details ? (!error && <p role="status"><T>{"Chargement…"}</T></p>) : <form onSubmit={save}>
       <fieldset disabled={busy || reading}>
         {details.avatar && <img className="account-avatar" src={details.avatar} width="96" height="96" alt="Photo de profil"/>}
-        <label>Photo de profil<input type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar}/></label>
+        <label><T>{"Photo de profil"}</T><input type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar}/></label>
         {details.avatar && <button type="button" className="secondary" onClick={() => setDetails({...details, avatar: null})}>Retirer la photo</button>}
-        <label>Nom affiché<input required maxLength={160} value={displayName} onChange={e => setDisplayName(e.target.value)}/></label>
+        <label><T>{"Nom affiché"}</T><input required maxLength={160} value={displayName} onChange={e => setDisplayName(e.target.value)}/></label>
         <label>E-mail<input type="email" autoComplete="email" readOnly value={details.email || ''}/></label>
-        <label>Téléphone<input type="tel" autoComplete="tel" maxLength={40} value={details.phone} onChange={e => setDetails({...details, phone: e.target.value})}/></label>
-        <button>Enregistrer mes informations</button>
+        <label><T>{"Téléphone"}</T><input type="tel" autoComplete="tel" maxLength={40} value={details.phone} onChange={e => setDetails({...details, phone: e.target.value})}/></label>
+        <button><T>{"Enregistrer mes informations"}</T></button>
       </fieldset>
     </form>}
     {saved && <p role="status">Informations enregistrées.</p>}
@@ -138,15 +139,15 @@ function AccountEntries({kind}) {
   return <section className="card">
     <h2>{addresses ? 'Mes adresses' : 'Mes cartes de démonstration'}</h2>
     {!addresses && <p>Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé.</p>}
-    {loading && <p role="status">Chargement…</p>}
+    {loading && <p role="status"><T>{"Chargement…"}</T></p>}
     {(error || loadError) && <p className="error" role="alert">{error || loadError}</p>}
     <ul className="account-entries">{items.map(({id, ...item}) => <li key={id}>
       <strong>{item.label}</strong>
       <p>{addresses ? [item.name, item.address, item.postalCode + ' ' + item.city, item.country].join(' · ')
         : item.scenario === 'approve' ? 'Paiement accepté' : 'Paiement refusé'}</p>
       <div className="row">
-        <button type="button" className="secondary" disabled={busy} onClick={() => {setForm(item); setId(id);}}>Modifier</button>
-        <button type="button" className="danger" disabled={busy} onClick={() => remove(id)}>Supprimer</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => {setForm(item); setId(id);}}><T>{"Modifier"}</T></button>
+        <button type="button" className="danger" disabled={busy} onClick={() => remove(id)}><T>{"Supprimer"}</T></button>
       </div>
     </li>)}</ul>
     <form onSubmit={save}>
@@ -157,7 +158,7 @@ function AccountEntries({kind}) {
         {!addresses && <label>Scénario<select value={form.scenario} onChange={e => setForm({...form, scenario: e.target.value})}>
           <option value="approve">Paiement accepté</option><option value="decline">Paiement refusé</option>
         </select></label>}
-        <div className="row"><button>Enregistrer</button>{id && <button type="button" className="secondary" onClick={reset}>Annuler</button>}</div>
+        <div className="row"><button><T>{"Enregistrer"}</T></button>{id && <button type="button" className="secondary" onClick={reset}><T>{"Annuler"}</T></button>}</div>
       </fieldset>
     </form>
   </section>;
@@ -168,7 +169,7 @@ export function AccountPage() {
   const validReturn = returnTo === '/checkout' || /^\/orders\/[a-f0-9-]{36}$/.test(returnTo || '');
   return <Authenticated><section className="customer-account">
     {validReturn && <Link to={returnTo}>← Reprendre ma commande</Link>}
-    <h1>Mon profil</h1>
+    <h1><T>{"Mon profil"}</T></h1>
     <div className="account-grid"><ProfileDetails/><AccountEntries kind="addresses"/><AccountEntries kind="cards"/></div>
   </section></Authenticated>;
 }

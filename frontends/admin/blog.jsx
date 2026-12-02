@@ -1,3 +1,4 @@
+import {T} from '../shared/locale';
 import {ActionBar} from '../shared/components/ActionBar';
 import {RichEditor} from '../shared/components/RichEditor';
 import {RichContent} from '../shared/components/RichContent';
@@ -20,14 +21,14 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
       <h2>{record ? 'Modifier la page' : 'Nouvelle page'}</h2>
       <form onSubmit={onSave}>
         <fieldset disabled={busy || !!record?.archived}>
-          <label>Titre<input required maxLength={180} value={form.title} onChange={event => {
+          <label><T>{"Titre"}</T><input required maxLength={180} value={form.title} onChange={event => {
             const title = event.target.value;
             setForm(current => ({...current, title, slug: !record && current.slug === slugify(current.title) ? slugify(title) : current.slug}));
           }}/></label>
           <label>Slug<input required readOnly={slugLocked} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={event => update('slug', event.target.value)}/></label>
           {slugLocked && <p className="muted">L’adresse publique est conservée après la première publication.</p>}
           <div className="blog-fields">
-            <label>Catégorie<select value={form.category} onChange={event => update('category', event.target.value)}>
+            <label><T>{"Catégorie"}</T><select value={form.category} onChange={event => update('category', event.target.value)}>
               {Object.entries(categories).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>
             <label>Position<input required type="number" min={0} max={10000} value={form.position} onChange={event => update('position', event.target.valueAsNumber)}/></label>
@@ -35,13 +36,13 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
           <RichEditor disabled={busy||!!record?.archived} value={form.description} onChange={value=>update('description',value)}/>
         </fieldset>
         <ActionBar>
-          <button type="submit" disabled={!changed||busy||!!record?.archived}>Enregistrer le brouillon</button>
-          <button type="button" className="secondary" disabled={busy} onClick={onClose}>Fermer l’éditeur</button>
+          <button type="submit" disabled={!changed||busy||!!record?.archived}><T>{"Enregistrer le brouillon"}</T></button>
+          <button type="button" className="secondary" disabled={busy} onClick={onClose}><T>{"Fermer l’éditeur"}</T></button>
         </ActionBar>
       </form>
     </section>
     <section className="card blog-preview" aria-label="Aperçu de la page">
-      <h2>Aperçu</h2>
+      <h2><T>{"Aperçu"}</T></h2>
       <p className="muted">{categories[form.category]} · /pages/{form.slug}</p>
       <h3>{form.title || 'Titre de la page'}</h3>
       <RichContent className="blog-preview-content" value={form.description || 'Le contenu de la page apparaît ici.'}/>
@@ -144,18 +145,18 @@ export function BlogAdmin({call}) {
         <p>Révision {record.version} · {record.archived ? 'Archivée' : record.published ? 'En ligne' : 'Hors ligne'}</p>
         <div className="row">
           <button disabled={busy || changed || record.archived || !record.has_draft || !form.description.trim()}
-            onClick={() => action('publish', 'Page publiée.')}>Publier</button>
+            onClick={() => action('publish', 'Page publiée.')}><T>{"Publier"}</T></button>
           {record.published > 0 && <>
             <a className="btn secondary" href={'/pages/' + record.published_slug} target="_blank" rel="noreferrer">Voir la page publiée</a>
             <button className="secondary" disabled={busy || changed} onClick={() => {
               if (window.confirm('Retirer cette page du shop ?')) action('unpublish', 'Page retirée du shop.');
-            }}>Dépublier</button>
+            }}><T>{"Dépublier"}</T></button>
           </>}
           {!record.archived && <button className="danger" disabled={busy || changed} onClick={() => {
             if (window.confirm('Archiver cette page et la retirer du shop ?')) {
               mutate(pagePath(record.id) + '?version=' + record.version, 'DELETE', undefined, 'Page archivée.', true);
             }
-          }}>Archiver</button>}
+          }}><T>{"Archiver"}</T></button>}
         </div>
         {historyError && <p className="error" role="alert">{historyError}</p>}
         {history === null && !historyError && <LoadingState/>}
@@ -170,31 +171,31 @@ export function BlogAdmin({call}) {
       </section>}
     </>}
     <section className="card">
-      <h2>Pages</h2>
+      <h2><T>{"Pages"}</T></h2>
       <form className="row" onSubmit={event => {event.preventDefault(); setError(''); setPage(1); setSearch(criteria.trim()); setRevision(value => value + 1);}}>
         <label>Titre ou slug<input type="search" maxLength={120} value={criteria} onChange={event => setCriteria(event.target.value)}/></label>
-        <label>Statut<select value={status} onChange={event => {setError(''); setPage(1); setStatus(event.target.value);}}>
-          <option value="">Tous</option><option value="published">En ligne</option><option value="draft">Brouillons hors ligne</option><option value="archived">Archivées</option>
+        <label><T>{"Statut"}</T><select value={status} onChange={event => {setError(''); setPage(1); setStatus(event.target.value);}}>
+          <option value=""><T>{"Tous"}</T></option><option value="published"><T>{"En ligne"}</T></option><option value="draft">Brouillons hors ligne</option><option value="archived">Archivées</option>
         </select></label>
-        <button>Rechercher</button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => open(null)}>Nouvelle page</button>
+        <button><T>{"Rechercher"}</T></button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => open(null)}><T>{"Nouvelle page"}</T></button>
       </form>
       {!results ? <LoadingState/> : results.items.length === 0 ? <EmptyState title="Aucune page"/> : <div className="tablewrap">
-        <table><thead><tr><th>Titre</th><th>Catégorie</th><th>Statut</th><th>Action</th></tr></thead>
+        <table><thead><tr><th><T>{"Titre"}</T></th><th><T>{"Catégorie"}</T></th><th><T>{"Statut"}</T></th><th><T>{"Action"}</T></th></tr></thead>
           <tbody>{results.items.map(item => <tr key={item.id}>
             <td><strong>{item.title}</strong><br/><small>/pages/{item.slug}</small></td>
             <td>{categories[item.category]}</td>
             <td>{item.archived ? 'Archivée' : item.published ? (item.has_draft ? 'En ligne · brouillon modifié' : 'En ligne') : 'Brouillon'}</td>
             <td><button className="secondary" disabled={busy} onClick={() => {
               if (!record || record.id !== item.id || record.version !== item.version) open(item);
-            }}>Ouvrir</button></td>
+            }}><T>{"Ouvrir"}</T></button></td>
           </tr>)}</tbody>
         </table>
       </div>}
       {results && (page > 1 || results.total > results.limit) && <nav className="row" aria-label="Pagination">
-        <button className="secondary" disabled={page === 1} onClick={() => setPage(current => current - 1)}>Précédent</button>
+        <button className="secondary" disabled={page === 1} onClick={() => setPage(current => current - 1)}><T>{"Précédent"}</T></button>
         <span>Page {page} · {results.total} pages éditoriales</span>
-        <button className="secondary" disabled={page * results.limit >= results.total} onClick={() => setPage(current => current + 1)}>Suivant</button>
+        <button className="secondary" disabled={page * results.limit >= results.total} onClick={() => setPage(current => current + 1)}><T>{"Suivant"}</T></button>
       </nav>}
     </section>
   </>;
