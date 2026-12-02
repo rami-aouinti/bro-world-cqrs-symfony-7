@@ -1,0 +1,22 @@
+parameters:
+    shipment_webhook_secret_fallback: ''
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\Shipping\:
+        resource: '../src/App/Shipping/'
+    UI\Http\Rest\Controller\:
+        resource: '../src/UI/Http/Rest/Controller/'
+        tags: ['controller.service_arguments']
+    App\Shipping\Application\ShipmentOutboxRelay:
+        arguments:
+            $sender: '@messenger.transport.shipment_events'
+    App\Shipping\Provider\ShipmentTrackingProviderInterface:
+        tags: ['app.shipment_tracking_provider']
+    App\Shipping\Provider\ShipmentTrackingProviderRegistry:
+        arguments:
+            $providers: !tagged_iterator app.shipment_tracking_provider
+    UI\Http\Rest\Controller\ShipmentWebhookController:
+        arguments:
+            $webhookSecret: '%env(default:shipment_webhook_secret_fallback:SHIPMENT_WEBHOOK_SECRET)%'
