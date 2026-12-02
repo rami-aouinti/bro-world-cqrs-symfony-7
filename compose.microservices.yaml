@@ -555,7 +555,7 @@ services:
     image: bro-world/order-service:local
     profiles: [commerce]
     environment: *order-env
-    command: ["php", "bin/console", "messenger:consume", "shipment_events", "--time-limit=3600", "--memory-limit=128M", "--sleep=1", "--no-interaction"]
+    command: ["php", "bin/console", "messenger:consume", "shipment_events", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--sleep=1", "--no-interaction"]
     depends_on:
       mysql-order: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
