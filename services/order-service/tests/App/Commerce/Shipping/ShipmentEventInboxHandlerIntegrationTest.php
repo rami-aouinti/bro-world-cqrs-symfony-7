@@ -173,8 +173,12 @@ final class ShipmentEventInboxHandlerIntegrationTest extends TestCase
             'SELECT published_at FROM order_shipment_outbox WHERE event_id = ?',
             [$eventId]
         ));
-        self::assertSame(0, (int) $this->db->fetchOne(
+        self::assertSame(1, (int) $this->db->fetchOne(
             'SELECT attempts FROM order_shipment_outbox WHERE event_id = ?',
+            [$eventId]
+        ));
+        self::assertSame('RabbitMQ unavailable', $this->db->fetchOne(
+            'SELECT last_error FROM order_shipment_outbox WHERE event_id = ?',
             [$eventId]
         ));
     }
