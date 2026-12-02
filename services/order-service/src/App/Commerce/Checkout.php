@@ -98,20 +98,20 @@ final readonly class Checkout {
   });
  }
  public function adminCancel(string $id,string $actorId,string $reason):array{
-  if(!Uuid::isValid($id)||trim($actorId)===''||mb_strlen($actorId)>128)throw new \\InvalidArgumentException('Invalid administrator');
+  if(!Uuid::isValid($id)||trim($actorId)===''||mb_strlen($actorId)>128)throw new \InvalidArgumentException('Invalid administrator');
   $reason=trim($reason);
-  if(mb_strlen($reason)<5||mb_strlen($reason)>255)throw new \\InvalidArgumentException('A cancellation reason of 5 to 255 characters is required');
-  if(!$this->db->fetchOne('SELECT GET_LOCK(?,0)',['checkout:'.$id]))throw new \\RuntimeException('Checkout already running; retry');
+  if(mb_strlen($reason)<5||mb_strlen($reason)>255)throw new \InvalidArgumentException('A cancellation reason of 5 to 255 characters is required');
+  if(!$this->db->fetchOne('SELECT GET_LOCK(?,0)',['checkout:'.$id]))throw new \RuntimeException('Checkout already running; retry');
   try{
    $order=$this->db->fetchAssociative('SELECT id,status,owner_hash FROM shop_orders WHERE id=?',[$id]);
    if(!$order)return [];
    if($order['status']==='cancelled')return $this->read($id,$order['owner_hash']);
-   if($order['status']!=='pending')throw new \\DomainException('Only pending orders can be cancelled by an administrator');
+   if($order['status']!=='pending')throw new \DomainException('Only pending orders can be cancelled by an administrator');
    $active=(int)$this->db->fetchOne("SELECT COUNT(*) FROM order_steps WHERE order_id=? AND status<>'new'",[$id]);
-   if($active>0)throw new \\DomainException('Stock reservation has started; manual cancellation is blocked');
+   if($active>0)throw new \DomainException('Stock reservation has started; manual cancellation is blocked');
    $this->db->transactional(function()use($id,$actorId,$reason):void{
     $current=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);
-    if($current!=='pending')throw new \\DomainException('Order status changed; reload before retrying');
+    if($current!=='pending')throw new \DomainException('Order status changed; reload before retrying');
     $this->coupons->release($id);
     $this->db->update('shop_orders',['status'=>'cancelled','last_error'=>null],['id'=>$id]);
     $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>'pending','to_status'=>'cancelled','actor_type'=>'admin','actor_id'=>$actorId,'reason'=>$reason,'created_at'=>gmdate('Y-m-d H:i:s')]);
