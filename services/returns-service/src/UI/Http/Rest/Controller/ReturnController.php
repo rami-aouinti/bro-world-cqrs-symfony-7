@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller;
 
-use App\Returns\Application\Rma\{DecideReturn, ExecuteRefund, GetAdminReturn, GetReturn, InspectReturn, ListReturns, OrderEligibility, OrderUnavailable, RefundPricing, RequestReturn};
+use App\Returns\Application\Rma\{DecideReturn, ExecuteRefund, GetAdminReturn, GetReturn, InspectReturn, ListOrderReturns, ListReturns, OrderEligibility, OrderUnavailable, RefundPricing, RequestReturn};
 use App\Returns\Domain\{InspectedReturnLine, ReturnDecision, ReturnLine, ReturnRequest, ReturnStatus};
 use App\Shared\Application\Command\CommandBusInterface;
 use App\Shared\Application\Query\QueryBusInterface;
@@ -85,6 +85,30 @@ final readonly class ReturnController
             return $row === null
                 ? $this->error('Return not found.', 404)
                 : new JsonResponse($row, 200, ['Cache-Control' => 'private, no-store']);
+        } catch (StorageException) {
+            return $this->error('Return service temporarily unavailable.', 503);
+        }
+    }
+
+    #[Route('/returns/requests/order/{id}', requirements: ['id' => self::UUID], methods: ['GET'])]
+    public function orderReturns(string $id, Request $request, #[CurrentUser] TokenUser $user): JsonResponse
+    {
+        try {
+            $offset = filter_var($request->query->all()['offset'] ?? 0, FILTER_VALIDATE_INT);
+            if ($offset === false) {
+                throw new \InvalidArgumentException('Invalid pagination.');
+            }
+
+            $size = ListOrderReturns::PAGE_SIZE;
+            $rows = $this->queries->ask(new ListOrderReturns(strtolower($id), $this->owner($user), $offset));
+            $next = $offset + $size;
+
+            return new JsonResponse([
+                'items' => array_slice($rows, 0, $size),
+                'next_offset' => count($rows) > $size && $next <= 100000 ? $next : null,
+            ], 200, ['Cache-Control' => 'private, no-store']);
+        } catch (\InvalidArgumentException) {
+            return $this->error('Invalid pagination.', 400);
         } catch (StorageException) {
             return $this->error('Return service temporarily unavailable.', 503);
         }

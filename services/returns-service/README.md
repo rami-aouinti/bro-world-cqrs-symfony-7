@@ -43,6 +43,7 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 
 - Customer `PUT /api/returns/requests/{uuid}` opens a return with `order_id`, `reason` and `lines` containing `order_line_id` and `quantity`.
 - Customer `GET /api/returns/requests/{uuid}` reads the dossier.
+- Customer `GET /api/returns/requests/order/{uuid}` lists the authenticated customer’s returns for the order. The Store shows this history in the order detail. The Admin Returns page handles decisions, inspection, allocation and refund execution.
 - Admin `GET /api/returns/admin/requests` lists requests newest first. Optional filters are `status`, `limit` (1–100, default 25) and `offset` (0–100000, default 0). The response contains `items` and `next_offset`.
 - Admin `GET /api/returns/admin/requests/{uuid}` reads the return lines and recorded decision.
 - Admin `PUT /api/returns/admin/requests/{uuid}/decision` accepts `approved` or `rejected` in `status`. A rejection requires `reason`.

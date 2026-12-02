@@ -1,3 +1,4 @@
+import {OrderReturns} from './order-returns';
 import {ShoppingBag,Trash2,Package,ArrowRight,Minus,Plus,CheckCircle2,XCircle,MapPin,CreditCard,ShieldCheck,FlaskConical,FileText,RefreshCw} from 'lucide-react';
 import {useLocale} from '../shared/locale';
 import {savedLocale} from '../shared/i18n/index';
@@ -131,6 +132,7 @@ function OrderView(){const {t}=useLocale();const cards=useAccountEntries('cards'
     <div className="bw-order-summary-note"><ShieldCheck size={17} aria-hidden="true"/><span>{t("Démonstration : aucun frais de livraison ni taxe supplémentaire calculés.")}</span></div>
    </aside>
   </div>
+  {paid&&<OrderReturns key={order.id} call={call} order={order}/>}
  </section>;
 }
 export function OrderPage(){return <Authenticated><OrderView/></Authenticated>}

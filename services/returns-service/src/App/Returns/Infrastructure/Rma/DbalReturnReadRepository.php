@@ -6,6 +6,7 @@ namespace App\Returns\Infrastructure\Rma;
 
 use App\Returns\Application\Rma\GetAdminReturn;
 use App\Returns\Application\Rma\GetReturn;
+use App\Returns\Application\Rma\ListOrderReturns;
 use App\Returns\Application\Rma\ListReturns;
 use App\Returns\Application\Rma\ReturnReadRepository;
 use Doctrine\DBAL\Connection;
@@ -68,6 +69,24 @@ final readonly class DbalReturnReadRepository implements ReturnReadRepository
             $sql.' ORDER BY requested_at DESC, id DESC LIMIT :limit OFFSET :offset',
             $parameters,
             $types,
+        );
+    }
+
+    public function listForOrder(ListOrderReturns $query): array
+    {
+        return $this->db->fetchAllAssociative(
+            'SELECT r.id, r.status, r.reason, r.requested_at, r.decision_reason,
+                    CASE WHEN a.cents > 0 THEN a.confirmed_at END AS refund_confirmed_at
+             FROM return_requests r LEFT JOIN return_refund_allocations a ON a.return_id = r.id
+             WHERE r.order_id = :order_id AND r.owner_hash = :owner
+             ORDER BY r.requested_at DESC, r.id DESC LIMIT :limit OFFSET :offset',
+            [
+                'order_id' => $query->orderId,
+                'owner' => $query->ownerHash,
+                'limit' => ListOrderReturns::PAGE_SIZE + 1,
+                'offset' => $query->offset,
+            ],
+            ['limit' => ParameterType::INTEGER, 'offset' => ParameterType::INTEGER],
         );
     }
 

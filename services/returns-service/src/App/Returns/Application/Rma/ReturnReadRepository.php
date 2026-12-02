@@ -14,4 +14,7 @@ interface ReturnReadRepository
 
     /** @return list<array<string, mixed>> */
     public function listForAdmin(ListReturns $query): array;
+
+    /** @return list<array<string, mixed>> */
+    public function listForOrder(ListOrderReturns $query): array;
 }
