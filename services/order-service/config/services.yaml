@@ -17,3 +17,7 @@ services:
     App\Commerce\:
         resource: '../src/App/Commerce/'
     App\Payment\Messaging\PaymentInboxHandler: ~
+
+    UI\Http\Rest\Controller\ShipmentWebhookController:
+        arguments:
+            $webhookSecret: '%env(default:shipment_webhook_secret_fallback:SHIPMENT_WEBHOOK_SECRET)%'
