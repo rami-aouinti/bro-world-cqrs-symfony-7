@@ -9,8 +9,6 @@ use App\Commerce\Shipping\ShipmentTransitionPolicy;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Messenger\Envelope;
-use Symfony\Component\Messenger\MessageBusInterface;
 
 final class ShipmentEventInboxHandlerIntegrationTest extends TestCase
 {
@@ -49,6 +47,13 @@ final class ShipmentEventInboxHandlerIntegrationTest extends TestCase
             UNIQUE INDEX order_shipment_event_external(source, external_event_id),
             INDEX order_shipment_event_order(order_id, occurred_at, received_at)
         ) ENGINE=InnoDB');
+        $this->db->executeStatement('CREATE TEMPORARY TABLE order_shipment_outbox (
+            event_id CHAR(36) NOT NULL PRIMARY KEY,
+            created_at DATETIME(6) NOT NULL,
+            published_at DATETIME(6) DEFAULT NULL,
+            attempts INT UNSIGNED NOT NULL DEFAULT 0,
+            last_error VARCHAR(255) DEFAULT NULL
+        ) ENGINE=InnoDB');
         $this->db->executeStatement('CREATE TEMPORARY TABLE order_shipment_history (
             id BIGINT AUTO_INCREMENT PRIMARY KEY,
             order_id CHAR(36) NOT NULL,
@@ -82,21 +87,16 @@ final class ShipmentEventInboxHandlerIntegrationTest extends TestCase
             'tracking_number' => null,
         ]);
 
-        $bus = $this->createMock(MessageBusInterface::class);
-        $bus->expects(self::once())
-            ->method('dispatch')
-            ->with(self::callback(static fn (object $message): bool => $message instanceof ShipmentEventReceived && $message->eventId === $shippedId))
-            ->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
-
-        $handler = new ShipmentEventInboxHandler($this->db, new ShipmentTransitionPolicy(), $bus);
+        $handler = new ShipmentEventInboxHandler($this->db, new ShipmentTransitionPolicy());
 
         $handler(new ShipmentEventReceived($shippedId));
         self::assertSame('deferred', $this->db->fetchOne('SELECT processing_status FROM order_shipment_events WHERE id = ?', [$shippedId]));
 
         $handler(new ShipmentEventReceived($preparingId));
         self::assertSame('applied', $this->db->fetchOne('SELECT processing_status FROM order_shipment_events WHERE id = ?', [$preparingId]));
+        self::assertNull($this->db->fetchOne('SELECT published_at FROM order_shipment_outbox WHERE event_id = ?', [$shippedId]));
 
-        // The predecessor re-queues the deferred event; process that delivery as the worker would.
+        // The outbox relay republishes the deferred event; process that delivery as the worker would.
         $handler(new ShipmentEventReceived($shippedId));
 
         $order = $this->db->fetchAssociative('SELECT * FROM shop_orders WHERE id = ?', [$orderId]);
@@ -119,6 +119,11 @@ final class ShipmentEventInboxHandlerIntegrationTest extends TestCase
             'payload_hash' => hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR)),
             'payload' => json_encode($payload, JSON_THROW_ON_ERROR),
             'processing_status' => $status,
+        ]);
+        $this->db->insert('order_shipment_outbox', [
+            'event_id' => $id,
+            'created_at' => '2026-12-02 10:00:03.000000',
+            'published_at' => '2026-12-02 10:00:04.000000',
         ]);
     }
 }
