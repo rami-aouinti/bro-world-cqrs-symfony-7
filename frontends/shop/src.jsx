@@ -1,3 +1,4 @@
+import {LocaleProvider} from '../shared/locale';
 import {HistoryProvider,RecordProductView} from './history';
 import {SelectionProvider,SelectionActions} from './selection';
 import {ProductGallery} from './gallery';
@@ -65,4 +66,4 @@ function ShopTitle(){
  return null;
 }
 function ShopApp(){const settings=useShopConfig();return <BrowserRouter><ShopTitle/><CommerceProvider><SelectionProvider><HistoryProvider><div className="shop-shell" style={themeVariables(settings)}><StoreHeader/><main><ErrorBoundary><Suspense fallback={<LoadingState/>}><Routes><Route path="/" element={<Catalog/>}/><Route path="/products/:id" element={<Detail/>}/><Route path="/products/:id/:slug" element={<Detail/>}/><Route path="/products/:id/review" element={<ReviewPage/>}/><Route path="/recent" element={<RecentProducts full/>}/><Route path="/favorites" element={<SelectionPage kind="favorites"/>}/><Route path="/compare" element={<SelectionPage kind="compare"/>}/><Route path="/profile" element={<AccountPage/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/orders" element={<Orders/>}/><Route path="/orders/:id" element={<OrderPage/>}/><Route path="/pages/:slug" element={<CmsPage/>}/><Route path="*" element={<p>Page introuvable. <Link to="/">Retour</Link></p>}/></Routes></Suspense></ErrorBoundary></main><StoreFooter/></div></HistoryProvider></SelectionProvider></CommerceProvider></BrowserRouter>}
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(<LocaleProvider><App/></LocaleProvider>);

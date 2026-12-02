@@ -16,3 +16,6 @@ Build checks: npm run build -- --mode shop and npm run build -- --mode admin. Co
 
 ## Staged adoption command
 Run `node scripts/adopt-dependencies.mjs foundation` to resolve and install candidate packages in a temporary directory with strict peer dependencies. Add `--apply` only after a successful check to copy the exact manifest and genuine npm lockfile into the project. This command does not yet wire third-party components into React. Review npm audit, install lifecycle scripts with npm ci, run npm test and both builds before committing. Repeat for admin, shop and quality. Package versions are resolved by npm at execution time.
+
+## UI showcase and locale foundation
+Storybook configuration and stories are provided. Install matching Storybook packages using `sh scripts/storybook-install.sh`, then run `npm exec -- storybook dev -p 6006`. The main application build does not depend on Storybook. The locale switcher translates selected Shop navigation labels; full screen and backend-content translation is outstanding. RTL is enabled at document level and needs visual testing.
