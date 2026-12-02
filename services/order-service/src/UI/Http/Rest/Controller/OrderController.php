@@ -15,7 +15,12 @@ final readonly class OrderController {
  #[Route('/orders/{id}',methods:['PUT'])]
  public function create(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{return new JsonResponse($this->checkout->create($id,$this->owner($u),$r->toArray()));}
  #[Route('/orders/{id}',methods:['GET'])]
- public function read(string $id,#[CurrentUser] TokenUser $u):JsonResponse{$row=$this->checkout->read($id,$this->owner($u));return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);}
+ public function read(string $id,#[CurrentUser] TokenUser $u):JsonResponse{
+  $row=$this->checkout->read($id,$this->owner($u));
+  if(!$row)return new JsonResponse(['error'=>'Order not found'],404);
+  $row['tracking_url']=$this->trackingProviders->trackingUrl($row['carrier'],$row['tracking_number']);
+  return new JsonResponse($row,headers:['Cache-Control'=>'no-store']);
+ }
  #[Route('/orders/{id}/checkout',methods:['POST'])]
  public function pay(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
   try{$row=$this->checkout->advance($id,$this->owner($u),$r->toArray()['choice']??'');return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);}catch(\RuntimeException $e){return new JsonResponse(['error'=>'Checkout interrupted. Retry this order.'],503);}

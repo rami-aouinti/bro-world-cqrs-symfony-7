@@ -17,4 +17,16 @@ HMAC-SHA256 of the exact raw request body in `X-Shipping-Signature` (optionally 
 The inbox persists an event and outbox row atomically. Duplicate provider event IDs are idempotent; reusing an ID with a different payload returns 409. The outbox relay publishes durable Messenger messages. Processing is asynchronous and transition-aware; premature events are deferred until their preceding transition exists.
 
 ## Migration status
-This service is introduced as a strangler migration. The existing order-service shipment endpoints and tables remain a compatibility path until the admin frontend and order-paid event integration are switched over. Do not remove the legacy schema before data backfill and cutover.
+The admin reads shipments from Shipping and uses
+`POST /api/shipments/admin/{orderId}/transition` for existing shipments.
+Send `{"status":"shipped","carrier":"DHL","tracking_number":"QA123"}` or
+`{"status":"delivered"}`. Shipping applies the same transition rules as
+carrier webhooks and commits the audit event and integration outbox with
+the shipment update. Repeating the same transition and details is safe.
+
+The shop gets tracking from the owner-only Order API after the Shipping
+event reaches the Order projection. An Order shipment already present
+before the split remains editable through its compatibility path when
+Shipping has no matching record. Historical rows still need a separate
+backfill. If neither service has a shipment, the admin waits for the
+OrderPaid consumer to create it.
