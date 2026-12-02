@@ -17,14 +17,48 @@ const readCart=()=>{try{const v=JSON.parse(localStorage.getItem(CART)||'[]');ret
 export function CommerceProvider({children}){
  const [cart,setCart]=useState(readCart);
  useEffect(()=>{try{localStorage.setItem(CART,JSON.stringify(cart))}catch{}},[cart]);
- const add=p=>setCart(old=>{const exists=old.find(x=>x.id===p.id);if(exists)return old.map(x=>x.id===p.id?{...x,quantity:Math.min(99,x.quantity+1)}:x);if(old.length>=10||old.some(x=>x.currency!==p.currency))return old;return [...old,{id:p.id,name:p.name,cents:Number(p.cents),currency:p.currency,thumbnail:p.thumbnail,quantity:1}]});
+ const add=(p,count=1)=>setCart(old=>{
+  if(!Number.isInteger(count)||count<1||count>99||old.some(x=>x.currency!==p.currency))return old;
+  const exists=old.find(x=>x.id===p.id);
+  if(exists)return exists.quantity+count>99?old:old.map(x=>x.id===p.id?{...x,quantity:x.quantity+count}:x);
+  if(old.length>=10)return old;
+  return [...old,{id:p.id,name:p.name,cents:Number(p.cents),currency:p.currency,thumbnail:p.thumbnail,quantity:count}];
+ });
  const quantity=(id,q)=>setCart(old=>old.map(x=>x.id===id?{...x,quantity:Math.max(1,Math.min(99,q||1))}:x));
  const remove=id=>setCart(old=>old.filter(x=>x.id!==id));
  const clearPurchased=items=>setCart(old=>old.map(x=>({...x,quantity:x.quantity-(items.find(y=>y.id===x.id)?.quantity||0)})).filter(x=>x.quantity>0));
  return <CartContext.Provider value={{cart,add,quantity,remove,clearPurchased}}>{children}</CartContext.Provider>;
 }
 export function CartLink(){const {t}=useLocale();const {cart}=useContext(CartContext);const count=cart.reduce((n,x)=>n+x.quantity,0);return <Link className="store-icon cart-icon" to="/cart" aria-label={t('Panier')+' ('+t('cart.items',{count})+')'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg>{count>0&&<span className="cart-count">{count}</span>}</Link>}
-export function AddToCart({product}){const {t}=useLocale();const {cart,add}=useContext(CartContext);const [added,setAdded]=useState(false);const exists=cart.find(x=>x.id===product.id);const incompatible=cart.some(x=>x.currency!==product.currency);const full=(!exists&&cart.length>=10)||(exists?.quantity>=99);return <><button type="button" disabled={incompatible||full} onClick={e=>{e.preventDefault();e.stopPropagation();add(product);setAdded(true)}}>{t(added?'Ajouter encore':'Ajouter au panier')}</button>{incompatible?<small><T>{"Une seule devise par commande."}</T></small>:full?<small><T>{"Limite du panier atteinte."}</T></small>:added?<Link to="/cart"><T>{"Voir mon panier →"}</T></Link>:null}</>}
+export function AddToCart({product}){
+ const {t}=useLocale(),{cart,add}=useContext(CartContext);
+ const [requested,setRequested]=useState(1);
+ const exists=cart.find(x=>x.id===product.id);
+ const incompatible=cart.some(x=>x.currency!==product.currency);
+ const remaining=99-(exists?.quantity||0);
+ const full=(!exists&&cart.length>=10)||remaining<=0;
+ const disabled=incompatible||full;
+ const count=Math.max(1,Math.min(remaining,requested));
+ const change=value=>{if(Number.isFinite(value))setRequested(Math.max(1,Math.min(remaining,Math.trunc(value))))};
+ return <div className="product-cart-box">
+  <div className="product-cart-controls">
+   <div className="product-cart-quantity">
+    <span className="product-cart-label">{t('Quantité')}</span>
+    <div className="customer-quantity">
+     <button type="button" className="secondary" disabled={disabled||count<=1} aria-label={t('Quantité')+' −'} onClick={()=>change(count-1)}><Minus size={16} aria-hidden="true"/></button>
+     <input type="number" aria-label={t('Quantité')+' — '+product.name} min="1" max={Math.max(1,remaining)} step="1" disabled={disabled} value={count} onChange={e=>change(Number(e.target.value))}/>
+     <button type="button" className="secondary" disabled={disabled||count>=remaining} aria-label={t('Quantité')+' +'} onClick={()=>change(count+1)}><Plus size={16} aria-hidden="true"/></button>
+    </div>
+   </div>
+   <button type="button" className="product-cart-add" disabled={disabled} onClick={()=>{add(product,count);setRequested(1)}}><ShoppingBag size={19} aria-hidden="true"/>{t(exists?'Ajouter encore':'Ajouter au panier')}</button>
+   {cart.length>0&&<Link className="btn secondary product-cart-link" to="/cart"><ShoppingBag size={17} aria-hidden="true"/><T>{"Voir mon panier →"}</T></Link>}
+  </div>
+  <div className="product-cart-meta" aria-live="polite">
+   {incompatible?<small>{t('Une seule devise par commande.')}</small>:full?<small>{t('Limite du panier atteinte.')}</small>:<span>{t('Total')} <strong>{money({...product,cents:Number(product.cents)*count})}</strong></span>}
+   {exists&&<small>{t('Panier')} · {t('cart.items',{count:exists.quantity})}</small>}
+  </div>
+ </div>
+}
 function total(cart){return {cents:cart.reduce((n,x)=>n+Number(x.cents)*x.quantity,0),currency:cart[0]?.currency||'EUR'}}
 function Summary({items,currency,cents,pricing}){const {t}=useLocale();return <section className="card"><h2><T>{"Récapitulatif"}</T></h2>{items.map(x=><div className="commerce-line" key={x.id}><span>{x.name} × {x.quantity}</span><strong>{money({cents:Number(x.cents)*x.quantity,currency})}</strong></div>)}{pricing&&<div className="commerce-line"><span>{t('Coupon')} {pricing.coupon}</span><strong>− {money({cents:pricing.discount_cents,currency})}</strong></div>}<div className="commerce-total"><strong><T>{"Total"}</T></strong><strong>{money({cents,currency})}</strong></div><p className="muted"><T>{"Démonstration : aucun frais de livraison ni taxe supplémentaire calculés."}</T></p></section>}
 function CartThumbnail({item}){
