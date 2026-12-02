@@ -27,7 +27,7 @@ final class OrderPaidHandlerTest extends TestCase
                 self::assertStringContainsString('INSERT INTO shipment_events',$sql);
                 self::assertSame('order',$params[2]);
                 self::assertSame('order-paid:'.$orderId,$params[3]);
-                self::assertSame('applied',$params[8] ?? 'applied');
+                self::assertStringContainsString("'applied'",$sql);
             } else {
                 self::assertStringContainsString("processing_status='deferred'",$sql);
                 self::assertSame($orderId,$params[0]);
