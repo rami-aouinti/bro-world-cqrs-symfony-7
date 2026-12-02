@@ -839,5 +839,16 @@
   "invoice.emailSending": "Requesting…",
   "invoice.emailQueued": "Email request accepted.",
   "invoice.emailVerified": "A verified account email is required.",
-  "invoice.emailFailed": "Could not request the invoice email."
+  "invoice.emailFailed": "Could not request the invoice email.",
+  "auth.modal.loginTitle": "Welcome back",
+  "auth.modal.registerTitle": "Create your account",
+  "auth.modal.loginDescription": "Sign in to manage your orders, saved products and personal information.",
+  "auth.modal.registerDescription": "Join the shop to save your preferences and track your purchases.",
+  "auth.modal.secure": "Your credentials are entered securely on Keycloak.",
+  "auth.modal.continueLogin": "Continue to sign in",
+  "auth.modal.continueRegister": "Continue to registration",
+  "auth.modal.redirecting": "Connecting securely…",
+  "auth.modal.close": "Close",
+  "auth.modal.haveAccount": "Already have an account?",
+  "auth.modal.noAccount": "New to the shop?"
 }

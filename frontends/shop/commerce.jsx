@@ -53,7 +53,7 @@ export function useShopAuth(){
  const [account,setAccount]=useState(currentAccount);
  const [ready,setReady]=useState(false),[error,setError]=useState('');
  useEffect(()=>{let active=true;authListeners.add(setAccount);initializeAuth().then(()=>{if(active)setReady(true)}).catch(()=>{if(active){setReady(true);setError('Connexion indisponible')}});return()=>{active=false;authListeners.delete(setAccount)}},[]);
- const action=async(kind)=>{try{setError('');await initializeAuth();const redirectUri=location.origin+location.pathname+location.search;if(kind==='logout')await kc.logout({redirectUri:location.origin+'/'});else if(kind==='register')await kc.register({redirectUri,locale:savedLocale()});else await kc.login({redirectUri,locale:savedLocale()})}catch{setError('Connexion indisponible. Réessayez.')}};
+ const action=async(kind)=>{try{setError('');await initializeAuth();const redirectUri=location.origin+location.pathname+location.search;if(kind==='logout')await kc.logout({redirectUri:location.origin+'/'});else if(kind==='register')await kc.register({redirectUri,locale:savedLocale()});else await kc.login({redirectUri,locale:savedLocale()});return true}catch{setError('Connexion indisponible. Réessayez.');return false}};
  return {authenticated:account!==null,account,ready,error,action};
 }
 async function session(){await initializeAuth();if(!kc.authenticated){await kc.login({redirectUri:location.origin+location.pathname+location.search,locale:savedLocale()});throw new Error('Connexion requise')}await kc.updateToken(30);return kc;}

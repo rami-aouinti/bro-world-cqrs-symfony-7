@@ -899,5 +899,16 @@
   "invoice.emailSending": "جارٍ إرسال الطلب…",
   "invoice.emailQueued": "تم قبول طلب البريد الإلكتروني.",
   "invoice.emailVerified": "يلزم عنوان بريد إلكتروني مؤكّد.",
-  "invoice.emailFailed": "تعذّر طلب إرسال الفاتورة بالبريد الإلكتروني."
+  "invoice.emailFailed": "تعذّر طلب إرسال الفاتورة بالبريد الإلكتروني.",
+  "auth.modal.loginTitle": "مرحبًا بعودتك",
+  "auth.modal.registerTitle": "إنشاء حساب",
+  "auth.modal.loginDescription": "سجّل الدخول لإدارة طلباتك ومنتجاتك المفضلة ومعلوماتك الشخصية.",
+  "auth.modal.registerDescription": "انضم إلى المتجر لحفظ تفضيلاتك ومتابعة مشترياتك.",
+  "auth.modal.secure": "تُدخل بيانات اعتمادك بأمان في Keycloak.",
+  "auth.modal.continueLogin": "متابعة تسجيل الدخول",
+  "auth.modal.continueRegister": "متابعة إنشاء الحساب",
+  "auth.modal.redirecting": "جارٍ الاتصال الآمن…",
+  "auth.modal.close": "إغلاق",
+  "auth.modal.haveAccount": "هل لديك حساب بالفعل؟",
+  "auth.modal.noAccount": "جديد في المتجر؟"
 }

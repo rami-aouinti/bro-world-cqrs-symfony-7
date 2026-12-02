@@ -839,5 +839,16 @@
   "invoice.emailSending": "Demande en cours…",
   "invoice.emailQueued": "Demande d’e-mail acceptée.",
   "invoice.emailVerified": "Une adresse e-mail vérifiée est requise.",
-  "invoice.emailFailed": "Impossible de demander l’envoi de la facture."
+  "invoice.emailFailed": "Impossible de demander l’envoi de la facture.",
+  "auth.modal.loginTitle": "Bon retour",
+  "auth.modal.registerTitle": "Créer votre compte",
+  "auth.modal.loginDescription": "Connectez-vous pour gérer vos commandes, vos favoris et vos informations personnelles.",
+  "auth.modal.registerDescription": "Rejoignez la boutique pour enregistrer vos préférences et suivre vos achats.",
+  "auth.modal.secure": "Vos identifiants sont saisis en toute sécurité sur Keycloak.",
+  "auth.modal.continueLogin": "Continuer vers la connexion",
+  "auth.modal.continueRegister": "Continuer vers l’inscription",
+  "auth.modal.redirecting": "Connexion sécurisée…",
+  "auth.modal.close": "Fermer",
+  "auth.modal.haveAccount": "Vous avez déjà un compte ?",
+  "auth.modal.noAccount": "Nouveau dans la boutique ?"
 }

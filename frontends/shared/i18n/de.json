@@ -839,5 +839,16 @@
   "invoice.emailSending": "Wird angefordert…",
   "invoice.emailQueued": "E-Mail-Anfrage angenommen.",
   "invoice.emailVerified": "Eine bestätigte E-Mail-Adresse ist erforderlich.",
-  "invoice.emailFailed": "Die Rechnungs-E-Mail konnte nicht angefordert werden."
+  "invoice.emailFailed": "Die Rechnungs-E-Mail konnte nicht angefordert werden.",
+  "auth.modal.loginTitle": "Willkommen zurück",
+  "auth.modal.registerTitle": "Konto erstellen",
+  "auth.modal.loginDescription": "Melden Sie sich an, um Bestellungen, Favoriten und persönliche Daten zu verwalten.",
+  "auth.modal.registerDescription": "Registrieren Sie sich, um Ihre Einstellungen zu speichern und Einkäufe zu verfolgen.",
+  "auth.modal.secure": "Ihre Zugangsdaten geben Sie sicher bei Keycloak ein.",
+  "auth.modal.continueLogin": "Weiter zur Anmeldung",
+  "auth.modal.continueRegister": "Weiter zur Registrierung",
+  "auth.modal.redirecting": "Sichere Verbindung…",
+  "auth.modal.close": "Schließen",
+  "auth.modal.haveAccount": "Sie haben bereits ein Konto?",
+  "auth.modal.noAccount": "Neu im Shop?"
 }
