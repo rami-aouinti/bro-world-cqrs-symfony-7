@@ -6,9 +6,7 @@ namespace App\Commerce\Shipping\Messaging;
 use App\Commerce\Shipping\ShipmentTransitionPolicy;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
-use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
 #[AsMessageHandler(bus: 'messenger.bus.event.async', fromTransport: 'shipment_events')]
@@ -17,8 +15,6 @@ final readonly class ShipmentEventInboxHandler
     public function __construct(
         private Connection $db,
         private ShipmentTransitionPolicy $transitionPolicy,
-        #[Target('messenger.bus.event.async')]
-        private MessageBusInterface $eventBus,
     ) {
     }
 
@@ -38,6 +34,8 @@ final readonly class ShipmentEventInboxHandler
                 return null;
             }
             if ($event['processing_status'] === 'applied') {
+                $this->requeueDeferredOutbox((string) $event['order_id']);
+
                 return (string) $event['order_id'];
             }
             if (!in_array($event['processing_status'], ['pending', 'deferred'], true)) {
@@ -132,20 +130,22 @@ final readonly class ShipmentEventInboxHandler
             }
 
             $this->finish($event['id'], 'applied', null);
+            $this->requeueDeferredOutbox((string) $order['id']);
+
             return (string) $order['id'];
         });
 
-        if ($orderId !== null) {
-            $deferred = $this->db->fetchAllAssociative(
-                "SELECT id FROM order_shipment_events
-                 WHERE order_id = ? AND processing_status = 'deferred'
-                 ORDER BY occurred_at ASC, received_at ASC",
-                [$orderId]
-            );
-            foreach ($deferred as $event) {
-                $this->eventBus->dispatch(new ShipmentEventReceived((string) $event['id']));
-            }
-        }
+    }
+
+    private function requeueDeferredOutbox(string $orderId): void
+    {
+        $this->db->executeStatement(
+            "UPDATE order_shipment_outbox o
+             INNER JOIN order_shipment_events e ON e.id = o.event_id
+             SET o.published_at = NULL, o.last_error = NULL
+             WHERE e.order_id = ? AND e.processing_status = 'deferred'",
+            [$orderId]
+        );
     }
 
     private function defer(string $eventId, string $reason): void
