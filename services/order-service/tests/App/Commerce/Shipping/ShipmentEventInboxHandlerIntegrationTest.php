@@ -5,10 +5,13 @@ namespace Tests\App\Commerce\Shipping;
 
 use App\Commerce\Shipping\Messaging\ShipmentEventInboxHandler;
 use App\Commerce\Shipping\Messaging\ShipmentEventReceived;
+use App\Commerce\Shipping\Application\ShipmentOutboxRelay;
 use App\Commerce\Shipping\ShipmentTransitionPolicy;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
 
 final class ShipmentEventInboxHandlerIntegrationTest extends TestCase
 {
@@ -69,6 +72,69 @@ final class ShipmentEventInboxHandlerIntegrationTest extends TestCase
     protected function tearDown(): void
     {
         $this->db?->close();
+    }
+
+    public function testOutboxRelayPublishesAndMarksTheRow(): void
+    {
+        $eventId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+        $this->db->insert('order_shipment_outbox', [
+            'event_id' => $eventId,
+            'created_at' => '2026-12-02 10:00:03.000000',
+        ]);
+
+        $sender = $this->createMock(SenderInterface::class);
+        $sender->expects(self::once())
+            ->method('send')
+            ->with(self::callback(static function (Envelope $envelope) use ($eventId): bool {
+                return $envelope->getMessage() instanceof ShipmentEventReceived
+                    && $envelope->getMessage()->eventId === $eventId;
+            }))
+            ->willReturnCallback(static fn (Envelope $envelope): Envelope => $envelope);
+
+        $relay = new ShipmentOutboxRelay($this->db, $sender);
+
+        self::assertTrue($relay->publishOne());
+        self::assertNotNull($this->db->fetchOne(
+            'SELECT published_at FROM order_shipment_outbox WHERE event_id = ?',
+            [$eventId]
+        ));
+        self::assertSame(1, (int) $this->db->fetchOne(
+            'SELECT attempts FROM order_shipment_outbox WHERE event_id = ?',
+            [$eventId]
+        ));
+        self::assertFalse($relay->publishOne());
+    }
+
+    public function testFailedPublishLeavesOutboxRowPendingForRetry(): void
+    {
+        $eventId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+        $this->db->insert('order_shipment_outbox', [
+            'event_id' => $eventId,
+            'created_at' => '2026-12-02 10:00:03.000000',
+        ]);
+
+        $sender = $this->createMock(SenderInterface::class);
+        $sender->expects(self::once())
+            ->method('send')
+            ->willThrowException(new RuntimeException('RabbitMQ unavailable'));
+
+        $relay = new ShipmentOutboxRelay($this->db, $sender);
+
+        try {
+            $relay->publishOne();
+            self::fail('The relay must surface transport failures');
+        } catch (RuntimeException $exception) {
+            self::assertSame('RabbitMQ unavailable', $exception->getMessage());
+        }
+
+        self::assertNull($this->db->fetchOne(
+            'SELECT published_at FROM order_shipment_outbox WHERE event_id = ?',
+            [$eventId]
+        ));
+        self::assertSame(0, (int) $this->db->fetchOne(
+            'SELECT attempts FROM order_shipment_outbox WHERE event_id = ?',
+            [$eventId]
+        ));
     }
 
     public function testOutOfOrderEventsAreDeferredThenAppliedWithMicrosecondPrecision(): void
