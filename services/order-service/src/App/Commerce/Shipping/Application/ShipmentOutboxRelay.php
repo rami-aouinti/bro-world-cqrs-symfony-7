@@ -26,7 +26,10 @@ final readonly class ShipmentOutboxRelay
 
     public function publishOne(): bool
     {
-        return $this->db->transactional(function (): bool {
+        $attemptedEventId = null;
+
+        try {
+            return $this->db->transactional(function () use (&$attemptedEventId): bool {
             $row = $this->db->fetchAssociative(
                 'SELECT o.event_id
                  FROM order_shipment_outbox o
@@ -41,6 +44,7 @@ final readonly class ShipmentOutboxRelay
             }
 
             $eventId = (string) $row['event_id'];
+            $attemptedEventId = $eventId;
             $this->sender->send(new Envelope(
                 new ShipmentEventReceived($eventId),
                 [new AmqpStamp('shipment.received.v1', AMQP_NOPARAM, [
@@ -56,7 +60,23 @@ final readonly class ShipmentOutboxRelay
                 [$eventId]
             );
 
-            return true;
-        });
+                return true;
+            });
+        } catch (\Throwable $exception) {
+            if ($attemptedEventId !== null) {
+                try {
+                    $this->db->executeStatement(
+                        'UPDATE order_shipment_outbox
+                         SET attempts = attempts + 1, last_error = ?
+                         WHERE event_id = ? AND published_at IS NULL',
+                        [substr($exception->getMessage(), 0, 255), $attemptedEventId]
+                    );
+                } catch (\Throwable) {
+                    // Preserve the transport exception; the pending row remains recoverable.
+                }
+            }
+
+            throw $exception;
+        }
     }
 }
