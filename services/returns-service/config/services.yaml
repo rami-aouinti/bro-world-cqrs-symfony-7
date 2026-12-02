@@ -23,3 +23,7 @@ services:
     App\Returns\Application\Rma\GetAdminReturnHandler: ~
     App\Returns\Application\Rma\ListReturnsHandler: ~
     App\Returns\Application\Rma\InspectReturnHandler: ~
+    App\Returns\Domain\RefundCalculator: ~
+    App\Returns\Application\Rma\AllocateRefundHandler: ~
+    App\Returns\Infrastructure\Rma\DbalRefundAllocationRepository: ~
+    App\Returns\Application\Rma\RefundAllocationRepository: '@App\Returns\Infrastructure\Rma\DbalRefundAllocationRepository'

@@ -56,7 +56,7 @@ Order checks the bearer token against the owner of the order and returns the ori
 
 ## Refund calculation
 
-`RefundCalculator` estimates a refund in integer cents from the captured order amount, original line prices and quantities, the inspected quantities accepted for this return and the quantities allocated to prior refunds. It allocates the order-level discount proportionally across lines in a stable order and distributes remainder cents across units. Returning all units across several refunds therefore allocates the full captured amount once. This calculation assumes the captured amount covers the supplied order lines and already includes all order-level discounts. Wiring trusted snapshots, persisting allocations atomically and dispatching Payment requests are pending.
+`RefundCalculator` estimates a refund in integer cents from the captured order amount, original line prices and quantities, the inspected quantities accepted for this return and the quantities allocated to prior refunds. It allocates the order-level discount proportionally across lines in a stable order and distributes remainder cents across units. Returning all units across several refunds therefore allocates the full captured amount once. This calculation assumes the captured amount covers the supplied order lines and already includes all order-level discounts. The internal AllocateRefund command persists one allocation per inspected RMA, under the order lock. Replaying a command with the same pricing snapshot is idempotent. Pricing must come from trusted Order and Payment data. Wiring those snapshots and dispatching Payment requests are pending.
 
 ## Integration design
 
