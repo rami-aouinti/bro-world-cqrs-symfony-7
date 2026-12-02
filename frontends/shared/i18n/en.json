@@ -904,5 +904,8 @@
   "payment.declineHelp": "Test how the shop handles a declined payment.",
   "order.quantity": "Quantity: {{count}}",
   "order.subtotal": "Subtotal",
-  "invoice.refresh": "Refresh invoices"
+  "invoice.refresh": "Refresh invoices",
+  "admin.navigation": "Administration navigation",
+  "admin.dashboard.partial": "Some services could not be loaded",
+  "admin.dashboard.loaded": "Service data loaded"
 }

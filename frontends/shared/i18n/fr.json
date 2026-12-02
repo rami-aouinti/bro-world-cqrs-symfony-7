@@ -904,5 +904,8 @@
   "payment.declineHelp": "Testez le comportement de la boutique en cas de refus.",
   "order.quantity": "Quantité : {{count}}",
   "order.subtotal": "Sous-total",
-  "invoice.refresh": "Actualiser les factures"
+  "invoice.refresh": "Actualiser les factures",
+  "admin.navigation": "Navigation administrative",
+  "admin.dashboard.partial": "Certains services sont indisponibles",
+  "admin.dashboard.loaded": "Données des services chargées"
 }

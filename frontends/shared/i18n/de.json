@@ -904,5 +904,8 @@
   "payment.declineHelp": "Testen Sie das Verhalten bei einer abgelehnten Zahlung.",
   "order.quantity": "Menge: {{count}}",
   "order.subtotal": "Zwischensumme",
-  "invoice.refresh": "Rechnungen aktualisieren"
+  "invoice.refresh": "Rechnungen aktualisieren",
+  "admin.navigation": "Administrationsnavigation",
+  "admin.dashboard.partial": "Einige Dienste konnten nicht geladen werden",
+  "admin.dashboard.loaded": "Dienstdaten geladen"
 }

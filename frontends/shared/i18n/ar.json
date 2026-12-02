@@ -964,5 +964,8 @@
   "payment.declineHelp": "اختبر سلوك المتجر عند رفض الدفع.",
   "order.quantity": "الكمية: {{count}}",
   "order.subtotal": "المجموع الفرعي",
-  "invoice.refresh": "تحديث الفواتير"
+  "invoice.refresh": "تحديث الفواتير",
+  "admin.navigation": "التنقل الإداري",
+  "admin.dashboard.partial": "تعذر تحميل بعض الخدمات",
+  "admin.dashboard.loaded": "تم تحميل بيانات الخدمات"
 }
