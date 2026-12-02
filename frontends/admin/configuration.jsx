@@ -73,12 +73,12 @@ export function ConfigurationAdmin({call}) {
     <PageHeader title="Configuration de la boutique" description="Préparez vos modifications, prévisualisez-les et publiez-les."/>
     <div className="row">
       <button type="button" className="secondary" disabled={busy} onClick={() => {
-        if (!changed || window.confirm('Abandonner les modifications non enregistrées ?')) load();
+        if (!changed || window.confirm(t("Abandonner les modifications non enregistrées ?"))) load();
       }}><T>{"Recharger"}</T></button>
       {record && <span>Révision {record.version} · Publiée {record.publishedVersion}{hasDraft && ' · Brouillon disponible'}</span>}
     </div>
-    {error && <p className="error" role="alert">{error}</p>}
-    {notice && <p className="notice" role="status">{notice}</p>}
+    {error && <p className="error" role="alert">{t(error)}</p>}
+    {notice && <p className="notice" role="status">{t(notice)}</p>}
     {!settings ? (busy && <p role="status"><T>{"Chargement…"}</T></p>) : <>
       <JsonEditor value={settings} onApply={setSettings} disabled={busy}/><form onSubmit={event => {
         event.preventDefault();
@@ -144,11 +144,11 @@ export function ConfigurationAdmin({call}) {
       <section className="card">
         <h2><T>{"Historique"}</T></h2>
         <ul>{history.map(row => <li key={row.version}>
-          <strong>v{row.version} · {events[row.type]}</strong> <span>{row.recorded_at} UTC · {row.actor}</span>
+          <strong>v{row.version} · {t(events[row.type])}</strong> <span>{row.recorded_at} UTC · {row.actor}</span>
           {row.source_version && <span> · depuis v{row.source_version}</span>}{' '}
           <button type="button" className="secondary" disabled={busy || changed || Number(row.version) === record.publishedVersion}
             onClick={() => {
-              if (window.confirm('Publier cette ancienne configuration comme nouvelle révision ?')) {
+              if (window.confirm(t("Publier cette ancienne configuration comme nouvelle révision ?"))) {
                 mutate('/history/' + row.version + '/restore', 'POST', {}, 'Révision restaurée et publiée.');
               }
             }}><T>{"Restaurer"}</T></button>

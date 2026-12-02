@@ -29,7 +29,7 @@ export function Card({as:Element='section',className='',children,...props}) {
 export function PageHeader({eyebrow,title,description,actions}) {
  const {t}=useLocale();
   return <div className="ui-page-header">
-    <div>{eyebrow&&<p className="ui-page-header__eyebrow">{eyebrow}</p>}<h1>{t(title)}</h1>{description&&<p className="ui-page-header__description">{t(description)}</p>}</div>
+    <div>{eyebrow&&<p className="ui-page-header__eyebrow">{t(eyebrow)}</p>}<h1>{t(title)}</h1>{description&&<p className="ui-page-header__description">{t(description)}</p>}</div>
     {actions&&<div className="ui-page-header__actions">{actions}</div>}
   </div>;
 }
