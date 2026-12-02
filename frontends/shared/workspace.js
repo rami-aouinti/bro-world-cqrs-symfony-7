@@ -1,0 +1,4 @@
+export const widgets=['orders','payments','status','modules','finance'];
+export function normalizeLayout(value){return [...new Set([...(Array.isArray(value)?value.filter(x=>widgets.includes(x)):[]),...widgets])]}
+export function moveWidget(items,from,to){if(!items.includes(from)||!items.includes(to)||from===to)return items;const next=items.filter(x=>x!==from);next.splice(items.indexOf(to),0,from);return next}
+export function totalsByCurrency(rows){const totals=new Map();for(const row of rows){if(!['EUR','USD','GBP'].includes(row.currency))continue;const captured=Number(row.captured_cents),refunded=Number(row.refunded_cents);if(!Number.isSafeInteger(captured)||!Number.isSafeInteger(refunded)||captured<0||refunded<0||refunded>captured)continue;const sum=totals.get(row.currency)||{currency:row.currency,captured:0,refunded:0};sum.captured+=captured;sum.refunded+=refunded;totals.set(row.currency,sum)}return [...totals.values()]}

@@ -1,3 +1,4 @@
+import {JsonEditor} from '../shared/components/JsonEditor';
 import {useEffect, useState} from 'react';
 import {BrandLogoList} from '../shared/brand-logos';
 import {themeVariables} from '../shared/shop-config';
@@ -75,7 +76,7 @@ export function ConfigurationAdmin({call}) {
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="notice" role="status">{notice}</p>}
     {!settings ? (busy && <p role="status">Chargement…</p>) : <>
-      <form onSubmit={event => {
+      <JsonEditor value={settings} onApply={setSettings} disabled={busy}/><form onSubmit={event => {
         event.preventDefault();
         mutate('/draft', 'PUT', {settings}, 'Brouillon enregistré.');
       }}>

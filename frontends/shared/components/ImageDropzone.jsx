@@ -1,0 +1,7 @@
+import React,{useEffect,useState} from 'react';
+export function ImageDropzone({file,onFile,disabled}){
+ const [url,setUrl]=useState(''),[error,setError]=useState(''),[drag,setDrag]=useState(false);
+ useEffect(()=>{if(!file){setUrl('');return}const src=URL.createObjectURL(file);setUrl(src);return()=>URL.revokeObjectURL(src)},[file]);
+ const choose=next=>{setError('');if(!next){onFile(null);return}if(!['image/jpeg','image/png','image/webp'].includes(next.type)||next.size>750000){setError('JPEG, PNG ou WebP · 750 000 octets maximum');onFile(null);return}onFile(next)};
+ return <div className={'bw-dropzone '+(drag?'bw-dropzone-active':'')} onDragOver={e=>{e.preventDefault();if(!disabled)setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);if(!disabled)choose(e.dataTransfer.files[0])}}><label>Glissez une image ou choisissez un fichier<input disabled={disabled} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{choose(e.target.files[0]);e.target.value=''}}/></label>{file&&<div className="row">{url&&<img src={url} alt="Aperçu avant envoi" onError={()=>setError('Aperçu impossible')}/>}<span>{file.name} · {Math.round(file.size/1024)} KiB</span><button type="button" className="secondary" disabled={disabled} onClick={()=>choose(null)}>Retirer</button></div>}{error&&<p className="error" role="alert">{error}</p>}</div>
+}

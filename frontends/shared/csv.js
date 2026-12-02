@@ -1,0 +1,3 @@
+export function csvCell(value){let text=String(value??'');if(/^[\s\u0000-\u001f]*[=+\-@]/.test(text)||/^[\t\r\n]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"'}
+export function serializeCsv(columns,rows){return '\uFEFF'+[columns.map(c=>csvCell(c.title)).join(';'),...rows.map(row=>columns.map(c=>csvCell(c.value(row))).join(';'))].join('\r\n')}
+export function downloadCsv(filename,columns,rows){const url=URL.createObjectURL(new Blob([serializeCsv(columns,rows)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
