@@ -1,6 +1,6 @@
 # Returns & Refunds Service
 
-Status: foundation only. Symfony 7.4 / PHP 8.4 / MySQL 8.0.33 / Broadway / Shared Core / Messenger CQRS. Business capabilities listed below are planned, not implemented.
+Status: technical foundation and initial RMA domain model. Symfony 7.4 / PHP 8.4 / MySQL 8.0.33 / Broadway / Shared Core / Messenger CQRS. The public API currently exposes the technical probe.
 
 ## Architecture
 
@@ -28,7 +28,8 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 
 ## Business roadmap
 
-- RMA aggregate.
+- Implemented in the domain: `ReturnRequest` with unique order line references, positive quantities and a single administrative decision. Approval and rejection record the actor and decision time. Rejection requires a reason.
+- Wire the aggregate into transactional persistence, CQRS handlers and client/admin endpoints.
 - full/partial return eligibility and quantity validation.
 - admin authorization.
 - return label provider.
