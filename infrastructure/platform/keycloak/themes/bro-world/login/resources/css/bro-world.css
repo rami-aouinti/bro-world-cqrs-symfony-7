@@ -11,14 +11,44 @@ body{background:radial-gradient(ellipse at 50% 0%,#263c5c,#101722 70%) !importan
 .pf-v5-c-form__group{margin-block:8px}
 .pf-v5-c-button:focus-visible,.pf-v5-c-form-control:focus-visible{outline:2px solid #7ba3ff;outline-offset:3px}
 
-/* The parent Shop dialog supplies the branding and outer chrome. */
-html.bw-embedded,html.bw-embedded body{background:transparent!important;min-height:0;margin:0}
-html.bw-embedded .pf-v5-c-login{display:block;min-height:0!important;padding:0!important;background:transparent!important}
-html.bw-embedded .pf-v5-c-login__container{display:block;min-height:0;width:100%;max-width:none;padding:0!important;margin:0!important}
-html.bw-embedded #kc-header,html.bw-embedded .pf-v5-c-login__header{display:none!important}
-html.bw-embedded .pf-v5-c-login__main{width:100%;max-width:none;margin:0;box-shadow:none;border:0;border-radius:0}
-html.bw-embedded .pf-v5-c-login__main-header,html.bw-embedded .pf-v5-c-login__main-body{padding-inline:12px}
-html.bw-embedded .pf-v5-c-login__main-header{padding-block:8px}
-html.bw-embedded .pf-v5-c-login__main-header h1{font-size:18px}
-html.bw-embedded .pf-v5-c-login__main-body{padding-block:8px 14px}
-html.bw-embedded .pf-v5-c-login__main-footer{padding-inline:12px}
+/* Embedded mode only: the Shop owns the single visual surface. */
+html.bw-embedded{--bw-surface:#fff;--bw-field:#eef2f8;--bw-ink:#17243a;--bw-muted:#607089;--bw-line:#dce3ed;--bw-accent:#3156d3;--bw-danger:#a92b43;color-scheme:light}
+html.bw-embedded[data-bw-theme=dark]{--bw-surface:#192231;--bw-field:#222e41;--bw-ink:#edf2fc;--bw-muted:#a9b8ce;--bw-line:#344258;--bw-accent:#9aafff;--bw-danger:#ff94a5;color-scheme:dark}
+html.bw-embedded,html.bw-embedded body{background:transparent!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;color:var(--bw-ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html.bw-embedded *,html.bw-embedded *::before,html.bw-embedded *::after{box-sizing:border-box}
+html.bw-embedded .pf-v5-c-login,html.bw-embedded .pf-v5-c-login__container{display:block!important;grid-template:none!important;min-height:0!important;height:auto!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important}
+html.bw-embedded #kc-header,html.bw-embedded .pf-v5-c-login__header,html.bw-embedded .pf-v5-c-background-image{display:none!important}
+html.bw-embedded .pf-v5-c-login__main,html.bw-embedded .pf-v5-c-login__main-header,html.bw-embedded .pf-v5-c-login__main-body,html.bw-embedded .pf-v5-c-login__main-footer,html.bw-embedded .pf-v5-c-login__main-footer-band,html.bw-embedded #kc-content,html.bw-embedded #kc-content-wrapper,html.bw-embedded #kc-form-wrapper{width:100%;max-width:none;min-height:0!important;margin:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:var(--bw-ink)}
+html.bw-embedded .pf-v5-c-login__main::before,html.bw-embedded .pf-v5-c-login__main::after,html.bw-embedded .pf-v5-c-login__main-footer-band::before{display:none!important}
+html.bw-embedded.bw-primary-form #kc-page-title{display:none!important}
+html.bw-embedded .pf-v5-c-login__main-header h1{font-size:17px;margin:0 0 12px;color:var(--bw-ink)}
+html.bw-embedded .pf-v5-c-login__main-header{gap:0}
+html.bw-embedded #kc-locale{margin-bottom:10px}
+html.bw-embedded .pf-v5-c-form{display:grid;gap:12px!important;margin:0!important}
+html.bw-embedded .pf-v5-c-form__group{margin:0!important;padding:0!important;gap:5px!important}
+html.bw-embedded .pf-v5-c-form__group-label,html.bw-embedded .pf-v5-c-form__label{padding:0!important;margin:0!important;font-size:13px;font-weight:600;color:var(--bw-ink)}
+html.bw-embedded .pf-v5-c-form__label-text,html.bw-embedded label{color:var(--bw-ink);font-size:13px;font-weight:600}
+html.bw-embedded .pf-v5-c-form-control{display:flex;align-items:center;min-height:44px;background:var(--bw-field)!important;border:1px solid var(--bw-line)!important;border-radius:9px!important;box-shadow:none!important;padding:0!important}
+html.bw-embedded .pf-v5-c-form-control::before,html.bw-embedded .pf-v5-c-form-control::after{display:none!important}
+html.bw-embedded .pf-v5-c-form-control input,html.bw-embedded .pf-v5-c-form-control select,html.bw-embedded .pf-v5-c-form-control textarea,input.bw-field{width:100%;min-height:42px;font:inherit;color:var(--bw-ink)!important;background:transparent!important;border:0!important;border-radius:8px!important;box-shadow:none!important;padding:10px 12px!important}
+html.bw-embedded .pf-v5-c-form-control:focus-within{border-color:var(--bw-accent)!important;outline:2px solid var(--bw-accent);outline-offset:1px}
+html.bw-embedded .pf-v5-c-form-control.pf-m-error,html.bw-embedded .pf-v5-c-form-control:has([aria-invalid=true]){border-color:var(--bw-danger)!important}
+html.bw-embedded .pf-v5-c-helper-text__item.pf-m-error,html.bw-embedded .pf-v5-c-form__helper-text.pf-m-error{color:var(--bw-danger)!important}
+html.bw-embedded .pf-v5-c-input-group{display:flex;gap:0;border-radius:9px;overflow:visible}
+html.bw-embedded .pf-v5-c-input-group .pf-v5-c-form-control{border-start-end-radius:0!important;border-end-end-radius:0!important}
+html.bw-embedded .pf-v5-c-input-group .pf-v5-c-button{height:44px;padding:0 13px;border:1px solid var(--bw-line)!important;border-inline-start:0!important;background:var(--bw-field)!important;color:var(--bw-muted)!important;border-radius:0 9px 9px 0!important;box-shadow:none!important}
+html.bw-embedded[dir=rtl] .pf-v5-c-input-group .pf-v5-c-button{border-radius:9px 0 0 9px!important}
+html.bw-embedded a{color:var(--bw-accent);font-size:13px;text-decoration:none}
+html.bw-embedded a:hover{text-decoration:underline}
+html.bw-embedded #kc-form-options,html.bw-embedded .pf-v5-c-check__label{font-size:13px;color:var(--bw-muted)}
+html.bw-embedded input[type=checkbox]{accent-color:#3156d3}
+html.bw-embedded #kc-form-buttons{margin:2px 0 0!important;padding:0!important}
+html.bw-embedded .pf-v5-c-button.pf-m-primary{width:100%;min-height:44px;border:0!important;border-radius:9px!important;background:#3156d3!important;color:#fff!important;font:600 14px/1.4 Inter,system-ui,sans-serif;box-shadow:none!important}
+html.bw-embedded .pf-v5-c-button.pf-m-primary:hover{background:#2445b9!important}
+html.bw-embedded .pf-v5-c-button.pf-m-primary::after{display:none!important}
+html.bw-embedded .pf-v5-c-login__main-footer-band{padding-block:12px 0!important;font-size:13px}
+html.bw-embedded.bw-primary-form #kc-registration-container,html.bw-embedded.bw-primary-form #kc-registration{display:none!important}
+html.bw-embedded .pf-v5-c-login__main-footer-band-item{background:transparent!important;border:0!important;margin:0!important;padding:0!important}
+html.bw-embedded .pf-v5-c-login__main-footer-links{margin:0!important;padding:0!important}
+html.bw-embedded .pf-v5-c-alert{margin:0 0 12px!important}
+html.bw-embedded :focus-visible{outline:2px solid var(--bw-accent);outline-offset:2px}
