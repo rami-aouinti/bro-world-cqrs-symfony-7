@@ -18,6 +18,8 @@ export function AccountInvoices() {
   const [error, setError] = useState(false);
   const [downloading, setDownloading] = useState(null);
   const [downloadError, setDownloadError] = useState('');
+  const [emailing, setEmailing] = useState(null);
+  const [emailResults, setEmailResults] = useState({});
   const dates = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeZone: 'UTC'});
 
   useEffect(() => {
@@ -57,6 +59,19 @@ export function AccountInvoices() {
     }
   }
 
+  async function emailInvoice(invoice) {
+    setEmailing(invoice.id);
+    let status = 'invoice.emailQueued';
+    try {
+      await call(endpoint + '/' + encodeURIComponent(invoice.id) + '/email', {method: 'POST'});
+    } catch (error) {
+      status = error.status === 422 ? 'invoice.emailVerified' : 'invoice.emailFailed';
+    } finally {
+      setEmailResults(results => ({...results, [invoice.id]: status}));
+      setEmailing(null);
+    }
+  }
+
   return <section className="card" aria-labelledby="account-invoices-title">
     <div className="row">
       <h2 id="account-invoices-title">{t('account.invoices')}</h2>
@@ -77,10 +92,17 @@ export function AccountInvoices() {
           <Link to={'/orders/' + encodeURIComponent(invoice.orderId)}>{t('invoice.viewOrder')}</Link>
         </div>
         {invoice.documentReady
-          ? <button type="button" className="secondary" disabled={downloading !== null}
+          ? <div className="row"><button type="button" className="secondary" disabled={downloading !== null}
               aria-label={t('invoice.downloadNamed', {number: invoice.number})} onClick={() => download(invoice)}>
               {t(downloading === invoice.id ? 'invoice.downloading' : 'invoice.download')}
             </button>
+            <button type="button" className="secondary"
+              disabled={emailing !== null || emailResults[invoice.id] === 'invoice.emailQueued'}
+              aria-label={t('invoice.emailNamed', {number: invoice.number})} onClick={() => emailInvoice(invoice)}>
+              {t(emailing === invoice.id ? 'invoice.emailSending' : 'invoice.emailAction')}
+            </button>
+            {emailResults[invoice.id] && <span role="status">{t(emailResults[invoice.id])}</span>}
+          </div>
           : <span className="muted">{t('invoice.pending')}</span>}
       </li>)}
     </ul>}

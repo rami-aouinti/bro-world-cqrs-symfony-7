@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller;
 
 use App\Billing\Application\Document\GetInvoicePdf;
+use App\Billing\Application\Document\RequestInvoiceEmail;
 use App\Billing\Application\Invoice\GetInvoice;
 use App\Billing\Application\Invoice\InvoiceConflict;
 use App\Billing\Application\Invoice\IssueInvoice;
@@ -109,6 +110,24 @@ final readonly class InvoiceController
         );
 
         return $response;
+    }
+
+    #[Route('/billing/invoices/{id}/email', requirements: ['id' => self::UUID], methods: ['POST'])]
+    public function email(string $id, #[CurrentUser] TokenUser $user): JsonResponse
+    {
+        if ($user->email === null || strlen($user->email) > 254 || !filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
+            return $this->response(['error' => 'A verified email address is required'], 422);
+        }
+
+        try {
+            $this->commands->handle(new RequestInvoiceEmail(strtolower($id), $this->ownerHash($user), $user->email));
+
+            return $this->response(['accepted' => true], 202);
+        } catch (\OutOfBoundsException) {
+            return $this->response(['error' => 'Invoice not found'], 404);
+        } catch (\DomainException) {
+            return $this->response(['error' => 'Invoice PDF is pending'], 409);
+        }
     }
 
     private function ownerHash(TokenUser $user): string

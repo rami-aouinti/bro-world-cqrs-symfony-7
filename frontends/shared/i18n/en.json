@@ -833,5 +833,11 @@
   "invoice.downloading": "Downloading…",
   "invoice.pending": "PDF pending",
   "invoice.firstPage": "Latest invoices",
-  "invoice.older": "Older invoices"
+  "invoice.older": "Older invoices",
+  "invoice.emailAction": "Receive by email",
+  "invoice.emailNamed": "Receive invoice {{number}} by email",
+  "invoice.emailSending": "Requesting…",
+  "invoice.emailQueued": "Email request accepted.",
+  "invoice.emailVerified": "A verified account email is required.",
+  "invoice.emailFailed": "Could not request the invoice email."
 }

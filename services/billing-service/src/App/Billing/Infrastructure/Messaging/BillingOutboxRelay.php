@@ -6,6 +6,7 @@ namespace App\Billing\Infrastructure\Messaging;
 
 use App\Shared\Contract\Billing\InvoiceDocumentReady;
 use App\Shared\Contract\Billing\InvoiceIssued;
+use App\Shared\Contract\Billing\InvoiceEmailRequested;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
@@ -44,21 +45,22 @@ final readonly class BillingOutboxRelay
 
             try {
                 $payload = json_decode((string) $row['payload'], true, 32, JSON_THROW_ON_ERROR);
-                if (!is_array($payload)
-                    || !is_string($payload['order_id'] ?? null)
-                    || !is_string($payload['invoice_number'] ?? null)
-                    || !is_string($payload[$type === InvoiceIssued::ROUTING_KEY ? 'issued_at' : 'ready_at'] ?? null)
-                ) {
+                if (!is_array($payload)) {
                     throw new \UnexpectedValueException('Invalid billing event payload');
                 }
                 $message = match ($type) {
                     InvoiceIssued::ROUTING_KEY => new InvoiceIssued(
-                        $eventId, $invoiceId, $payload['order_id'], $payload['invoice_number'], $payload['issued_at'],
+                        $eventId, $invoiceId, $this->field($payload, 'order_id'),
+                        $this->field($payload, 'invoice_number'), $this->field($payload, 'issued_at'),
                     ),
                     InvoiceDocumentReady::ROUTING_KEY => new InvoiceDocumentReady(
-                        $eventId, $invoiceId, $payload['order_id'], $payload['invoice_number'], $payload['ready_at'],
+                        $eventId, $invoiceId, $this->field($payload, 'order_id'),
+                        $this->field($payload, 'invoice_number'), $this->field($payload, 'ready_at'),
                     ),
-                    default => throw new \UnexpectedValueException('Unsupported billing event'),
+                    InvoiceEmailRequested::ROUTING_KEY => new InvoiceEmailRequested(
+                        $eventId, $this->field($payload, 'invoice_number'), $this->field($payload, 'recipient'),
+                    ),
+                    default => throw new \UnexpectedValueException('Unsupported billing event type'),
                 };
                 $this->sender->send(new Envelope($message, [
                     new AmqpStamp($type, AMQP_NOPARAM, ['delivery_mode' => 2, 'message_id' => $eventId]),
@@ -79,12 +81,25 @@ final readonly class BillingOutboxRelay
             }
 
             $this->db->executeStatement(
-                'UPDATE billing_invoice_outbox SET published_at = UTC_TIMESTAMP(6), retry_after = NULL
+                'UPDATE billing_invoice_outbox
+                 SET published_at = UTC_TIMESTAMP(6), retry_after = NULL,
+                     payload = IF(event_type = ?, JSON_REMOVE(payload, \'$.recipient\'), payload)
                  WHERE invoice_id = ? AND event_type = ?',
-                [$invoiceId, $type],
+                [InvoiceEmailRequested::ROUTING_KEY, $invoiceId, $type],
             );
 
             return true;
         });
+    }
+
+    /** @param array<mixed> $payload */
+    private function field(array $payload, string $key): string
+    {
+        $value = $payload[$key] ?? null;
+        if (!is_string($value)) {
+            throw new \UnexpectedValueException('Invalid billing event payload');
+        }
+
+        return $value;
     }
 }

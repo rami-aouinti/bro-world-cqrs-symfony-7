@@ -24,6 +24,8 @@ framework:
                     queues:
                         billing_integration_events:
                             binding_keys: ['billing.invoice.issued.v1', 'billing.invoice.document_ready.v1']
+                        notification_invoice_email:
+                            binding_keys: ['billing.invoice.email_requested.v1']
             billing_order_invoices:
                 dsn: '%env(BILLING_AMQP_DSN)%'
                 failure_transport: billing_order_invoice_failures

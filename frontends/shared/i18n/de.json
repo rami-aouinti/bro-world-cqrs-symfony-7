@@ -833,5 +833,11 @@
   "invoice.downloading": "Wird heruntergeladen…",
   "invoice.pending": "PDF in Vorbereitung",
   "invoice.firstPage": "Neueste Rechnungen",
-  "invoice.older": "Ältere Rechnungen"
+  "invoice.older": "Ältere Rechnungen",
+  "invoice.emailAction": "Per E-Mail erhalten",
+  "invoice.emailNamed": "Rechnung {{number}} per E-Mail erhalten",
+  "invoice.emailSending": "Wird angefordert…",
+  "invoice.emailQueued": "E-Mail-Anfrage angenommen.",
+  "invoice.emailVerified": "Eine bestätigte E-Mail-Adresse ist erforderlich.",
+  "invoice.emailFailed": "Die Rechnungs-E-Mail konnte nicht angefordert werden."
 }

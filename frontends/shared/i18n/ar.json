@@ -893,5 +893,11 @@
   "invoice.downloading": "جارٍ التنزيل…",
   "invoice.pending": "ملف PDF قيد الإعداد",
   "invoice.firstPage": "أحدث الفواتير",
-  "invoice.older": "الفواتير الأقدم"
+  "invoice.older": "الفواتير الأقدم",
+  "invoice.emailAction": "الاستلام عبر البريد الإلكتروني",
+  "invoice.emailNamed": "استلام الفاتورة {{number}} عبر البريد الإلكتروني",
+  "invoice.emailSending": "جارٍ إرسال الطلب…",
+  "invoice.emailQueued": "تم قبول طلب البريد الإلكتروني.",
+  "invoice.emailVerified": "يلزم عنوان بريد إلكتروني مؤكّد.",
+  "invoice.emailFailed": "تعذّر طلب إرسال الفاتورة بالبريد الإلكتروني."
 }

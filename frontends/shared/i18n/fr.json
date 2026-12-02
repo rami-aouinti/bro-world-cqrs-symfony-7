@@ -833,5 +833,11 @@
   "invoice.downloading": "Téléchargement…",
   "invoice.pending": "PDF en préparation",
   "invoice.firstPage": "Dernières factures",
-  "invoice.older": "Factures précédentes"
+  "invoice.older": "Factures précédentes",
+  "invoice.emailAction": "Recevoir par e-mail",
+  "invoice.emailNamed": "Recevoir la facture {{number}} par e-mail",
+  "invoice.emailSending": "Demande en cours…",
+  "invoice.emailQueued": "Demande d’e-mail acceptée.",
+  "invoice.emailVerified": "Une adresse e-mail vérifiée est requise.",
+  "invoice.emailFailed": "Impossible de demander l’envoi de la facture."
 }

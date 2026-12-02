@@ -792,6 +792,7 @@ services:
       MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
       REDIS_DSN: redis://redis:6379
       ELASTIC_HOST: elasticsearch:9200
+      NOTIFICATION_SHOP_ORIGIN: ${NOTIFICATION_SHOP_ORIGIN:-http://localhost:5173}
     depends_on:
       mysql-notification: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -819,6 +820,15 @@ services:
       mercure: {condition: service_started}
     restart: unless-stopped
     stop_grace_period: 30s
+  notification-invoice-worker:
+    profiles: [billing-notifications]
+    image: bro-world/notification-service:local
+    environment: *notification-env
+    command: ["php", "bin/console", "messenger:consume", "notification_invoice_email", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      mysql-notification: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
   mailpit:
     profiles: [notification]
     image: axllent/mailpit:v1.21.8

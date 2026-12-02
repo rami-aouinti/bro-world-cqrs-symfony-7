@@ -36,7 +36,7 @@ The OpenAPI request schema is in `infrastructure/platform/swagger/specs/billing.
 
 The first version uses one issuer and one global number series. Use the same seller throughout an installation. The DBAL write repository serializes issuance through an InnoDB series row and commits the snapshot, number and `billing.invoice.issued.v1` outbox entry together. Read handlers query the committed projection of the invoice table through a separate read port. Outbox rows contain identifiers and issuance metadata.
 
-The existing `OrderPaid` contract carries the order ID, delivery address and payment time. The Order invoice-request workflow below supplies a complete snapshot for asynchronous issuance. The admin endpoint trusts its operator to verify the payment and snapshot before submitting. Credit notes, Notification, fiscal rules, DATEV and electronic invoicing are future work.
+The existing `OrderPaid` contract carries the order ID, delivery address and payment time. The Order invoice-request workflow below supplies a complete snapshot for asynchronous issuance. The admin endpoint trusts its operator to verify the payment and snapshot before submitting. Credit notes, fiscal rules, DATEV and electronic invoicing are future work.
 
 After rebuilding, apply the Billing migration using the startup command above. Verify matching replays, changed-snapshot conflicts, concurrent submissions and owner isolation against MySQL. The unit suite includes calculation and replay-fingerprint coverage.
 
@@ -72,8 +72,7 @@ The relay records publication only after broker confirmation. Delivery is
 at least once. Consumers should deduplicate using the stable event UUID
 carried in the contract and AMQP message ID. Consumers should handle each
 event independently. Payloads contain identifiers, the invoice number and
-a timestamp. The Notification service still needs a consumer and a verified
-recipient lookup before it can send a customer message.
+a timestamp. The customer-requested email flow is documented below.
 
 ## Issue a paid Order invoice asynchronously
 
@@ -103,3 +102,24 @@ increment, including when invoicing a previously paid order. Use this flow
 or the direct Billing admin API consistently for each order. Restrict
 access to Order storage and Billing's RabbitMQ queues since this integration
 carries billing parties.
+
+## Request an invoice email
+
+`POST /api/billing/invoices/{id}/email` is available for an owned invoice
+with an archived PDF. The Store exposes it in **My invoices**. The request
+uses the verified email claim from the customer's Keycloak session. It queues
+one email per invoice and repeated requests return the same acceptance status.
+The email contains a link to the authenticated Store profile.
+
+Rebuild and recreate Billing, its outbox worker, Notification and Shop.
+Start the existing SMTP worker and the invoice event consumer:
+
+```bash
+dc --profile notification --profile billing-notifications up -d notification-worker notification-invoice-worker
+```
+
+Set `NOTIFICATION_SHOP_ORIGIN` to the public Store origin when it differs from
+`http://localhost:5173`. Use Mailpit to verify local delivery. Billing removes
+the recipient from its published outbox payload after the broker confirms the
+message. Restrict broker access to the invoice email queue and the failure
+queue, which can retain recipient data. The event UUID deduplicates SMTP jobs.
