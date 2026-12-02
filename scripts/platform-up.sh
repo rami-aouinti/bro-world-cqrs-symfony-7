@@ -14,7 +14,7 @@ if [[ ! -f .env.microservices ]]; then
 fi
 scripts/platform-lock.sh
 dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml)
-"${dc[@]}" build user-service catalog-service inventory-service
+"${dc[@]}" build user-service catalog-service inventory-service shipping-service
 "${dc[@]}" up -d --wait mysql-user mysql-catalog mysql-inventory rabbitmq redis elasticsearch keycloak-db
 "${dc[@]}" up -d keycloak
 # Ensure all bindings and schemas exist before any HTTP writes or publishers.
