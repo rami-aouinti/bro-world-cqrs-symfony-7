@@ -14,7 +14,7 @@ jobs:
       - run: ./scripts/platform-lock.sh
       - name: PHP lint and domain tests
         run: |
-          for service in user catalog inventory; do
+          for service in user catalog inventory order; do
             docker run --rm -v "$PWD:/workspace" -w "/workspace/services/$service-service" bro-world/php84-toolchain sh -ec '
               composer install --no-scripts --no-interaction --prefer-dist
               find src migrations ../../packages -name "*.php" -not -path "*/vendor/*" -print0 | xargs -0 -n1 php -l
