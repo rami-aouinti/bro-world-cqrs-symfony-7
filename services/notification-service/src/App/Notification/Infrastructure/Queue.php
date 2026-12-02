@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+namespace App\Notification\Infrastructure;
+use App\Notification\Application\SendNotification;
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+final readonly class Queue {
+ public function __construct(private Connection $db){}
+ public function enqueue(SendNotification $c):array{
+  if(!Uuid::isValid($c->id))throw new \InvalidArgumentException('UUID required');
+  $payload=json_encode($c->notification->payload(),JSON_THROW_ON_ERROR);$hash=hash('sha256',$c->notification->channel().$payload);
+  return $this->db->transactional(function()use($c,$payload,$hash){
+   $inserted=$this->db->executeStatement("INSERT INTO notifications(id,actor_hash,request_hash,channel,payload,available_at,created_at) VALUES(?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE id=id",[$c->id,$c->actor,$hash,$c->notification->channel(),$payload]);
+   $row=$this->db->fetchAssociative('SELECT id,actor_hash,request_hash,status FROM notifications WHERE id=? FOR UPDATE',[$c->id]);
+   if(!$row||!hash_equals($row['actor_hash'],$c->actor)||!hash_equals($row['request_hash'],$hash))throw new \DomainException('Idempotency conflict');
+   if($inserted===1)$this->event($c->id,'queued');
+   return ['id'=>$row['id'],'status'=>$row['status']];
+  });
+ }
+ public function claim():?array{
+  return $this->db->transactional(function(){
+   $row=$this->db->fetchAssociative("SELECT * FROM notifications WHERE (status='queued' AND available_at<=UTC_TIMESTAMP(6)) OR (status='processing' AND lease_until<UTC_TIMESTAMP(6)) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED");
+   if(!$row)return null;
+   if((int)$row['attempts']>=5){$this->db->executeStatement("UPDATE notifications SET status='failed',lease_token=NULL,lease_until=NULL,completed_at=UTC_TIMESTAMP(6),payload=JSON_OBJECT() WHERE id=?",[$row['id']]);$this->event($row['id'],'failed');return null;}
+   $token=Uuid::uuid4()->toString();
+   $this->db->executeStatement("UPDATE notifications SET status='processing',attempts=attempts+1,lease_token=?,lease_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 90 SECOND) WHERE id=?",[$token,$row['id']]);$this->event($row['id'],'processing');$row['lease_token']=$token;$row['attempts']=(int)$row['attempts']+1;return $row;
+  });
+ }
+ public function finish(array $job,bool $success):void{
+  $this->db->transactional(function()use($job,$success){
+   $status=$success?'sent':($job['attempts']>=5?'failed':'queued');
+   $terminal=$status!=='queued';$delay=min(300,10*(2**($job['attempts']-1)));
+   $sql="UPDATE notifications SET status=?,lease_token=NULL,lease_until=NULL,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL ".$delay." SECOND)".($terminal?',completed_at=UTC_TIMESTAMP(6),payload=JSON_OBJECT()':'')." WHERE id=? AND lease_token=? AND status='processing'";
+   if($this->db->executeStatement($sql,[$status,$job['id'],$job['lease_token']]))$this->event($job['id'],$status==='queued'?'retry_scheduled':$status);
+  });
+ }
+ private function event(string $id,string $type):void{$this->db->executeStatement('INSERT INTO notification_events(notification_id,event_type,occurred_at) VALUES(?,?,UTC_TIMESTAMP(6))',[$id,$type]);}
+}

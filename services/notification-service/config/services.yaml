@@ -1,0 +1,19 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\Notification\Application\CommandHandler: ~
+    App\Notification\Application\QueryHandler: ~
+    App\Notification\Infrastructure\Queue: ~
+    App\Notification\Infrastructure\SmtpTransport:
+        arguments:
+            $dsn: '%env(NOTIFICATION_SMTP_DSN)%'
+            $sender: '%env(NOTIFICATION_FROM)%'
+    App\Notification\Infrastructure\MercureTransport:
+        arguments:
+            $url: '%env(NOTIFICATION_MERCURE_URL)%'
+            $secret: '%env(NOTIFICATION_MERCURE_PUBLISHER_KEY)%'
+    App\Notification\Infrastructure\Worker: ~
+    App\Notification\Infrastructure\ConsumeCommand: ~
+    UI\Http\Rest\Controller\NotificationController:
+        tags: ['controller.service_arguments']
