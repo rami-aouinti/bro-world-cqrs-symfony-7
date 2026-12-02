@@ -19,4 +19,4 @@ export function LanguageSelect(){
  return <div ref={wrap} className="bw-language-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}><button ref={trigger} type="button" className="store-icon bw-language-trigger" aria-label={t('language')+': '+current.name} aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(v=>!v)}><Flag locale={current.id}/><svg className="bw-language-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" stroke="currentColor" fill="none" strokeWidth="1.5"/></svg></button>{open&&<div id={id} className="bw-language-options" role="group" aria-label={t('language')}>{languages.map(l=><button type="button" key={l.id} lang={l.id} aria-pressed={locale===l.id} onClick={()=>{setLocale(l.id);setOpen(false);trigger.current?.focus()}}><Flag locale={l.id}/><span>{l.name}</span>{locale===l.id&&<span aria-hidden="true" className="bw-language-check">✓</span>}</button>)}</div>}</div>
 }
 
-export function T({children}){const {t}=useLocale();return t(children)}
+export function T({children,options}){const {t}=useLocale();return t(children,options)}

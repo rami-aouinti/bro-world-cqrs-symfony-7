@@ -16,7 +16,7 @@ export function Payments({call}){
  const {data,error,refresh}=useResource(call,'/api/payments/admin?'+new URLSearchParams({limit:20,offset:page*20,...(status?{status}:{})}));
  useEffect(()=>setSelected(null),[status,page,data]);
  const rows=data?.items||[];
- return <><section className="admin-welcome"><p className="eyebrow">FINANCE / PAYMENT OPERATIONS</p><h1><T>{"Paiements"}</T></h1><p>Suivi des autorisations, captures et remboursements simulés.</p></section>
+ return <><section className="admin-welcome"><p className="eyebrow">FINANCE / PAYMENT OPERATIONS</p><h1><T>{"Paiements"}</T></h1><p><T>{"Suivi des autorisations, captures et remboursements simulés."}</T></p></section>
  <div className="grid">{[['Opérations sur cette page',rows.length],['Captures sur cette page',rows.filter(x=>['captured','partially_refunded','refunded'].includes(x.status)).length],['Refus sur cette page',rows.filter(x=>x.status==='declined').length]].map(([label,value])=><MetricCard key={label} label={t(label)} value={data?value:null}/>)}</div>
  <div className="row"><label><T>{"Statut"}</T><select value={status} onChange={e=>{setStatus(e.target.value);setPage(0)}}><option value=""><T>{"Tous"}</T></option>{statuses.map(s=><option key={s}>{s}</option>)}</select></label><button className="secondary" onClick={refresh}><T>{"Actualiser"}</T></button><Button variant="secondary" disabled={!rows.length} onClick={()=>downloadCsv("payments-page-"+(page+1)+".csv",["order_id","cents","currency","status","captured_cents","refunded_cents","created_at"].map(key=>({title:key,value:r=>r[key]})),rows)}><T>{"Exporter cette page CSV"}</T></Button></div>
  {error&&<p role="alert" className="error">{error}</p>}{!data&&!error&&<LoadingState/>}
