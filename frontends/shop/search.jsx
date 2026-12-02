@@ -1,25 +1,8 @@
 import {useLocale} from '../shared/locale';
-import React,{useEffect,useState,useId} from 'react';
+import React,{useState,useId} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Search,ArrowUpRight,LoaderCircle} from 'lucide-react';
-import {api} from '../shared/api';
-
-function useSuggestions(value,enabled){
- const query=value.trim();
- const [result,setResult]=useState({query:'',items:[],status:'idle'});
- useEffect(()=>{
-  if(!enabled||query.length<2)return;
-  const controller=new AbortController();
-  const timer=setTimeout(()=>{
-   setResult({query,items:[],status:'loading'});
-   api('/api/catalog/public/suggestions?'+new URLSearchParams({q:query}),{signal:controller.signal})
-    .then(d=>{if(!controller.signal.aborted)setResult({query,items:Array.isArray(d?.items)?d.items.slice(0,8):[],status:'ready'})})
-    .catch(()=>{if(!controller.signal.aborted)setResult({query,items:[],status:'error'})});
-  },250);
-  return()=>{clearTimeout(timer);controller.abort()};
- },[query,enabled]);
- return enabled&&query.length>=2?(result.query===query?result:{query,items:[],status:'loading'}):{items:[],status:'idle'};
-}
+import {useSuggestions} from './catalog-hooks';
 
 export function SearchSuggestions({value,onChange}){
  const {t}=useLocale(),navigate=useNavigate(),id=useId();
