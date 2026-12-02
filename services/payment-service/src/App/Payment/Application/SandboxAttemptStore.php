@@ -80,7 +80,7 @@ final readonly class SandboxAttemptStore
 
     public function history(string $owner): array
     {
-        $rows=$this->db->fetchAllAssociative('SELECT a.id,a.provider,a.scenario,a.status,a.cents,a.currency,a.created_at,a.updated_at,(SELECT COALESCE(SUM(r.cents),0) FROM payment_sandbox_refunds r WHERE r.attempt_id=a.id AND r.status IN ('created','pending','succeeded')) AS reserved_refund_cents,(SELECT COALESCE(SUM(r.cents),0) FROM payment_sandbox_refunds r WHERE r.attempt_id=a.id AND r.status='succeeded') AS refunded_cents FROM payment_sandbox_attempts a WHERE a.owner_hash=? ORDER BY a.created_at DESC,a.id DESC LIMIT 50',[$owner]);
+        $rows=$this->db->fetchAllAssociative("SELECT a.id,a.provider,a.scenario,a.status,a.cents,a.currency,a.created_at,a.updated_at,(SELECT COALESCE(SUM(r.cents),0) FROM payment_sandbox_refunds r WHERE r.attempt_id=a.id AND r.status IN ('created','pending','succeeded')) AS reserved_refund_cents,(SELECT COALESCE(SUM(r.cents),0) FROM payment_sandbox_refunds r WHERE r.attempt_id=a.id AND r.status='succeeded') AS refunded_cents FROM payment_sandbox_attempts a WHERE a.owner_hash=? ORDER BY a.created_at DESC,a.id DESC LIMIT 50",[$owner]);
         return array_map(static fn(array $r)=>array_replace($r,['cents'=>(int)$r['cents'],'reserved_refund_cents'=>(int)$r['reserved_refund_cents'],'refunded_cents'=>(int)$r['refunded_cents']]),$rows);
     }
 
