@@ -1,0 +1,17 @@
+name: Enterprise services QA
+on:
+  push:
+    paths: ['services/**','packages/shared-core-bundle/**','scripts/enterprise-service-qa.sh','.github/workflows/enterprise-services-qa.yml']
+  pull_request:
+    paths: ['services/**','packages/shared-core-bundle/**','scripts/enterprise-service-qa.sh','.github/workflows/enterprise-services-qa.yml']
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        service: [billing, reporting, returns, marketing, cart, support, loyalty, recommendation, fraud, procurement]
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/enterprise-service-qa.sh ${{ matrix.service }}

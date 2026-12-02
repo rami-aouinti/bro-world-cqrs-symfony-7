@@ -96,6 +96,106 @@ services:
         paths: [/api/notifications]
         methods: [GET, PUT]
         strip_path: false
+  - name: billing-service
+    url: http://billing-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: billing-api
+        paths: [/api/billing]
+        methods: [GET, PUT]
+        strip_path: false
+  - name: reporting-service
+    url: http://reporting-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: reporting-api
+        paths: [/api/reporting]
+        methods: [GET, PUT]
+        strip_path: false
+  - name: returns-service
+    url: http://returns-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: returns-api
+        paths: [/api/returns]
+        methods: [GET, PUT]
+        strip_path: false
+  - name: marketing-service
+    url: http://marketing-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: marketing-api
+        paths: [/api/marketing]
+        methods: [GET, PUT]
+        strip_path: false
+  - name: cart-service
+    url: http://cart-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: cart-api
+        paths: [/api/cart]
+        methods: [GET, PUT]
+        strip_path: false
+  - name: support-service
+    url: http://support-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: support-api
+        paths: [/api/support]
+        methods: [GET, PUT]
+        strip_path: false
+  - name: loyalty-service
+    url: http://loyalty-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: loyalty-api
+        paths: [/api/loyalty]
+        methods: [GET, PUT]
+        strip_path: false
+  - name: recommendation-service
+    url: http://recommendation-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: recommendation-api
+        paths: [/api/recommendation]
+        methods: [GET, PUT]
+        strip_path: false
+  - name: fraud-service
+    url: http://fraud-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: fraud-api
+        paths: [/api/fraud]
+        methods: [GET, PUT]
+        strip_path: false
+  - name: procurement-service
+    url: http://procurement-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: procurement-api
+        paths: [/api/procurement]
+        methods: [GET, PUT]
+        strip_path: false
 plugins:
   - name: correlation-id
     config:

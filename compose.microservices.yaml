@@ -170,6 +170,536 @@ services:
     depends_on:
       mysql-configuration: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-billing:
+    profiles: [billing]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${BILLING_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: billing_db
+      MYSQL_USER: billing_app
+      MYSQL_PASSWORD: ${BILLING_DB_PASSWORD:-}
+    volumes: [mysql-billing-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  billing-service:
+    profiles: [billing]
+    image: bro-world/billing-service:local
+    build:
+      <<: *build
+      args: {SERVICE: billing}
+    environment: &billing-env
+      SERVICE_NAME: billing-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${BILLING_APP_SECRET:-}
+      DATABASE_HOST: mysql-billing
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: billing_db
+      DATABASE_USER: billing_app
+      DATABASE_PASSWORD: ${BILLING_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-billing: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  billing-migrate:
+    image: bro-world/billing-service:local
+    profiles: [billing-maintenance]
+    environment: *billing-env
+    depends_on:
+      mysql-billing: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-reporting:
+    profiles: [reporting]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${REPORTING_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: reporting_db
+      MYSQL_USER: reporting_app
+      MYSQL_PASSWORD: ${REPORTING_DB_PASSWORD:-}
+    volumes: [mysql-reporting-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  reporting-service:
+    profiles: [reporting]
+    image: bro-world/reporting-service:local
+    build:
+      <<: *build
+      args: {SERVICE: reporting}
+    environment: &reporting-env
+      SERVICE_NAME: reporting-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${REPORTING_APP_SECRET:-}
+      DATABASE_HOST: mysql-reporting
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: reporting_db
+      DATABASE_USER: reporting_app
+      DATABASE_PASSWORD: ${REPORTING_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-reporting: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  reporting-migrate:
+    image: bro-world/reporting-service:local
+    profiles: [reporting-maintenance]
+    environment: *reporting-env
+    depends_on:
+      mysql-reporting: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-returns:
+    profiles: [returns]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${RETURNS_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: returns_db
+      MYSQL_USER: returns_app
+      MYSQL_PASSWORD: ${RETURNS_DB_PASSWORD:-}
+    volumes: [mysql-returns-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  returns-service:
+    profiles: [returns]
+    image: bro-world/returns-service:local
+    build:
+      <<: *build
+      args: {SERVICE: returns}
+    environment: &returns-env
+      SERVICE_NAME: returns-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${RETURNS_APP_SECRET:-}
+      DATABASE_HOST: mysql-returns
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: returns_db
+      DATABASE_USER: returns_app
+      DATABASE_PASSWORD: ${RETURNS_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-returns: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  returns-migrate:
+    image: bro-world/returns-service:local
+    profiles: [returns-maintenance]
+    environment: *returns-env
+    depends_on:
+      mysql-returns: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-marketing:
+    profiles: [marketing]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MARKETING_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: marketing_db
+      MYSQL_USER: marketing_app
+      MYSQL_PASSWORD: ${MARKETING_DB_PASSWORD:-}
+    volumes: [mysql-marketing-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  marketing-service:
+    profiles: [marketing]
+    image: bro-world/marketing-service:local
+    build:
+      <<: *build
+      args: {SERVICE: marketing}
+    environment: &marketing-env
+      SERVICE_NAME: marketing-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${MARKETING_APP_SECRET:-}
+      DATABASE_HOST: mysql-marketing
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: marketing_db
+      DATABASE_USER: marketing_app
+      DATABASE_PASSWORD: ${MARKETING_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-marketing: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  marketing-migrate:
+    image: bro-world/marketing-service:local
+    profiles: [marketing-maintenance]
+    environment: *marketing-env
+    depends_on:
+      mysql-marketing: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-cart:
+    profiles: [cart]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${CART_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: cart_db
+      MYSQL_USER: cart_app
+      MYSQL_PASSWORD: ${CART_DB_PASSWORD:-}
+    volumes: [mysql-cart-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  cart-service:
+    profiles: [cart]
+    image: bro-world/cart-service:local
+    build:
+      <<: *build
+      args: {SERVICE: cart}
+    environment: &cart-env
+      SERVICE_NAME: cart-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${CART_APP_SECRET:-}
+      DATABASE_HOST: mysql-cart
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: cart_db
+      DATABASE_USER: cart_app
+      DATABASE_PASSWORD: ${CART_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-cart: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  cart-migrate:
+    image: bro-world/cart-service:local
+    profiles: [cart-maintenance]
+    environment: *cart-env
+    depends_on:
+      mysql-cart: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-support:
+    profiles: [support]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${SUPPORT_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: support_db
+      MYSQL_USER: support_app
+      MYSQL_PASSWORD: ${SUPPORT_DB_PASSWORD:-}
+    volumes: [mysql-support-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  support-service:
+    profiles: [support]
+    image: bro-world/support-service:local
+    build:
+      <<: *build
+      args: {SERVICE: support}
+    environment: &support-env
+      SERVICE_NAME: support-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${SUPPORT_APP_SECRET:-}
+      DATABASE_HOST: mysql-support
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: support_db
+      DATABASE_USER: support_app
+      DATABASE_PASSWORD: ${SUPPORT_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-support: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  support-migrate:
+    image: bro-world/support-service:local
+    profiles: [support-maintenance]
+    environment: *support-env
+    depends_on:
+      mysql-support: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-loyalty:
+    profiles: [loyalty]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LOYALTY_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: loyalty_db
+      MYSQL_USER: loyalty_app
+      MYSQL_PASSWORD: ${LOYALTY_DB_PASSWORD:-}
+    volumes: [mysql-loyalty-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  loyalty-service:
+    profiles: [loyalty]
+    image: bro-world/loyalty-service:local
+    build:
+      <<: *build
+      args: {SERVICE: loyalty}
+    environment: &loyalty-env
+      SERVICE_NAME: loyalty-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${LOYALTY_APP_SECRET:-}
+      DATABASE_HOST: mysql-loyalty
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: loyalty_db
+      DATABASE_USER: loyalty_app
+      DATABASE_PASSWORD: ${LOYALTY_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-loyalty: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  loyalty-migrate:
+    image: bro-world/loyalty-service:local
+    profiles: [loyalty-maintenance]
+    environment: *loyalty-env
+    depends_on:
+      mysql-loyalty: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-recommendation:
+    profiles: [recommendation]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${RECOMMENDATION_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: recommendation_db
+      MYSQL_USER: recommendation_app
+      MYSQL_PASSWORD: ${RECOMMENDATION_DB_PASSWORD:-}
+    volumes: [mysql-recommendation-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  recommendation-service:
+    profiles: [recommendation]
+    image: bro-world/recommendation-service:local
+    build:
+      <<: *build
+      args: {SERVICE: recommendation}
+    environment: &recommendation-env
+      SERVICE_NAME: recommendation-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${RECOMMENDATION_APP_SECRET:-}
+      DATABASE_HOST: mysql-recommendation
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: recommendation_db
+      DATABASE_USER: recommendation_app
+      DATABASE_PASSWORD: ${RECOMMENDATION_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-recommendation: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  recommendation-migrate:
+    image: bro-world/recommendation-service:local
+    profiles: [recommendation-maintenance]
+    environment: *recommendation-env
+    depends_on:
+      mysql-recommendation: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-fraud:
+    profiles: [fraud]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${FRAUD_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: fraud_db
+      MYSQL_USER: fraud_app
+      MYSQL_PASSWORD: ${FRAUD_DB_PASSWORD:-}
+    volumes: [mysql-fraud-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  fraud-service:
+    profiles: [fraud]
+    image: bro-world/fraud-service:local
+    build:
+      <<: *build
+      args: {SERVICE: fraud}
+    environment: &fraud-env
+      SERVICE_NAME: fraud-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${FRAUD_APP_SECRET:-}
+      DATABASE_HOST: mysql-fraud
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: fraud_db
+      DATABASE_USER: fraud_app
+      DATABASE_PASSWORD: ${FRAUD_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-fraud: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  fraud-migrate:
+    image: bro-world/fraud-service:local
+    profiles: [fraud-maintenance]
+    environment: *fraud-env
+    depends_on:
+      mysql-fraud: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-procurement:
+    profiles: [procurement]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${PROCUREMENT_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: procurement_db
+      MYSQL_USER: procurement_app
+      MYSQL_PASSWORD: ${PROCUREMENT_DB_PASSWORD:-}
+    volumes: [mysql-procurement-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  procurement-service:
+    profiles: [procurement]
+    image: bro-world/procurement-service:local
+    build:
+      <<: *build
+      args: {SERVICE: procurement}
+    environment: &procurement-env
+      SERVICE_NAME: procurement-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${PROCUREMENT_APP_SECRET:-}
+      DATABASE_HOST: mysql-procurement
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: procurement_db
+      DATABASE_USER: procurement_app
+      DATABASE_PASSWORD: ${PROCUREMENT_DB_PASSWORD:-}
+      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+    depends_on:
+      mysql-procurement: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  procurement-migrate:
+    image: bro-world/procurement-service:local
+    profiles: [procurement-maintenance]
+    environment: *procurement-env
+    depends_on:
+      mysql-procurement: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
   mysql-notification:
     profiles: [notification]
     image: mysql:8.0.33
@@ -547,7 +1077,7 @@ services:
     image: swaggerapi/swagger-ui:v5.18.2
     profiles: [tools]
     environment:
-      URLS: '[{"url":"/specs/user.json","name":"User Service"},{"url":"/specs/catalog.json","name":"Catalog Service"},{"url":"/specs/inventory.json","name":"Inventory Service"},{"url":"/specs/order.json","name":"Order Service"},{"url":"/specs/payment.json","name":"Payment Service"},{"url":"/specs/blog.json","name":"Blog CMS Service"},{"url":"/specs/notification.json","name":"Notification Service"}]'
+      URLS: '[{"url":"/specs/user.json","name":"User Service"},{"url":"/specs/catalog.json","name":"Catalog Service"},{"url":"/specs/inventory.json","name":"Inventory Service"},{"url":"/specs/order.json","name":"Order Service"},{"url":"/specs/payment.json","name":"Payment Service"},{"url":"/specs/blog.json","name":"Blog CMS Service"},{"url":"/specs/notification.json","name":"Notification Service"},{"url":"/specs/billing.json","name":"Billing Service"},{"url":"/specs/reporting.json","name":"Reporting Service"},{"url":"/specs/returns.json","name":"Returns Service"},{"url":"/specs/marketing.json","name":"Marketing Service"},{"url":"/specs/cart.json","name":"Cart Service"},{"url":"/specs/support.json","name":"Support Service"},{"url":"/specs/loyalty.json","name":"Loyalty Service"},{"url":"/specs/recommendation.json","name":"Recommendation Service"},{"url":"/specs/fraud.json","name":"Fraud Service"},{"url":"/specs/procurement.json","name":"Procurement Service"}]'
       URLS_PRIMARY_NAME: Catalog Service
       VALIDATOR_URL: "none"
       PERSIST_AUTHORIZATION: "false"
@@ -854,6 +1384,16 @@ services:
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
 volumes:
+  mysql-billing-data:
+  mysql-reporting-data:
+  mysql-returns-data:
+  mysql-marketing-data:
+  mysql-cart-data:
+  mysql-support-data:
+  mysql-loyalty-data:
+  mysql-recommendation-data:
+  mysql-fraud-data:
+  mysql-procurement-data:
   mysql-notification-data:
   notification-mercure-data:
   notification-mercure-config:
