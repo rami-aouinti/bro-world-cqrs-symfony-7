@@ -11,6 +11,6 @@ dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml -
 "${dc[@]}" up -d --wait mysql-order mysql-payment mysql-shipping
 for s in order payment shipping; do "${dc[@]}" run --rm --no-deps "$s-migrate"; done
 "${dc[@]}" up -d --wait --no-deps order-service payment-service shipping-service
-"${dc[@]}" up -d --no-deps order-payment-consumer payment-outbox order-integration-outbox shipping-worker shipping-outbox shipping-integration-outbox
+"${dc[@]}" up -d --no-deps order-payment-consumer order-shipment-consumer payment-outbox order-integration-outbox shipping-worker shipping-outbox shipping-integration-outbox
 "${dc[@]}" up -d --no-deps shop admin
 "${dc[@]}" up -d --no-deps --force-recreate kong
