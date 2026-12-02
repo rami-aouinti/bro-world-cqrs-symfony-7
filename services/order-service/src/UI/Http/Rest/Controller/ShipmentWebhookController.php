@@ -86,14 +86,14 @@ final readonly class ShipmentWebhookController
             'event_id' => trim($data['event_id']),
             'order_id' => strtolower($data['order_id']),
             'event_type' => $data['event_type'],
-            'occurred_at' => $occurredAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:sP'),
+            'occurred_at' => $occurredAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.uP'),
             'carrier' => self::PROVIDERS[$provider],
             'tracking_number' => isset($data['tracking_number']) ? trim($data['tracking_number']) : null,
         ];
         $json = json_encode($payload, JSON_THROW_ON_ERROR);
         $hash = hash('sha256', $json);
         $eventId = Uuid::uuid4()->toString();
-        $receivedAt = gmdate('Y-m-d H:i:s');
+        $receivedAt = (new \\DateTimeImmutable('now', new \\DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
 
         try {
             $stored = $this->db->transactional(function () use ($provider, $payload, $json, $hash, $eventId, $receivedAt): array {
@@ -108,7 +108,7 @@ final readonly class ShipmentWebhookController
                         $provider,
                         $payload['event_id'],
                         $payload['event_type'],
-                        (new \DateTimeImmutable($payload['occurred_at']))->format('Y-m-d H:i:s'),
+                        (new \DateTimeImmutable($payload['occurred_at']))->format('Y-m-d H:i:s.u'),
                         $receivedAt,
                         $hash,
                         $json,
