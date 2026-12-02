@@ -9,3 +9,10 @@ services:
             $eventStore: '@broadway.event_store.dbal'
     UI\Http\Rest\Controller\ServiceController:
         tags: ['controller.service_arguments']
+    App\Returns\Application\Rma\RequestReturnHandler: ~
+    App\Returns\Application\Rma\DecideReturnHandler: ~
+    App\Returns\Application\Rma\GetReturnHandler: ~
+    App\Returns\Infrastructure\Rma\DbalReturnWriteRepository: ~
+    App\Returns\Infrastructure\Rma\DbalReturnReadRepository: ~
+    App\Returns\Application\Rma\ReturnWriteRepository: '@App\Returns\Infrastructure\Rma\DbalReturnWriteRepository'
+    App\Returns\Application\Rma\ReturnReadRepository: '@App\Returns\Infrastructure\Rma\DbalReturnReadRepository'

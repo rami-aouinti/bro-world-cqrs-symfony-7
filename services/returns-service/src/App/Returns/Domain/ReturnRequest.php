@@ -47,12 +47,12 @@ final class ReturnRequest
 
     public function approve(string $actorId, \DateTimeImmutable $at): void
     {
-        $this->decide(new ReturnDecision(ReturnStatus::Approved, $actorId, $at));
+        $this->recordDecision(new ReturnDecision(ReturnStatus::Approved, $actorId, $at));
     }
 
     public function reject(string $actorId, \DateTimeImmutable $at, string $reason): void
     {
-        $this->decide(new ReturnDecision(ReturnStatus::Rejected, $actorId, $at, $reason));
+        $this->recordDecision(new ReturnDecision(ReturnStatus::Rejected, $actorId, $at, $reason));
     }
 
     public function status(): ReturnStatus
@@ -65,7 +65,7 @@ final class ReturnRequest
         return $this->decision;
     }
 
-    private function decide(ReturnDecision $decision): void
+    public function recordDecision(ReturnDecision $decision): void
     {
         if ($this->status !== ReturnStatus::Requested || $decision->at < $this->requestedAt) {
             throw new \DomainException('The return cannot be decided in its current state or before it was requested.');

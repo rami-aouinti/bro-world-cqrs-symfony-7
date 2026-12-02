@@ -1,6 +1,6 @@
 # Returns & Refunds Service
 
-Status: technical foundation and initial RMA domain model. Symfony 7.4 / PHP 8.4 / MySQL 8.0.33 / Broadway / Shared Core / Messenger CQRS. The public API currently exposes the technical probe.
+Status: technical foundation and internal RMA command/query persistence. Symfony 7.4 / PHP 8.4 / MySQL 8.0.33 / Broadway / Shared Core / Messenger CQRS. The public API currently exposes the technical probe.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 ## Business roadmap
 
 - Implemented in the domain: `ReturnRequest` with unique order line references, positive quantities and a single administrative decision. Approval and rejection record the actor and decision time. Rejection requires a reason.
-- Wire the aggregate into transactional persistence, CQRS handlers and client/admin endpoints.
+- Implemented internally: `RequestReturn`, `DecideReturn` and `GetReturn` handlers backed by MySQL. Client and admin HTTP endpoints and the Order adapter are pending.
 - full/partial return eligibility and quantity validation.
 - admin authorization.
 - return label provider.
@@ -38,6 +38,10 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 - inventory disposition and restocking.
 - credit note via Billing.
 - customer timeline and compensation.
+
+## RMA persistence
+
+`RequestReturn` takes the owner's identity and ordered quantities from a trusted Order adapter. The HTTP layer must derive those values from authenticated identity and Order data. A transaction serializes changes per order, checks quantities reserved by pending and approved returns, and stores the request and its lines. The request UUID is the creation idempotency key and resubmitting it with different business data yields a conflict. Rejection releases the reserved quantities. `GetReturn` filters by owner before reading the lines.
 
 ## Integration design
 
