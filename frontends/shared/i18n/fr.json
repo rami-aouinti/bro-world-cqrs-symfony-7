@@ -850,5 +850,10 @@
   "auth.modal.redirecting": "Connexion sécurisée…",
   "auth.modal.close": "Fermer",
   "auth.modal.haveAccount": "Vous avez déjà un compte ?",
-  "auth.modal.noAccount": "Nouveau dans la boutique ?"
+  "auth.modal.noAccount": "Nouveau dans la boutique ?",
+  "auth.modal.frameLogin": "Formulaire de connexion sécurisé",
+  "auth.modal.frameRegister": "Formulaire d’inscription sécurisé",
+  "auth.modal.formUnavailable": "Si le formulaire ne s’affiche pas, réessayez ou ouvrez la page sécurisée.",
+  "auth.modal.retry": "Réessayer",
+  "auth.modal.openProvider": "Ouvrir la page sécurisée"
 }

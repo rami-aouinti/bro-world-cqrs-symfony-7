@@ -49,6 +49,13 @@ function initializeAuth(){
  }
  return init;
 }
+// Start the interactive OIDC flow without navigating the top-level Shop.
+export async function createShopAuthFormUrl(mode, locale) {
+ if(mode!=='login'&&mode!=='register')throw new Error('Unsupported auth mode');
+ await initializeAuth();
+ const options={redirectUri:window.location.origin+'/auth-callback.html',locale};
+ return mode==='register'?kc.createRegisterUrl(options):kc.createLoginUrl(options);
+}
 export function useShopAuth(){
  const [account,setAccount]=useState(currentAccount);
  const [ready,setReady]=useState(false),[error,setError]=useState('');

@@ -10,3 +10,15 @@ body{background:radial-gradient(ellipse at 50% 0%,#263c5c,#101722 70%) !importan
 .pf-v5-c-button.pf-m-primary:hover{background:#2445b9}
 .pf-v5-c-form__group{margin-block:8px}
 .pf-v5-c-button:focus-visible,.pf-v5-c-form-control:focus-visible{outline:2px solid #7ba3ff;outline-offset:3px}
+
+/* The parent Shop dialog supplies the branding and outer chrome. */
+html.bw-embedded,html.bw-embedded body{background:transparent!important;min-height:0;margin:0}
+html.bw-embedded .pf-v5-c-login{display:block;min-height:0!important;padding:0!important;background:transparent!important}
+html.bw-embedded .pf-v5-c-login__container{display:block;min-height:0;width:100%;max-width:none;padding:0!important;margin:0!important}
+html.bw-embedded #kc-header,html.bw-embedded .pf-v5-c-login__header{display:none!important}
+html.bw-embedded .pf-v5-c-login__main{width:100%;max-width:none;margin:0;box-shadow:none;border:0;border-radius:0}
+html.bw-embedded .pf-v5-c-login__main-header,html.bw-embedded .pf-v5-c-login__main-body{padding-inline:12px}
+html.bw-embedded .pf-v5-c-login__main-header{padding-block:8px}
+html.bw-embedded .pf-v5-c-login__main-header h1{font-size:18px}
+html.bw-embedded .pf-v5-c-login__main-body{padding-block:8px 14px}
+html.bw-embedded .pf-v5-c-login__main-footer{padding-inline:12px}

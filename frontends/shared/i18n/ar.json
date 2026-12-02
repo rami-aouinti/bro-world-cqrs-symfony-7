@@ -910,5 +910,10 @@
   "auth.modal.redirecting": "جارٍ الاتصال الآمن…",
   "auth.modal.close": "إغلاق",
   "auth.modal.haveAccount": "هل لديك حساب بالفعل؟",
-  "auth.modal.noAccount": "جديد في المتجر؟"
+  "auth.modal.noAccount": "جديد في المتجر؟",
+  "auth.modal.frameLogin": "نموذج تسجيل الدخول الآمن",
+  "auth.modal.frameRegister": "نموذج التسجيل الآمن",
+  "auth.modal.formUnavailable": "إذا لم يظهر النموذج، أعد المحاولة أو افتح الصفحة الآمنة.",
+  "auth.modal.retry": "إعادة المحاولة",
+  "auth.modal.openProvider": "فتح الصفحة الآمنة"
 }

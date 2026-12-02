@@ -850,5 +850,10 @@
   "auth.modal.redirecting": "Sichere Verbindung…",
   "auth.modal.close": "Schließen",
   "auth.modal.haveAccount": "Sie haben bereits ein Konto?",
-  "auth.modal.noAccount": "Neu im Shop?"
+  "auth.modal.noAccount": "Neu im Shop?",
+  "auth.modal.frameLogin": "Sicheres Anmeldeformular",
+  "auth.modal.frameRegister": "Sicheres Registrierungsformular",
+  "auth.modal.formUnavailable": "Wenn das Formular nicht erscheint, erneut versuchen oder die sichere Seite öffnen.",
+  "auth.modal.retry": "Erneut versuchen",
+  "auth.modal.openProvider": "Sichere Seite öffnen"
 }
