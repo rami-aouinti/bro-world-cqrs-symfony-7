@@ -1,0 +1,2 @@
+broadway_event_store_dbal:
+    connection: default
