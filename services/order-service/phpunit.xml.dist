@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="vendor/autoload.php" colors="true" cacheDirectory="var/phpunit">
+    <testsuites>
+        <testsuite name="order">
+            <directory>tests</directory>
+            <directory>../../packages/shared-core-bundle/tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
