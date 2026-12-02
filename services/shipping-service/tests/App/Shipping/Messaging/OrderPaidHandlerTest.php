@@ -13,9 +13,9 @@ final class OrderPaidHandlerTest extends TestCase
         $orderId='8b3c5b7a-7b11-4e8d-9f35-1d3c7c4c0a10';
         $address=['name'=>'Rami','address'=>'Main Street 1','city'=>'Köln','postalCode'=>'50667','country'=>'DE'];
         $db=$this->createMock(Connection::class);
-        $db->expects(self::once())->method('transactional')->willReturnCallback(static fn(callable $operation):mixed=>$operation());
+        $db->expects($this->once())->method('transactional')->willReturnCallback(static fn(callable $operation):mixed=>$operation());
         $calls=0;
-        $db->expects(self::exactly(2))->method('executeStatement')->willReturnCallback(function(string $sql,array $params=[])use(&$calls,$orderId,$address):int {
+        $db->expects($this->exactly(2))->method('executeStatement')->willReturnCallback(function(string $sql,array $params=[])use(&$calls,$orderId,$address):int {
             ++$calls;
             if($calls===1) {
                 self::assertStringContainsString('INSERT INTO shipments',$sql);
@@ -36,7 +36,7 @@ final class OrderPaidHandlerTest extends TestCase
     public function testInvalidOrderIdIsRejectedBeforeDatabaseAccess():void
     {
         $db=$this->createMock(Connection::class);
-        $db->expects(self::never())->method('transactional');
+        $db->expects($this->never())->method('transactional');
         $this->expectException(\InvalidArgumentException::class);
         (new OrderPaidHandler($db))(new OrderPaid('invalid',[],'2026-12-02T01:00:00Z'));
     }
