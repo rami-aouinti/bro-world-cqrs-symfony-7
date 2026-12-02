@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Commerce\Shipping\Messaging;
 
+use App\Commerce\Shipping\ShipmentTransitionPolicy;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -15,6 +16,7 @@ final readonly class ShipmentEventInboxHandler
 {
     public function __construct(
         private Connection $db,
+        private ShipmentTransitionPolicy $transitionPolicy,
         #[Target('messenger.bus.event.async')]
         private MessageBusInterface $eventBus,
     ) {
