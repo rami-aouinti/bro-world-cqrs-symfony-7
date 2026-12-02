@@ -38,6 +38,11 @@ final readonly class OrderController {
   $order['payment_history']=array_map(static fn(array $event):array=>json_decode($event['payload'],true,512,JSON_THROW_ON_ERROR),$events);
   $order['status_history']=$this->db->fetchAllAssociative('SELECT from_status,to_status,actor_type,actor_id,reason,created_at FROM order_status_history WHERE order_id=? ORDER BY id DESC',[$order['id']]);
   $order['shipment_history']=$this->db->fetchAllAssociative('SELECT from_status,to_status,carrier,tracking_number,actor_id,created_at FROM order_shipment_history WHERE order_id=? ORDER BY id DESC',[$order['id']]);
+  $shipmentEvents=$this->db->fetchAllAssociative('SELECT id,source,external_event_id,event_type,occurred_at,received_at,payload,processing_status,processed_at,processing_error FROM order_shipment_events WHERE order_id=? ORDER BY received_at DESC,id DESC',[$order['id']]);
+  $order['shipment_events']=array_map(static function(array $event):array{
+   $event['payload']=json_decode($event['payload'],true,512,JSON_THROW_ON_ERROR);
+   return $event;
+  },$shipmentEvents);
   return new JsonResponse($order);
  }
 
