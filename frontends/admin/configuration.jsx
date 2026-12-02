@@ -75,7 +75,7 @@ export function ConfigurationAdmin({call}) {
       <button type="button" className="secondary" disabled={busy} onClick={() => {
         if (!changed || window.confirm(t("Abandonner les modifications non enregistrées ?"))) load();
       }}><T>{"Recharger"}</T></button>
-      {record && <span>Révision {record.version} · Publiée {record.publishedVersion}{hasDraft && ' · Brouillon disponible'}</span>}
+      {record && <span>{t('Révision')} {record.version} · {t('Publiée')} {record.publishedVersion}{hasDraft && ' · '+t('Brouillon disponible')}</span>}
     </div>
     {error && <p className="error" role="alert">{t(error)}</p>}
     {notice && <p className="notice" role="status">{t(notice)}</p>}
@@ -110,7 +110,7 @@ export function ConfigurationAdmin({call}) {
           </div>
           {Object.entries(logoGroups).map(([key, label]) => <section className="card" key={key}>
             <h2>{t(label)}</h2>
-            <p className="muted">Format du logo · https://cdn.simpleicons.org/identifiant/RRGGBB</p>
+            <p className="muted">{t('Format du logo')} · https://cdn.simpleicons.org/identifiant/RRGGBB</p>
             {(settings[key] || []).map((item, index) => <div className="row" key={index}>
               {Object.entries({id: 'Identifiant', name: 'Nom', logoUrl: 'URL du logo'}).map(([field, text]) => <label key={field}>{t(text)}
                 <input required value={item[field]} onChange={event => setField(key,
@@ -136,8 +136,8 @@ export function ConfigurationAdmin({call}) {
         </div>
         <p>{settings.shopDescription}</p>
         <div className="row">
-          <BrandLogoList items={settings.paymentMethods?.filter(item => item.logoUrl.startsWith('https://cdn.simpleicons.org/'))} label="Paiement"/>
-          <BrandLogoList items={settings.shippingCarriers?.filter(item => item.logoUrl.startsWith('https://cdn.simpleicons.org/'))} label="Livraison"/>
+          <BrandLogoList items={settings.paymentMethods?.filter(item => item.logoUrl.startsWith('https://cdn.simpleicons.org/'))} label={t("Paiement")}/>
+          <BrandLogoList items={settings.shippingCarriers?.filter(item => item.logoUrl.startsWith('https://cdn.simpleicons.org/'))} label={t("Livraison")}/>
         </div>
         <p>{[settings.street, settings.postalCode, settings.city, settings.country, settings.email, settings.phone].filter(Boolean).join(' · ')}</p>
       </section>
@@ -145,7 +145,7 @@ export function ConfigurationAdmin({call}) {
         <h2><T>{"Historique"}</T></h2>
         <ul>{history.map(row => <li key={row.version}>
           <strong>v{row.version} · {t(events[row.type])}</strong> <span>{row.recorded_at} UTC · {row.actor}</span>
-          {row.source_version && <span> · depuis v{row.source_version}</span>}{' '}
+          {row.source_version && <span> · {t('depuis')} v{row.source_version}</span>}{' '}
           <button type="button" className="secondary" disabled={busy || changed || Number(row.version) === record.publishedVersion}
             onClick={() => {
               if (window.confirm(t("Publier cette ancienne configuration comme nouvelle révision ?"))) {
