@@ -2,7 +2,7 @@ import {useLocale} from '../shared/locale';
 import {T} from '../shared/locale';
 import {ActionBar} from '../shared/components/ActionBar';
 import {JsonEditor} from '../shared/components/JsonEditor';
-import {useEffect, useState} from 'react';
+import {useEffect, useState, useId} from 'react';
 import {BrandLogoList} from '../shared/brand-logos';
 import {themeVariables} from '../shared/shop-config';
 import {PageHeader} from '../shared/ui';
@@ -23,6 +23,9 @@ const events = {
 export function ConfigurationAdmin({call}) {
  const {t}=useLocale();
   const [record, setRecord] = useState(null);
+  const [tab,setTab]=useState('identity');
+  const tabId=useId();
+  const tabs=[['identity','Identité'],['contact','Contact'],['theme','Thème'],['logos','Logos de paiement'],['json','JSON'],['preview','Aperçu de la boutique'],['history','Historique']];
   const [settings, setSettings] = useState(null);
   const [history, setHistory] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -55,6 +58,7 @@ export function ConfigurationAdmin({call}) {
   const setField = (key, value) => setSettings(current => ({...current, [key]: value}));
 
   async function mutate(path, method, payload, message) {
+    if(busy||!record)return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -80,13 +84,14 @@ export function ConfigurationAdmin({call}) {
     {error && <p className="error" role="alert">{t(error)}</p>}
     {notice && <p className="notice" role="status">{t(notice)}</p>}
     {!settings ? (busy && <p role="status"><T>{"Chargement…"}</T></p>) : <>
-      <JsonEditor value={settings} onApply={setSettings} disabled={busy}/><form onSubmit={event => {
+      <div className="bw-product-tabs configuration-tabs" role="tablist" aria-label={t('Configuration de la boutique')}>{tabs.map(([id,label],i)=><button key={id} type="button" role="tab" id={tabId+'-'+id} aria-controls={tabId+'-panel-'+id} aria-selected={tab===id} tabIndex={tab===id?0:-1} onClick={()=>setTab(id)} onKeyDown={e=>{let next;if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const rtl=document.documentElement.dir==='rtl';next=(i+((e.key==='ArrowRight')!==rtl?1:-1)+tabs.length)%tabs.length}else return;e.preventDefault();setTab(tabs[next][0]);document.getElementById(tabId+'-'+tabs[next][0])?.focus()}}}>{t(label)}</button>)}</div>
+      <section role="tabpanel" id={tabId+'-panel-json'} aria-labelledby={tabId+'-json'} hidden={tab!=='json'}><JsonEditor value={settings} onApply={setSettings} disabled={busy}/></section><form onInvalid={event=>{const panel=event.target.closest('[role=tabpanel]');if(panel?.hidden){event.preventDefault();const id=panel.id.slice((tabId+'-panel-').length);setTab(id);requestAnimationFrame(()=>event.target.reportValidity())}}} onSubmit={event => {
         event.preventDefault();
         mutate('/draft', 'PUT', {settings}, 'Brouillon enregistré.');
       }}>
         <fieldset className="configuration-fields" disabled={busy}>
           <div className="grid">
-            {Object.entries(groups).map(([group, fields]) => <section key={group} className="card">
+            {Object.entries(groups).map(([group, fields]) => {const id=group==='Identité'?'identity':'contact';return <section key={group} className="card" role="tabpanel" id={tabId+'-panel-'+id} aria-labelledby={tabId+'-'+id} hidden={tab!==id}>
               <h2>{t(group)}</h2>
               {Object.entries(fields).map(([key, label]) => <label key={key}>{t(label)}
                 {key === 'shopDescription' ?
@@ -95,8 +100,8 @@ export function ConfigurationAdmin({call}) {
                     maxLength={['logo', 'favicon'].includes(key) ? 2048 : 250}
                     value={settings[key]} onChange={event => setField(key, event.target.value)}/>}
               </label>)}
-            </section>)}
-            <section className="card">
+            </section>})}
+            <section className="card" role="tabpanel" id={tabId+'-panel-theme'} aria-labelledby={tabId+'-theme'} hidden={tab!=='theme'}>
               <h2><T>{"Thème"}</T></h2>
               <label><T>{"Palette"}</T><select value={settings.theme} onChange={event => setField('theme', event.target.value)}>
                 {Object.keys(settings.themes).map(name => <option key={name}>{name}</option>)}
@@ -108,7 +113,7 @@ export function ConfigurationAdmin({call}) {
               </label>)}
             </section>
           </div>
-          {Object.entries(logoGroups).map(([key, label]) => <section className="card" key={key}>
+          <div role="tabpanel" id={tabId+'-panel-logos'} aria-labelledby={tabId+'-logos'} hidden={tab!=='logos'}>{Object.entries(logoGroups).map(([key, label]) => <section className="card" key={key}>
             <h2>{t(label)}</h2>
             <p className="muted">{t('Format du logo')} · https://cdn.simpleicons.org/identifiant/RRGGBB</p>
             {(settings[key] || []).map((item, index) => <div className="row" key={index}>
@@ -121,14 +126,14 @@ export function ConfigurationAdmin({call}) {
             <button type="button" className="secondary" disabled={(settings[key] || []).length >= 20} onClick={() => setField(key, [
               ...(settings[key] || []), {id: '', name: '', logoUrl: ''},
             ])}><T>{"Ajouter un logo"}</T></button>
-          </section>)}
+          </section>)}</div>
           <ActionBar>
             <button disabled={!changed}><T>{"Enregistrer le brouillon"}</T></button>
             <button type="button" disabled={changed || !hasDraft} onClick={() => mutate('/publish', 'POST', {}, 'Configuration publiée.')}><T>{"Publier"}</T></button>
           </ActionBar>
         </fieldset>
       </form>
-      <section className="card configuration-preview" style={themeVariables(settings)}>
+      <section className="card configuration-preview" role="tabpanel" id={tabId+'-panel-preview'} aria-labelledby={tabId+'-preview'} hidden={tab!=='preview'} style={themeVariables(settings)}>
         <h2><T>{"Aperçu de la boutique"}</T></h2>
         <div className="configuration-preview-header">
           {settings.logo.startsWith('https://') && <img src={settings.logo} width="44" height="34" alt="" referrerPolicy="no-referrer"/>}
@@ -141,7 +146,7 @@ export function ConfigurationAdmin({call}) {
         </div>
         <p>{[settings.street, settings.postalCode, settings.city, settings.country, settings.email, settings.phone].filter(Boolean).join(' · ')}</p>
       </section>
-      <section className="card">
+      <section className="card" role="tabpanel" id={tabId+'-panel-history'} aria-labelledby={tabId+'-history'} hidden={tab!=='history'}>
         <h2><T>{"Historique"}</T></h2>
         <ul>{history.map(row => <li key={row.version}>
           <strong>v{row.version} · {t(events[row.type])}</strong> <span>{row.recorded_at} UTC · {row.actor}</span>
