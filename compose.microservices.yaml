@@ -834,6 +834,16 @@ services:
       payment-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
+  order-shipment-consumer:
+    image: bro-world/order-service:local
+    profiles: [commerce]
+    environment: *order-env
+    command: ["php", "bin/console", "messenger:consume", "shipment_status_events", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      order-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+    stop_grace_period: 30s
   order-payment-consumer:
     image: bro-world/order-service:local
     profiles: [commerce]
