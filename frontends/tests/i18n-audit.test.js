@@ -1,3 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {auditSource} from '../scripts/audit-i18n.mjs';
 test('detects raw text, attributes, conditional branches and missing keys',()=>{const source=`function X(){return <><h1>Bonjour</h1><input placeholder="Nom"/><p>{ok?'Oui':'Non'}</p><T>{"known"}</T><T>{"missing"}</T><p>{t('known')}</p><p>{t('absent')}</p></>}`;const findings=auditSource(source,'fixture.jsx',{known:'Known'});assert.deepEqual(findings.map(x=>x.kind),['raw-text','raw-attribute','raw-expression','raw-expression','missing-key','missing-key'])});
 test('does not flag business data and technical identifiers',()=>{assert.equal(auditSource('<><p>{product.name}</p><label>SKU</label><input value={id}/></>','fixture.jsx',{}).length,0)});
+
+test('shared translated props require dictionary keys without raw attribute false positives',()=>{const findings=auditSource('<><PageHeader title="Known" description="Missing"/><p>· UTC ·</p><p>/pages/</p><p>KiB</p><input placeholder="Known"/></>','fixture.jsx',{Known:'Known'});assert.deepEqual(findings.map(x=>[x.kind,x.value]),[['missing-key','Missing'],['raw-attribute','Known']])});

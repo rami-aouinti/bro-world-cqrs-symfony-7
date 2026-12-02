@@ -811,5 +811,11 @@
   "order.lines_one": "{{count}} Position in dieser Bestellung",
   "order.lines_other": "{{count}} Positionen in dieser Bestellung",
   "chart.transactions_one": "{{count}} Transaktion",
-  "chart.transactions_other": "{{count}} Transaktionen"
+  "chart.transactions_other": "{{count}} Transaktionen",
+  "variants.combinations_one": "{{count}} zu erstellende Kombination",
+  "variants.combinations_other": "{{count}} zu erstellende Kombinationen",
+  "supplier.days_one": "{{count}} Tag",
+  "supplier.days_other": "{{count}} Tage",
+  "variants.created_one": "{{count}} Variante erstellt",
+  "variants.created_other": "{{count}} Varianten erstellt"
 }

@@ -811,5 +811,11 @@
   "order.lines_one": "{{count}} line in this order",
   "order.lines_other": "{{count}} lines in this order",
   "chart.transactions_one": "{{count}} transaction",
-  "chart.transactions_other": "{{count}} transactions"
+  "chart.transactions_other": "{{count}} transactions",
+  "variants.combinations_one": "{{count}} combination to create",
+  "variants.combinations_other": "{{count}} combinations to create",
+  "supplier.days_one": "{{count}} day",
+  "supplier.days_other": "{{count}} days",
+  "variants.created_one": "{{count}} variant created",
+  "variants.created_other": "{{count}} variants created"
 }
