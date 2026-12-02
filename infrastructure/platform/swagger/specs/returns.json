@@ -247,6 +247,95 @@
           }
         }
       }
+    },
+    "/api/returns/admin/requests": {
+      "get": {
+        "summary": "List return requests by most recent first",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items and next_offset (null on the last page)"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "503": {
+            "description": "Service temporarily unavailable"
+          },
+          "400": {
+            "description": "Invalid status or pagination"
+          }
+        }
+      }
+    },
+    "/api/returns/admin/requests/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a return and its lines, including the recorded decision",
+        "responses": {
+          "200": {
+            "description": "Return data"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "503": {
+            "description": "Service temporarily unavailable"
+          },
+          "404": {
+            "description": "Return not found"
+          }
+        }
+      }
     }
   }
 }

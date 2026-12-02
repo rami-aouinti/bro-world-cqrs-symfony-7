@@ -43,6 +43,8 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 
 - Customer `PUT /api/returns/requests/{uuid}` opens a return with `order_id`, `reason` and `lines` containing `order_line_id` and `quantity`.
 - Customer `GET /api/returns/requests/{uuid}` reads the dossier.
+- Admin `GET /api/returns/admin/requests` lists requests newest first. Optional filters are `status`, `limit` (1–100, default 25) and `offset` (0–100000, default 0). The response contains `items` and `next_offset`.
+- Admin `GET /api/returns/admin/requests/{uuid}` reads the return lines and recorded decision.
 - Admin `PUT /api/returns/admin/requests/{uuid}/decision` accepts `approved` or `rejected` in `status`. A rejection requires `reason`.
 
 Order checks the bearer token against the owner of the order and returns the original line quantities to Returns. A paid and delivered order is eligible. Line references use the product identifiers in the checkout snapshot, including the bundle identifier for bundles. The return window and item-specific policies are pending.

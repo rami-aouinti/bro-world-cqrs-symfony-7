@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller;
 
-use App\Returns\Application\Rma\{DecideReturn, GetReturn, OrderEligibility, OrderUnavailable, RequestReturn};
+use App\Returns\Application\Rma\{DecideReturn, GetAdminReturn, GetReturn, ListReturns, OrderEligibility, OrderUnavailable, RequestReturn};
 use App\Returns\Domain\{ReturnDecision, ReturnLine, ReturnRequest, ReturnStatus};
 use App\Shared\Application\Command\CommandBusInterface;
 use App\Shared\Application\Query\QueryBusInterface;
@@ -80,6 +80,47 @@ final readonly class ReturnController
     {
         try {
             $row = $this->queries->ask(new GetReturn(strtolower($id), $this->owner($user)));
+
+            return $row === null
+                ? $this->error('Return not found.', 404)
+                : new JsonResponse($row, 200, ['Cache-Control' => 'private, no-store']);
+        } catch (StorageException) {
+            return $this->error('Return service temporarily unavailable.', 503);
+        }
+    }
+
+    #[Route('/returns/admin/requests', methods: ['GET'])]
+    public function adminList(Request $request): JsonResponse
+    {
+        try {
+            $filters = $request->query->all();
+            $rawStatus = $filters['status'] ?? null;
+            $status = is_string($rawStatus) ? ReturnStatus::tryFrom($rawStatus) : null;
+            $limit = filter_var($filters['limit'] ?? 25, FILTER_VALIDATE_INT);
+            $offset = filter_var($filters['offset'] ?? 0, FILTER_VALIDATE_INT);
+            if (($rawStatus !== null && $status === null) || $limit === false || $offset === false) {
+                throw new \InvalidArgumentException('Invalid filters.');
+            }
+
+            $rows = $this->queries->ask(new ListReturns($status, $limit, $offset));
+            $next = $offset + $limit;
+
+            return new JsonResponse([
+                'items' => array_slice($rows, 0, $limit),
+                'next_offset' => count($rows) > $limit && $next <= 100000 ? $next : null,
+            ], 200, ['Cache-Control' => 'private, no-store']);
+        } catch (\InvalidArgumentException) {
+            return $this->error('Invalid status or pagination.', 400);
+        } catch (StorageException) {
+            return $this->error('Return service temporarily unavailable.', 503);
+        }
+    }
+
+    #[Route('/returns/admin/requests/{id}', requirements: ['id' => self::UUID], methods: ['GET'])]
+    public function adminDetail(string $id): JsonResponse
+    {
+        try {
+            $row = $this->queries->ask(new GetAdminReturn(strtolower($id)));
 
             return $row === null
                 ? $this->error('Return not found.', 404)

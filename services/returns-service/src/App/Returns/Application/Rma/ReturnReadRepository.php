@@ -8,4 +8,10 @@ interface ReturnReadRepository
 {
     /** @return array<string, mixed>|null */
     public function find(GetReturn $query): ?array;
+
+    /** @return array<string, mixed>|null */
+    public function findForAdmin(GetAdminReturn $query): ?array;
+
+    /** @return list<array<string, mixed>> */
+    public function listForAdmin(ListReturns $query): array;
 }

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Returns\Infrastructure\Rma;
 
+use App\Returns\Application\Rma\GetAdminReturn;
 use App\Returns\Application\Rma\GetReturn;
+use App\Returns\Application\Rma\ListReturns;
 use App\Returns\Application\Rma\ReturnReadRepository;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 
 final readonly class DbalReturnReadRepository implements ReturnReadRepository
 {
@@ -21,6 +24,40 @@ final readonly class DbalReturnReadRepository implements ReturnReadRepository
              FROM return_requests WHERE id = ? AND owner_hash = ?',
             [$query->id, $query->ownerHash],
         );
+        return $this->withLines($row);
+    }
+
+    public function findForAdmin(GetAdminReturn $query): ?array
+    {
+        return $this->withLines($this->db->fetchAssociative(
+            'SELECT id, order_id, status, reason, requested_at, decided_at, decision_actor, decision_reason
+             FROM return_requests WHERE id = ?',
+            [$query->id],
+        ));
+    }
+
+    public function listForAdmin(ListReturns $query): array
+    {
+        $parameters = ['limit' => $query->limit + 1, 'offset' => $query->offset];
+        $types = ['limit' => ParameterType::INTEGER, 'offset' => ParameterType::INTEGER];
+        $sql = 'SELECT id, order_id, status, requested_at, decided_at FROM return_requests';
+        if ($query->status !== null) {
+            $sql .= ' WHERE status = :status';
+            $parameters['status'] = $query->status->value;
+        }
+
+        return $this->db->fetchAllAssociative(
+            $sql.' ORDER BY requested_at DESC, id DESC LIMIT :limit OFFSET :offset',
+            $parameters,
+            $types,
+        );
+    }
+
+    /** @param array<string, mixed>|false $row
+     *  @return array<string, mixed>|null
+     */
+    private function withLines(array|false $row): ?array
+    {
         if ($row === false) {
             return null;
         }

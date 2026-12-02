@@ -20,3 +20,5 @@ services:
     App\Returns\Application\Rma\OrderEligibility: '@App\Returns\Infrastructure\Rma\HttpOrderEligibility'
     UI\Http\Rest\Controller\ReturnController:
         tags: ['controller.service_arguments']
+    App\Returns\Application\Rma\GetAdminReturnHandler: ~
+    App\Returns\Application\Rma\ListReturnsHandler: ~
