@@ -6,12 +6,13 @@ namespace App\Reporting\Domain;
 
 use Ramsey\Uuid\Uuid;
 
-final readonly class PaymentCapture
+final readonly class PaymentMovement
 {
     private function __construct(
         public string $eventId,
         public string $orderId,
         public int $aggregateVersion,
+        public PaymentMovementStatus $status,
         public int $amountMinor,
         public string $currency,
         public \DateTimeImmutable $occurredAt,
@@ -26,16 +27,19 @@ final readonly class PaymentCapture
         $currency = $payload['currency'] ?? null;
         $occurredAt = $payload['occurred_at'] ?? null;
 
-        if (($payload['version'] ?? null) !== 1 || ($payload['status'] ?? null) !== 'captured'
+        $statusValue = $payload['status'] ?? null;
+        $status = is_string($statusValue) ? PaymentMovementStatus::tryFrom($statusValue) : null;
+
+        if (($payload['version'] ?? null) !== 1 || $status === null
             || !is_string($eventId) || !Uuid::isValid($eventId)
             || !is_string($orderId) || !Uuid::isValid($orderId)
             || !is_int($aggregateVersion) || $aggregateVersion < 1
-            || !is_int($amount) || $amount < 0
+            || !is_int($amount) || $amount < 0 || ($status->isRefund() && $amount === 0)
             || !in_array($currency, ['EUR', 'GBP', 'USD'], true)
             || !is_string($occurredAt)
             || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/D', $occurredAt) !== 1
             || $occurredAt < '1000-01-01T00:00:00Z') {
-            throw new \InvalidArgumentException('Invalid payment capture payload.');
+            throw new \InvalidArgumentException('Invalid payment movement payload.');
         }
 
         $timestamp = \DateTimeImmutable::createFromFormat(
@@ -44,9 +48,9 @@ final readonly class PaymentCapture
             new \DateTimeZone('UTC'),
         );
         if ($timestamp === false || $timestamp->format('Y-m-d\TH:i:s\Z') !== $occurredAt) {
-            throw new \InvalidArgumentException('Invalid payment capture timestamp.');
+            throw new \InvalidArgumentException('Invalid payment movement timestamp.');
         }
 
-        return new self(strtolower($eventId), strtolower($orderId), $aggregateVersion, $amount, $currency, $timestamp);
+        return new self(strtolower($eventId), strtolower($orderId), $aggregateVersion, $status, $amount, $currency, $timestamp);
     }
 }

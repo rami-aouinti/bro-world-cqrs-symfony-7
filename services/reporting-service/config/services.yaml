@@ -10,10 +10,10 @@ services:
     UI\Http\Rest\Controller\ServiceController:
         tags: ['controller.service_arguments']
     App\Reporting\Application\Payments\GetPaymentSummaryHandler: ~
-    App\Reporting\Infrastructure\Payments\DbalPaymentCaptureWriter: ~
-    App\Reporting\Application\Payments\PaymentCaptureWriter: '@App\Reporting\Infrastructure\Payments\DbalPaymentCaptureWriter'
+    App\Reporting\Infrastructure\Payments\DbalPaymentMovementWriter: ~
+    App\Reporting\Application\Payments\PaymentMovementWriter: '@App\Reporting\Infrastructure\Payments\DbalPaymentMovementWriter'
     App\Reporting\Infrastructure\Payments\DbalPaymentSummaryReader: ~
     App\Reporting\Application\Payments\PaymentSummaryReader: '@App\Reporting\Infrastructure\Payments\DbalPaymentSummaryReader'
-    App\Reporting\Infrastructure\Payments\PaymentCaptureConsumer: ~
+    App\Reporting\Infrastructure\Payments\PaymentMovementConsumer: ~
     UI\Http\Rest\Controller\PaymentSummaryController:
         tags: ['controller.service_arguments']

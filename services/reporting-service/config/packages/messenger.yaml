@@ -21,7 +21,7 @@ framework:
                         type: topic
                     queues:
                         reporting_payment_captures:
-                            binding_keys: ['payment.captured.v1']
+                            binding_keys: ['payment.captured.v1', 'payment.partially_refunded.v1', 'payment.refunded.v1']
                 retry_strategy:
                     max_retries: 5
                     delay: 1000

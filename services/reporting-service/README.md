@@ -1,10 +1,10 @@
 # Reporting & Analytics Service
 
-Symfony 7.4 / PHP 8.4 / MySQL 8.0.33 / Shared Core / Messenger CQRS. Reports show daily gross payment captures by currency.
+Symfony 7.4 / PHP 8.4 / MySQL 8.0.33 / Shared Core / Messenger CQRS. Reports show daily gross captures, refunds and net payment amounts by currency.
 
 ## Architecture
 
-Domain: event-sourced Probe aggregate and serializable ProbeRecorded event. Application: RecordProbe command and GetProbe query, handlers registered by SharedCoreBundle on separate Messenger buses. Infrastructure: Broadway DBAL event store and synchronous SQL read projection in one transaction. UI: secured REST controller. The probe is technical, not a business entity. No cross-service database access. Reporting receives capture events from Payment through RabbitMQ.
+Domain: event-sourced Probe aggregate and serializable ProbeRecorded event. Application: RecordProbe command and GetProbe query, handlers registered by SharedCoreBundle on separate Messenger buses. Infrastructure: Broadway DBAL event store and synchronous SQL read projection in one transaction. UI: secured REST controller. The probe is technical, not a business entity. No cross-service database access. Reporting receives capture and refund events from Payment through RabbitMQ.
 
 ## Local startup
 
@@ -26,7 +26,7 @@ bash scripts/enterprise-service-qa.sh reporting
 
 Shared health checks: liveness reports PHP/service identity; readiness checks database connectivity, not all external dependencies. API via Kong: GET/PUT /api/reporting/admin/probes/{uuid}; only platform.admin token allowed; PUT is idempotent, GET returns 404 if absent. This is a technical CQRS smoke endpoint; never send customer or financial data. Current introspection uses existing user-api client; dedicated service identities/scopes must precede production use.
 
-## Daily payment captures
+## Daily payment summary
 
 Use a platform admin bearer token with the Kong endpoint:
 
@@ -36,17 +36,18 @@ curl -fsS -H "Authorization: Bearer ${TOKEN}" \
 ```
 
 Dates use UTC. `from` is inclusive, `to` is exclusive, and the maximum range is 366 days.
-Each group contains `day`, `currency`, `amountMinor` as a decimal string, and `captureCount`.
-Days without captures have no group. `latestIngestedAt` is global and nullable. Use worker and
-queue telemetry to assess processing lag.
+Each group contains the gross capture amount (`amountMinor`), `captureCount`, `refundedMinor`,
+`refundCount` and `netMinor` (captures minus refunds). Amounts are decimal strings in minor units.
+A refund is counted on the date it occurs. A refund-only day can have a negative net amount.
+`latestIngestedAt` is global and nullable. Use worker and queue telemetry to assess processing lag.
 
-The RabbitMQ queue `reporting_payment_captures` binds to `payment.captured.v1` on
+The RabbitMQ queue `reporting_payment_captures` binds to `payment.captured.v1`, `payment.partially_refunded.v1` and `payment.refunded.v1` on
 `payment_events`. The startup script provisions the binding and starts the consumer.
-Provision the queue before generating captures in a new environment. RabbitMQ delivers messages
-published while the binding exists. Historical captures require a controlled replay from Payment.
+Provision the queue before generating captures or refunds in a new environment. RabbitMQ delivers messages
+published while the binding exists. Historical movements require a controlled replay from Payment.
 
-The capture fact doubles as the transactional inbox. An identical delivery is acknowledged
-without changing the daily total. A changed payload for the same event ID or a second event ID
+The movement fact doubles as the transactional inbox. An identical delivery is acknowledged
+without changing the daily totals. A changed payload for the same event ID or a second event ID
 for the same order/version fails processing. Check the number of failed deliveries with:
 
 ```bash
@@ -59,8 +60,13 @@ transaction in `reporting_db`. Restart the consumer after the transaction commit
 ```sql
 START TRANSACTION;
 DELETE FROM reporting_daily_capture;
-INSERT INTO reporting_daily_capture (day_utc, currency, amount_minor, capture_count)
-SELECT DATE(occurred_at), currency, SUM(amount_minor), COUNT(*)
+INSERT INTO reporting_daily_capture
+    (day_utc, currency, amount_minor, capture_count, refunded_minor, refund_count)
+SELECT DATE(occurred_at), currency,
+       SUM(CASE WHEN status = 'captured' THEN amount_minor ELSE 0 END),
+       SUM(status = 'captured'),
+       SUM(CASE WHEN status <> 'captured' THEN amount_minor ELSE 0 END),
+       SUM(status <> 'captured')
 FROM reporting_payment_capture
 GROUP BY DATE(occurred_at), currency;
 COMMIT;
@@ -68,7 +74,7 @@ COMMIT;
 
 ## Business roadmap
 
-- Refunds and net captures, invoice and credit note figures, order statistics.
+- Invoice and credit note figures, order statistics.
 - Monthly and yearly summaries, geography and period comparisons.
 - Product, brand and category rankings, average basket and conversion.
 - Margins using purchase-cost snapshots.
@@ -76,4 +82,4 @@ COMMIT;
 
 ## Quality and operations
 
-Unit tests cover the technical probe, capture payload validation and date range validation. The MySQL projection tests run when `REPORTING_TEST_DATABASE_URL` points to a MySQL test database. They use connection-local temporary tables. PHPStan level 1, PHP/YAML lint and Composer validation via shared QA script. Logs use shared Monolog configuration. Future business contract/integration tests, metrics, k6 workloads, alerts and dashboards must be added alongside real use cases. Runtime validation is required. Broadway dependencies are abandoned upstream; migration strategy should be tracked.
+Unit tests cover the technical probe, payment movement validation and date range validation. The MySQL projection tests run when `REPORTING_TEST_DATABASE_URL` points to a MySQL test database. They use connection-local temporary tables. PHPStan level 1, PHP/YAML lint and Composer validation via shared QA script. Logs use shared Monolog configuration. Future business contract/integration tests, metrics, k6 workloads, alerts and dashboards must be added alongside real use cases. Runtime validation is required. Broadway dependencies are abandoned upstream; migration strategy should be tracked.

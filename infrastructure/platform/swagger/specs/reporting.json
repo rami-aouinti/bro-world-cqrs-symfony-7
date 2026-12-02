@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Reporting & Analytics API",
-    "version": "0.2.0",
-    "description": "Daily gross payment captures by currency and technical CQRS probes."
+    "version": "0.3.0",
+    "description": "Daily gross captures, refunds and net payment amounts by currency, plus technical CQRS probes."
   },
   "servers": [
     {
@@ -72,8 +72,8 @@
     "/api/reporting/admin/payments/summary": {
       "get": {
         "operationId": "getReportingPaymentSummary",
-        "summary": "Read gross payment captures by day and currency",
-        "description": "Returns only groups containing captures. The UTC date range is limited to 366 days.",
+        "summary": "Read gross captures, refunds and net payment amounts by day and currency",
+        "description": "Returns days containing captures or refunds. Refunds are attributed to their own UTC date. The range is limited to 366 days.",
         "parameters": [
           {
             "name": "from",
@@ -100,7 +100,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Daily gross capture amounts in minor currency units",
+            "description": "Daily payment movements in minor currency units",
             "content": {
               "application/json": {
                 "schema": {
@@ -131,7 +131,7 @@
                       "type": "string",
                       "format": "date-time",
                       "nullable": true,
-                      "description": "Last capture ingestion across all dates. Does not measure broker lag."
+                      "description": "Last payment movement ingestion across all dates. Does not measure broker lag."
                     },
                     "days": {
                       "type": "array",
@@ -141,7 +141,10 @@
                           "day",
                           "currency",
                           "amountMinor",
-                          "captureCount"
+                          "captureCount",
+                          "refundedMinor",
+                          "refundCount",
+                          "netMinor"
                         ],
                         "properties": {
                           "day": {
@@ -159,12 +162,30 @@
                           "amountMinor": {
                             "type": "string",
                             "pattern": "^[0-9]+$",
-                            "example": "14999"
+                            "example": "14999",
+                            "description": "Gross captured amount."
                           },
                           "captureCount": {
                             "type": "integer",
                             "format": "int64",
-                            "minimum": 1
+                            "minimum": 0
+                          },
+                          "refundedMinor": {
+                            "type": "string",
+                            "pattern": "^[0-9]+$",
+                            "description": "Total of refund operations on this UTC day.",
+                            "example": "1999"
+                          },
+                          "refundCount": {
+                            "type": "integer",
+                            "format": "int64",
+                            "minimum": 0
+                          },
+                          "netMinor": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$",
+                            "description": "Gross captures minus refunds on this UTC day. Can be negative.",
+                            "example": "13000"
                           }
                         }
                       }
