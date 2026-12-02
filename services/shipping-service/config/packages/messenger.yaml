@@ -38,3 +38,18 @@ framework:
                         type: fanout
                     queues:
                         shipping_failed: ~
+            order_events:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: order_events
+                        type: topic
+                    queues:
+                        shipping_order_paid:
+                            binding_keys: ['order.paid.v1']
+                retry_strategy:
+                    max_retries: 8
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 60000
