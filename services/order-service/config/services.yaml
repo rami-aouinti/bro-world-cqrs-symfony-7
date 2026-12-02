@@ -8,6 +8,11 @@ services:
     _instanceof:
         App\Commerce\Shipping\ShipmentTrackingProviderInterface:
             tags: ['app.shipment_tracking_provider']
+    App\Commerce\Shipping\Application\ShipmentOutboxRelay:
+        arguments:
+            $sender: '@messenger.transport.shipment_events'
+    UI\Cli\Command\:
+        resource: '../src/UI/Cli/Command/'
     App\Commerce\Shipping\ShipmentTrackingProviderRegistry:
         arguments:
             $providers: !tagged_iterator app.shipment_tracking_provider
