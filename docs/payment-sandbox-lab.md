@@ -26,3 +26,7 @@ The existing commercial saga now calls `OrderPaymentGateway` for authorization a
 ## Stripe manual authorization
 
 Choose Manual authorization in the sandbox lab. Hosted Checkout creates a manual-capture PaymentIntent. The return status checks the bound intent and exact authorized amount; an authorized intent is not a successful captured payment. Capture or cancel from the owned attempt history. Operations use stable provider idempotency keys and verify the resulting intent before persisting a terminal state. A retry after a provider success and local database failure reconciles the already terminal intent. Existing automatic Stripe Checkout remains unchanged. No new schema migration is required. Only full capture is supported in this lot; external refunds, expiry reconciliation and commercial Order Saga integration remain separate work.
+
+## PayPal manual authorization
+
+The manual option creates a sandbox order with intent AUTHORIZE. The server verifies the order binding, authorizes after buyer approval, reads the actual authorization resource, and exposes capture and void actions. The full EUR 10.00 capture is verified against the provider order and authorization. Stable request IDs protect retries. Eventual provider visibility can require another status check; no commercial order is mutated.
