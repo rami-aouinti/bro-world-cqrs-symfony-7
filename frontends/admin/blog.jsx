@@ -1,3 +1,6 @@
+import {Modal} from '../shared/components/Modal';
+import {Button} from '../shared/ui';
+import {Plus} from 'lucide-react';
 import {Pagination} from '../shared/components/Pagination';
 import {useLocale} from '../shared/locale';
 import {T} from '../shared/locale';
@@ -98,7 +101,13 @@ export function BlogAdmin({call}) {
     setForm(next ? Object.fromEntries(Object.keys(empty).map(key => [key, next[key]])) : {...empty});
   }
 
+  function closeEditor() {
+    if (busy) return;
+    if (!changed || window.confirm(t('Abandonner les modifications non enregistrées ?'))) { setRecord(null); setForm(null); setError(''); }
+  }
+
   async function mutate(path, method, body, message, archive = false) {
+    if (busy) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -131,14 +140,14 @@ export function BlogAdmin({call}) {
 
   const action = (name, message) => mutate(pagePath(record.id) + '/' + name, 'PUT', {version: record.version}, message);
   return <>
-    <PageHeader title="Blog & CMS" description="Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop."/>
-    {error && <p className="error" role="alert">{t(error)}</p>}
+    <PageHeader title="Blog & CMS" description="Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop." actions={<Button disabled={busy} onClick={()=>{setError('');open(null)}}><Plus size={16}/>{t('Nouvelle page')}</Button>}/>
+    {!form && error && <p className="error" role="alert">{t(error)}</p>}
     {notice && <p className="notice" role="status">{t(notice)}</p>}
-    {form && <>
+    <Modal open={!!form} onClose={closeEditor} wide title={record?'Modifier la page':'Nouvelle page'}>{form && <>
+      {error && <p className="error" role="alert">{t(error)}</p>}
+      {notice && <p className="notice" role="status">{t(notice)}</p>}
       <Editor record={record} form={form} setForm={setForm} busy={busy} changed={changed}
-        onClose={() => {
-          if (!changed || window.confirm(t("Abandonner les modifications non enregistrées ?"))) { setRecord(null); setForm(null); }
-        }}
+        onClose={closeEditor}
         onSave={event => {
           event.preventDefault();
           mutate(record ? pagePath(record.id) + '/draft' : pagesPath, record ? 'PUT' : 'POST',
@@ -173,7 +182,7 @@ export function BlogAdmin({call}) {
         </li>)}</ul>}
         {moreHistory && history?.length > 0 && <button className="secondary" disabled={busy} onClick={loadOlder}><T>{"Voir les révisions précédentes"}</T></button>}
       </section>}
-    </>}
+    </>}</Modal>
     <section className="card">
       <h2><T>{"Pages"}</T></h2>
       <form className="row" onSubmit={event => {event.preventDefault(); setError(''); setPage(1); setSearch(criteria.trim()); setRevision(value => value + 1);}}>
@@ -182,7 +191,6 @@ export function BlogAdmin({call}) {
           <option value=""><T>{"Tous"}</T></option><option value="published"><T>{"En ligne"}</T></option><option value="draft"><T>{"Brouillons hors ligne"}</T></option><option value="archived"><T>{"Archivées"}</T></option>
         </select></label>
         <button><T>{"Rechercher"}</T></button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => open(null)}><T>{"Nouvelle page"}</T></button>
       </form>
       {!results ? <LoadingState/> : results.items.length === 0 ? <EmptyState title="Aucune page"/> : <div className="tablewrap">
         <table><thead><tr><th><T>{"Titre"}</T></th><th><T>{"Catégorie"}</T></th><th><T>{"Statut"}</T></th><th><T>{"Action"}</T></th></tr></thead>
