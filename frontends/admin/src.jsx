@@ -38,6 +38,8 @@ function CommerceList({type}){
   const paymentDetail=useData(isOrder&&selected?.id?'/api/payments/admin/'+encodeURIComponent(selected.id):null);
   const [refundCents,setRefundCents]=useState(''),[refundBusy,setRefundBusy]=useState(false),[refundError,setRefundError]=useState(''),[refundMessage,setRefundMessage]=useState(''),[refundKey,setRefundKey]=useState(()=>crypto.randomUUID());
   const [cancelReason,setCancelReason]=useState(''),[cancelBusy,setCancelBusy]=useState(false),[cancelError,setCancelError]=useState(''),[cancelMessage,setCancelMessage]=useState('');
+  const [shipmentCarrier,setShipmentCarrier]=useState(''),[shipmentTracking,setShipmentTracking]=useState(''),[shipmentBusy,setShipmentBusy]=useState(false),[shipmentError,setShipmentError]=useState(''),[shipmentMessage,setShipmentMessage]=useState('');
+
   const detailRecord=isOrder?detail.data:selected;
   const submitCancellation=async()=>{
     if(cancelReason.trim().length<5){setCancelError('Indiquez un motif de 5 caractères minimum.');return;}
@@ -67,6 +69,21 @@ function CommerceList({type}){
       d.refresh();
     }catch(error){setRefundError(error.message);}
     finally{setRefundBusy(false);}
+  };
+  useEffect(()=>{if(detail.data){setShipmentCarrier(detail.data.carrier||'');setShipmentTracking(detail.data.tracking_number||'')}},[detail.data?.id,detail.data?.shipment_status,detail.data?.carrier,detail.data?.tracking_number]);
+  const submitShipment=async()=>{
+    const current=detailRecord?.shipment_status||null;
+    const next=current===null?'preparing':current==='preparing'?'shipped':current==='shipped'?'delivered':null;
+    if(!next)return;
+    if(next==='shipped'&&(!shipmentCarrier.trim()||!shipmentTracking.trim())){setShipmentError('Le transporteur et le numéro de suivi sont obligatoires.');return;}
+    if(!confirm(next==='preparing'?'Démarrer la préparation de cette commande ?':next==='shipped'?'Confirmer l’expédition de cette commande ?':'Confirmer la livraison de cette commande ?'))return;
+    setShipmentBusy(true);setShipmentError('');setShipmentMessage('');
+    try{
+      await call('/api/orders/admin/'+encodeURIComponent(selected.id)+'/shipment',{method:'POST',body:{status:next,carrier:shipmentCarrier.trim()||null,tracking_number:shipmentTracking.trim()||null}});
+      setShipmentMessage(next==='preparing'?'Préparation démarrée.':next==='shipped'?'Expédition enregistrée.':'Livraison confirmée.');
+      detail.refresh();d.refresh();
+    }catch(error){setShipmentError(error.message);}
+    finally{setShipmentBusy(false);}
   };
   const rows=Array.isArray(d.data?.items)?d.data.items:[];
   const statuses=[...new Set(rows.map(item=>String(item.status||'unknown')))].sort();
@@ -120,6 +137,12 @@ function CommerceList({type}){
           {isOrder&&Array.isArray(detailRecord.steps)&&<section className="commerce-order-section"><div className="commerce-section-heading"><div><h3>Réservations de stock</h3><p>État réel des étapes de réservation retournées par le service</p></div><strong>{detailRecord.steps.filter(step=>step.status==='confirmed').length}/{detailRecord.steps.length}</strong></div><div className="commerce-stock-steps">{detailRecord.steps.map(step=><div className="commerce-stock-step" key={step.product_id}><code>{step.product_id}</code><span>Quantité : {step.quantity}</span><StatusBadge status={step.status}/></div>)}</div></section>}
           <h3>Informations complémentaires</h3>
           <dl className="commerce-detail__fields">{Object.entries(detailRecord).filter(([key,value])=>!['id','order_id','status','cents','currency','created_at','payment_history','status_history','items','steps','shipping'].includes(key)&&!/(password|token|secret|authorization|card.?number|cvv|cvc)/i.test(key)&&value!==null&&value!==undefined).map(([key,value])=><div key={key}><dt>{fieldLabel(key)}</dt><dd>{typeof value==='object'?<pre>{formatValue(value)}</pre>:formatValue(value)}</dd></div>)}</dl>
+          {isOrder&&detailRecord.status==='paid'&&<section className="commerce-shipment-panel"><div className="commerce-section-heading"><div><h3>Préparation & expédition</h3><p>Workflow logistique manuel avec historique horodaté.</p></div><StatusBadge status={detailRecord.shipment_status||'à préparer'}/></div>
+            <div className="commerce-shipment-fields"><label>Transporteur<input maxLength="80" value={shipmentCarrier} onChange={event=>setShipmentCarrier(event.target.value)} placeholder="DHL, DPD, UPS…"/></label><label>Numéro de suivi<input maxLength="120" value={shipmentTracking} onChange={event=>setShipmentTracking(event.target.value)} placeholder="Référence de suivi"/></label></div>
+            <div className="commerce-shipment-actions"><Button disabled={shipmentBusy||detailRecord.shipment_status==='delivered'} onClick={submitShipment}>{shipmentBusy?'Enregistrement…':!detailRecord.shipment_status?'Démarrer la préparation':detailRecord.shipment_status==='preparing'?'Confirmer l’expédition':'Confirmer la livraison'}</Button>{detailRecord.shipped_at&&<span>Expédiée le {dateLabel(detailRecord.shipped_at)}</span>}{detailRecord.delivered_at&&<span>Livrée le {dateLabel(detailRecord.delivered_at)}</span>}</div>
+            {shipmentMessage&&<p className="notice" role="status">{shipmentMessage}</p>}{shipmentError&&<p className="error" role="alert">{shipmentError}</p>}
+            {detailRecord.shipment_history?.length?<ol className="commerce-history">{detailRecord.shipment_history.map((event,index)=><li key={event.id||index}><strong>{event.from_status||'Création'} → {event.to_status}</strong><span>{dateLabel(event.created_at)} · {event.carrier||'Transporteur non renseigné'}{event.tracking_number?' · '+event.tracking_number:''}</span></li>)}</ol>:<p className="dashboard-footnote">Aucun événement logistique pour le moment.</p>}
+          </section>}
           {isOrder&&<><h3>Journal des statuts</h3>{detailRecord.status_history?.length?<ol className="commerce-history commerce-status-history">{detailRecord.status_history.map((event,index)=><li key={event.id||index}><strong>{event.from_status||'Création'} → {event.to_status}</strong><span>{dateLabel(event.created_at)} · {event.actor_type==='admin'?'Administrateur':'Système'}{event.actor_id?' · '+event.actor_id:''}</span>{event.reason&&<p>{event.reason}</p>}</li>)}</ol>:<p className="dashboard-footnote">Aucun changement de statut enregistré.</p>}</>}
           {isOrder&&<><h3>Historique des paiements</h3>{detailRecord.payment_history?.length?<ol className="commerce-history">{detailRecord.payment_history.map(event=><li key={event.event_id||event.aggregate_version}><strong>{event.status||event.type||'Événement'}</strong><span>{dateLabel(event.occurred_at)} · version {event.aggregate_version??'—'}</span></li>)}</ol>:<p className="dashboard-footnote">Aucun événement de paiement reçu pour cette commande.</p>}</>}
           <p className="dashboard-footnote">Les transitions disponibles sont contrôlées par les règles métier du service. Chaque changement administratif est tracé.</p></>}
