@@ -43,7 +43,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
         </ActionBar>
       </form>
     </section>
-    <section className="card blog-preview" aria-label="Aperçu de la page">
+    <section className="card blog-preview" aria-label={t("Aperçu de la page")}>
       <h2><T>{"Aperçu"}</T></h2>
       <p className="muted">{t(categories[form.category])} · /pages/{form.slug}</p>
       <h3>{form.title || t('Titre de la page')}</h3>
@@ -145,7 +145,7 @@ export function BlogAdmin({call}) {
         }}/>
       {record && <section className="card">
         <h2><T>{"Publication et historique"}</T></h2>
-        <p>Révision {record.version} · {record.archived ? 'Archivée' : record.published ? 'En ligne' : 'Hors ligne'}</p>
+        <p>{t('Révision')} {record.version} · {t(record.archived ? 'Archivée' : record.published ? 'En ligne' : 'Hors ligne')}</p>
         <div className="row">
           <button disabled={busy || changed || record.archived || !record.has_draft || !form.description.trim()}
             onClick={() => action('publish', 'Page publiée.')}><T>{"Publier"}</T></button>
@@ -165,7 +165,7 @@ export function BlogAdmin({call}) {
         {history === null && !historyError && <LoadingState/>}
         {history && <ul>{history.map(row => <li key={row.version}>
           <strong>v{row.version} · {t(eventLabels[row.type])}</strong> <span>{row.recorded_at} UTC · {row.actor}</span>{' '}
-          {row.restored_from && <span> · depuis v{row.restored_from}</span>}{' '}
+          {row.restored_from && <span> · {t('depuis')} v{row.restored_from}</span>}{' '}
           <button className="secondary" disabled={busy || changed || (!record.archived && Number(row.version) === record.version)}
             onClick={() => mutate(pagePath(record.id) + '/history/' + row.version + '/restore', 'POST',
               {version: record.version}, 'Ancienne révision restaurée comme brouillon.')}><T>{"Restaurer en brouillon"}</T></button>
@@ -188,16 +188,16 @@ export function BlogAdmin({call}) {
           <tbody>{results.items.map(item => <tr key={item.id}>
             <td><strong>{item.title}</strong><br/><small>/pages/{item.slug}</small></td>
             <td>{t(categories[item.category])}</td>
-            <td>{item.archived ? 'Archivée' : item.published ? (item.has_draft ? 'En ligne · brouillon modifié' : 'En ligne') : 'Brouillon'}</td>
+            <td>{t(item.archived ? 'Archivée' : item.published ? (item.has_draft ? 'En ligne · brouillon modifié' : 'En ligne') : 'Brouillon')}</td>
             <td><button className="secondary" disabled={busy} onClick={() => {
               if (!record || record.id !== item.id || record.version !== item.version) open(item);
             }}><T>{"Ouvrir"}</T></button></td>
           </tr>)}</tbody>
         </table>
       </div>}
-      {results && (page > 1 || results.total > results.limit) && <nav className="row" aria-label="Pagination">
+      {results && (page > 1 || results.total > results.limit) && <nav className="row" aria-label={t("Pagination")}>
         <button className="secondary" disabled={page === 1} onClick={() => setPage(current => current - 1)}><T>{"Précédent"}</T></button>
-        <span>Page {page} · {results.total} pages éditoriales</span>
+        <span>{t('Page')} {page} · {results.total} {t('pages éditoriales')}</span>
         <button className="secondary" disabled={page * results.limit >= results.total} onClick={() => setPage(current => current + 1)}><T>{"Suivant"}</T></button>
       </nav>}
     </section>

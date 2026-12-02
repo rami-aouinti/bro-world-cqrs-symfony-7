@@ -1,3 +1,4 @@
+import {T} from '../shared/locale';
 import React,{useMemo} from 'react';
 import {Link} from 'react-router-dom';
 import {api,money} from '../shared/api';
@@ -10,5 +11,5 @@ export function Recommendations({product}){
  const {data}=useResource(api,path);
  const rows=useMemo(()=> (data?.items||[]).filter(p=>p.id!==product.id).slice(0,4),[data,product.id]);
  if(!rows.length)return null;
- return <section className="bw-recent-products"><div className="product-section-heading"><div><span className="store-kicker">DANS LA MÊME CATÉGORIE</span><h2>Vous aimerez peut-être aussi</h2></div></div><div className="bw-recent-grid">{rows.map(p=><article key={p.id} className="card bw-recent-card"><Link to={'/products/'+p.id}>{safeImage(p.thumbnail||p.images?.[0])&&<img src={safeImage(p.thumbnail||p.images?.[0])} alt={p.name} loading="lazy" decoding="async" referrerPolicy="no-referrer"/>}<h3>{p.name}</h3><strong>{money(p)}</strong></Link><SelectionActions id={p.id}/></article>)}</div></section>
+ return <section className="bw-recent-products"><div className="product-section-heading"><div><span className="store-kicker"><T>{"DANS LA MÊME CATÉGORIE"}</T></span><h2><T>{"Vous aimerez peut-être aussi"}</T></h2></div></div><div className="bw-recent-grid">{rows.map(p=><article key={p.id} className="card bw-recent-card"><Link to={'/products/'+p.id}>{safeImage(p.thumbnail||p.images?.[0])&&<img src={safeImage(p.thumbnail||p.images?.[0])} alt={p.name} loading="lazy" decoding="async" referrerPolicy="no-referrer"/>}<h3>{p.name}</h3><strong>{money(p)}</strong></Link><SelectionActions id={p.id}/></article>)}</div></section>
 }
