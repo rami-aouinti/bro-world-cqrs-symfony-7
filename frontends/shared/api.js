@@ -1,5 +1,5 @@
-export async function api(path,{method='GET',body,token}={}){
- const headers={Accept:'application/json'};
+export async function api(path,{method='GET',body,token,headers:extraHeaders={}}={}){
+ const headers={Accept:'application/json',...extraHeaders};
  if(token) headers.Authorization='Bearer '+token;
  if(body!==undefined) headers['Content-Type']='application/json';
  const res=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
