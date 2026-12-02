@@ -867,5 +867,9 @@
   "payment.lab.succeeded": "Erfolgreich",
   "payment.lab.declined": "Abgelehnt",
   "payment.lab.pending": "Ausstehend",
-  "payment.lab.cancelled": "Test abgebrochen"
+  "payment.lab.cancelled": "Test abgebrochen",
+  "payment.lab.history": "Testverlauf",
+  "payment.lab.emptyHistory": "Noch keine Versuche",
+  "payment.lab.created": "Erstellt",
+  "payment.lab.expired": "Abgelaufen"
 }

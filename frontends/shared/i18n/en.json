@@ -867,5 +867,9 @@
   "payment.lab.succeeded": "Succeeded",
   "payment.lab.declined": "Declined",
   "payment.lab.pending": "Pending",
-  "payment.lab.cancelled": "Test cancelled"
+  "payment.lab.cancelled": "Test cancelled",
+  "payment.lab.history": "Test attempt history",
+  "payment.lab.emptyHistory": "No attempts yet",
+  "payment.lab.created": "Created",
+  "payment.lab.expired": "Expired"
 }

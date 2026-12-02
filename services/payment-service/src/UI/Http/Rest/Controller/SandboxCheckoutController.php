@@ -15,6 +15,11 @@ final readonly class SandboxCheckoutController
     public function __construct(private SandboxCheckoutLab $lab) {}
     #[Route('/config', methods:['GET'])]
     public function config(): JsonResponse { return new JsonResponse($this->lab->config(),200,['Cache-Control'=>'no-store']); }
+    #[Route('/history', methods:['GET'])]
+    public function history(#[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->run(fn()=>$this->lab->history($this->owner($user)));
+    }
     #[Route('/start', methods:['POST'])]
     public function start(Request $request, #[CurrentUser] TokenUser $user): JsonResponse
     {

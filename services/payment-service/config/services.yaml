@@ -25,3 +25,4 @@ services:
             $sender: '@messenger.transport.reporting_history'
     UI\Cli\Command\PaymentReportingCommand: ~
     App\Payment\Application\SandboxCheckoutLab: ~
+    App\Payment\Application\SandboxAttemptStore: ~

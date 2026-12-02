@@ -867,5 +867,9 @@
   "payment.lab.succeeded": "Réussi",
   "payment.lab.declined": "Refusé",
   "payment.lab.pending": "En attente",
-  "payment.lab.cancelled": "Test annulé"
+  "payment.lab.cancelled": "Test annulé",
+  "payment.lab.history": "Historique des tentatives de test",
+  "payment.lab.emptyHistory": "Aucune tentative pour le moment",
+  "payment.lab.created": "Créée",
+  "payment.lab.expired": "Expirée"
 }

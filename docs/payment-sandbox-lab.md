@@ -9,6 +9,12 @@ STRIPE_TEST_SECRET=sk_test_...
 PAYPAL_SANDBOX_CLIENT_ID=...
 PAYPAL_SANDBOX_CLIENT_SECRET=...
 ```
-Leave unused provider credentials empty. Rebuild payment-service and shop, recreate Kong to reload its declarative configuration. No database migration. Use Stripe official test cards only. PayPal requires a sandbox buyer. Server verifies amount, currency, ownership binding and provider status. The feature is off by default. Hosted checkout was chosen instead of Elements/SDK to avoid new dependencies and keep payment fields with the PSP.
+Leave unused provider credentials empty. Rebuild payment-service and shop, recreate Kong to reload its declarative configuration. Apply the Payment Service migration before using the lab. Use Stripe official test cards only. PayPal requires a sandbox buyer. Server verifies amount, currency, ownership binding and provider status. The feature is off by default. Hosted checkout was chosen instead of Elements/SDK to avoid new dependencies and keep payment fields with the PSP.
 
-Next lot: persist provider attempt records, connect authorization/capture/cancel/refund to the existing order saga with stock reservation, webhook inbox processing and reconciliation. The current lab deliberately has no effect on order, inventory, billing or notification. Test keys and end-to-end provider calls are required to validate this implementation.
+Next lot: connect authorization/capture/cancel/refund to the existing order saga with stock reservation, webhook inbox processing and reconciliation. The current lab deliberately has no effect on order, inventory, billing or notification. Test keys and end-to-end provider calls are required to validate this implementation.
+
+## Persistent attempts
+
+`payment_sandbox_attempts` stores owner-bound attempts; `payment_sandbox_events` records status changes. Retries with the same attempt ID reuse the recorded provider session, while conflicting provider/scenario requests are rejected. The last 50 owned attempts are exposed in the history endpoint. Existing lab sessions created before the migration must be restarted; there is no historical backfill. This remains a separate test journal, not a financial ledger.
+
+Run `docker compose --env-file .env.microservices -f compose.microservices.yaml exec -T payment-service php bin/console doctrine:migrations:migrate --no-interaction` after rebuilding.
