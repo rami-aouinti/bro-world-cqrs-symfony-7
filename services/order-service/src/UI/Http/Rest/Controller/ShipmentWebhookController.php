@@ -123,7 +123,7 @@ final readonly class ShipmentWebhookController
             if (!$stored || !hash_equals((string) $stored['payload_hash'], $hash)) {
                 return new JsonResponse(['error' => 'Conflicting event identifier'], 409);
             }
-            if ($stored['processing_status'] === 'pending') {
+            if (in_array($stored['processing_status'], ['pending', 'deferred'], true)) {
                 $this->eventBus->dispatch(new ShipmentEventReceived((string) $stored['id']));
             }
 
