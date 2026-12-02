@@ -1,0 +1,13 @@
+#!/usr/bin/env php
+<?php
+use App\Kernel;
+use Symfony\Component\Console\Application;
+require dirname(__DIR__).'/vendor/autoload.php';
+return (function () {
+    $kernel = new Kernel($_SERVER['APP_ENV'] ?? 'prod', (bool) ($_SERVER['APP_DEBUG'] ?? false));
+    $application = new Application($kernel);
+    $kernel->boot();
+    $application->setDispatcher($kernel->getContainer()->get('event_dispatcher'));
+    $application->run();
+    $kernel->shutdown();
+})();
