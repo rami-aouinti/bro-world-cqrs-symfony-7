@@ -944,5 +944,11 @@
   "checkout.demoMethod": "دفع تجريبي",
   "checkout.demoApprove": "محاكاة دفع ناجح",
   "checkout.demoDecline": "محاكاة دفع مرفوض",
-  "checkout.demoOptional": "البطاقة التجريبية المحفوظة اختيارية. لا يتم خصم أموال حقيقية."
+  "checkout.demoOptional": "البطاقة التجريبية المحفوظة اختيارية. لا يتم خصم أموال حقيقية.",
+  "reviews.intro": "اكتشف آراء العملاء الآخرين.",
+  "reviews.write": "اكتب تقييما",
+  "reviews.latest": "أحدث التقييمات",
+  "reviews.first": "كن أول من يشارك تجربته.",
+  "reviews.rating": "{{rating}} من 5 نجوم",
+  "reviews.customer": "عميل"
 }

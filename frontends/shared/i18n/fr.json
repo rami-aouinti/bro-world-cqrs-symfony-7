@@ -884,5 +884,11 @@
   "checkout.demoMethod": "Paiement de démonstration",
   "checkout.demoApprove": "Simuler un paiement accepté",
   "checkout.demoDecline": "Simuler un paiement refusé",
-  "checkout.demoOptional": "Une carte de démonstration enregistrée est facultative. Aucun débit réel."
+  "checkout.demoOptional": "Une carte de démonstration enregistrée est facultative. Aucun débit réel.",
+  "reviews.intro": "Découvrez les avis des autres clients.",
+  "reviews.write": "Donner mon avis",
+  "reviews.latest": "Derniers avis",
+  "reviews.first": "Soyez le premier à partager votre expérience.",
+  "reviews.rating": "{{rating}} étoiles sur 5",
+  "reviews.customer": "Client"
 }

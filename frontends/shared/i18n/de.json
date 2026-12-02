@@ -884,5 +884,11 @@
   "checkout.demoMethod": "Demo-Zahlung",
   "checkout.demoApprove": "Erfolgreiche Zahlung simulieren",
   "checkout.demoDecline": "Abgelehnte Zahlung simulieren",
-  "checkout.demoOptional": "Eine gespeicherte Demokarte ist optional. Keine echte Abbuchung."
+  "checkout.demoOptional": "Eine gespeicherte Demokarte ist optional. Keine echte Abbuchung.",
+  "reviews.intro": "Erfahren Sie, was andere Kunden denken.",
+  "reviews.write": "Bewertung schreiben",
+  "reviews.latest": "Neueste Bewertungen",
+  "reviews.first": "Teilen Sie als Erster Ihre Erfahrung.",
+  "reviews.rating": "{{rating}} von 5 Sternen",
+  "reviews.customer": "Kunde"
 }

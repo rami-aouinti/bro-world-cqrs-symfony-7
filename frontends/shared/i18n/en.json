@@ -884,5 +884,11 @@
   "checkout.demoMethod": "Demo payment",
   "checkout.demoApprove": "Simulate successful payment",
   "checkout.demoDecline": "Simulate declined payment",
-  "checkout.demoOptional": "A saved demo card is optional. No real charge."
+  "checkout.demoOptional": "A saved demo card is optional. No real charge.",
+  "reviews.intro": "Discover what other customers think.",
+  "reviews.write": "Write a review",
+  "reviews.latest": "Latest reviews",
+  "reviews.first": "Be the first to share your experience.",
+  "reviews.rating": "{{rating}} out of 5 stars",
+  "reviews.customer": "Customer"
 }
