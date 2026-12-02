@@ -29,3 +29,5 @@ services:
     App\Payment\Provider\FakePaymentProvider: ~
     App\Payment\Application\SandboxRefunds: ~
     App\Payment\Provider\SandboxRefundProvider: ~
+    App\Payment\Application\SandboxReconciliation: ~
+    UI\Cli\Command\SandboxReconcileCommand: ~

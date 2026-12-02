@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace UI\Http\Rest\Controller;
 use App\Payment\Application\WebhookInbox;
+use App\Payment\Application\SandboxWebhookReference;
 use App\Payment\Provider\{StripeSignature,PayPalSandbox};
 use Symfony\Component\HttpFoundation\{Request,JsonResponse};
 use Symfony\Component\Routing\Attribute\Route;
@@ -26,7 +27,7 @@ final readonly class PaymentWebhookController
             }
             if (!$valid) return new JsonResponse(['error'=>'Invalid signature'],400);
             if (!is_string($event['id']??null)||!is_string($type)) throw new \InvalidArgumentException();
-            $this->inbox->record($provider,$event['id'],$type,$body);
+            $this->inbox->record($provider,$event['id'],$type,$body,SandboxWebhookReference::extract($provider,$type,$event));
             return new JsonResponse(['received'=>true]);
         } catch (\JsonException|\InvalidArgumentException) { return new JsonResponse(['error'=>'Invalid event'],400); }
         catch (\DomainException) { return new JsonResponse(['error'=>'Conflicting event'],409); }
