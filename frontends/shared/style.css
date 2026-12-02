@@ -205,3 +205,8 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
   outline-offset: 3px;
   border-radius: 3px;
 }
+
+.configuration-fields { border: 0; min-width: 0; padding: 0; margin: 0; }
+.configuration-preview { border-bottom: 4px solid var(--shop-secondary); }
+.configuration-preview-header { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--shop-primary); border-bottom: 4px solid var(--shop-accent); color: white; }
+.configuration-preview-header img { object-fit: contain; }

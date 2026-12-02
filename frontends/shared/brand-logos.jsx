@@ -1,35 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {api} from './api';
-import {defaultShopConfig} from './shop-config-defaults';
 import './brand-logos.css';
-
-let settingsPromise;
-function loadPublicShopSettings(){
- if(!settingsPromise){
-  settingsPromise=api('/api/configuration/public/shop')
-   .then(payload=>{
-    const settings=payload?.settings||{};
-    return {
-     ...defaultShopConfig,
-     ...settings,
-     paymentMethods:Array.isArray(settings.paymentMethods)?settings.paymentMethods:defaultShopConfig.paymentMethods,
-     shippingCarriers:Array.isArray(settings.shippingCarriers)?settings.shippingCarriers:defaultShopConfig.shippingCarriers
-    };
-   })
-   .catch(()=>defaultShopConfig);
- }
- return settingsPromise;
-}
-
-export function useBrandAssets(){
- const [settings,setSettings]=useState(defaultShopConfig);
- useEffect(()=>{
-  let active=true;
-  loadPublicShopSettings().then(value=>{if(active)setSettings(value)});
-  return()=>{active=false};
- },[]);
- return settings;
-}
+export {useShopConfig as useBrandAssets} from './shop-config';
 
 function BrandLogo({item}){
  const [failed,setFailed]=useState(false);

@@ -1,0 +1,22 @@
+name: Configuration QA
+on:
+  push:
+    paths: ['services/configuration-service/**', 'frontends/**', '.github/workflows/configuration-qa.yml']
+  pull_request:
+    paths: ['services/configuration-service/**', 'frontends/**', '.github/workflows/configuration-qa.yml']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring
+          coverage: none
+      - run: find services/configuration-service -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php services/configuration-service/tests/configuration-domain.php
+      - run: docker build -f frontends/Dockerfile --build-arg APP=shop frontends
+      - run: docker build -f frontends/Dockerfile --build-arg APP=admin frontends

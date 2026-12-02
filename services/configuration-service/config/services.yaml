@@ -2,7 +2,10 @@ services:
     _defaults:
         autowire: true
         autoconfigure: true
-    App\Configuration\ConfigurationStore: ~
+    App\Configuration\Application\ChangeShopConfigurationHandler: ~
+    App\Configuration\Application\GetShopConfigurationHandler: ~
+    App\Configuration\Infrastructure\DbalShopConfigurationRepository: ~
+    App\Configuration\Domain\ShopConfigurationRepository: '@App\Configuration\Infrastructure\DbalShopConfigurationRepository'
     App\Configuration\ConfigurationValidator: ~
     UI\Http\Rest\Controller\ConfigurationController:
         tags: ['controller.service_arguments']

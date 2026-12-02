@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+
+use App\Configuration\ConfigurationValidator;
+use App\Configuration\Domain\{ConfigurationEvent, ConfigurationEventType, ShopConfiguration, ThemePalette};
+
+spl_autoload_register(static function (string $class): void {
+    require __DIR__.'/../src/'.str_replace('\\', '/', $class).'.php';
+});
+
+function check(bool $valid, string $message): void
+{
+    if (!$valid) {
+        throw new RuntimeException($message);
+    }
+}
+
+function rejects(string $exception, callable $action): void
+{
+    try {
+        $action();
+    } catch (Throwable $error) {
+        if ($error instanceof $exception) {
+            return;
+        }
+        throw $error;
+    }
+    throw new RuntimeException('Expected '.$exception);
+}
+
+$validator = new ConfigurationValidator();
+$defaults = $validator->validate(json_decode(ConfigurationValidator::DEFAULTS, true, flags: JSON_THROW_ON_ERROR));
+rejects(InvalidArgumentException::class, fn () => ThemePalette::fromArray(['primary' => 'red']));
+rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['theme' => 'unknown'])));
+rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['phone' => '123'])));
+rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['logo' => 'http://example.test/a.png'])));
+
+$live = new ShopConfiguration();
+$import = new ConfigurationEvent(12, ConfigurationEventType::Imported, $defaults, 'migration', '2026-12-02 00:00:00');
+$live->apply($import);
+$edited = array_replace($defaults, ['shopTitle' => 'Bro World Plus']);
+$draft = $live->change(12, ConfigurationEventType::DraftSaved, $edited, 'admin');
+check($live->latest() === $draft && $live->published() === $import, 'Draft leaked into public state');
+rejects(DomainException::class, fn () => $live->change(12, ConfigurationEventType::Published, $edited, 'other-admin'));
+$published = $live->change(13, ConfigurationEventType::Published, $edited, 'admin');
+check($live->published() === $published, 'Publication did not update public state');
+$restored = $live->change(14, ConfigurationEventType::Restored, $defaults, 'admin', 12);
+check($restored->sourceVersion === 12 && $restored->version === 15, 'Restoration must create a new revision');
+
+$replayed = new ShopConfiguration();
+foreach ([$import, $draft, $published, $restored] as $event) {
+    $replayed->apply($event);
+}
+check($replayed->published() === $restored && $replayed->latest() === $live->latest(), 'Replay differs from live state');
+echo "Configuration domain checks passed.\n";

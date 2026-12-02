@@ -9,6 +9,8 @@ done
 dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile configuration --profile blog)
 "${dc[@]}" build configuration-service
 "${dc[@]}" up -d --wait mysql-configuration
+# Prevent the old writer from changing the live row during the event-stream import.
+"${dc[@]}" stop configuration-service
 "${dc[@]}" run --rm --no-deps configuration-migrate
 "${dc[@]}" up -d --wait --no-deps configuration-service
 "${dc[@]}" build blog-service
