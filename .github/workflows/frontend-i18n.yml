@@ -1,0 +1,25 @@
+name: Frontend i18n
+on:
+  push:
+    paths: ['frontends/**','.github/workflows/frontend-i18n.yml']
+  pull_request:
+    paths: ['frontends/**','.github/workflows/frontend-i18n.yml']
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontends
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm test
+      - run: npm run build -- --mode shop
+      - run: npm run build -- --mode admin
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

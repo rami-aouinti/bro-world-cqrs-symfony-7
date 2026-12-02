@@ -31,7 +31,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
             <label><T>{"Catégorie"}</T><select value={form.category} onChange={event => update('category', event.target.value)}>
               {Object.entries(categories).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>
-            <label>Position<input required type="number" min={0} max={10000} value={form.position} onChange={event => update('position', event.target.valueAsNumber)}/></label>
+            <label><T>{"Position"}</T><input required type="number" min={0} max={10000} value={form.position} onChange={event => update('position', event.target.valueAsNumber)}/></label>
           </div>
           <RichEditor disabled={busy||!!record?.archived} value={form.description} onChange={value=>update('description',value)}/>
         </fieldset>
@@ -141,13 +141,13 @@ export function BlogAdmin({call}) {
             {...form, ...(record && {version: record.version})}, 'Brouillon enregistré.');
         }}/>
       {record && <section className="card">
-        <h2>Publication et historique</h2>
+        <h2><T>{"Publication et historique"}</T></h2>
         <p>Révision {record.version} · {record.archived ? 'Archivée' : record.published ? 'En ligne' : 'Hors ligne'}</p>
         <div className="row">
           <button disabled={busy || changed || record.archived || !record.has_draft || !form.description.trim()}
             onClick={() => action('publish', 'Page publiée.')}><T>{"Publier"}</T></button>
           {record.published > 0 && <>
-            <a className="btn secondary" href={'/pages/' + record.published_slug} target="_blank" rel="noreferrer">Voir la page publiée</a>
+            <a className="btn secondary" href={'/pages/' + record.published_slug} target="_blank" rel="noreferrer"><T>{"Voir la page publiée"}</T></a>
             <button className="secondary" disabled={busy || changed} onClick={() => {
               if (window.confirm('Retirer cette page du shop ?')) action('unpublish', 'Page retirée du shop.');
             }}><T>{"Dépublier"}</T></button>
@@ -165,17 +165,17 @@ export function BlogAdmin({call}) {
           {row.restored_from && <span> · depuis v{row.restored_from}</span>}{' '}
           <button className="secondary" disabled={busy || changed || (!record.archived && Number(row.version) === record.version)}
             onClick={() => mutate(pagePath(record.id) + '/history/' + row.version + '/restore', 'POST',
-              {version: record.version}, 'Ancienne révision restaurée comme brouillon.')}>Restaurer en brouillon</button>
+              {version: record.version}, 'Ancienne révision restaurée comme brouillon.')}><T>{"Restaurer en brouillon"}</T></button>
         </li>)}</ul>}
-        {moreHistory && history?.length > 0 && <button className="secondary" disabled={busy} onClick={loadOlder}>Voir les révisions précédentes</button>}
+        {moreHistory && history?.length > 0 && <button className="secondary" disabled={busy} onClick={loadOlder}><T>{"Voir les révisions précédentes"}</T></button>}
       </section>}
     </>}
     <section className="card">
       <h2><T>{"Pages"}</T></h2>
       <form className="row" onSubmit={event => {event.preventDefault(); setError(''); setPage(1); setSearch(criteria.trim()); setRevision(value => value + 1);}}>
-        <label>Titre ou slug<input type="search" maxLength={120} value={criteria} onChange={event => setCriteria(event.target.value)}/></label>
+        <label><T>{"Titre ou slug"}</T><input type="search" maxLength={120} value={criteria} onChange={event => setCriteria(event.target.value)}/></label>
         <label><T>{"Statut"}</T><select value={status} onChange={event => {setError(''); setPage(1); setStatus(event.target.value);}}>
-          <option value=""><T>{"Tous"}</T></option><option value="published"><T>{"En ligne"}</T></option><option value="draft">Brouillons hors ligne</option><option value="archived">Archivées</option>
+          <option value=""><T>{"Tous"}</T></option><option value="published"><T>{"En ligne"}</T></option><option value="draft"><T>{"Brouillons hors ligne"}</T></option><option value="archived"><T>{"Archivées"}</T></option>
         </select></label>
         <button><T>{"Rechercher"}</T></button>
         <button type="button" className="secondary" disabled={busy} onClick={() => open(null)}><T>{"Nouvelle page"}</T></button>

@@ -1,0 +1,1 @@
+import {defineConfig} from '@playwright/test';export default defineConfig({testDir:'./e2e',use:{baseURL:process.env.SHOP_URL||'http://localhost:4173'},webServer:process.env.SHOP_URL?undefined:{command:'npm run dev -- --mode shop --port 4173 --strictPort',url:'http://localhost:4173',reuseExistingServer:!process.env.CI}});
