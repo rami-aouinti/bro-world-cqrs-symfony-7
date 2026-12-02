@@ -46,6 +46,36 @@ final readonly class PaymentController
         return new JsonResponse(['status' => $row['status'], 'order_id' => $row['order_id']]);
     }
 
+    #[Route('/payments/admin/{id}', methods: ['GET'], priority: 20)]
+    public function adminDetail(string $id): JsonResponse
+    {
+        if (!Uuid::isValid($id)) return new JsonResponse(['error'=>'Invalid order ID'],400);
+        $row = $this->queries->adminById(strtolower($id));
+        return $row ? new JsonResponse($row) : new JsonResponse(['error'=>'Payment not found'],404);
+    }
+
+    #[Route('/payments/admin/{id}/refund', methods: ['POST'], priority: 20)]
+    public function adminRefund(string $id, Request $request): JsonResponse
+    {
+        if (!Uuid::isValid($id)) return new JsonResponse(['error'=>'Invalid order ID'],400);
+        try {
+            $data = $request->toArray();
+            $amount = $data['cents'] ?? null;
+            if (!is_int($amount) || $amount < 1 || !Uuid::isValid($request->headers->get('Idempotency-Key',''))) {
+                throw new \\InvalidArgumentException('Invalid refund request');
+            }
+            return new JsonResponse($this->lifecycle->execute($id,$request->headers->get('Idempotency-Key'), 'refund', $amount));
+        } catch (JsonException|\\InvalidArgumentException) {
+            return new JsonResponse(['error'=>'Invalid refund request'],400);
+        } catch (\\OutOfBoundsException) {
+            return new JsonResponse(['error'=>'Payment not found'],404);
+        } catch (\\DomainException) {
+            return new JsonResponse(['error'=>'Refund exceeds the refundable balance or conflicts with an existing operation'],409);
+        } catch (\\Doctrine\\DBAL\\Exception) {
+            return new JsonResponse(['error'=>'Payment storage unavailable; retry with the same idempotency key'],503);
+        }
+    }
+
     #[Route('/payments/admin', methods: ['GET'], priority: 10)]
     public function list(Request $request): JsonResponse
     {
