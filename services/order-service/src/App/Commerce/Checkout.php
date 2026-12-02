@@ -96,13 +96,13 @@ final readonly class Checkout {
    $this->db->update('shop_orders',['status'=>$status,'last_error'=>$error],['id'=>$id]);
    if($status==='paid'&&$from!=='paid'){
     $order=$this->db->fetchAssociative('SELECT shipping FROM shop_orders WHERE id=?',[$id]);
-    if(!$order)throw new \\RuntimeException('Paid order disappeared before publishing its integration event');
+    if(!$order)throw new \RuntimeException('Paid order disappeared before publishing its integration event');
     $shipping=json_decode((string)$order['shipping'],true,32,JSON_THROW_ON_ERROR);
     $paidAt=gmdate('Y-m-d H:i:s.u');
     $eventId=Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:order:'.$id.':paid')->toString();
     $this->db->executeStatement(
      "INSERT INTO order_integration_outbox(event_id,event_type,payload,created_at) VALUES(?,'order.paid.v1',?,?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)",
-     [$eventId,json_encode(['order_id'=>$id,'shipping_address'=>$shipping,'paid_at'=>(new \\DateTimeImmutable($paidAt,new \\DateTimeZone('UTC')))->format('Y-m-d\\TH:i:s.uP')],JSON_THROW_ON_ERROR),$paidAt]
+     [$eventId,json_encode(['order_id'=>$id,'shipping_address'=>$shipping,'paid_at'=>(new \DateTimeImmutable($paidAt,new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.uP')],JSON_THROW_ON_ERROR),$paidAt]
     );
    }
    $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>$status,'actor_type'=>'system','actor_id'=>null,'reason'=>$error??'Checkout workflow','created_at'=>gmdate('Y-m-d H:i:s')]);
