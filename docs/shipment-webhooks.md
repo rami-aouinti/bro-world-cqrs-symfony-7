@@ -1,3 +1,5 @@
+> **Architecture note (migration in progress):** New shipping ownership is being established in the independent [Shipping Service](shipping-service.md). Its canonical webhook endpoint is also `POST /api/webhooks/shipping/{provider}`, backed by the `shipping_db`, `shipping_events` transport, and `shipping-outbox` relay. The Order Service endpoint documented below remains available as a compatibility path while the admin frontend and historical data are migrated. For new integration work, target Shipping Service.
+
 # Shipment webhooks
 
 The order service exposes a signed, provider-neutral ingestion endpoint:
