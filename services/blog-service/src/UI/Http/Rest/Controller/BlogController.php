@@ -1,31 +1,137 @@
 <?php
 declare(strict_types=1);
+
 namespace UI\Http\Rest\Controller;
-use App\Blog\PageStore;
+
+use App\Blog\Application\{BlogQueries, ChangePage, ChangePageHandler, PageInput};
+use App\Blog\Domain\PageEventType;
+use App\Blog\Infrastructure\LegacyFooterStore;
+use BroWorld\Core\Security\TokenUser;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
-use Symfony\Component\HttpFoundation\{JsonResponse,Request};
+use Symfony\Component\HttpFoundation\{JsonResponse, Request, Response};
 use Symfony\Component\Routing\Attribute\Route;
-final readonly class BlogController {
- public function __construct(private PageStore $store){}
- #[Route('/blog/public/pages',methods:['GET'])]
- public function pages():JsonResponse{return new JsonResponse(['items'=>$this->store->pages(true)]);}
- #[Route('/blog/public/pages/{slug}',methods:['GET'])]
- public function page(string $slug):JsonResponse{$p=$this->store->page($slug);return new JsonResponse($p??['error'=>'Page not found'],$p?200:404);}
- #[Route('/blog/public/footer',methods:['GET'])]
- public function footer():JsonResponse{return new JsonResponse(['pages'=>$this->store->pages(true),'settings'=>$this->store->footer()['settings']]);}
- #[Route('/blog/admin/pages',methods:['GET'])]
- public function adminPages():JsonResponse{return new JsonResponse(['items'=>$this->store->pages(false)]);}
- #[Route('/blog/admin/pages',methods:['POST'])]
- public function create(Request $r):JsonResponse{return $this->write(fn()=>$this->store->save(null,$r->toArray()),201);}
- #[Route('/blog/admin/pages/{id}',methods:['PUT'])]
- public function update(string $id,Request $r):JsonResponse{return $this->write(fn()=>$this->store->save($id,$r->toArray()));}
- #[Route('/blog/admin/pages/{id}',methods:['DELETE'])]
- public function delete(string $id,Request $r):JsonResponse{return $this->write(function()use($id,$r){$this->store->delete($id,$r->query->getInt('version'));return null;},204);}
- #[Route('/blog/admin/footer',methods:['GET'])]
- public function adminFooter():JsonResponse{return new JsonResponse($this->store->footer());}
- #[Route('/blog/admin/footer',methods:['PUT'])]
- public function updateFooter(Request $r):JsonResponse{return $this->write(fn()=>$this->store->saveFooter($r->toArray()));}
- private function write(callable $fn,int $status=200):JsonResponse{
-  try{return new JsonResponse($fn(),$status);}catch(UniqueConstraintViolationException){return new JsonResponse(['error'=>'Slug already exists'],409);}catch(\DomainException $e){return new JsonResponse(['error'=>$e->getMessage()],409);}catch(\InvalidArgumentException $e){return new JsonResponse(['error'=>$e->getMessage()],400);}
- }
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+
+final readonly class BlogController
+{
+    public function __construct(
+        private BlogQueries $queries,
+        private ChangePageHandler $change,
+        private LegacyFooterStore $footer,
+    ) {}
+
+    #[Route('/blog/public/pages', methods: ['GET'])]
+    public function pages(Request $request): JsonResponse
+    {
+        return $this->cached($request, ['items' => $this->queries->publicPages()]);
+    }
+
+    #[Route('/blog/public/pages/{slug}', methods: ['GET'])]
+    public function page(string $slug, Request $request): JsonResponse
+    {
+        $page = $this->queries->publicPage($slug);
+
+        return $page ? $this->cached($request, $page) : new JsonResponse(['error' => 'Page not found'], 404);
+    }
+
+    #[Route('/blog/public/footer', methods: ['GET'])]
+    public function publicFooter(Request $request): JsonResponse
+    {
+        return $this->cached($request, ['pages' => $this->queries->publicPages(), 'settings' => $this->footer->footer()['settings']]);
+    }
+
+    #[Route('/blog/admin/pages', methods: ['GET'])]
+    public function adminPages(Request $request): Response
+    {
+        return $this->respond(fn () => $this->queries->adminPages(
+            max(1, min(10000, $request->query->getInt('page', 1))),
+            mb_substr(trim($request->query->getString('q')), 0, 120),
+            $request->query->getString('status'),
+        ));
+    }
+
+    #[Route('/blog/admin/pages/{id}/history', methods: ['GET'])]
+    public function history(string $id, Request $request): Response
+    {
+        return $this->respond(fn () => ['items' => $this->queries->history($id, $request->query->getInt('before', PHP_INT_MAX))]);
+    }
+
+    #[Route('/blog/admin/pages', methods: ['POST'])]
+    #[Route('/blog/admin/pages/{id}', methods: ['PUT'])]
+    public function save(Request $request, #[CurrentUser] TokenUser $user, ?string $id = null): Response
+    {
+        return $this->respond(function () use ($request, $user, $id) {
+            $input = PageInput::fromArray($request->toArray(), $id === null, true);
+            $type = $input->publish ? PageEventType::Published : ($id === null ? PageEventType::DraftSaved : PageEventType::Unpublished);
+
+            return ($this->change)(new ChangePage($id, $input->version, $type, $user->subject, $input->content));
+        }, $id === null ? 201 : 200);
+    }
+
+    #[Route('/blog/admin/pages/{id}/{action}', requirements: ['action' => 'draft|publish|unpublish'], methods: ['PUT'])]
+    public function transition(string $id, string $action, Request $request, #[CurrentUser] TokenUser $user): Response
+    {
+        return $this->respond(function () use ($id, $action, $request, $user) {
+            $input = PageInput::fromArray($request->toArray(), false, $action === 'draft');
+            $type = match ($action) {
+                'draft' => PageEventType::DraftSaved,
+                'publish' => PageEventType::Published,
+                'unpublish' => PageEventType::Unpublished,
+            };
+
+            return ($this->change)(new ChangePage($id, $input->version, $type, $user->subject, $input->content));
+        });
+    }
+
+    #[Route('/blog/admin/pages/{id}/history/{revision}/restore', requirements: ['revision' => '\\d+'], methods: ['POST'])]
+    public function restore(string $id, int $revision, Request $request, #[CurrentUser] TokenUser $user): Response
+    {
+        return $this->respond(fn () => ($this->change)(new ChangePage(
+            $id, PageInput::fromArray($request->toArray(), false, false)->version, PageEventType::DraftRestored, $user->subject, source: $revision,
+        )));
+    }
+
+    #[Route('/blog/admin/pages/{id}', methods: ['DELETE'])]
+    public function delete(string $id, Request $request, #[CurrentUser] TokenUser $user): Response
+    {
+        return $this->respond(fn () => ($this->change)(new ChangePage(
+            $id, $request->query->getInt('version'), PageEventType::Archived, $user->subject,
+        )), 204);
+    }
+
+    #[Route('/blog/admin/footer', methods: ['GET'])]
+    public function adminFooter(): Response
+    {
+        return $this->respond(fn () => $this->footer->footer());
+    }
+
+    #[Route('/blog/admin/footer', methods: ['PUT'])]
+    public function updateFooter(Request $request): Response
+    {
+        return $this->respond(fn () => $this->footer->saveFooter($request->toArray()));
+    }
+
+    private function cached(Request $request, array $data): JsonResponse
+    {
+        $response = new JsonResponse($data);
+        $response->setPublic()->setMaxAge(30)->setEtag(hash('sha256', $response->getContent()));
+        $response->isNotModified($request);
+
+        return $response;
+    }
+
+    private function respond(callable $operation, int $status = 200): Response
+    {
+        try {
+            $result = $operation();
+
+            return $status === 204 ? new Response(status: 204) : new JsonResponse($result, $status, ['Cache-Control' => 'no-store']);
+        } catch (UniqueConstraintViolationException) {
+            return new JsonResponse(['error' => 'Ce slug est déjà utilisé.'], 409);
+        } catch (\DomainException $error) {
+            return new JsonResponse(['error' => $error->getMessage()], 409);
+        } catch (\InvalidArgumentException $error) {
+            return new JsonResponse(['error' => $error->getMessage()], 400);
+        }
+    }
 }

@@ -1,0 +1,22 @@
+name: Blog QA
+on:
+  push:
+    paths: ['services/blog-service/**', 'frontends/admin/blog.*', '.github/workflows/blog-qa.yml']
+  pull_request:
+    paths: ['services/blog-service/**', 'frontends/admin/blog.*', '.github/workflows/blog-qa.yml']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring
+          coverage: none
+      - run: find services/blog-service -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php services/blog-service/tests/editorial-page.php
+      - run: docker build -f infrastructure/platform/Dockerfile --build-arg SERVICE=blog .
+      - run: docker build -f frontends/Dockerfile --build-arg APP=admin frontends

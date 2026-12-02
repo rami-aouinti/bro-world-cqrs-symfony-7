@@ -1,0 +1,8 @@
+.blog-workspace, .blog-fields {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+.blog-workspace fieldset { border: 0; min-width: 0; margin: 0 0 12px; padding: 0; }
+.blog-preview-content { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -2,6 +2,10 @@ services:
     _defaults:
         autowire: true
         autoconfigure: true
-    App\Blog\PageStore: ~
+    App\Blog\Application\ChangePageHandler: ~
+    App\Blog\Application\BlogQueries: ~
+    App\Blog\Infrastructure\DbalEditorialPageRepository: ~
+    App\Blog\Domain\EditorialPageRepository: '@App\Blog\Infrastructure\DbalEditorialPageRepository'
+    App\Blog\Infrastructure\LegacyFooterStore: ~
     UI\Http\Rest\Controller\BlogController:
         tags: ['controller.service_arguments']

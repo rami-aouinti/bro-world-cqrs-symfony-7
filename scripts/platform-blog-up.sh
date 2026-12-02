@@ -9,6 +9,7 @@ done
 dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile blog)
 "${dc[@]}" build blog-service
 "${dc[@]}" up -d --wait mysql-blog
+ "${dc[@]}" stop blog-service
 "${dc[@]}" run --rm --no-deps blog-migrate
 "${dc[@]}" up -d --wait --no-deps blog-service
 "${dc[@]}" build shop

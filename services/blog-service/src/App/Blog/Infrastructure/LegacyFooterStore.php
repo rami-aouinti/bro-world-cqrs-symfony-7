@@ -1,28 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace App\Blog;
+namespace App\Blog\Infrastructure;
 use Doctrine\DBAL\Connection;
-use Ramsey\Uuid\Uuid;
-final readonly class PageStore {
+final readonly class LegacyFooterStore {
  public function __construct(private Connection $db){}
- public function pages(bool $public):array{
-  return $this->db->fetchAllAssociative('SELECT '.($public?'slug,category,title,position':'*').' FROM blog_pages'.($public?' WHERE published=1':'').' ORDER BY category,position,title,id LIMIT 500');
- }
- public function page(string $slug):?array{
-  $row=$this->db->fetchAssociative('SELECT slug,category,title,description FROM blog_pages WHERE slug=? AND published=1',[$slug]);return $row?:null;
- }
- public function save(?string $id,array $in):array{
-  $slug=$in['slug']??null;$title=$in['title']??null;$description=$in['description']??null;$category=$in['category']??null;$position=$in['position']??0;$published=$in['published']??false;
-  if(!is_string($slug)||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$slug)||strlen($slug)>120||!is_string($title)||trim($title)===''||mb_strlen($title)>180||!is_string($description)||mb_strlen($description)>20000||!in_array($category,['company','service','legal'],true)||!is_int($position)||$position<0||$position>10000||!is_bool($published))throw new \InvalidArgumentException('Invalid page fields');
-  $row=['slug'=>$slug,'title'=>trim($title),'description'=>$description,'category'=>$category,'position'=>$position,'published'=>(int)$published,'updated_at'=>gmdate('Y-m-d H:i:s')];
-  if($id===null){$id=Uuid::uuid4()->toString();$this->db->insert('blog_pages',['id'=>$id]+$row);}
-  else{
-   $version=$in['version']??null;if(!Uuid::isValid($id)||!is_int($version))throw new \InvalidArgumentException('Expected version required');
-   if(!$this->db->update('blog_pages',$row+['version'=>$version+1],['id'=>$id,'version'=>$version]))throw new \DomainException('Page changed or not found');
-  }
-  return $this->db->fetchAssociative('SELECT * FROM blog_pages WHERE id=?',[$id]);
- }
- public function delete(string $id,int $version):void{if(!$this->db->delete('blog_pages',['id'=>$id,'version'=>$version]))throw new \DomainException('Page changed or not found');}
  public function footer():array{
   $r=$this->db->fetchAssociative('SELECT settings,version FROM blog_footer WHERE id=1');return ['settings'=>json_decode($r['settings'],true,512,JSON_THROW_ON_ERROR),'version'=>(int)$r['version']];
  }

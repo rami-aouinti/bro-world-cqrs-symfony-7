@@ -1,15 +1,196 @@
-import React,{useEffect,useState} from 'react';
-const base='/api/blog/admin';
-const categories=[['company','Company'],['service','Service & Hilfe'],['legal','Rechtliches']];
-const blank={title:'',slug:'',category:'company',description:'',position:0,published:false};
-const toSlug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,120).replace(/-$/,'');
-export function BlogAdmin({call}){
- const [items,setItems]=useState([]),[form,setForm]=useState(blank),[edit,setEdit]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const refresh=async()=>{const p=await call(base+'/pages');setItems(p.items)};
- useEffect(()=>{refresh().catch(e=>setError(e.message))},[]);
- const run=async fn=>{setBusy(true);setError('');setNotice('');try{await fn();await refresh();setNotice('Enregistré. Le Shop affiche les nouvelles données à la prochaine navigation.')}catch(e){setError(e.message)}finally{setBusy(false)}};
- const change=(key,value)=>setForm(f=>({...f,[key]:value}));
- const reset=()=>{setEdit(null);setForm({...blank})};
- const open=p=>{setEdit(p.id);setForm({title:p.title,slug:p.slug,category:p.category,description:p.description,position:Number(p.position),published:Boolean(Number(p.published)),version:Number(p.version)});window.scrollTo({top:0,behavior:'smooth'})};
- return <><h1>Blog & CMS</h1><p className="muted">Pages éditoriales et liens légaux de la boutique.</p>{error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="notice" role="status">{notice}</p>}<div className="card"><h2>{edit?'Modifier une page':'Nouvelle page'}</h2><form onSubmit={e=>{e.preventDefault();run(async()=>{await call(base+'/pages'+(edit?'/'+edit:''),{method:edit?'PUT':'POST',body:form});reset()})}}><label>Titre<input required maxLength={180} value={form.title} onChange={e=>{const title=e.target.value;setForm(f=>({...f,title,...(!edit?{slug:toSlug(title)}:{})}))}}/></label><label>Slug<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={e=>change('slug',e.target.value)}/></label><label>Catégorie<select value={form.category} onChange={e=>change('category',e.target.value)}>{categories.map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label><label>Description<textarea rows={10} maxLength={20000} value={form.description} onChange={e=>change('description',e.target.value)}/></label><label>Position<input type="number" min="0" max="10000" required value={form.position} onChange={e=>change('position',Number(e.target.value))}/></label><label style={{display:'flex',alignItems:'center'}}><input type="checkbox" checked={form.published} onChange={e=>change('published',e.target.checked)}/> Publier dans le Shop</label><div className="row"><button disabled={busy}>Enregistrer</button><button type="button" className="secondary" onClick={reset}>Annuler</button></div></form></div>{categories.map(([id,name])=><section key={id}><h2>{name}</h2><div className="tablewrap"><table><thead><tr><th>Titre</th><th>Slug</th><th>Position</th><th>Statut</th><th>Actions</th></tr></thead><tbody>{items.filter(p=>p.category===id).map(p=><tr key={p.id}><td>{p.title}</td><td>{p.slug}</td><td>{p.position}</td><td>{Number(p.published)?'Publié':'Brouillon'}</td><td><button className="secondary" onClick={()=>open(p)}>Modifier</button> {Number(p.published)>0&&<a href={'/pages/'+p.slug} target="_blank" rel="noreferrer">Voir ↗</a>} <button className="danger" disabled={busy} onClick={()=>{if(confirm('Supprimer cette page ?'))run(()=>call(base+'/pages/'+p.id+'?version='+p.version,{method:'DELETE'}))}}>Supprimer</button></td></tr>)}</tbody></table></div></section>)}</>;
+import {useEffect, useState} from 'react';
+import {EmptyState, LoadingState, PageHeader} from '../shared/ui';
+import './blog.css';
+
+const pagesPath = '/api/blog/admin/pages';
+const categories = {company: 'Company', service: 'Service & Hilfe', legal: 'Rechtliches'};
+const empty = {title: '', slug: '', category: 'company', description: '', position: 0};
+const eventLabels = {draft_saved: 'Brouillon enregistré', published: 'Publication', unpublished: 'Retrait du shop', archived: 'Archivage', draft_restored: 'Brouillon restauré'};
+const slugify = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 120).replace(/-$/, '');
+const pagePath = id => pagesPath + '/' + encodeURIComponent(id);
+
+function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
+  const update = (key, value) => setForm(current => ({...current, [key]: value}));
+  const slugLocked = record?.slug_locked;
+  return <div className="blog-workspace">
+    <section className="card">
+      <h2>{record ? 'Modifier la page' : 'Nouvelle page'}</h2>
+      <form onSubmit={onSave}>
+        <fieldset disabled={busy || !!record?.archived}>
+          <label>Titre<input required maxLength={180} value={form.title} onChange={event => {
+            const title = event.target.value;
+            setForm(current => ({...current, title, slug: !record && current.slug === slugify(current.title) ? slugify(title) : current.slug}));
+          }}/></label>
+          <label>Slug<input required readOnly={slugLocked} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={event => update('slug', event.target.value)}/></label>
+          {slugLocked && <p className="muted">L’adresse publique est conservée après la première publication.</p>}
+          <div className="blog-fields">
+            <label>Catégorie<select value={form.category} onChange={event => update('category', event.target.value)}>
+              {Object.entries(categories).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select></label>
+            <label>Position<input required type="number" min={0} max={10000} value={form.position} onChange={event => update('position', event.target.valueAsNumber)}/></label>
+          </div>
+          <label>Contenu<textarea rows={10} maxLength={20000} value={form.description} onChange={event => update('description', event.target.value)}/></label>
+          <button disabled={!changed}>Enregistrer le brouillon</button>
+        </fieldset>
+        <button type="button" className="secondary" disabled={busy} onClick={onClose}>Fermer l’éditeur</button>
+      </form>
+    </section>
+    <section className="card blog-preview" aria-label="Aperçu de la page">
+      <h2>Aperçu</h2>
+      <p className="muted">{categories[form.category]} · /pages/{form.slug}</p>
+      <h3>{form.title || 'Titre de la page'}</h3>
+      <div className="blog-preview-content">{form.description || 'Le contenu de la page apparaît ici.'}</div>
+    </section>
+  </div>;
+}
+
+export function BlogAdmin({call}) {
+  const [results, setResults] = useState(null);
+  const [record, setRecord] = useState(null);
+  const [form, setForm] = useState(null);
+  const [history, setHistory] = useState(null);
+  const [historyError, setHistoryError] = useState('');
+  const [moreHistory, setMoreHistory] = useState(false);
+  const [criteria, setCriteria] = useState('');
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [revision, setRevision] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const changed = !!form && (!record || Object.keys(empty).some(key => form[key] !== record[key]));
+
+  useEffect(() => {
+    let active = true;
+    setResults(null);
+    const params = new URLSearchParams({page, q: search, status});
+    call(pagesPath + '?' + params)
+      .then(data => { if (active) setResults(data); })
+      .catch(error => { if (active) { setResults({items: [], total: 0, limit: 50}); setError(error.message); } });
+    return () => { active = false; };
+  }, [call, page, search, status, revision]);
+
+  useEffect(() => {
+    setHistory(null);
+    setHistoryError('');
+    if (!record) return;
+    let active = true;
+    call(pagePath(record.id) + '/history')
+      .then(({items}) => { if (active) { setHistory(items); setMoreHistory(items.length === 30); } })
+      .catch(error => { if (active) setHistoryError(error.message); });
+    return () => { active = false; };
+  }, [call, record?.id, record?.version]);
+
+  function open(next, confirmDiscard = true) {
+    if (confirmDiscard && changed && !window.confirm('Abandonner les modifications non enregistrées ?')) return;
+    setRecord(next);
+    setForm(next ? Object.fromEntries(Object.keys(empty).map(key => [key, next[key]])) : {...empty});
+  }
+
+  async function mutate(path, method, body, message, archive = false) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const updated = await call(path, {method, body});
+      if (archive) { setRecord(null); setForm(null); }
+      else open(updated, false);
+      setNotice(message);
+      setRevision(value => value + 1);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadOlder() {
+    setBusy(true);
+    setHistoryError('');
+    try {
+      const {items} = await call(pagePath(record.id) + '/history?before=' + history.at(-1).version);
+      setHistory(current => [...current, ...items]);
+      setMoreHistory(items.length === 30);
+    } catch (error) {
+      setHistoryError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const action = (name, message) => mutate(pagePath(record.id) + '/' + name, 'PUT', {version: record.version}, message);
+  return <>
+    <PageHeader title="Blog & CMS" description="Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop."/>
+    {error && <p className="error" role="alert">{error}</p>}
+    {notice && <p className="notice" role="status">{notice}</p>}
+    {form && <>
+      <Editor record={record} form={form} setForm={setForm} busy={busy} changed={changed}
+        onClose={() => {
+          if (!changed || window.confirm('Abandonner les modifications non enregistrées ?')) { setRecord(null); setForm(null); }
+        }}
+        onSave={event => {
+          event.preventDefault();
+          mutate(record ? pagePath(record.id) + '/draft' : pagesPath, record ? 'PUT' : 'POST',
+            {...form, ...(record && {version: record.version})}, 'Brouillon enregistré.');
+        }}/>
+      {record && <section className="card">
+        <h2>Publication et historique</h2>
+        <p>Révision {record.version} · {record.archived ? 'Archivée' : record.published ? 'En ligne' : 'Hors ligne'}</p>
+        <div className="row">
+          <button disabled={busy || changed || record.archived || !record.has_draft || !form.description.trim()}
+            onClick={() => action('publish', 'Page publiée.')}>Publier</button>
+          {record.published > 0 && <>
+            <a className="btn secondary" href={'/pages/' + record.published_slug} target="_blank" rel="noreferrer">Voir la page publiée</a>
+            <button className="secondary" disabled={busy || changed} onClick={() => {
+              if (window.confirm('Retirer cette page du shop ?')) action('unpublish', 'Page retirée du shop.');
+            }}>Dépublier</button>
+          </>}
+          {!record.archived && <button className="danger" disabled={busy || changed} onClick={() => {
+            if (window.confirm('Archiver cette page et la retirer du shop ?')) {
+              mutate(pagePath(record.id) + '?version=' + record.version, 'DELETE', undefined, 'Page archivée.', true);
+            }
+          }}>Archiver</button>}
+        </div>
+        {historyError && <p className="error" role="alert">{historyError}</p>}
+        {history === null && !historyError && <LoadingState/>}
+        {history && <ul>{history.map(row => <li key={row.version}>
+          <strong>v{row.version} · {eventLabels[row.type]}</strong> <span>{row.recorded_at} UTC · {row.actor}</span>{' '}
+          {row.restored_from && <span> · depuis v{row.restored_from}</span>}{' '}
+          <button className="secondary" disabled={busy || changed || (!record.archived && Number(row.version) === record.version)}
+            onClick={() => mutate(pagePath(record.id) + '/history/' + row.version + '/restore', 'POST',
+              {version: record.version}, 'Ancienne révision restaurée comme brouillon.')}>Restaurer en brouillon</button>
+        </li>)}</ul>}
+        {moreHistory && history?.length > 0 && <button className="secondary" disabled={busy} onClick={loadOlder}>Voir les révisions précédentes</button>}
+      </section>}
+    </>}
+    <section className="card">
+      <h2>Pages</h2>
+      <form className="row" onSubmit={event => {event.preventDefault(); setError(''); setPage(1); setSearch(criteria.trim()); setRevision(value => value + 1);}}>
+        <label>Titre ou slug<input type="search" maxLength={120} value={criteria} onChange={event => setCriteria(event.target.value)}/></label>
+        <label>Statut<select value={status} onChange={event => {setError(''); setPage(1); setStatus(event.target.value);}}>
+          <option value="">Tous</option><option value="published">En ligne</option><option value="draft">Brouillons hors ligne</option><option value="archived">Archivées</option>
+        </select></label>
+        <button>Rechercher</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => open(null)}>Nouvelle page</button>
+      </form>
+      {!results ? <LoadingState/> : results.items.length === 0 ? <EmptyState title="Aucune page"/> : <div className="tablewrap">
+        <table><thead><tr><th>Titre</th><th>Catégorie</th><th>Statut</th><th>Action</th></tr></thead>
+          <tbody>{results.items.map(item => <tr key={item.id}>
+            <td><strong>{item.title}</strong><br/><small>/pages/{item.slug}</small></td>
+            <td>{categories[item.category]}</td>
+            <td>{item.archived ? 'Archivée' : item.published ? (item.has_draft ? 'En ligne · brouillon modifié' : 'En ligne') : 'Brouillon'}</td>
+            <td><button className="secondary" disabled={busy} onClick={() => {
+              if (!record || record.id !== item.id || record.version !== item.version) open(item);
+            }}>Ouvrir</button></td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+      {results && (page > 1 || results.total > results.limit) && <nav className="row" aria-label="Pagination">
+        <button className="secondary" disabled={page === 1} onClick={() => setPage(current => current - 1)}>Précédent</button>
+        <span>Page {page} · {results.total} pages éditoriales</span>
+        <button className="secondary" disabled={page * results.limit >= results.total} onClick={() => setPage(current => current + 1)}>Suivant</button>
+      </nav>}
+    </section>
+  </>;
 }
