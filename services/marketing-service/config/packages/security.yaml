@@ -1,0 +1,18 @@
+security:
+    providers:
+        token_users:
+            memory: ~
+    firewalls:
+        api:
+            pattern: ^/
+            stateless: true
+            provider: token_users
+            access_token:
+                token_handler: BroWorld\Core\Security\KeycloakTokenHandler
+    access_control:
+        - path: '^/health/'
+          roles: PUBLIC_ACCESS
+        - path: '^/api/marketing/admin(?:/|$)'
+          roles: ROLE_PLATFORM_ADMIN
+        - path: '^/'
+          roles: ROLE_NO_ACCESS

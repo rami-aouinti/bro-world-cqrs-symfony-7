@@ -1,0 +1,7 @@
+api:
+    resource: '../src/UI/Http/Rest/Controller/'
+    type: attribute
+    prefix: /api
+health:
+    resource: '../vendor/bro-world/shared-core-bundle/src/Core/Http/HealthController.php'
+    type: attribute

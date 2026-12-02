@@ -1,0 +1,11 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\Support\Application\RecordProbeHandler: ~
+    App\Support\Application\GetProbeHandler: ~
+    App\Support\Infrastructure\ProbeRepository:
+        arguments:
+            $eventStore: '@broadway.event_store.dbal'
+    UI\Http\Rest\Controller\ServiceController:
+        tags: ['controller.service_arguments']
