@@ -1,0 +1,46 @@
+import React from 'react';
+
+const statusLabels = {
+  draft: 'Brouillon',
+  in_review: 'En revue',
+  approved: 'Approuvé',
+  published: 'Publié',
+  suspended: 'Suspendu',
+  archived: 'Archivé',
+  active: 'Actif',
+  inactive: 'Inactif',
+  paid: 'Payé',
+  pending: 'En attente',
+  failed: 'Échoué',
+  cancelled: 'Annulé',
+};
+
+export function Button({variant='primary',size='md',loading=false,className='',disabled=false,children,type='button',...props}) {
+  return <button type={type} className={['ui-button',`ui-button--${variant}`,`ui-button--${size}`,className].filter(Boolean).join(' ')} disabled={disabled||loading} aria-busy={loading||undefined} {...props}>
+    {loading&&<span className="ui-button__spinner" aria-hidden="true"/>}{children}
+  </button>;
+}
+
+export function Card({as:Element='section',className='',children,...props}) {
+  return <Element className={['ui-card',className].filter(Boolean).join(' ')} {...props}>{children}</Element>;
+}
+
+export function PageHeader({eyebrow,title,description,actions}) {
+  return <div className="ui-page-header">
+    <div>{eyebrow&&<p className="ui-page-header__eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description&&<p className="ui-page-header__description">{description}</p>}</div>
+    {actions&&<div className="ui-page-header__actions">{actions}</div>}
+  </div>;
+}
+
+export function StatusBadge({status,label}) {
+  const value=String(status||'unknown').toLowerCase();
+  return <span className={`ui-status ui-status--${value.replace(/[^a-z0-9_-]/g,'')}`}><span className="ui-status__dot" aria-hidden="true"/>{label||statusLabels[value]||status||'Inconnu'}</span>;
+}
+
+export function LoadingState({label='Chargement…'}) {
+  return <div className="ui-loading" role="status"><span className="ui-loading__spinner" aria-hidden="true"/><span>{label}</span></div>;
+}
+
+export function EmptyState({title='Aucun résultat',description,action}) {
+  return <div className="ui-empty-state"><span className="ui-empty-state__icon" aria-hidden="true">⌕</span><h2>{title}</h2>{description&&<p>{description}</p>}{action&&<div>{action}</div>}</div>;
+}
