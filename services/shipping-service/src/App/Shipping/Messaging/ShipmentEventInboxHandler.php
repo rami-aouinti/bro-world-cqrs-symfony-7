@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace App\Shipping\Messaging;
 use App\Shipping\Domain\ShipmentTransitionPolicy;
+use App\Shipping\Application\ShipmentIntegrationOutbox;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,6 +32,18 @@ final readonly class ShipmentEventInboxHandler
             if($state==='shipped'&&$shipment['status']!=='shipped') $fields['shipped_at']=$at;
             if($state==='delivered'&&$shipment['status']!=='delivered') $fields['delivered_at']=$at;
             $this->db->update('shipments',$fields,['id'=>$shipment['id']]);
+            $shippedAt=$fields['shipped_at']??$shipment['shipped_at'];
+            $deliveredAt=$fields['delivered_at']??$shipment['delivered_at'];
+            $this->integrationOutbox->record(
+                (string)$event['id'],
+                (string)$event['order_id'],
+                $state,
+                $carrier,
+                $tracking,
+                $occurredAt->format('Y-m-d\\TH:i:s.uP'),
+                $shippedAt,
+                $deliveredAt
+            );
             $this->finish($event['id'],'applied',null);
             $this->db->executeStatement("UPDATE shipment_outbox o INNER JOIN shipment_events e ON e.id=o.event_id SET o.published_at=NULL,o.last_error=NULL WHERE e.order_id=? AND e.processing_status='deferred'",[$event['order_id']]);
         });
