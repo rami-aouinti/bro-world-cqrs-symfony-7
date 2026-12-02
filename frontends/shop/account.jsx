@@ -1,4 +1,4 @@
-import {T} from '../shared/locale';
+import {T,useLocale} from '../shared/locale';
 import {useEffect, useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Authenticated, call, useAccountEntries} from './commerce';
@@ -16,6 +16,7 @@ const emptyAddress = Object.fromEntries(addressFields.map(([key]) => [key, '']))
 const emptyCard = {label: '', scenario: 'approve'};
 
 function ProfileDetails() {
+ const {t}=useLocale();
   const [details, setDetails] = useState(null);
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,14 +78,14 @@ function ProfileDetails() {
 
   return <section className="card">
     <h2><T>{"Mes informations"}</T></h2>
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <p className="error" role="alert">{t(error)}</p>}
     {!details ? (!error && <p role="status"><T>{"Chargement…"}</T></p>) : <form onSubmit={save}>
       <fieldset disabled={busy || reading}>
-        {details.avatar && <img className="account-avatar" src={details.avatar} width="96" height="96" alt="Photo de profil"/>}
+        {details.avatar && <img className="account-avatar" src={details.avatar} width="96" height="96" alt={t("Photo de profil")}/>}
         <label><T>{"Photo de profil"}</T><input type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar}/></label>
         {details.avatar && <button type="button" className="secondary" onClick={() => setDetails({...details, avatar: null})}><T>{"Retirer la photo"}</T></button>}
         <label><T>{"Nom affiché"}</T><input required maxLength={160} value={displayName} onChange={e => setDisplayName(e.target.value)}/></label>
-        <label>E-mail<input type="email" autoComplete="email" readOnly value={details.email || ''}/></label>
+        <label><T>{"E-mail"}</T><input type="email" autoComplete="email" readOnly value={details.email || ''}/></label>
         <label><T>{"Téléphone"}</T><input type="tel" autoComplete="tel" maxLength={40} value={details.phone} onChange={e => setDetails({...details, phone: e.target.value})}/></label>
         <button><T>{"Enregistrer mes informations"}</T></button>
       </fieldset>
@@ -94,6 +95,7 @@ function ProfileDetails() {
 }
 
 function AccountEntries({kind}) {
+ const {t}=useLocale();
   const addresses = kind === 'addresses';
   const empty = addresses ? emptyAddress : emptyCard;
   const {items, setItems, error: loadError, loading} = useAccountEntries(kind);
@@ -137,14 +139,14 @@ function AccountEntries({kind}) {
   }
 
   return <section className="card">
-    <h2>{addresses ? 'Mes adresses' : 'Mes cartes de démonstration'}</h2>
+    <h2>{t(addresses ? 'Mes adresses' : 'Mes cartes de démonstration')}</h2>
     {!addresses && <p><T>{"Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé."}</T></p>}
     {loading && <p role="status"><T>{"Chargement…"}</T></p>}
-    {(error || loadError) && <p className="error" role="alert">{error || loadError}</p>}
+    {(error || loadError) && <p className="error" role="alert">{t(error || loadError)}</p>}
     <ul className="account-entries">{items.map(({id, ...item}) => <li key={id}>
       <strong>{item.label}</strong>
       <p>{addresses ? [item.name, item.address, item.postalCode + ' ' + item.city, item.country].join(' · ')
-        : item.scenario === 'approve' ? 'Paiement accepté' : 'Paiement refusé'}</p>
+        : t(item.scenario === 'approve' ? 'Paiement accepté' : 'Paiement refusé')}</p>
       <div className="row">
         <button type="button" className="secondary" disabled={busy} onClick={() => {setForm(item); setId(id);}}><T>{"Modifier"}</T></button>
         <button type="button" className="danger" disabled={busy} onClick={() => remove(id)}><T>{"Supprimer"}</T></button>
@@ -152,9 +154,9 @@ function AccountEntries({kind}) {
     </li>)}</ul>
     <form onSubmit={save}>
       <fieldset disabled={busy || loading || !!loadError}>
-        <legend>{id ? 'Modifier l’entrée' : addresses ? 'Ajouter une adresse' : 'Ajouter une carte de test'}</legend>
+        <legend>{t(id ? 'Modifier l’entrée' : addresses ? 'Ajouter une adresse' : 'Ajouter une carte de test')}</legend>
         {(addresses ? addressFields : [['label', 'Libellé de la carte', 80]]).map(([key, label, max]) =>
-          <label key={key}>{label}<input required maxLength={max} value={form[key]} onChange={e => setForm({...form, [key]: e.target.value})}/></label>)}
+          <label key={key}>{t(label)}<input required maxLength={max} value={form[key]} onChange={e => setForm({...form, [key]: e.target.value})}/></label>)}
         {!addresses && <label><T>{"Scénario"}</T><select value={form.scenario} onChange={e => setForm({...form, scenario: e.target.value})}>
           <option value="approve"><T>{"Paiement accepté"}</T></option><option value="decline"><T>{"Paiement refusé"}</T></option>
         </select></label>}
@@ -168,7 +170,7 @@ export function AccountPage() {
   const returnTo = new URLSearchParams(useLocation().search).get('return');
   const validReturn = returnTo === '/checkout' || /^\/orders\/[a-f0-9-]{36}$/.test(returnTo || '');
   return <Authenticated><section className="customer-account">
-    {validReturn && <Link to={returnTo}>← Reprendre ma commande</Link>}
+    {validReturn && <Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link>}
     <h1><T>{"Mon profil"}</T></h1>
     <div className="account-grid"><ProfileDetails/><AccountEntries kind="addresses"/><AccountEntries kind="cards"/></div>
   </section></Authenticated>;
