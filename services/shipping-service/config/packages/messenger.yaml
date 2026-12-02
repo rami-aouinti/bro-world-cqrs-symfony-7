@@ -1,0 +1,40 @@
+framework:
+    messenger:
+        default_bus: messenger.bus.command
+        buses:
+            messenger.bus.command:
+                default_middleware: false
+                middleware: ['App\Shared\Infrastructure\Bus\BusTimingMiddleware', handle_message]
+            messenger.bus.query:
+                default_middleware: false
+                middleware: ['App\Shared\Infrastructure\Bus\BusTimingMiddleware', handle_message]
+            messenger.bus.event.async:
+                default_middleware: allow_no_handlers
+        failure_transport: shipping_failed
+        routing:
+            App\Shipping\Messaging\ShipmentEventReceived: shipment_events
+        transports:
+            shipment_events:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: shipping_events
+                        type: topic
+                    queues:
+                        shipping_shipment_events:
+                            binding_keys: ['shipping.#']
+                retry_strategy:
+                    max_retries: 8
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 60000
+            shipping_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: shipping_failed
+                        type: fanout
+                    queues:
+                        shipping_failed: ~
