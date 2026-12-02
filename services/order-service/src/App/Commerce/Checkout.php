@@ -97,6 +97,38 @@ final readonly class Checkout {
    $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>$status,'actor_type'=>'system','actor_id'=>null,'reason'=>$error??'Checkout workflow','created_at'=>gmdate('Y-m-d H:i:s')]);
   });
  }
+
+ public function adminUpdateShipment(string $id,string $actorId,string $state,?string $carrier,?string $tracking):array{
+  if(!Uuid::isValid($id)||trim($actorId)===''||mb_strlen($actorId)>128)throw new \\InvalidArgumentException('Invalid administrator');
+  if(!in_array($state,['preparing','shipped','delivered'],true))throw new \\InvalidArgumentException('Invalid shipment state');
+  $carrier=$carrier===null?null:trim($carrier);$tracking=$tracking===null?null:trim($tracking);
+  if($carrier!==null&&($carrier===''||mb_strlen($carrier)>80))throw new \\InvalidArgumentException('Invalid carrier');
+  if($tracking!==null&&($tracking===''||mb_strlen($tracking)>120))throw new \\InvalidArgumentException('Invalid tracking number');
+  if($state==='shipped'&&(!$carrier||!$tracking))throw new \\InvalidArgumentException('Carrier and tracking number are required before shipment');
+  if(!$this->db->fetchOne('SELECT GET_LOCK(?,0)',['shipment:'.$id]))throw new \\RuntimeException('Shipment update already running');
+  try{
+   return $this->db->transactional(function()use($id,$actorId,$state,$carrier,$tracking):array{
+    $order=$this->db->fetchAssociative('SELECT id,status,shipment_status,carrier,tracking_number FROM shop_orders WHERE id=? FOR UPDATE',[$id]);
+    if(!$order)return [];
+    if($order['status']!=='paid')throw new \\DomainException('Only paid orders can enter fulfillment');
+    $current=$order['shipment_status'];
+    $allowed=['preparing'=>[null,'preparing'],'shipped'=>['preparing','shipped'],'delivered'=>['shipped','delivered']];
+    if(!in_array($current,$allowed[$state],true))throw new \\DomainException('Invalid shipment transition; refresh the order');
+    if($state==='shipped'&&$carrier===null)$carrier=$order['carrier'];
+    if($state==='shipped'&&$tracking===null)$tracking=$order['tracking_number'];
+    if($state==='shipped'&&(!$carrier||!$tracking))throw new \\InvalidArgumentException('Carrier and tracking number are required before shipment');
+    if($state==='preparing'&&$current==='preparing'&&$carrier===null&&$tracking===null)return ['status'=>$state,'carrier'=>$order['carrier'],'tracking_number'=>$order['tracking_number']];
+    $now=gmdate('Y-m-d H:i:s');
+    $fields=['shipment_status'=>$state,'carrier'=>$carrier??$order['carrier'],'tracking_number'=>$tracking??$order['tracking_number']];
+    if($state==='shipped')$fields['shipped_at']=$now;
+    if($state==='delivered')$fields['delivered_at']=$now;
+    $this->db->update('shop_orders',$fields,['id'=>$id]);
+    $this->db->insert('order_shipment_history',['order_id'=>$id,'from_status'=>$current,'to_status'=>$state,'carrier'=>$fields['carrier'],'tracking_number'=>$fields['tracking_number'],'actor_id'=>$actorId,'created_at'=>$now]);
+    return ['status'=>$state,'carrier'=>$fields['carrier'],'tracking_number'=>$fields['tracking_number'],'shipped_at'=>$state==='shipped'?$now:$order['shipped_at']??null,'delivered_at'=>$state==='delivered'?$now:null];
+   });
+  }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['shipment:'.$id]);}
+ }
+
  public function adminCancel(string $id,string $actorId,string $reason):array{
   if(!Uuid::isValid($id)||trim($actorId)===''||mb_strlen($actorId)>128)throw new \InvalidArgumentException('Invalid administrator');
   $reason=trim($reason);
