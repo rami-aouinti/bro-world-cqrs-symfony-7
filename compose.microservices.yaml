@@ -252,6 +252,15 @@ services:
       rabbitmq: {condition: service_healthy}
     command: ["sh", "-ec", "while true; do php bin/console app:billing:publish-outbox --no-interaction; sleep 5; done"]
     restart: unless-stopped
+  billing-order-worker:
+    image: bro-world/billing-service:local
+    profiles: [billing-events]
+    environment: *billing-env
+    depends_on:
+      mysql-billing: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    command: ["php", "bin/console", "messenger:consume", "billing_order_invoices", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    restart: unless-stopped
   mysql-reporting:
     profiles: [reporting]
     image: mysql:8.0.33

@@ -63,6 +63,8 @@ framework:
                     queues:
                         shipping_order_paid:
                             binding_keys: ['order.paid.v1']
+                        billing_order_invoices:
+                            binding_keys: ['order.ready_for_invoicing.v1']
             shipment_status_events:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 options:

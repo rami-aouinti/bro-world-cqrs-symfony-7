@@ -24,3 +24,27 @@ framework:
                     queues:
                         billing_integration_events:
                             binding_keys: ['billing.invoice.issued.v1', 'billing.invoice.document_ready.v1']
+            billing_order_invoices:
+                dsn: '%env(BILLING_AMQP_DSN)%'
+                failure_transport: billing_order_invoice_failures
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: order_events
+                        type: topic
+                    queues:
+                        billing_order_invoices:
+                            binding_keys: ['order.ready_for_invoicing.v1']
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+            billing_order_invoice_failures:
+                dsn: '%env(BILLING_AMQP_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: billing_order_invoice_failures
+                        type: fanout
+                    queues:
+                        billing_order_invoice_failures: ~

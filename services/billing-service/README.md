@@ -36,7 +36,7 @@ The OpenAPI request schema is in `infrastructure/platform/swagger/specs/billing.
 
 The first version uses one issuer and one global number series. Use the same seller throughout an installation. The DBAL write repository serializes issuance through an InnoDB series row and commits the snapshot, number and `billing.invoice.issued.v1` outbox entry together. Read handlers query the committed projection of the invoice table through a separate read port. Outbox rows contain identifiers and issuance metadata.
 
-The existing `OrderPaid` contract carries the order ID, delivery address and payment time. Automatic issuance requires a versioned upstream contract with the owner, billing data and amounts. The admin endpoint trusts its operator to verify the payment and snapshot before submitting. Credit notes, Notification, fiscal rules, DATEV and electronic invoicing are future work.
+The existing `OrderPaid` contract carries the order ID, delivery address and payment time. The Order invoice-request workflow below supplies a complete snapshot for asynchronous issuance. The admin endpoint trusts its operator to verify the payment and snapshot before submitting. Credit notes, Notification, fiscal rules, DATEV and electronic invoicing are future work.
 
 After rebuilding, apply the Billing migration using the startup command above. Verify matching replays, changed-snapshot conflicts, concurrent submissions and owner isolation against MySQL. The unit suite includes calculation and replay-fingerprint coverage.
 
@@ -74,3 +74,32 @@ carried in the contract and AMQP message ID. Consumers should handle each
 event independently. Payloads contain identifiers, the invoice number and
 a timestamp. The Notification service still needs a consumer and a verified
 recipient lookup before it can send a customer message.
+
+## Issue a paid Order invoice asynchronously
+
+Rebuild Order and Billing and recreate the Order API and
+`order-integration-outbox` process. Declare the updated transport topology
+before accepting requests, then start the Billing consumer.
+
+```bash
+dc --profile commerce run --rm order-migrate
+dc --profile billing --profile billing-events up -d billing-order-worker
+```
+
+With a platform admin token, send
+`PUT /api/orders/admin/{orderId}/invoice-request` with `seller`, `buyer`
+and `lines` in the same format as the Billing invoice snapshot. Order takes
+currency, ownership and the expected gross total from its paid order record.
+It validates the snapshot and returns 202 after persisting the request in its
+outbox. Replaying a matching request is safe. Unpaid orders or a different
+snapshot for an already submitted order return 409. Billing revalidates the
+versioned `order.ready_for_invoicing.v1` message and invokes the existing
+idempotent issuance command. Terminal failures go to
+`billing_order_invoice_failures`.
+
+Checkout's delivery address and price data do not establish billing
+addresses or tax treatment. An administrator supplies these fields for this
+increment, including when invoicing a previously paid order. Use this flow
+or the direct Billing admin API consistently for each order. Restrict
+access to Order storage and Billing's RabbitMQ queues since this integration
+carries billing parties.

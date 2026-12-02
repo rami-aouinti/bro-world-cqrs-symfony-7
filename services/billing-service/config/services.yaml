@@ -37,6 +37,7 @@ services:
         arguments:
             $sender: '@messenger.transport.billing_events'
     UI\Cli\PublishBillingOutboxCommand: ~
+    App\Billing\Infrastructure\Messaging\OrderInvoiceConsumer: ~
 parameters:
     env(BILLING_AMQP_DSN): 'amqp://guest:guest@localhost:5672/%2f'
     env(BILLING_PDF_RENDERER_URL): ''
