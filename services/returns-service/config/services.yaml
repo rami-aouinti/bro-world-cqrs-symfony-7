@@ -29,3 +29,7 @@ services:
     App\Returns\Application\Rma\RefundAllocationRepository: '@App\Returns\Infrastructure\Rma\DbalRefundAllocationRepository'
     App\Returns\Infrastructure\Rma\HttpRefundPricing: ~
     App\Returns\Application\Rma\RefundPricing: '@App\Returns\Infrastructure\Rma\HttpRefundPricing'
+    App\Returns\Application\Rma\ExecuteRefundHandler: ~
+    App\Returns\Infrastructure\Rma\HttpPaymentRefund: ~
+    App\Returns\Infrastructure\Rma\DbalRefundExecution: ~
+    App\Returns\Application\Rma\RefundExecution: '@App\Returns\Infrastructure\Rma\DbalRefundExecution'

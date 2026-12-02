@@ -457,6 +457,42 @@
           }
         }
       }
+    },
+    "/api/returns/admin/requests/{id}/refund": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Execute the allocated refund with an idempotency key derived from the return",
+        "responses": {
+          "204": {
+            "description": "Refund confirmed or already processed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "404": {
+            "description": "Return not found"
+          },
+          "409": {
+            "description": "Refund allocation missing or Payment refused the operation"
+          },
+          "503": {
+            "description": "Confirmation unavailable, retry the same return"
+          }
+        }
+      }
     }
   }
 }

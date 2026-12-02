@@ -39,7 +39,7 @@ final readonly class DbalReturnReadRepository implements ReturnReadRepository
         }
 
         $allocation = $this->db->fetchAssociative(
-            'SELECT cents, currency, line_amounts, allocated_at FROM return_refund_allocations WHERE return_id = ?',
+            'SELECT cents, currency, line_amounts, allocated_at, confirmed_at, payment_version FROM return_refund_allocations WHERE return_id = ?',
             [$query->id],
         );
         $row['refund_allocation'] = $allocation === false ? null : [
@@ -47,6 +47,8 @@ final readonly class DbalReturnReadRepository implements ReturnReadRepository
             'currency' => $allocation['currency'],
             'line_amounts' => json_decode($allocation['line_amounts'], false, 512, JSON_THROW_ON_ERROR),
             'allocated_at' => $allocation['allocated_at'],
+            'confirmed_at' => $allocation['confirmed_at'],
+            'payment_version' => $allocation['payment_version'] === null ? null : (int) $allocation['payment_version'],
         ];
 
         return $row;

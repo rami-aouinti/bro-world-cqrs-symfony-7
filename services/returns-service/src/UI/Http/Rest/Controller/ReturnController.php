@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller;
 
-use App\Returns\Application\Rma\{DecideReturn, GetAdminReturn, GetReturn, InspectReturn, ListReturns, OrderEligibility, OrderUnavailable, RefundPricing, RequestReturn};
+use App\Returns\Application\Rma\{DecideReturn, ExecuteRefund, GetAdminReturn, GetReturn, InspectReturn, ListReturns, OrderEligibility, OrderUnavailable, RefundPricing, RequestReturn};
 use App\Returns\Domain\{InspectedReturnLine, ReturnDecision, ReturnLine, ReturnRequest, ReturnStatus};
 use App\Shared\Application\Command\CommandBusInterface;
 use App\Shared\Application\Query\QueryBusInterface;
@@ -225,6 +225,22 @@ final readonly class ReturnController
             return $this->error('Return not found.', 404);
         } catch (OrderUnavailable|StorageException) {
             return $this->error('Refund allocation temporarily unavailable.', 503);
+        }
+    }
+
+    #[Route('/returns/admin/requests/{id}/refund', requirements: ['id' => self::UUID], methods: ['PUT'])]
+    public function executeRefund(string $id, Request $request): Response
+    {
+        try {
+            $this->commands->handle(new ExecuteRefund(strtolower($id), $request->headers->get('Authorization', '')));
+
+            return new Response(status: 204);
+        } catch (\OutOfBoundsException) {
+            return $this->error('Return not found.', 404);
+        } catch (\DomainException|\InvalidArgumentException $e) {
+            return $this->error($e->getMessage(), 409);
+        } catch (OrderUnavailable|StorageException) {
+            return $this->error('Refund confirmation unavailable. Retry the same return.', 503);
         }
     }
 
