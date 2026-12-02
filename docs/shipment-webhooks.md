@@ -28,10 +28,12 @@ Allowed event types are `shipment.preparing`, `shipment.shipped`, and `shipment.
 
 ## Delivery and processing
 
-- Events are persisted in `order_shipment_events` before being dispatched to the dedicated `shipment_events` Messenger transport.
+- The event inbox row and its `order_shipment_outbox` publication intent are committed in the same MySQL transaction. The HTTP request never publishes directly to RabbitMQ.
 - The unique `(source, external_event_id)` key makes retries idempotent. Reusing an event ID with a different normalized payload returns HTTP 409.
-- A dispatch failure returns HTTP 503; retry the same event ID and body.
-- The `order-worker` service consumes the queue in the `commerce` compose profile.
+- The `order-outbox` relay publishes pending rows to the dedicated `shipment_events` Messenger transport and marks them published. If the process crashes after RabbitMQ confirms delivery but before the database commit, it may publish again; the inbox handler is idempotent, so delivery is at-least-once.
+- A RabbitMQ outage leaves the outbox row pending. The relay retries automatically; a successfully persisted webhook can therefore be acknowledged with HTTP 202 without requiring RabbitMQ to be available at that instant.
+- Deferred events are re-armed in the same transaction that applies their predecessor, so a process crash cannot strand them between the state update and republishing.
+- The `order-worker` consumes the queue and `order-outbox` publishes pending rows in the `commerce` compose profile.
 - The handler locks the event and order, applies only legal transitions on paid orders, rejects stale events, defers valid future transitions until their prerequisites arrive, and writes shipment history in the same database transaction.
 - Unsupported or regressive transitions are retained with `processing_status=ignored`; valid but premature transitions use `processing_status=deferred` and are replayed after a preceding transition is applied.
 - Shipment metadata becomes immutable after carrier handoff.
@@ -40,7 +42,7 @@ Run the commerce migration service before starting the webhook flow:
 
 ```sh
 docker compose --profile commerce run --rm order-migrate
-docker compose --profile commerce up -d order-service order-worker
+docker compose --profile commerce up -d order-service order-worker order-outbox
 ```
 
 The current implementation provides a generic HMAC contract. Production carrier adapters must verify each carrier's official signature format and map its event vocabulary before forwarding events to this endpoint.
