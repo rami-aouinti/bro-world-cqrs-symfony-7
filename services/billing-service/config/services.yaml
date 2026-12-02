@@ -45,6 +45,7 @@ services:
     App\Billing\Infrastructure\CreditNote\DbalCreditNoteWriter: ~
     App\Billing\Application\CreditNote\CreditNoteWriter: '@App\Billing\Infrastructure\CreditNote\DbalCreditNoteWriter'
     App\Billing\Infrastructure\CreditNote\GetCreditNoteHandler: ~
+    App\Billing\Infrastructure\CreditNote\GetCreditOverviewHandler: ~
     UI\Http\Rest\Controller\CreditNoteController:
         tags: ['controller.service_arguments']
 parameters:

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller;
 
 use App\Billing\Application\CreditNote\GetCreditNote;
+use App\Billing\Application\CreditNote\GetCreditOverview;
+use Ramsey\Uuid\Uuid;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Billing\Application\CreditNote\IssueCreditNote;
 use App\Shared\Application\Command\CommandBusInterface;
 use App\Shared\Application\Query\QueryBusInterface;
@@ -24,9 +27,20 @@ final readonly class CreditNoteController
     {
     }
 
+    #[Route('/billing/admin/invoices/{invoiceId}/credit-notes', requirements: ['invoiceId'=>self::UUID], methods: ['GET'])]
+    #[IsGranted('ROLE_PLATFORM_ADMIN')]
+    public function overview(string $invoiceId, Request $request): JsonResponse
+    {
+        $before=$request->query->get('before');
+        if($before!==null&&(!is_string($before)||!Uuid::isValid($before)))return $this->response(['error'=>'Invalid pagination cursor'],400);
+        $result=$this->queries->ask(new GetCreditOverview(strtolower($invoiceId),$before===null?null:strtolower($before)));
+        return $result===null?$this->response(['error'=>'Invoice not found'],404):$this->response($result);
+    }
+
     #[Route('/billing/admin/invoices/{invoiceId}/credit-notes/{id}', requirements: [
         'invoiceId' => self::UUID, 'id' => self::UUID,
     ], methods: ['PUT'])]
+    #[IsGranted('ROLE_PLATFORM_ADMIN')]
     public function issue(string $invoiceId, string $id, Request $request): JsonResponse
     {
         if (strlen($request->getContent()) > 32768) {
