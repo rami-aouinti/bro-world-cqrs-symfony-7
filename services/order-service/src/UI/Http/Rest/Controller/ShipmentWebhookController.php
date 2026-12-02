@@ -3,13 +3,10 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller;
 
-use App\Commerce\Shipping\Messaging\ShipmentEventReceived;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\DependencyInjection\Attribute\Target;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 final readonly class ShipmentWebhookController
@@ -24,8 +21,6 @@ final readonly class ShipmentWebhookController
 
     public function __construct(
         private Connection $db,
-        #[Target('messenger.bus.event.async')]
-        private MessageBusInterface $eventBus,
         private string $webhookSecret,
     ) {
     }
@@ -114,19 +109,27 @@ final readonly class ShipmentWebhookController
                         $json,
                     ]
                 );
-                return $this->db->fetchAssociative(
+                $stored = $this->db->fetchAssociative(
                     'SELECT id,payload_hash,processing_status FROM order_shipment_events WHERE source=? AND external_event_id=?',
                     [$provider, $payload['event_id']]
                 ) ?: [];
+
+                if ($stored && hash_equals((string) $stored['payload_hash'], $hash)
+                    && in_array($stored['processing_status'], ['pending', 'deferred'], true)) {
+                    $this->db->executeStatement(
+                        'INSERT INTO order_shipment_outbox (event_id, created_at)
+                         VALUES (?, ?)
+                         ON DUPLICATE KEY UPDATE event_id = VALUES(event_id)',
+                        [$stored['id'], $receivedAt]
+                    );
+                }
+
+                return $stored;
             });
 
             if (!$stored || !hash_equals((string) $stored['payload_hash'], $hash)) {
                 return new JsonResponse(['error' => 'Conflicting event identifier'], 409);
             }
-            if (in_array($stored['processing_status'], ['pending', 'deferred'], true)) {
-                $this->eventBus->dispatch(new ShipmentEventReceived((string) $stored['id']));
-            }
-
             return new JsonResponse([
                 'accepted' => true,
                 'event_id' => $stored['id'],
