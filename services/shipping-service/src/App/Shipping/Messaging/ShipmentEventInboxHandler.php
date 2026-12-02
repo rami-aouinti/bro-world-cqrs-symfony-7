@@ -10,7 +10,7 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 #[AsMessageHandler(bus:'messenger.bus.event.async', fromTransport:'shipment_events')]
 final readonly class ShipmentEventInboxHandler
 {
-    public function __construct(private Connection $db, private ShipmentTransitionPolicy $policy) {}
+    public function __construct(private Connection $db, private ShipmentTransitionPolicy $policy, private ShipmentIntegrationOutbox $integrationOutbox) {}
     public function __invoke(ShipmentEventReceived $message): void {
         if (!Uuid::isValid($message->eventId)) throw new UnrecoverableMessageHandlingException('Invalid shipment event identifier');
         $this->db->transactional(function () use ($message): void {
