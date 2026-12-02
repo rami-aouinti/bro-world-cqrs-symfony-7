@@ -1,5 +1,8 @@
 import {ProductCard,Photo,Rating,Price,image} from './catalog-product';
-import {LayoutGrid,List,X} from 'lucide-react';
+import {normalizeCatalogParams,readFilters} from './catalog-filter-model';
+import {FilterDrawer,CatalogSidebar} from './catalog-filters';
+import {CatalogPreview} from './catalog-preview';
+import {LayoutGrid,List} from 'lucide-react';
 import {Pagination} from '../shared/components/Pagination';
 import {useLocale} from '../shared/locale';
 import {T} from '../shared/locale';
@@ -31,50 +34,6 @@ const SelectionPage=lazy(()=>import('./selection-pages').then(m=>({default:m.Sel
 const AccountPage=lazy(()=>import('./account').then(m=>({default:m.AccountPage})));
 
 const base='/api/catalog/public/products';
-const emptyFilters={category:'',brand:'',currency:'',sort:'relevance',option:'',min:'',max:''};
-function normalizeCatalogParams(searchParams){
- const params=new URLSearchParams(searchParams);
- if(!params.get('currency')){
-  params.delete('minCents');
-  params.delete('maxCents');
-  if(['price_asc','price_desc'].includes(params.get('sort')))params.delete('sort');
- }
- return params;
-}
-function readFilters(params){return {...emptyFilters,...Object.fromEntries(Object.keys(emptyFilters).filter(k=>!['min','max'].includes(k)&&params.has(k)).map(k=>[k,params.get(k)])),min:params.has('minCents')?String(Number(params.get('minCents'))/100):'',max:params.has('maxCents')?String(Number(params.get('maxCents'))/100):''}}
-function FilterDrawer({open,onClose,filters,onApply,taxonomy,brands,facets}){const {t}=useLocale();const dialog=React.useRef(null),[draft,setDraft]=useState(filters);useEffect(()=>{if(open){setDraft(filters);dialog.current?.showModal()}else dialog.current?.close()},[open]);const change=(key,value)=>setDraft(old=>({...old,[key]:value}));const invalid=draft.min!==''&&draft.max!==''&&Number(draft.min)>Number(draft.max);const choice=(key,values,counts)=> <CatalogSelect label={t(key==='category'?'Catégories':'Marques')} value={draft[key]} onChange={value=>setDraft(old=>({...old,[key]:value,...(key==='category'?{option:''}:{})}))} options={[{value:'',label:t('Tous')},...values.map(v=>({value:v.slug,label:v.name+(counts?.find(x=>x.slug===v.slug)?' ('+counts.find(x=>x.slug===v.slug).count+')':'')}))]}/>;return <dialog ref={dialog} className="store-drawer" aria-labelledby="filter-title" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===dialog.current)onClose()}}><div className="drawer-inner"><div className="drawer-head"><h2 id="filter-title"><StoreIcon name="filter"/><T>{"Filtres"}</T></h2><button className="drawer-close" aria-label={t("Fermer les filtres")} onClick={onClose}><StoreIcon name="close"/></button></div><form className="drawer-form" onSubmit={e=>{e.preventDefault();if(!invalid)onApply(draft)}}><div className="drawer-scroll"><details open><summary><T>{"Catégories"}</T></summary>{choice('category',taxonomy,facets.categories)}</details><details open><summary><T>{"Marques"}</T></summary>{choice('brand',brands,facets.brands)}</details><details open><summary><T>{"Devise & prix de base"}</T></summary><select aria-label={t("Devise")} value={draft.currency} onChange={e=>setDraft(old=>({...old,currency:e.target.value,min:'',max:'',sort:['price_asc','price_desc'].includes(old.sort)?'relevance':old.sort}))}><option value=""><T>{"Toutes les devises"}</T></option>{['EUR','USD','GBP'].map(c=><option key={c}>{c}</option>)}</select>{draft.currency&&<div className="drawer-price"><label><T>{"Minimum"}</T><input type="number" min="0" step="0.01" value={draft.min} onChange={e=>change('min',e.target.value)}/></label><label><T>{"Maximum"}</T><input type="number" min="0" step="0.01" value={draft.max} onChange={e=>change('max',e.target.value)}/></label></div>}{invalid&&<p role="alert"><T>{"Le minimum doit être inférieur au maximum."}</T></p>}</details><details open><summary><T>{"Attributs"}</T></summary><select aria-label={t("Attribut")} value={draft.option} onChange={e=>change('option',e.target.value)}><option value=""><T>{"Tous les attributs"}</T></option>{draft.option&&!(facets.options||[]).some(a=>a.id===draft.option)&&<option value={draft.option}><T>{"Attribut sélectionné"}</T></option>}{(facets.options||[]).map(a=><option key={a.id} value={a.id}>{a.name} : {a.label} ({a.count})</option>)}</select></details></div><div className="drawer-actions"><button type="button" className="secondary" onClick={()=>setDraft({...emptyFilters,sort:['price_asc','price_desc'].includes(draft.sort)?'relevance':draft.sort})}><T>{"Réinitialiser"}</T></button><button type="submit" disabled={invalid}><T>{"Appliquer les filtres"}</T></button></div></form></div></dialog>}
-function CatalogSidebar({filters,taxonomy,brands,facets,onApply,onReset}) {
- const {t}=useLocale();
- const [draft,setDraft]=useState(filters);
- const signature=JSON.stringify(filters);
- useEffect(()=>setDraft(JSON.parse(signature)),[signature]);
- const change=(key,value)=>setDraft(old=>({...old,[key]:value,...(key==='category'?{option:''}:{}),...(key==='currency'?{min:'',max:'',sort:['price_asc','price_desc'].includes(old.sort)?'relevance':old.sort}:{})}));
- const invalid=[draft.min,draft.max].some(v=>v!==''&&(!Number.isFinite(Number(v))||Number(v)<0))||(draft.min!==''&&draft.max!==''&&Number(draft.min)>Number(draft.max));
- const choices=(items,counts)=>[{value:'',label:t('Tous')},...items.map(v=>({value:v.slug,label:v.name+(counts?.find(x=>x.slug===v.slug)?' ('+counts.find(x=>x.slug===v.slug).count+')':'')}))];
- return <aside className="catalog-sidebar" aria-label={t('Filtres')}>
- <div className="sidebar-heading"><h2>{t('Filtres')}</h2><button type="button" onClick={()=>{setDraft({...emptyFilters});onReset()}}>{t('Réinitialiser')}</button></div>
- <form onSubmit={e=>{e.preventDefault();if(!invalid)onApply(draft)}}>
- <label>{t('Catégories')}<CatalogSelect label={t('Catégories')} value={draft.category} onChange={v=>change('category',v)} options={choices(taxonomy,facets.categories)}/></label>
- <label>{t('Marques')}<CatalogSelect label={t('Marques')} value={draft.brand} onChange={v=>change('brand',v)} options={choices(brands,facets.brands)}/></label>
- <label>{t('Devise')}<select value={draft.currency} onChange={e=>change('currency',e.target.value)}><option value="">{t('Toutes les devises')}</option>{['EUR','USD','GBP'].map(v=><option key={v}>{v}</option>)}</select></label>
- {draft.currency&&<div className="drawer-price"><label>{t('Minimum')}<input type="number" min="0" step="0.01" value={draft.min} onChange={e=>change('min',e.target.value)}/></label><label>{t('Maximum')}<input type="number" min="0" step="0.01" value={draft.max} onChange={e=>change('max',e.target.value)}/></label></div>}
- <label>{t('Attributs')}<select value={draft.option} onChange={e=>change('option',e.target.value)}><option value="">{t('Tous les attributs')}</option>{draft.option&&!(facets.options||[]).some(a=>a.id===draft.option)&&<option value={draft.option}>{t('Attribut sélectionné')}</option>}{(facets.options||[]).map(a=><option key={a.id} value={a.id}>{a.name} : {a.label} ({a.count})</option>)}</select></label>
- {invalid&&<p role="alert">{t('Le minimum doit être inférieur au maximum.')}</p>}
- <button type="submit" disabled={invalid}>{t('Appliquer les filtres')}</button>
- </form></aside>
-}
-function CatalogPreview({productId,onClose}){
- const {t,locale}=useLocale();
- const dialog=React.useRef(null),[product,setProduct]=useState(null),[error,setError]=useState('');
- const heading=React.useId();
- useEffect(()=>{const el=dialog.current;el.showModal();return()=>el.close()},[]);
- useEffect(()=>{const controller=new AbortController();api(base+'/'+encodeURIComponent(productId),{signal:controller.signal}).then(p=>{if(!controller.signal.aborted)setProduct(p)}).catch(e=>{if(!controller.signal.aborted)setError(e.message)});return()=>controller.abort()},[productId]);
- const p=product,translated=p?.content?.translations?.[locale];
- return <dialog ref={dialog} className="catalog-preview" aria-labelledby={heading} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===dialog.current)onClose()}}>
- <div className="catalog-preview-head"><h2 id={heading}>{t('Produit')}</h2><button type="button" className="secondary" aria-label={t('Fermer')} onClick={onClose}><X size={20}/></button></div>
- {error?<p role="alert">{t(error)}</p>:!p?<p role="status">{t('Préparation de votre sélection…')}</p>:<div className="catalog-preview-body"><div className="store-product-photo"><Photo url={p.thumbnail||p.images?.[0]} name={p.name} metadata={p.responsive_images?.[p.thumbnail||p.images?.[0]]}/></div><div className="catalog-preview-info"><small>{p.brand||p.category}</small><h3>{translated?.name||p.name}</h3><Rating value={p.rating}/><Price product={p}/><p>{translated?.description||p.description||t('Description non disponible.')}</p>{p.bundle&&!p.bundle.configuration_available?<p role="alert">{t('Pack indisponible')}</p>:p.variants?.items?.length>0?<Link to={p.canonical_path||'/products/'+p.id} onClick={onClose}>{t('Choisir une variante')}</Link>:<AddToCart product={p}/>}<Link to={p.canonical_path||'/products/'+p.id} onClick={onClose}>{t('Découvrir')}</Link></div></div>}
- </dialog>
-}
 function Catalog(){const {t}=useLocale();const [searchParams,setParams]=useSearchParams(),params=normalizeCatalogParams(searchParams),key=params.toString(),filters=readFilters(params),page=Math.max(1,Math.min(500,Number(params.get('page'))||1));const [data,setData]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0),[taxonomy,setTaxonomy]=useState([]),[brands,setBrands]=useState([]),[facets,setFacets]=useState({}),[open,setOpen]=useState(false);const [view,setView]=useState(()=>{try{return localStorage.getItem('bro-world-catalog-view')==='list'?'list':'grid'}catch{return 'grid'}}),[previewId,setPreviewId]=useState(null);const previewTrigger=React.useRef(null);const changeView=value=>{setView(value);try{localStorage.setItem('bro-world-catalog-view',value)}catch{}};const closePreview=()=>{setPreviewId(null);requestAnimationFrame(()=>previewTrigger.current?.focus())};const filterButton=React.useRef(null);const [scrolled,setScrolled]=useState(false);useEffect(()=>{const sync=()=>setScrolled(window.scrollY>180);sync();window.addEventListener('scroll',sync,{passive:true});return()=>window.removeEventListener('scroll',sync)},[]);
 useEffect(()=>{const controller=new AbortController();setData(null);setError('');const query=new URLSearchParams(key);query.set('limit','20');api(base+'?'+query,{signal:controller.signal}).then(x=>{if(!controller.signal.aborted){setData(x);setFacets(x.facets||{})}}).catch(e=>{if(!controller.signal.aborted)setError(e.message)});return()=>controller.abort()},[key,retry]);
 useEffect(()=>{let active=true;api('/api/catalog/public/brands').then(d=>active&&setBrands(d.items||[])).catch(()=>{});api('/api/catalog/public/categories').then(d=>active&&setTaxonomy(d.items||[])).catch(()=>{});return()=>{active=false}},[]);
