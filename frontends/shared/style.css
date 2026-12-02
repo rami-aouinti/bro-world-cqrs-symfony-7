@@ -137,3 +137,12 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
 .commerce-refund-form label{display:grid;gap:6px;font-size:.84rem;font-weight:600}
 .commerce-refund-form input{min-width:0;width:100%;padding:10px 12px;border:1px solid var(--border,#d1d5db);border-radius:9px;background:var(--surface,#fff);color:inherit}
 @media(max-width:640px){.commerce-payment-metrics{grid-template-columns:1fr}.commerce-refund-form{grid-template-columns:1fr}}
+
+.commerce-cancel-panel{margin:18px 0;padding:16px;border:1px solid rgba(220,38,38,.28);border-radius:14px;background:rgba(220,38,38,.035)}
+.commerce-cancel-panel h3{margin:0 0 6px}
+.commerce-cancel-panel>p{margin:0 0 12px;color:var(--muted,#6b7280);font-size:.84rem;line-height:1.5}
+.commerce-cancel-panel form{display:grid;gap:10px}
+.commerce-cancel-panel label{display:grid;gap:6px;font-size:.84rem;font-weight:600}
+.commerce-cancel-panel textarea{width:100%;min-width:0;resize:vertical;padding:10px 12px;border:1px solid var(--border,#d1d5db);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit}
+.commerce-cancel-panel .ui-button--danger{background:#b91c1c;color:#fff;border-color:#b91c1c}
+.commerce-status-history li p{margin:2px 0 0;color:var(--muted,#6b7280);font-size:.84rem;line-height:1.45}
