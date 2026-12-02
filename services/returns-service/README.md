@@ -54,6 +54,10 @@ Order checks the bearer token against the owner of the order and returns the ori
 
 `RequestReturn` takes the owner's identity and ordered quantities from a trusted Order adapter. The HTTP layer must derive those values from authenticated identity and Order data. A transaction serializes changes per order, checks quantities reserved by pending and approved returns, and stores the request and its lines. The request UUID is the creation idempotency key and resubmitting it with different business data yields a conflict. Rejection releases the reserved quantities. `GetReturn` filters by owner before reading the lines.
 
+## Refund calculation
+
+`RefundCalculator` estimates a refund in integer cents from the captured order amount, original line prices and quantities, the inspected quantities accepted for this return and the quantities allocated to prior refunds. It allocates the order-level discount proportionally across lines in a stable order and distributes remainder cents across units. Returning all units across several refunds therefore allocates the full captured amount once. This calculation assumes the captured amount covers the supplied order lines and already includes all order-level discounts. Wiring trusted snapshots, persisting allocations atomically and dispatching Payment requests are pending.
+
 ## Integration design
 
 Use versioned integration events, transactional outbox/inbox and idempotent consumers. Keep authoritative data with its owning bounded context. Define business commands, aggregates, invariants, value objects, read models, authorization, error contracts and retention before enabling business endpoints. No automatic connections to existing services in this scaffold. Future event contracts and exact status transitions must be agreed before integration.
