@@ -39,7 +39,7 @@ jobs:
           helm lint deployment/helm/bro-world \
             --set "services.user.image=ghcr.io/$repository/user:$GITHUB_SHA" \
             --set "services.catalog.image=ghcr.io/$repository/catalog:$GITHUB_SHA" \
-            --set "services.inventory.image=ghcr.io/$repository/inventory:$GITHUB_SHA" \\
+            --set "services.inventory.image=ghcr.io/$repository/inventory:$GITHUB_SHA" \
             --set "services.shipping.image=ghcr.io/$repository/shipping:$GITHUB_SHA"
           helm package deployment/helm/bro-world --destination dist
       - uses: actions/upload-artifact@v4
