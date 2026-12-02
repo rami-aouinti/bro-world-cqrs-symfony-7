@@ -63,3 +63,18 @@ framework:
                     queues:
                         shipping_order_paid:
                             binding_keys: ['order.paid.v1']
+            shipment_status_events:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: shipment_status_events
+                        type: topic
+                    queues:
+                        order_shipment_status:
+                            binding_keys: ['shipment.status_changed.v1']
+                retry_strategy:
+                    max_retries: 8
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 60000
