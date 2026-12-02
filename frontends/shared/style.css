@@ -169,3 +169,14 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
 .commerce-stock-step code{overflow-wrap:anywhere;font-size:.75rem}
 .commerce-stock-step>span{font-size:.8rem;color:var(--muted,#64748b);white-space:nowrap}
 @media(max-width:640px){.commerce-shipping-card{grid-template-columns:1fr}.commerce-stock-step{grid-template-columns:minmax(0,1fr) auto}.commerce-stock-step .status-badge{grid-column:1/-1;justify-self:start}}
+
+
+/* Order fulfillment workflow */
+.commerce-shipment-panel{margin:1.35rem 0;padding:1.1rem;border:1px solid var(--border,#e5e7eb);border-radius:14px;background:var(--surface-subtle,rgba(148,163,184,.05))}
+.commerce-shipment-panel .commerce-section-heading{align-items:center}
+.commerce-shipment-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.commerce-shipment-fields label{display:grid;gap:.35rem;font-size:.82rem;font-weight:600}
+.commerce-shipment-fields input{width:100%;min-width:0}
+.commerce-shipment-actions{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:1rem 0}
+.commerce-shipment-actions>span{font-size:.78rem;color:var(--muted,#64748b)}
+@media(max-width:640px){.commerce-shipment-fields{grid-template-columns:1fr}}
