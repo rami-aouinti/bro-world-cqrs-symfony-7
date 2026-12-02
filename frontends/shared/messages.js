@@ -1623,6 +1623,416 @@ export const messages = {
     "en": "Legal",
     "de": "Rechtliches",
     "ar": "الشؤون القانونية"
+  },
+  "Une seule devise par commande.": {
+    "en": "One currency per order.",
+    "de": "Nur eine Währung pro Bestellung.",
+    "ar": "عملة واحدة لكل طلب."
+  },
+  "Limite du panier atteinte.": {
+    "en": "Cart limit reached.",
+    "de": "Warenkorblimit erreicht.",
+    "ar": "تم بلوغ حد السلة."
+  },
+  "Voir mon panier →": {
+    "en": "View my cart →",
+    "de": "Zum Warenkorb →",
+    "ar": "عرض سلتي →"
+  },
+  "Démonstration : aucun frais de livraison ni taxe supplémentaire calculés.": {
+    "en": "Demo: no additional shipping charges or taxes calculated.",
+    "de": "Demo: keine zusätzlichen Versandkosten oder Steuern berechnet.",
+    "ar": "عرض تجريبي: لا رسوم شحن أو ضرائب إضافية."
+  },
+  "Prix définitifs vérifiés par le serveur avant paiement.": {
+    "en": "Final prices verified by the server before payment.",
+    "de": "Endpreise werden vor Zahlung serverseitig geprüft.",
+    "ar": "يتحقق الخادم من الأسعار النهائية قبل الدفع."
+  },
+  "Votre panier attend sa sélection.": {
+    "en": "Your cart is waiting for products.",
+    "de": "Ihr Warenkorb wartet auf Produkte.",
+    "ar": "سلتك تنتظر المنتجات."
+  },
+  "Ajoutez des produits avant de commencer votre commande.": {
+    "en": "Add products before starting your order.",
+    "de": "Fügen Sie vor der Bestellung Produkte hinzu.",
+    "ar": "أضف منتجات قبل بدء الطلب."
+  },
+  "BRO WORLD · COMMANDE": {
+    "en": "BRO WORLD · ORDER",
+    "de": "BRO WORLD · BESTELLUNG",
+    "ar": "BRO WORLD · الطلب"
+  },
+  "Quelques étapes simples pour préparer votre achat en toute clarté.": {
+    "en": "A few simple steps to prepare your purchase.",
+    "de": "Wenige einfache Schritte zur Vorbereitung Ihres Einkaufs.",
+    "ar": "خطوات بسيطة لإتمام الشراء."
+  },
+  "ÉTAPE 01": {
+    "en": "STEP 01",
+    "de": "SCHRITT 01",
+    "ar": "الخطوة 01"
+  },
+  "ÉTAPE 02": {
+    "en": "STEP 02",
+    "de": "SCHRITT 02",
+    "ar": "الخطوة 02"
+  },
+  "Indiquez où nous devons préparer votre commande.": {
+    "en": "Tell us where to ship your order.",
+    "de": "Geben Sie die Lieferadresse an.",
+    "ar": "حدد عنوان توصيل طلبك."
+  },
+  "Adresses enregistrées indisponibles. Vous pouvez saisir une adresse.": {
+    "en": "Saved addresses unavailable. You can enter an address.",
+    "de": "Gespeicherte Adressen nicht verfügbar. Sie können eine Adresse eingeben.",
+    "ar": "العناوين المحفوظة غير متاحة. يمكنك إدخال عنوان."
+  },
+  "Vérifiez les informations avant de confirmer la création de votre commande.": {
+    "en": "Check your details before confirming your order.",
+    "de": "Prüfen Sie Ihre Angaben vor der Bestätigung.",
+    "ar": "راجع بياناتك قبل تأكيد الطلب."
+  },
+  "Une commande a déjà été préparée. Reprenez la validation de cette même commande pour éviter toute duplication.": {
+    "en": "An order is already prepared. Resume the same order to avoid duplication.",
+    "de": "Eine Bestellung ist bereits vorbereitet. Setzen Sie diese fort, um Duplikate zu vermeiden.",
+    "ar": "تم تجهيز طلب بالفعل. تابع الطلب نفسه لتجنب التكرار."
+  },
+  "En confirmant, le serveur vérifiera à nouveau les prix, les stocks et les règles de commande.": {
+    "en": "On confirmation, the server rechecks prices, stock and order rules.",
+    "de": "Bei Bestätigung prüft der Server Preise, Bestand und Bestellregeln erneut.",
+    "ar": "عند التأكيد يعيد الخادم التحقق من الأسعار والمخزون وقواعد الطلب."
+  },
+  "← Modifier mes informations": {
+    "en": "← Edit my details",
+    "de": "← Meine Daten ändern",
+    "ar": "← تعديل بياناتي"
+  },
+  "VOTRE SÉLECTION": {
+    "en": "YOUR SELECTION",
+    "de": "IHRE AUSWAHL",
+    "ar": "اختيارك"
+  },
+  "Validation sécurisée": {
+    "en": "Secure confirmation",
+    "de": "Sichere Bestätigung",
+    "ar": "تأكيد آمن"
+  },
+  "Les prix et disponibilités sont revérifiés côté serveur.": {
+    "en": "Prices and availability are rechecked on the server.",
+    "de": "Preise und Verfügbarkeit werden serverseitig erneut geprüft.",
+    "ar": "يتم التحقق من الأسعار والتوفر على الخادم."
+  },
+  "Vos informations servent uniquement à préparer cette commande de démonstration.": {
+    "en": "Your details are used only to prepare this demo order.",
+    "de": "Ihre Daten dienen nur der Vorbereitung dieser Testbestellung.",
+    "ar": "تستخدم بياناتك فقط لتجهيز هذا الطلب التجريبي."
+  },
+  "Mode démonstration : aucun paiement réel ni frais supplémentaires ne sont appliqués à cette étape.": {
+    "en": "Demo mode: no real payment or additional charges at this step.",
+    "de": "Demomodus: keine echte Zahlung oder Zusatzkosten in diesem Schritt.",
+    "ar": "وضع تجريبي: لا دفع حقيقي أو رسوم إضافية في هذه الخطوة."
+  },
+  "← Mes commandes": {
+    "en": "← My orders",
+    "de": "← Meine Bestellungen",
+    "ar": "← طلباتي"
+  },
+  "Mode démonstration — aucun débit, aucune donnée bancaire.": {
+    "en": "Demo mode — no charge or bank details.",
+    "de": "Demomodus — keine Abbuchung oder Bankdaten.",
+    "ar": "وضع تجريبي — لا خصم أو بيانات مصرفية."
+  },
+  "Logos des moyens de paiement présentés dans la boutique.": {
+    "en": "Payment method logos shown in the shop.",
+    "de": "Zahlungslogos im Shop.",
+    "ar": "شعارات طرق الدفع المعروضة في المتجر."
+  },
+  "Chargement des cartes…": {
+    "en": "Loading cards…",
+    "de": "Karten werden geladen…",
+    "ar": "جار تحميل البطاقات…"
+  },
+  "Gérer mes cartes de démonstration": {
+    "en": "Manage demo cards",
+    "de": "Testkarten verwalten",
+    "ar": "إدارة البطاقات التجريبية"
+  },
+  "Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé.": {
+    "en": "Choose a test scenario for each card. No card number is required.",
+    "de": "Wählen Sie ein Testszenario pro Karte. Keine Kartennummer erforderlich.",
+    "ar": "اختر سيناريو اختبار لكل بطاقة. لا يلزم رقم البطاقة."
+  },
+  "Panier": {
+    "en": "Cart",
+    "de": "Warenkorb",
+    "ar": "السلة"
+  },
+  "Étapes de commande": {
+    "en": "Checkout steps",
+    "de": "Bestellschritte",
+    "ar": "خطوات الطلب"
+  },
+  "Ex. BIENVENUE": {
+    "en": "E.g. WELCOME",
+    "de": "Z. B. WILLKOMMEN",
+    "ar": "مثال: مرحبا"
+  },
+  "Connexion indisponible": {
+    "en": "Sign-in unavailable",
+    "de": "Anmeldung nicht verfügbar",
+    "ar": "تسجيل الدخول غير متاح"
+  },
+  "Activer le thème clair": {
+    "en": "Enable light theme",
+    "de": "Helles Design aktivieren",
+    "ar": "تفعيل المظهر الفاتح"
+  },
+  "Activer le thème sombre": {
+    "en": "Enable dark theme",
+    "de": "Dunkles Design aktivieren",
+    "ar": "تفعيل المظهر الداكن"
+  },
+  "Pagination": {
+    "en": "Pagination",
+    "de": "Seitennavigation",
+    "ar": "ترقيم الصفحات"
+  },
+  "Suggestions de produits": {
+    "en": "Product suggestions",
+    "de": "Produktvorschläge",
+    "ar": "اقتراحات المنتجات"
+  },
+  "Aucune donnée": {
+    "en": "No data",
+    "de": "Keine Daten",
+    "ar": "لا توجد بيانات"
+  },
+  "Abandonner les modifications non enregistrées ?": {
+    "en": "Discard unsaved changes?",
+    "de": "Ungespeicherte Änderungen verwerfen?",
+    "ar": "تجاهل التغييرات غير المحفوظة؟"
+  },
+  "Retirer cette page du shop ?": {
+    "en": "Unpublish this page?",
+    "de": "Diese Seite zurückziehen?",
+    "ar": "إلغاء نشر الصفحة؟"
+  },
+  "Vider cette sélection ?": {
+    "en": "Clear this selection?",
+    "de": "Diese Auswahl leeren?",
+    "ar": "مسح هذا الاختيار؟"
+  },
+  "Retour en haut": {
+    "en": "Back to top",
+    "de": "Nach oben",
+    "ar": "العودة للأعلى"
+  },
+  "Fermer les filtres": {
+    "en": "Close filters",
+    "de": "Filter schließen",
+    "ar": "إغلاق الفلاتر"
+  },
+  "Trier les produits": {
+    "en": "Sort products",
+    "de": "Produkte sortieren",
+    "ar": "ترتيب المنتجات"
+  },
+  "Devise": {
+    "en": "Currency",
+    "de": "Währung",
+    "ar": "العملة"
+  },
+  "Attribut": {
+    "en": "Attribute",
+    "de": "Attribut",
+    "ar": "السمة"
+  },
+  "Catalogue produits": {
+    "en": "Product catalog",
+    "de": "Produktkatalog",
+    "ar": "كتالوج المنتجات"
+  },
+  "Filtres actifs": {
+    "en": "Active filters",
+    "de": "Aktive Filter",
+    "ar": "الفلاتر النشطة"
+  },
+  "Chargement des produits": {
+    "en": "Loading products",
+    "de": "Produkte werden geladen",
+    "ar": "جار تحميل المنتجات"
+  },
+  "Essayez une autre recherche ou modifiez vos filtres.": {
+    "en": "Try another search or change your filters.",
+    "de": "Versuchen Sie eine andere Suche oder ändern Sie die Filter.",
+    "ar": "جرب بحثا آخر أو غير الفلاتر."
+  },
+  "Page précédente": {
+    "en": "Previous page",
+    "de": "Vorherige Seite",
+    "ar": "الصفحة السابقة"
+  },
+  "Page suivante": {
+    "en": "Next page",
+    "de": "Nächste Seite",
+    "ar": "الصفحة التالية"
+  },
+  "Fil d’Ariane": {
+    "en": "Breadcrumb",
+    "de": "Brotkrumennavigation",
+    "ar": "مسار التنقل"
+  },
+  "Disponibilité du catalogue :": {
+    "en": "Catalog availability:",
+    "de": "Katalogverfügbarkeit:",
+    "ar": "توفر الكتالوج:"
+  },
+  "Ce produit est proposé avec une composition définie dans le catalogue.": {
+    "en": "This product has a predefined bundle composition.",
+    "de": "Dieses Produkt hat eine festgelegte Paketzusammensetzung.",
+    "ar": "لهذا المنتج تركيبة حزمة محددة."
+  },
+  "Découvrir ↗": {
+    "en": "Explore ↗",
+    "de": "Entdecken ↗",
+    "ar": "استكشف ↗"
+  },
+  "Chargement de l’éditeur…": {
+    "en": "Loading editor…",
+    "de": "Editor wird geladen…",
+    "ar": "جار تحميل المحرر…"
+  },
+  "Tiptap · contenu HTML filtré": {
+    "en": "Tiptap · sanitized HTML content",
+    "de": "Tiptap · bereinigter HTML-Inhalt",
+    "ar": "Tiptap · محتوى HTML منقى"
+  },
+  "Limite de 20 000 caractères HTML atteinte.": {
+    "en": "20,000 HTML character limit reached.",
+    "de": "20.000 HTML-Zeichen erreicht.",
+    "ar": "تم بلوغ حد 20000 حرف HTML."
+  },
+  "Le rôle platform.admin est requis.": {
+    "en": "The platform.admin role is required.",
+    "de": "Die Rolle platform.admin ist erforderlich.",
+    "ar": "يلزم دور platform.admin."
+  },
+  "Opération réussie. Les projections peuvent prendre quelques secondes.": {
+    "en": "Operation successful. Projections may take a few seconds.",
+    "de": "Vorgang erfolgreich. Projektionen können einige Sekunden dauern.",
+    "ar": "تمت العملية بنجاح. قد تستغرق التحديثات ثوان."
+  },
+  "Chargement des données…": {
+    "en": "Loading data…",
+    "de": "Daten werden geladen…",
+    "ar": "جار تحميل البيانات…"
+  },
+  "Prix en centimes": {
+    "en": "Price in cents",
+    "de": "Preis in Cent",
+    "ar": "السعر بالسنت"
+  },
+  "UUID produit": {
+    "en": "Product UUID",
+    "de": "Produkt-UUID",
+    "ar": "معرف المنتج"
+  },
+  "Fermer le détail": {
+    "en": "Close details",
+    "de": "Details schließen",
+    "ar": "إغلاق التفاصيل"
+  },
+  "Référence de suivi": {
+    "en": "Tracking reference",
+    "de": "Sendungsreferenz",
+    "ar": "مرجع التتبع"
+  },
+  "Gérer les produits →": {
+    "en": "Manage products →",
+    "de": "Produkte verwalten →",
+    "ar": "إدارة المنتجات →"
+  },
+  "Suivre les commandes →": {
+    "en": "Track orders →",
+    "de": "Bestellungen verfolgen →",
+    "ar": "تتبع الطلبات →"
+  },
+  "Voir les paiements →": {
+    "en": "View payments →",
+    "de": "Zahlungen ansehen →",
+    "ar": "عرض المدفوعات →"
+  },
+  "Consulter les profils →": {
+    "en": "View profiles →",
+    "de": "Profile ansehen →",
+    "ar": "عرض الملفات الشخصية"
+  },
+  "État des paiements": {
+    "en": "Payment status",
+    "de": "Zahlungsstatus",
+    "ar": "حالة المدفوعات"
+  },
+  "ACCÈS RAPIDE": {
+    "en": "QUICK ACCESS",
+    "de": "SCHNELLZUGRIFF",
+    "ar": "وصول سريع"
+  },
+  "ACTIVITÉ COMMERCE": {
+    "en": "COMMERCE ACTIVITY",
+    "de": "HANDELSAKTIVITÄT",
+    "ar": "النشاط التجاري"
+  },
+  "SUIVI FINANCIER": {
+    "en": "FINANCIAL TRACKING",
+    "de": "FINANZÜBERSICHT",
+    "ar": "المتابعة المالية"
+  },
+  "QUALITÉ DE SERVICE": {
+    "en": "SERVICE QUALITY",
+    "de": "SERVICEQUALITÄT",
+    "ar": "جودة الخدمة"
+  },
+  "Détails →": {
+    "en": "Details →",
+    "de": "Details →",
+    "ar": "التفاصيل →"
+  },
+  "Gérer le stock →": {
+    "en": "Manage inventory →",
+    "de": "Bestand verwalten →",
+    "ar": "إدارة المخزون →"
+  },
+  "UUID réservation": {
+    "en": "Reservation UUID",
+    "de": "Reservierungs-UUID",
+    "ar": "معرف الحجز"
+  },
+  "Générer UUID": {
+    "en": "Generate UUID",
+    "de": "UUID erzeugen",
+    "ar": "إنشاء معرف"
+  },
+  "Aucun événement de paiement enregistré.": {
+    "en": "No payment events recorded.",
+    "de": "Keine Zahlungsereignisse erfasst.",
+    "ar": "لا توجد أحداث دفع مسجلة."
+  },
+  "Aucun changement de statut enregistré.": {
+    "en": "No status changes recorded.",
+    "de": "Keine Statusänderungen erfasst.",
+    "ar": "لا توجد تغييرات حالة مسجلة."
+  },
+  "Aucune commande retournée pour le moment.": {
+    "en": "No orders returned yet.",
+    "de": "Noch keine Bestellungen zurückgegeben.",
+    "ar": "لا توجد طلبات حاليا."
+  },
+  "Aucun paiement retourné pour le moment.": {
+    "en": "No payments returned yet.",
+    "de": "Noch keine Zahlungen zurückgegeben.",
+    "ar": "لا توجد مدفوعات حاليا."
   }
 };
 export function translateText(value,locale){return typeof value==='string'?(Object.hasOwn(messages,value)?messages[value][locale]??value:value):value}

@@ -98,5 +98,13 @@
       ],
       "fullScopeAllowed": true
     }
-  ]
+  ],
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "en",
+    "fr",
+    "de",
+    "ar"
+  ],
+  "defaultLocale": "en"
 }

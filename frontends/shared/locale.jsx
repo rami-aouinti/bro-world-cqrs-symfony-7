@@ -1,15 +1,11 @@
-import {translateText} from './messages';
-import React,{createContext,useContext,useEffect,useState,useRef,useId} from 'react';
-const dictionaries={fr:['Langue','Rechercher','Favoris','Comparer','Historique','Mon compte','Catalogue','Chargement…'],de:['Sprache','Suchen','Merkliste','Vergleichen','Verlauf','Mein Konto','Katalog','Wird geladen…'],en:['Language','Search','Favorites','Compare','History','My account','Catalog','Loading…'],ar:['اللغة','بحث','المفضلة','مقارنة','السجل','حسابي','الكتالوج','جار التحميل…']};
-const keys=['language','search','favorites','compare','history','account','catalog','loading'];
-const Context=createContext({locale:'en',setLocale:()=>{},t:key=>dictionaries.en[keys.indexOf(key)]||translateText(key,'en')});
+import React,{useEffect,useState,useRef,useId} from 'react';
+import {I18nextProvider,useTranslation} from 'react-i18next';
+import {i18n,changeLocale,savedLocale,locales} from './i18n/index';
 export function LocaleProvider({children}){
- const [locale,setLocale]=useState(()=>{try{const x=localStorage.getItem('bw-ui-locale');return Object.hasOwn(dictionaries,x)?x:'en'}catch{return 'en'}});
- useEffect(()=>{document.documentElement.lang=locale;document.documentElement.dir=locale==='ar'?'rtl':'ltr';try{localStorage.setItem('bw-ui-locale',locale)}catch{}},[locale]);
- useEffect(()=>{const sync=e=>{if(e.key==='bw-ui-locale'&&Object.hasOwn(dictionaries,e.newValue))setLocale(e.newValue)};window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync)},[]);
- return <Context.Provider value={{locale,setLocale,t:key=>dictionaries[locale][keys.indexOf(key)]||translateText(key,locale)}}>{children}</Context.Provider>
+ useEffect(()=>{changeLocale(savedLocale()).catch(console.error);const sync=e=>{if(e.key==='bw-ui-locale'&&locales.includes(e.newValue))changeLocale(e.newValue).catch(console.error)};window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync)},[]);
+ return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
 }
-export const useLocale=()=>useContext(Context);
+export function useLocale(){const {t,i18n:instance}=useTranslation();return {locale:instance.resolvedLanguage||'en',setLocale:locale=>changeLocale(locale).catch(console.error),t:(key,options)=>typeof key==='string'?t(key,options):key}}
 const languages=[{id:'fr',name:'Français'},{id:'de',name:'Deutsch'},{id:'en',name:'English'},{id:'ar',name:'العربية'}];
 function Flag({locale}){
  return <svg className="bw-language-flag" viewBox="0 0 30 20" aria-hidden="true" focusable="false">

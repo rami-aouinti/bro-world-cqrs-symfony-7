@@ -138,7 +138,7 @@ function AccountEntries({kind}) {
 
   return <section className="card">
     <h2>{addresses ? 'Mes adresses' : 'Mes cartes de démonstration'}</h2>
-    {!addresses && <p>Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé.</p>}
+    {!addresses && <p><T>{"Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé."}</T></p>}
     {loading && <p role="status"><T>{"Chargement…"}</T></p>}
     {(error || loadError) && <p className="error" role="alert">{error || loadError}</p>}
     <ul className="account-entries">{items.map(({id, ...item}) => <li key={id}>
