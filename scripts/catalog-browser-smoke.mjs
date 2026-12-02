@@ -7,7 +7,7 @@ try{
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin,{waitUntil:'domcontentloaded'});
- await page.getByRole('region',{name:'Produits'}).waitFor();
+ await page.getByRole('region',{name:'Catalogue produits'}).waitFor();
  await page.getByRole('button',{name:'Filtres & tri'}).click();
  await page.getByRole('dialog',{name:'Filtres & tri'}).waitFor();
  await page.getByRole('button',{name:'Fermer les filtres'}).click();
@@ -27,7 +27,25 @@ try{
  await page.goto(origin);
  await page.getByRole('searchbox').fill('iph');
  await page.getByRole('button',{name:'Rechercher',exact:true}).click();
- await page.getByRole('region',{name:'Produits'}).waitFor();
+ await page.waitForURL(url=>url.searchParams.get('q')==='iph');
+
+ await page.goto(origin+'/?q=iph&currency=EUR&minCents=100&maxCents=100000&sort=price_asc');
+ const currencyChip=page.getByRole('button',{name:'Devise · EUR'});
+ const [filteredResponse]=await Promise.all([
+  page.waitForResponse(response=>{
+   const url=new URL(response.url());
+   return url.pathname==='/api/catalog/public/products'&&url.searchParams.get('q')==='iph'&&!url.searchParams.has('currency');
+  }),
+  currencyChip.click(),
+ ]);
+ assert.equal(filteredResponse.status(),200);
+ for(const url of [page.url(),filteredResponse.url()]){
+  const params=new URL(url).searchParams;
+  for(const key of ['currency','minCents','maxCents','sort'])assert.equal(params.has(key),false,key);
+ }
+ await page.goBack();
+ await currencyChip.waitFor();
+ assert.equal(new URL(page.url()).searchParams.get('sort'),'price_asc');
  assert.deepEqual(errors,[]);
  console.log('Browser smoke passed');
 }finally{await browser.close()}
