@@ -16,8 +16,8 @@ final readonly class ShipmentStatusChangedHandler
         }
         try {
             $occurredAt=(new \DateTimeImmutable($event->occurredAt))->setTimezone(new \DateTimeZone('UTC'));
-            $shippedAt=$event->shippedAt!==null?(new \DateTimeImmutable($event->shippedAt))->setTimezone(new \DateTimeZone('UTC')):null;
-            $deliveredAt=$event->deliveredAt!==null?(new \DateTimeImmutable($event->deliveredAt))->setTimezone(new \DateTimeZone('UTC')):null;
+            $shippedAt=$event->shippedAt!==null?(new \DateTimeImmutable($event->shippedAt,new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('UTC')):null;
+            $deliveredAt=$event->deliveredAt!==null?(new \DateTimeImmutable($event->deliveredAt,new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('UTC')):null;
         } catch(\Throwable) {
             throw new UnrecoverableMessageHandlingException('Invalid shipment event timestamp');
         }
