@@ -2,6 +2,12 @@ services:
     _defaults:
         autowire: true
         autoconfigure: true
+    _instanceof:
+        App\Commerce\Shipping\ShipmentTrackingProviderInterface:
+            tags: ['app.shipment_tracking_provider']
+    App\Commerce\Shipping\ShipmentTrackingProviderRegistry:
+        arguments:
+            $providers: !tagged_iterator app.shipment_tracking_provider
     UI\Http\Rest\Controller\:
         resource: '../src/UI/Http/Rest/Controller/'
         tags: ['controller.service_arguments']
