@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller;
 
+use App\Billing\Application\Document\GetInvoicePdf;
 use App\Billing\Application\Invoice\GetInvoice;
 use App\Billing\Application\Invoice\InvoiceConflict;
 use App\Billing\Application\Invoice\IssueInvoice;
@@ -17,6 +18,8 @@ use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
@@ -75,6 +78,37 @@ final readonly class InvoiceController
             'items' => array_slice($items, 0, 25),
             'next_before' => count($items) > 25 ? $items[24]->id : null,
         ]);
+    }
+
+    #[Route('/billing/invoices/{id}/pdf', requirements: ['id' => self::UUID], methods: ['GET'])]
+    public function download(string $id, #[CurrentUser] TokenUser $user): Response
+    {
+        try {
+            $document = $this->queries->ask(new GetInvoicePdf(strtolower($id), $this->ownerHash($user)));
+        } catch (\RuntimeException) {
+            return $this->response(['error' => 'Invoice PDF is temporarily unavailable'], 503);
+        }
+        if ($document === null) {
+            return $this->response(['error' => 'Invoice not found'], 404);
+        }
+        if ($document['pdf'] === null) {
+            $response = $this->response(['error' => 'Invoice PDF is pending'], 503);
+            $response->headers->set('Retry-After', '60');
+
+            return $response;
+        }
+
+        $response = new Response($document['pdf'], 200, [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        $response->headers->set(
+            'Content-Disposition',
+            $response->headers->makeDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $document['number'].'.pdf'),
+        );
+
+        return $response;
     }
 
     private function ownerHash(TokenUser $user): string

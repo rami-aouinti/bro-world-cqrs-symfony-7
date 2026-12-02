@@ -51,6 +51,7 @@ final readonly class DbalInvoiceRepository implements InvoiceRepository
                 'issued_at' => $issuedAt,
                 'snapshot' => json_encode($snapshot->data, JSON_THROW_ON_ERROR),
             ]);
+            $this->db->insert('billing_invoice_documents', ['invoice_id' => $invoice->id]);
             $this->db->insert('billing_invoice_outbox', [
                 'invoice_id' => $invoice->id,
                 'event_type' => 'billing.invoice.issued.v1',

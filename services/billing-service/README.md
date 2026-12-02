@@ -36,6 +36,16 @@ The OpenAPI request schema is in `infrastructure/platform/swagger/specs/billing.
 
 The first version uses one issuer and one global number series. Use the same seller throughout an installation. The DBAL write repository serializes issuance through an InnoDB series row and commits the snapshot, number and `billing.invoice.issued.v1` outbox entry together. Read handlers query the committed projection of the invoice table through a separate read port. Outbox rows contain identifiers and issuance metadata. A relay will need to publish them before any worker can consume them.
 
-The existing `OrderPaid` contract carries the order ID, delivery address and payment time. Automatic issuance requires a versioned upstream contract with the owner, billing data and amounts. The admin endpoint trusts its operator to verify the payment and snapshot before submitting. PDF/RustFS, credit notes, Notification, fiscal rules, DATEV and electronic invoicing are future work.
+The existing `OrderPaid` contract carries the order ID, delivery address and payment time. Automatic issuance requires a versioned upstream contract with the owner, billing data and amounts. The admin endpoint trusts its operator to verify the payment and snapshot before submitting. Credit notes, Notification, fiscal rules, DATEV and electronic invoicing are future work.
 
 After rebuilding, apply the Billing migration using the startup command above. Verify matching replays, changed-snapshot conflicts, concurrent submissions and owner isolation against MySQL. The unit suite includes calculation and replay-fingerprint coverage.
+
+## PDF archive
+
+The optional `billing-documents` profile runs a Gotenberg renderer and a Billing worker. The migration queues previously issued invoices. New invoices enter the queue in their issuance transaction. The worker retries failed items after at least a minute. It uses a stable object key, conditional S3 create, and a stored SHA-256 checksum. The download checks ownership and the checksum before returning bytes. A pending PDF returns 503 with `Retry-After`.
+
+1. Set `BILLING_S3_ACCESS_KEY` and `BILLING_S3_SECRET_KEY` in `.env.microservices`. Provision the private `billing-invoices` bucket in RustFS and grant object GET and PUT on `invoices/*` and permission to distinguish missing keys from access errors. Configure `BILLING_S3_BUCKET`, `BILLING_S3_ENDPOINT` and `BILLING_S3_REGION` if needed. The endpoint must support conditional object creation with `If-None-Match: *`. Use a bucket policy that prevents unauthorized replacement and deletion.
+2. Run `bash scripts/platform-billing-up.sh` to build Billing and apply the migration. Start the existing RustFS `media` profile if using the local endpoint.
+3. Run `dc --profile billing --profile billing-documents up -d billing-pdf-renderer billing-document-worker` with the `dc` helper above. Download via `GET /api/billing/invoices/{orderId}/pdf` using the customer's token.
+
+The renderer produces an English A4 PDF from the immutable snapshot. The invoice outbox remains independent of the document queue. PDF readiness is stored in MySQL. Notification integration can build on it.

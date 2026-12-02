@@ -352,6 +352,30 @@
         }
       }
     },
+    "/api/billing/invoices/{id}/pdf": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {"type": "string", "format": "uuid"}
+        }
+      ],
+      "get": {
+        "summary": "Download the archived PDF for an owned invoice",
+        "responses": {
+          "200": {
+            "description": "Invoice PDF attachment",
+            "content": {
+              "application/pdf": {"schema": {"type": "string", "format": "binary"}}
+            }
+          },
+          "401": {"description": "Unauthorized"},
+          "404": {"description": "Invoice not found"},
+          "503": {"description": "PDF pending or archive temporarily unavailable"}
+        }
+      }
+    },
     "/api/billing/invoices": {
       "get": {
         "summary": "List up to 25 invoices owned by the authenticated customer",

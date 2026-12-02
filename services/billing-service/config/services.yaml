@@ -18,3 +18,25 @@ services:
     App\Billing\Application\Invoice\InvoiceReadRepository: '@App\Billing\Infrastructure\Invoice\DbalInvoiceReadRepository'
     UI\Http\Rest\Controller\InvoiceController:
         tags: ['controller.service_arguments']
+    App\Billing\Application\Document\ArchiveInvoiceDocuments: ~
+    App\Billing\Application\Document\GetInvoicePdfHandler: ~
+    UI\Cli\ArchiveInvoiceDocumentsCommand: ~
+    App\Billing\Infrastructure\Document\GotenbergInvoicePdfRenderer:
+        arguments:
+            $endpoint: '%env(BILLING_PDF_RENDERER_URL)%'
+    App\Billing\Infrastructure\Document\S3InvoiceDocumentStorage:
+        arguments:
+            $endpoint: '%env(BILLING_S3_ENDPOINT)%'
+            $bucket: '%env(BILLING_S3_BUCKET)%'
+            $region: '%env(BILLING_S3_REGION)%'
+            $accessKey: '%env(BILLING_S3_ACCESS_KEY)%'
+            $secretKey: '%env(BILLING_S3_SECRET_KEY)%'
+    App\Billing\Application\Document\InvoicePdfRenderer: '@App\Billing\Infrastructure\Document\GotenbergInvoicePdfRenderer'
+    App\Billing\Application\Document\InvoiceDocumentStorage: '@App\Billing\Infrastructure\Document\S3InvoiceDocumentStorage'
+parameters:
+    env(BILLING_PDF_RENDERER_URL): ''
+    env(BILLING_S3_ENDPOINT): ''
+    env(BILLING_S3_BUCKET): billing-invoices
+    env(BILLING_S3_REGION): us-east-1
+    env(BILLING_S3_ACCESS_KEY): ''
+    env(BILLING_S3_SECRET_KEY): ''
