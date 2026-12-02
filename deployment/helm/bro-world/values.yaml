@@ -14,6 +14,11 @@ services:
     secret: bro-world-inventory-env
     replicas: 2
     messaging: true
+  shipping:
+    image: ""
+    secret: bro-world-shipping-env
+    replicas: 2
+    messaging: true
 resources:
   requests: {cpu: 100m, memory: 192Mi}
   limits: {cpu: "1", memory: 512Mi}
