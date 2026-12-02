@@ -5,6 +5,9 @@ namespace Tests\App\Commerce\Shipping;
 
 use App\Commerce\Shipping\Messaging\ShipmentEventInboxHandler;
 use App\Commerce\Shipping\Messaging\ShipmentEventReceived;
+use UI\Http\Rest\Controller\ShipmentWebhookController;
+use Symfony\Component\HttpFoundation\Request;
+use RuntimeException;
 use App\Commerce\Shipping\Application\ShipmentOutboxRelay;
 use App\Commerce\Shipping\ShipmentTransitionPolicy;
 use Doctrine\DBAL\Connection;
@@ -72,6 +75,45 @@ final class ShipmentEventInboxHandlerIntegrationTest extends TestCase
     protected function tearDown(): void
     {
         $this->db?->close();
+    }
+
+    public function testWebhookPersistsInboxAndOutboxAtomicallyAndDeduplicatesRetries(): void
+    {
+        $raw = json_encode([
+            'event_id' => 'carrier-event-unique-001',
+            'order_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'event_type' => 'shipment.preparing',
+            'occurred_at' => '2026-12-01T10:00:00Z',
+        ], JSON_THROW_ON_ERROR);
+        $signature = hash_hmac('sha256', $raw, 'test-secret');
+        $request = Request::create('/api/webhooks/shipping/dhl', 'POST', server: [
+            'HTTP_X_SHIPPING_SIGNATURE' => $signature,
+        ], content: $raw);
+        $controller = new ShipmentWebhookController($this->db, 'test-secret');
+
+        $first = $controller->receive('dhl', $request);
+        self::assertSame(202, $first->getStatusCode());
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM order_shipment_events'));
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM order_shipment_outbox'));
+
+        $retry = $controller->receive('dhl', $request);
+        self::assertSame(202, $retry->getStatusCode());
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM order_shipment_events'));
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM order_shipment_outbox'));
+
+        $conflictingPayload = json_encode([
+            'event_id' => 'carrier-event-unique-001',
+            'order_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'event_type' => 'shipment.shipped',
+            'occurred_at' => '2026-12-01T10:00:00Z',
+            'tracking_number' => 'TRACK-CHANGED',
+        ], JSON_THROW_ON_ERROR);
+        $conflictingRequest = Request::create('/api/webhooks/shipping/dhl', 'POST', server: [
+            'HTTP_X_SHIPPING_SIGNATURE' => hash_hmac('sha256', $conflictingPayload, 'test-secret'),
+        ], content: $conflictingPayload);
+
+        self::assertSame(409, $controller->receive('dhl', $conflictingRequest)->getStatusCode());
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM order_shipment_outbox'));
     }
 
     public function testOutboxRelayPublishesAndMarksTheRow(): void
