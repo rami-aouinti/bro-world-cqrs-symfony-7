@@ -104,7 +104,6 @@ final readonly class Checkout {
   $carrier=$carrier===null?null:trim($carrier);$tracking=$tracking===null?null:trim($tracking);
   if($carrier!==null&&($carrier===''||mb_strlen($carrier)>80))throw new \InvalidArgumentException('Invalid carrier');
   if($tracking!==null&&($tracking===''||mb_strlen($tracking)>120))throw new \InvalidArgumentException('Invalid tracking number');
-  if($state==='shipped'&&(!$carrier||!$tracking))throw new \InvalidArgumentException('Carrier and tracking number are required before shipment');
   if(!$this->db->fetchOne('SELECT GET_LOCK(?,0)',['shipment:'.$id]))throw new \RuntimeException('Shipment update already running');
   try{
    return $this->db->transactional(function()use($id,$actorId,$state,$carrier,$tracking):array{
@@ -114,17 +113,32 @@ final readonly class Checkout {
     $current=$order['shipment_status'];
     $allowed=['preparing'=>[null,'preparing'],'shipped'=>['preparing','shipped'],'delivered'=>['shipped','delivered']];
     if(!in_array($current,$allowed[$state],true))throw new \DomainException('Invalid shipment transition; refresh the order');
-    if($state==='shipped'&&$carrier===null)$carrier=$order['carrier'];
-    if($state==='shipped'&&$tracking===null)$tracking=$order['tracking_number'];
-    if($state==='shipped'&&(!$carrier||!$tracking))throw new \InvalidArgumentException('Carrier and tracking number are required before shipment');
-    if($state==='preparing'&&$current==='preparing'&&$carrier===null&&$tracking===null)return ['status'=>$state,'carrier'=>$order['carrier'],'tracking_number'=>$order['tracking_number']];
+
+    $nextCarrier=$carrier??$order['carrier'];
+    $nextTracking=$tracking??$order['tracking_number'];
+    if($state==='shipped'&&(!$nextCarrier||!$nextTracking))throw new \InvalidArgumentException('Carrier and tracking number are required before shipment');
+
+    // Once handed to the carrier, tracking data is immutable; repeated requests are idempotent.
+    if($current==='shipped'||$current==='delivered'){
+     if($state===$current&&$nextCarrier===$order['carrier']&&$nextTracking===$order['tracking_number']){
+      return ['status'=>$current,'carrier'=>$order['carrier'],'tracking_number'=>$order['tracking_number'],'shipped_at'=>$order['shipped_at'],'delivered_at'=>$order['delivered_at']];
+     }
+     if($current==='shipped'&&($nextCarrier!==$order['carrier']||$nextTracking!==$order['tracking_number']))throw new \DomainException('Carrier and tracking data cannot be changed after shipment');
+     if($current==='delivered')throw new \DomainException('Delivered shipment data is immutable');
+    }
+
+    $metadataChanged=$nextCarrier!==$order['carrier']||$nextTracking!==$order['tracking_number'];
+    if($current===$state&&!$metadataChanged){
+     return ['status'=>$current,'carrier'=>$order['carrier'],'tracking_number'=>$order['tracking_number'],'shipped_at'=>$order['shipped_at'],'delivered_at'=>$order['delivered_at']];
+    }
+
     $now=gmdate('Y-m-d H:i:s');
-    $fields=['shipment_status'=>$state,'carrier'=>$carrier??$order['carrier'],'tracking_number'=>$tracking??$order['tracking_number']];
+    $fields=['shipment_status'=>$state,'carrier'=>$nextCarrier,'tracking_number'=>$nextTracking];
     if($state==='shipped')$fields['shipped_at']=$now;
     if($state==='delivered')$fields['delivered_at']=$now;
     $this->db->update('shop_orders',$fields,['id'=>$id]);
-    $this->db->insert('order_shipment_history',['order_id'=>$id,'from_status'=>$current,'to_status'=>$state,'carrier'=>$fields['carrier'],'tracking_number'=>$fields['tracking_number'],'actor_id'=>$actorId,'created_at'=>$now]);
-    return ['status'=>$state,'carrier'=>$fields['carrier'],'tracking_number'=>$fields['tracking_number'],'shipped_at'=>$state==='shipped'?$now:$order['shipped_at']??null,'delivered_at'=>$state==='delivered'?$now:null];
+    $this->db->insert('order_shipment_history',['order_id'=>$id,'from_status'=>$current,'to_status'=>$state,'carrier'=>$nextCarrier,'tracking_number'=>$nextTracking,'actor_id'=>$actorId,'created_at'=>$now]);
+    return ['status'=>$state,'carrier'=>$nextCarrier,'tracking_number'=>$nextTracking,'shipped_at'=>$fields['shipped_at']??$order['shipped_at'],'delivered_at'=>$fields['delivered_at']??$order['delivered_at']];
    });
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['shipment:'.$id]);}
  }
