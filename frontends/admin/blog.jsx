@@ -1,3 +1,4 @@
+import {ActionBar} from '../shared/components/ActionBar';
 import {RichEditor} from '../shared/components/RichEditor';
 import {RichContent} from '../shared/components/RichContent';
 import {useEffect, useState} from 'react';
@@ -32,9 +33,11 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
             <label>Position<input required type="number" min={0} max={10000} value={form.position} onChange={event => update('position', event.target.valueAsNumber)}/></label>
           </div>
           <RichEditor disabled={busy||!!record?.archived} value={form.description} onChange={value=>update('description',value)}/>
-          <button disabled={!changed}>Enregistrer le brouillon</button>
         </fieldset>
-        <button type="button" className="secondary" disabled={busy} onClick={onClose}>Fermer l’éditeur</button>
+        <ActionBar>
+          <button type="submit" disabled={!changed||busy||!!record?.archived}>Enregistrer le brouillon</button>
+          <button type="button" className="secondary" disabled={busy} onClick={onClose}>Fermer l’éditeur</button>
+        </ActionBar>
       </form>
     </section>
     <section className="card blog-preview" aria-label="Aperçu de la page">

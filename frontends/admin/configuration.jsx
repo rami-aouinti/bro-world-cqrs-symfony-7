@@ -1,3 +1,4 @@
+import {ActionBar} from '../shared/components/ActionBar';
 import {JsonEditor} from '../shared/components/JsonEditor';
 import {useEffect, useState} from 'react';
 import {BrandLogoList} from '../shared/brand-logos';
@@ -118,10 +119,10 @@ export function ConfigurationAdmin({call}) {
               ...(settings[key] || []), {id: '', name: '', logoUrl: ''},
             ])}>Ajouter un logo</button>
           </section>)}
-          <div className="row">
+          <ActionBar>
             <button disabled={!changed}>Enregistrer le brouillon</button>
             <button type="button" disabled={changed || !hasDraft} onClick={() => mutate('/publish', 'POST', {}, 'Configuration publiée.')}>Publier</button>
-          </div>
+          </ActionBar>
         </fieldset>
       </form>
       <section className="card configuration-preview" style={themeVariables(settings)}>

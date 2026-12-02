@@ -8,6 +8,7 @@ import {BrowserRouter,Routes,Route,NavLink,useParams,Link} from 'react-router-do
 import Keycloak from 'keycloak-js';
 import {api,money} from '../shared/api';
 import '../shared/style.css';
+import './admin-layout.css';
 import {ThemeToggle} from '../shared/theme';
 import {Button,PageHeader,StatusBadge,LoadingState} from '../shared/ui';
 import {Taxonomy,ProductTaxonomy} from './taxonomy';
