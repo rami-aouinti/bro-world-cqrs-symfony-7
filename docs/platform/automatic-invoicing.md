@@ -8,3 +8,6 @@ The invoice snapshot migration must be discovered under the configured App\\Shar
 
 ## Local demonstration configuration
 Run `bash scripts/platform-invoice-demo-configure.sh` to append the fictional German demo seller and 19% single-rate policy if no policy exists. The browser startup script invokes this helper when explicitly started with `--demo`. Existing policies (including explicitly empty policies) are preserved. Recreate order-service and order-integration-outbox to load the environment. This only enables new checkouts with confirmed billing addresses; Billing workers and PDF storage must be started separately. Never use the fictional seller or demo tax policy for real transactions.
+
+## Local PDF startup
+Run `bash scripts/platform-billing-documents-up.sh` after starting the commerce platform. This opt-in development helper reuses local RustFS catalog credentials when no Billing credentials exist, provisions the configured bucket if absent, applies Billing migrations and starts the document and event workers. It preserves existing explicit credentials and refuses custom endpoints or regions. For production, provision separate least-privilege Billing credentials and a private bucket with an appropriate policy. Existing pending invoices are retried; no new payment is required. The helper does not change existing bucket ACLs or policies.
