@@ -180,3 +180,28 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
 .commerce-shipment-actions{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:1rem 0}
 .commerce-shipment-actions>span{font-size:.78rem;color:var(--muted,#64748b)}
 @media(max-width:640px){.commerce-shipment-fields{grid-template-columns:1fr}}
+
+
+/* Carrier tracking deep links */
+.commerce-tracking-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: .25rem 0 .75rem;
+  color: var(--color-primary, #2563eb);
+  font-size: .875rem;
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.commerce-tracking-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.commerce-tracking-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
