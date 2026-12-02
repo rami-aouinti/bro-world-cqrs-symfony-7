@@ -1,0 +1,12 @@
+name: Notification QA
+on:
+  push:
+    paths: ['services/notification-service/**','scripts/notification-qa.sh','infrastructure/platform/Dockerfile','.github/workflows/notification-qa.yml','packages/shared-core-bundle/**']
+  pull_request:
+    paths: ['services/notification-service/**','scripts/notification-qa.sh','infrastructure/platform/Dockerfile','.github/workflows/notification-qa.yml','packages/shared-core-bundle/**']
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/notification-qa.sh
