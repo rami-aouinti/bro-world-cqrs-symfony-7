@@ -19,7 +19,7 @@ Sign the exact raw HTTP request body using HMAC-SHA256 and send the lowercase he
   "event_id": "carrier-unique-event-id",
   "order_id": "8b3c5b7a-7b11-4e8d-9f35-1d3c7c4c0a10",
   "event_type": "shipment.shipped",
-  "occurred_at": "2026-12-02T10:15:00Z",
+  "occurred_at": "2026-12-02T00:15:00Z",
   "tracking_number": "TRACK-123"
 }
 ```
