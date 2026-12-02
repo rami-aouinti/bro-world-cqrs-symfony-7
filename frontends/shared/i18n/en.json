@@ -819,5 +819,19 @@
   "variants.created_one": "{{count}} variant created",
   "variants.created_other": "{{count}} variants created",
   "Une erreur est survenue.": "Something went wrong.",
-  "Des favoris restent enregistrés sur cet appareil car la liste est pleine.": "Some favorites are still saved on this device because the list is full."
+  "Des favoris restent enregistrés sur cet appareil car la liste est pleine.": "Some favorites are still saved on this device because the list is full.",
+  "account.navigation": "Account sections",
+  "account.profile": "Account details",
+  "account.invoices": "My invoices",
+  "invoice.loadError": "Could not load invoices. Try refreshing.",
+  "invoice.downloadError": "Could not download the invoice.",
+  "invoice.unavailable": "The invoice PDF is temporarily unavailable.",
+  "invoice.empty": "No invoices yet.",
+  "invoice.viewOrder": "View order",
+  "invoice.downloadNamed": "Download invoice {{number}} as PDF",
+  "invoice.download": "Download PDF",
+  "invoice.downloading": "Downloading…",
+  "invoice.pending": "PDF pending",
+  "invoice.firstPage": "Latest invoices",
+  "invoice.older": "Older invoices"
 }

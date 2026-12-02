@@ -10,7 +10,8 @@ use Doctrine\DBAL\Connection;
 
 final readonly class DbalInvoiceReadRepository implements InvoiceReadRepository
 {
-    private const SELECT_INVOICE = 'SELECT id, number, issued_at, snapshot FROM billing_invoices';
+    private const SELECT_INVOICE = 'SELECT i.id, i.number, i.issued_at, i.snapshot, d.ready_at
+        FROM billing_invoices i LEFT JOIN billing_invoice_documents d ON d.invoice_id = i.id';
 
     public function __construct(private Connection $db)
     {
@@ -19,8 +20,8 @@ final readonly class DbalInvoiceReadRepository implements InvoiceReadRepository
     public function find(string $id, ?string $ownerHash): ?InvoiceView
     {
         $row = $ownerHash === null
-            ? $this->db->fetchAssociative(self::SELECT_INVOICE.' WHERE id = ?', [$id])
-            : $this->db->fetchAssociative(self::SELECT_INVOICE.' WHERE id = ? AND owner_hash = ?', [$id, $ownerHash]);
+            ? $this->db->fetchAssociative(self::SELECT_INVOICE.' WHERE i.id = ?', [$id])
+            : $this->db->fetchAssociative(self::SELECT_INVOICE.' WHERE i.id = ? AND owner_hash = ?', [$id, $ownerHash]);
 
         return $row === false ? null : $this->view($row);
     }
@@ -52,6 +53,7 @@ final readonly class DbalInvoiceReadRepository implements InvoiceReadRepository
             (string) $row['id'],
             str_replace(' ', 'T', (string) $row['issued_at']).'Z',
             json_decode((string) $row['snapshot'], true, 512, JSON_THROW_ON_ERROR),
+            $row['ready_at'] !== null,
         );
     }
 }

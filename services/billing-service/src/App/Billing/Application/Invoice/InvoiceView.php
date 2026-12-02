@@ -13,6 +13,7 @@ final readonly class InvoiceView
         public string $orderId,
         public string $issuedAt,
         public array $snapshot,
+        public bool $documentReady = false,
     ) {
     }
 }

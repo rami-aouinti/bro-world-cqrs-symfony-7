@@ -879,5 +879,19 @@
   "variants.created_few": "تم إنشاء {{count}} أنواع",
   "variants.created_many": "تم إنشاء {{count}} أنواع",
   "Une erreur est survenue.": "حدث خطأ.",
-  "Des favoris restent enregistrés sur cet appareil car la liste est pleine.": "تبقى بعض المفضلات محفوظة على هذا الجهاز لأن القائمة ممتلئة."
+  "Des favoris restent enregistrés sur cet appareil car la liste est pleine.": "تبقى بعض المفضلات محفوظة على هذا الجهاز لأن القائمة ممتلئة.",
+  "account.navigation": "أقسام الحساب",
+  "account.profile": "بيانات الحساب",
+  "account.invoices": "فواتيري",
+  "invoice.loadError": "تعذّر تحميل الفواتير. حاول تحديث الصفحة.",
+  "invoice.downloadError": "تعذّر تنزيل الفاتورة.",
+  "invoice.unavailable": "ملف PDF للفاتورة غير متاح مؤقتًا.",
+  "invoice.empty": "لا توجد فواتير بعد.",
+  "invoice.viewOrder": "عرض الطلب",
+  "invoice.downloadNamed": "تنزيل الفاتورة {{number}} بصيغة PDF",
+  "invoice.download": "تنزيل PDF",
+  "invoice.downloading": "جارٍ التنزيل…",
+  "invoice.pending": "ملف PDF قيد الإعداد",
+  "invoice.firstPage": "أحدث الفواتير",
+  "invoice.older": "الفواتير الأقدم"
 }

@@ -133,6 +133,7 @@
           "orderId",
           "number",
           "issuedAt",
+          "documentReady",
           "snapshot"
         ],
         "properties": {
@@ -147,6 +148,7 @@
           "number": {
             "type": "string"
           },
+          "documentReady": {"type": "boolean"},
           "issuedAt": {
             "type": "string",
             "format": "date-time"
