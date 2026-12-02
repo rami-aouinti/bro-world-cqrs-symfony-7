@@ -30,3 +30,25 @@ before the split remains editable through its compatibility path when
 Shipping has no matching record. Historical rows still need a separate
 backfill. If neither service has a shipment, the admin waits for the
 OrderPaid consumer to create it.
+
+## Historical shipment backfill
+
+With the updated Order and Shipping containers running, run from the repo root:
+
+```bash
+./scripts/platform-shipping-backfill.sh --dry-run
+./scripts/platform-shipping-backfill.sh --apply
+```
+
+The dry run validates legacy paid shipments and reports eligible, existing,
+invalid and conflicting records. Review any conflicts before applying. A
+conflict means Shipping has an earlier state or incompatible tracking details.
+The import leaves that record for manual reconciliation. Pause legacy admin
+edits during the import and rerun the dry run afterward.
+
+The pipe transfers address data directly between containers and writes only
+counts and problem identifiers to the terminal. Each new shipment preserves
+state, address and timestamps, gets an audit snapshot, and re-arms any
+deferred webhooks. Existing shipments stay as they are. Repeated imports
+are safe, including after a partial run. Order retains its original shipment
+history. No duplicate `order.paid` event is emitted.

@@ -27,7 +27,7 @@ jobs:
       - run: bash scripts/platform-smoke.sh
       - run: bash scripts/platform-commerce-recovery-smoke.sh
       - run: |
-          for service in order inventory payment; do
+          for service in order inventory payment shipping; do
             docker run --rm -v "$PWD:/workspace" -w "/workspace/services/$service-service" bro-world/php84-toolchain sh -ec '
               composer install --no-scripts --no-interaction --prefer-dist
               if [ -f phpunit.xml.dist ]; then vendor/bin/phpunit; else vendor/bin/phpunit tests; fi
