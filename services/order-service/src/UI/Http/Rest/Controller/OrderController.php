@@ -44,9 +44,9 @@ final readonly class OrderController {
    if(!is_string($reason))return new JsonResponse(['error'=>'Cancellation reason is required'],400);
    $row=$this->checkout->adminCancel($id,$u->subject,$reason);
    return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);
-  }catch(\\InvalidArgumentException|\\Symfony\\Component\\HttpFoundation\\Exception\\JsonException){return new JsonResponse(['error'=>'Invalid cancellation request'],400);}
-  catch(\\DomainException $e){return new JsonResponse(['error'=>$e->getMessage()],409);}
-  catch(\\RuntimeException){return new JsonResponse(['error'=>'Checkout is running or could not be locked; retry shortly'],409);}
-  catch(\\Doctrine\\DBAL\\Exception){return new JsonResponse(['error'=>'Order storage unavailable'],503);}
+  }catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException){return new JsonResponse(['error'=>'Invalid cancellation request'],400);}
+  catch(\DomainException $e){return new JsonResponse(['error'=>$e->getMessage()],409);}
+  catch(\RuntimeException){return new JsonResponse(['error'=>'Checkout is running or could not be locked; retry shortly'],409);}
+  catch(\Doctrine\DBAL\Exception){return new JsonResponse(['error'=>'Order storage unavailable'],503);}
  }
 }
