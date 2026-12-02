@@ -44,6 +44,19 @@ final readonly class DbalInvoiceReadRepository implements InvoiceReadRepository
         ));
     }
 
+    public function listForAdmin(?string $beforeId, ?bool $ready, string $number): array
+    {
+        $sql = self::SELECT_INVOICE.' WHERE 1=1';
+        $parameters = [];
+        if ($beforeId !== null) {
+            $sql .= ' AND i.sequence_number < (SELECT sequence_number FROM billing_invoices WHERE id = ?)';
+            $parameters[] = $beforeId;
+        }
+        if ($ready !== null) $sql .= $ready ? ' AND d.ready_at IS NOT NULL' : ' AND d.ready_at IS NULL';
+        if ($number !== '') { $sql .= ' AND i.number LIKE ?'; $parameters[] = $number.'%'; }
+        return array_map($this->view(...), $this->db->fetchAllAssociative($sql.' ORDER BY i.sequence_number DESC LIMIT 26', $parameters));
+    }
+
     /** @param array<string, mixed> $row */
     private function view(array $row): InvoiceView
     {

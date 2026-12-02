@@ -930,5 +930,13 @@
   "admin.orders.tab.shipping": "Expédition",
   "admin.orders.tab.history": "Historique",
   "admin.orders.shippingUnavailable": "Les opérations logistiques sont disponibles pour les commandes payées.",
-  "admin.payments.remaining": "Solde remboursable"
+  "admin.payments.remaining": "Solde remboursable",
+  "admin.billing.title": "Facturation et factures",
+  "admin.billing.description": "Consultez les factures émises et les PDF archivés.",
+  "admin.billing.pageCount": "Factures sur cette page",
+  "admin.billing.ready": "PDF disponible",
+  "admin.billing.number": "Numéro de facture",
+  "admin.billing.previous": "Page précédente",
+  "admin.billing.net": "Montant HT",
+  "admin.billing.tax": "TVA"
 }

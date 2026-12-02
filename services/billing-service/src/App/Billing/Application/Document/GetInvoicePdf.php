@@ -8,7 +8,7 @@ use App\Shared\Application\Query\QueryInterface;
 
 final readonly class GetInvoicePdf implements QueryInterface
 {
-    public function __construct(public string $id, public string $ownerHash)
+    public function __construct(public string $id, public ?string $ownerHash)
     {
     }
 }

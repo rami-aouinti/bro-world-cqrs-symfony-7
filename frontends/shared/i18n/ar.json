@@ -990,5 +990,13 @@
   "admin.orders.tab.shipping": "الشحن",
   "admin.orders.tab.history": "السجل",
   "admin.orders.shippingUnavailable": "عمليات الشحن متاحة للطلبات المدفوعة.",
-  "admin.payments.remaining": "الرصيد القابل للاسترداد"
+  "admin.payments.remaining": "الرصيد القابل للاسترداد",
+  "admin.billing.title": "الفوترة والفواتير",
+  "admin.billing.description": "راجع الفواتير الصادرة وملفات PDF المؤرشفة.",
+  "admin.billing.pageCount": "الفواتير في هذه الصفحة",
+  "admin.billing.ready": "PDF جاهز",
+  "admin.billing.number": "رقم الفاتورة",
+  "admin.billing.previous": "الصفحة السابقة",
+  "admin.billing.net": "المبلغ الصافي",
+  "admin.billing.tax": "ضريبة القيمة المضافة"
 }

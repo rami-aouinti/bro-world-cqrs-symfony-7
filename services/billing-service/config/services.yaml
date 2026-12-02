@@ -12,6 +12,7 @@ services:
     App\Billing\Application\Invoice\IssueInvoiceHandler: ~
     App\Billing\Application\Invoice\GetInvoiceHandler: ~
     App\Billing\Application\Invoice\ListInvoicesHandler: ~
+    App\Billing\Application\Invoice\ListAdminInvoicesHandler: ~
     App\Billing\Infrastructure\Invoice\DbalInvoiceRepository: ~
     App\Billing\Infrastructure\Invoice\DbalInvoiceReadRepository: ~
     App\Billing\Application\Invoice\InvoiceRepository: '@App\Billing\Infrastructure\Invoice\DbalInvoiceRepository'

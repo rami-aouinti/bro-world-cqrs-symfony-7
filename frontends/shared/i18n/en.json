@@ -930,5 +930,13 @@
   "admin.orders.tab.shipping": "Shipping",
   "admin.orders.tab.history": "History",
   "admin.orders.shippingUnavailable": "Shipping operations are available for paid orders.",
-  "admin.payments.remaining": "Refundable balance"
+  "admin.payments.remaining": "Refundable balance",
+  "admin.billing.title": "Billing & invoices",
+  "admin.billing.description": "Review issued invoices and archived PDF documents.",
+  "admin.billing.pageCount": "Invoices on this page",
+  "admin.billing.ready": "PDF ready",
+  "admin.billing.number": "Invoice number",
+  "admin.billing.previous": "Previous page",
+  "admin.billing.net": "Net amount",
+  "admin.billing.tax": "VAT"
 }

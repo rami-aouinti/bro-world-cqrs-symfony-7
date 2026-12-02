@@ -19,8 +19,8 @@ final readonly class GetInvoicePdfHandler implements QueryHandlerInterface
         $row = $this->db->fetchAssociative(
             "SELECT i.number, d.sha256 FROM billing_invoices i
              LEFT JOIN billing_invoice_documents d ON d.invoice_id = i.id
-             WHERE i.id = ? AND i.owner_hash = ?",
-            [$query->id, $query->ownerHash],
+             WHERE i.id = ?".($query->ownerHash === null ? "" : " AND i.owner_hash = ?"),
+            $query->ownerHash === null ? [$query->id] : [$query->id, $query->ownerHash],
         );
         if ($row === false) {
             return null;

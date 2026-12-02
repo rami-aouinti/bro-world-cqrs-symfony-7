@@ -10,6 +10,8 @@ use App\Billing\Application\Invoice\GetInvoice;
 use App\Billing\Application\Invoice\InvoiceConflict;
 use App\Billing\Application\Invoice\IssueInvoice;
 use App\Billing\Application\Invoice\ListInvoices;
+use App\Billing\Application\Invoice\ListAdminInvoices;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Billing\Domain\Invoice\InvoiceSnapshot;
 use App\Shared\Application\Command\CommandBusInterface;
 use App\Shared\Application\Query\QueryBusInterface;
@@ -81,11 +83,47 @@ final readonly class InvoiceController
         ]);
     }
 
+    #[Route('/billing/admin/invoices', methods: ['GET'])]
+    #[IsGranted('ROLE_PLATFORM_ADMIN')]
+    public function adminList(Request $request): JsonResponse
+    {
+        $before = $request->query->get('before');
+        $number = $request->query->get('number', '');
+        $ready = $request->query->get('ready', '');
+        if (($before !== null && (!is_string($before) || !Uuid::isValid($before)))
+            || !is_string($number) || !preg_match('/^[A-Za-z0-9-]{0,32}$/D', $number)
+            || !in_array($ready, ['', 'yes', 'no'], true)) {
+            return $this->response(['error' => 'Invalid invoice filter'], 400);
+        }
+        $items = $this->queries->ask(new ListAdminInvoices($before, $ready === '' ? null : $ready === 'yes', $number));
+        return $this->response(['items'=>array_slice($items,0,25),'next_before'=>count($items)>25?$items[24]->id:null]);
+    }
+
+    #[Route('/billing/admin/invoices/{id}', requirements: ['id' => self::UUID], methods: ['GET'])]
+    #[IsGranted('ROLE_PLATFORM_ADMIN')]
+    public function adminGet(string $id): JsonResponse
+    {
+        $invoice=$this->queries->ask(new GetInvoice(strtolower($id),null));
+        return $invoice===null?$this->response(['error'=>'Invoice not found'],404):$this->response($invoice);
+    }
+
+    #[Route('/billing/admin/invoices/{id}/pdf', requirements: ['id' => self::UUID], methods: ['GET'])]
+    #[IsGranted('ROLE_PLATFORM_ADMIN')]
+    public function adminDownload(string $id): Response
+    {
+        return $this->pdfResponse(strtolower($id),null);
+    }
+
     #[Route('/billing/invoices/{id}/pdf', requirements: ['id' => self::UUID], methods: ['GET'])]
     public function download(string $id, #[CurrentUser] TokenUser $user): Response
     {
+        return $this->pdfResponse(strtolower($id),$this->ownerHash($user));
+    }
+
+    private function pdfResponse(string $id, ?string $owner): Response
+    {
         try {
-            $document = $this->queries->ask(new GetInvoicePdf(strtolower($id), $this->ownerHash($user)));
+            $document = $this->queries->ask(new GetInvoicePdf($id, $owner));
         } catch (\RuntimeException) {
             return $this->response(['error' => 'Invoice PDF is temporarily unavailable'], 503);
         }

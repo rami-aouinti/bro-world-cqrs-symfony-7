@@ -930,5 +930,13 @@
   "admin.orders.tab.shipping": "Versand",
   "admin.orders.tab.history": "Verlauf",
   "admin.orders.shippingUnavailable": "Versandaktionen sind für bezahlte Bestellungen verfügbar.",
-  "admin.payments.remaining": "Erstattbarer Betrag"
+  "admin.payments.remaining": "Erstattbarer Betrag",
+  "admin.billing.title": "Abrechnung und Rechnungen",
+  "admin.billing.description": "Ausgestellte Rechnungen und archivierte PDFs prüfen.",
+  "admin.billing.pageCount": "Rechnungen auf dieser Seite",
+  "admin.billing.ready": "PDF verfügbar",
+  "admin.billing.number": "Rechnungsnummer",
+  "admin.billing.previous": "Vorherige Seite",
+  "admin.billing.net": "Nettobetrag",
+  "admin.billing.tax": "MwSt."
 }
