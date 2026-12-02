@@ -37,7 +37,20 @@ function CommerceList({type}){
   const detail=useData(isOrder&&selected?.id?'/api/orders/admin/'+encodeURIComponent(selected.id):null);
   const paymentDetail=useData(isOrder&&selected?.id?'/api/payments/admin/'+encodeURIComponent(selected.id):null);
   const [refundCents,setRefundCents]=useState(''),[refundBusy,setRefundBusy]=useState(false),[refundError,setRefundError]=useState(''),[refundMessage,setRefundMessage]=useState(''),[refundKey,setRefundKey]=useState(()=>crypto.randomUUID());
+  const [cancelReason,setCancelReason]=useState(''),[cancelBusy,setCancelBusy]=useState(false),[cancelError,setCancelError]=useState(''),[cancelMessage,setCancelMessage]=useState('');
   const detailRecord=isOrder?detail.data:selected;
+  const submitCancellation=async()=>{
+    if(cancelReason.trim().length<5){setCancelError('Indiquez un motif de 5 caractères minimum.');return;}
+    if(!confirm('Confirmer l’annulation de cette commande en attente ? Le coupon sera libéré.'))return;
+    setCancelBusy(true);setCancelError('');setCancelMessage('');
+    try{
+      await call('/api/orders/admin/'+encodeURIComponent(selected.id)+'/cancel',{method:'POST',body:{reason:cancelReason.trim()}});
+      setCancelMessage('Commande annulée. Le journal d’audit a été actualisé.');
+      setCancelReason('');
+      detail.refresh();d.refresh();
+    }catch(error){setCancelError(error.message);}
+    finally{setCancelBusy(false);}
+  };
   useEffect(()=>{if(paymentDetail.data){const remaining=Math.max(0,Number(paymentDetail.data.captured_cents)-Number(paymentDetail.data.refunded_cents));setRefundCents(String(remaining));}},[paymentDetail.data?.order_id,paymentDetail.data?.version]);
   const submitRefund=async()=>{
     const remaining=Number(paymentDetail.data?.captured_cents)-Number(paymentDetail.data?.refunded_cents);
@@ -83,7 +96,7 @@ function CommerceList({type}){
             <td><strong>{item.id||item.order_id||'—'}</strong></td>
             <td>{item.customer_name||item.customer_email||'—'}</td>
             <td>{money(item)}</td><td><StatusBadge status={item.status}/></td><td>{dateLabel(item.created_at)}</td>
-            <td><Button size="sm" variant="secondary" onClick={()=>{setSelected(item);setRefundCents('');setRefundError('');setRefundMessage('');setRefundKey(crypto.randomUUID())}}>Détails</Button></td>
+            <td><Button size="sm" variant="secondary" onClick={()=>{setSelected(item);setRefundCents('');setRefundError('');setRefundMessage('');setRefundKey(crypto.randomUUID());setCancelReason('');setCancelError('');setCancelMessage('')}}>Détails</Button></td>
           </tr>)}
         </tbody></table>
         {filtered.length===0&&<div className="commerce-no-results"><strong>Aucune commande trouvée</strong><span>Modifiez la recherche ou le filtre de statut.</span></div>}
@@ -92,6 +105,7 @@ function CommerceList({type}){
           <div className="commerce-detail__heading"><div><p className="ui-page-header__eyebrow">FICHE {isOrder?'COMMANDE':'PAIEMENT'}</p><h2>{selected.id||selected.order_id||'Détail'}</h2></div><button className="secondary commerce-close" onClick={()=>setSelected(null)} aria-label="Fermer le détail">×</button></div>
           {isOrder&&<State data={detail.data} error={detail.error}/>}
           {detailRecord&&<><div className="commerce-detail__summary"><span>Statut actuel</span><StatusBadge status={detailRecord.status}/><strong>{money(detailRecord)}</strong><small>Créée le {dateLabel(detailRecord.created_at)}</small></div>
+          {isOrder&&detailRecord.status==='pending'&&<section className="commerce-cancel-panel"><h3>Annuler la commande</h3><p>Disponible uniquement avant le démarrage des réservations de stock. Les commandes déjà engagées nécessitent une compensation métier.</p><form onSubmit={event=>{event.preventDefault();submitCancellation()}}><label>Motif obligatoire<textarea minLength="5" maxLength="255" rows="3" value={cancelReason} onChange={event=>setCancelReason(event.target.value)} placeholder="Ex. Demande du client avant préparation"/></label><Button variant="danger" disabled={cancelBusy||cancelReason.trim().length<5}>Annuler la commande</Button>{cancelMessage&&<p className="notice" role="status">{cancelMessage}</p>}{cancelError&&<p className="error" role="alert">{cancelError}</p>}</form></section>}
           {isOrder&&<section className="commerce-payment-panel"><h3>Paiement</h3><State data={paymentDetail.data} error={paymentDetail.error}/>{paymentDetail.data&&<>
             <div className="commerce-payment-metrics"><span>État <strong>{paymentDetail.data.status}</strong></span><span>Capturé <strong>{money({cents:paymentDetail.data.captured_cents,currency:paymentDetail.data.currency})}</strong></span><span>Remboursé <strong>{money({cents:paymentDetail.data.refunded_cents,currency:paymentDetail.data.currency})}</strong></span></div>
             {['captured','partially_refunded'].includes(paymentDetail.data.status)&&Number(paymentDetail.data.captured_cents)>Number(paymentDetail.data.refunded_cents)&&<form className="commerce-refund-form" onSubmit={event=>{event.preventDefault();submitRefund()}}>
@@ -103,6 +117,7 @@ function CommerceList({type}){
           </>}</section>}
           <h3>Informations disponibles</h3>
           <dl className="commerce-detail__fields">{Object.entries(detailRecord).filter(([key,value])=>!['id','order_id','status','cents','currency','created_at','payment_history'].includes(key)&&!/(password|token|secret|authorization|card.?number|cvv|cvc)/i.test(key)&&value!==null&&value!==undefined).map(([key,value])=><div key={key}><dt>{fieldLabel(key)}</dt><dd>{typeof value==='object'?<pre>{formatValue(value)}</pre>:formatValue(value)}</dd></div>)}</dl>
+          {isOrder&&<><h3>Journal des statuts</h3>{detailRecord.status_history?.length?<ol className="commerce-history commerce-status-history">{detailRecord.status_history.map((event,index)=><li key={event.id||index}><strong>{event.from_status||'Création'} → {event.to_status}</strong><span>{dateLabel(event.created_at)} · {event.actor_type==='admin'?'Administrateur':'Système'}{event.actor_id?' · '+event.actor_id:''}</span>{event.reason&&<p>{event.reason}</p>}</li>)}</ol>:<p className="dashboard-footnote">Aucun changement de statut enregistré.</p>}</>}
           {isOrder&&<><h3>Historique des paiements</h3>{detailRecord.payment_history?.length?<ol className="commerce-history">{detailRecord.payment_history.map(event=><li key={event.event_id||event.aggregate_version}><strong>{event.status||event.type||'Événement'}</strong><span>{dateLabel(event.occurred_at)} · version {event.aggregate_version??'—'}</span></li>)}</ol>:<p className="dashboard-footnote">Aucun événement de paiement reçu pour cette commande.</p>}</>}
           <p className="dashboard-footnote">Fiche en lecture seule : détails et historique issus des données du service.</p></>}
         </aside>}
