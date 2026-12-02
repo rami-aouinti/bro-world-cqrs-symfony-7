@@ -733,6 +733,896 @@ export const messages = {
     "en": "No events",
     "de": "Keine Ereignisse",
     "ar": "لا توجد أحداث"
+  },
+  "Préparation de votre sélection…": {
+    "en": "Loading your selection…",
+    "de": "Ihre Auswahl wird geladen…",
+    "ar": "جار تحميل اختيارك…"
+  },
+  "Prix affiché selon la devise du catalogue.": {
+    "en": "Price shown in catalog currency.",
+    "de": "Preis in Katalogwährung.",
+    "ar": "السعر بعملة الكتالوج."
+  },
+  "Description non disponible.": {
+    "en": "Description unavailable.",
+    "de": "Beschreibung nicht verfügbar.",
+    "ar": "الوصف غير متاح."
+  },
+  "Contenu du pack": {
+    "en": "Bundle contents",
+    "de": "Paketinhalt",
+    "ar": "محتويات الحزمة"
+  },
+  "Pack indisponible": {
+    "en": "Bundle unavailable",
+    "de": "Paket nicht verfügbar",
+    "ar": "الحزمة غير متاحة"
+  },
+  "Informations claires": {
+    "en": "Clear information",
+    "de": "Klare Informationen",
+    "ar": "معلومات واضحة"
+  },
+  "Caractéristiques détaillées": {
+    "en": "Detailed specifications",
+    "de": "Detaillierte Eigenschaften",
+    "ar": "مواصفات مفصلة"
+  },
+  "Prix transparents": {
+    "en": "Transparent pricing",
+    "de": "Transparente Preise",
+    "ar": "أسعار شفافة"
+  },
+  "Vérifiés à la commande": {
+    "en": "Verified at checkout",
+    "de": "Bei Bestellung geprüft",
+    "ar": "يتم التحقق عند الطلب"
+  },
+  "Suivi de commande": {
+    "en": "Order tracking",
+    "de": "Bestellverfolgung",
+    "ar": "تتبع الطلب"
+  },
+  "Retrouvez vos achats": {
+    "en": "View your purchases",
+    "de": "Ihre Einkäufe ansehen",
+    "ar": "عرض مشترياتك"
+  },
+  "Composition du pack": {
+    "en": "Bundle composition",
+    "de": "Paketzusammensetzung",
+    "ar": "تركيبة الحزمة"
+  },
+  "DÉTAILS DU PRODUIT": {
+    "en": "PRODUCT DETAILS",
+    "de": "PRODUKTDETAILS",
+    "ar": "تفاصيل المنتج"
+  },
+  "À EXPLORER AUSSI": {
+    "en": "EXPLORE MORE",
+    "de": "WEITER ENTDECKEN",
+    "ar": "استكشف المزيد"
+  },
+  "RETOURS CLIENTS": {
+    "en": "CUSTOMER FEEDBACK",
+    "de": "KUNDENFEEDBACK",
+    "ar": "آراء العملاء"
+  },
+  "Aucun avis source disponible pour le moment.": {
+    "en": "No catalog reviews yet.",
+    "de": "Noch keine Katalogbewertungen.",
+    "ar": "لا توجد تقييمات حاليا."
+  },
+  "Page introuvable.": {
+    "en": "Page not found.",
+    "de": "Seite nicht gefunden.",
+    "ar": "الصفحة غير موجودة."
+  },
+  "LA SÉLECTION": {
+    "en": "THE SELECTION",
+    "de": "DIE AUSWAHL",
+    "ar": "المختارات"
+  },
+  "Réinitialiser les filtres": {
+    "en": "Reset filters",
+    "de": "Filter zurücksetzen",
+    "ar": "إعادة ضبط الفلاتر"
+  },
+  "Catalogue détaillé": {
+    "en": "Detailed catalog",
+    "de": "Detaillierter Katalog",
+    "ar": "كتالوج مفصل"
+  },
+  "Prix vérifiés à la commande": {
+    "en": "Prices verified at checkout",
+    "de": "Preise bei Bestellung geprüft",
+    "ar": "الأسعار تتحقق عند الطلب"
+  },
+  "Suivi des commandes": {
+    "en": "Order tracking",
+    "de": "Bestellverfolgung",
+    "ar": "تتبع الطلبات"
+  },
+  "Devise & prix de base": {
+    "en": "Currency & base price",
+    "de": "Währung & Grundpreis",
+    "ar": "العملة والسعر الأساسي"
+  },
+  "Tous les attributs": {
+    "en": "All attributes",
+    "de": "Alle Attribute",
+    "ar": "كل السمات"
+  },
+  "Attribut sélectionné": {
+    "en": "Selected attribute",
+    "de": "Ausgewähltes Attribut",
+    "ar": "السمة المحددة"
+  },
+  "Le minimum doit être inférieur au maximum.": {
+    "en": "Minimum must be below maximum.",
+    "de": "Minimum muss kleiner als Maximum sein.",
+    "ar": "الحد الأدنى يجب أن يكون أقل من الحد الأقصى."
+  },
+  "Aucun produit trouvé": {
+    "en": "No products found",
+    "de": "Keine Produkte gefunden",
+    "ar": "لم يتم العثور على منتجات"
+  },
+  "Aucune commande trouvée": {
+    "en": "No orders found",
+    "de": "Keine Bestellungen gefunden",
+    "ar": "لم يتم العثور على طلبات"
+  },
+  "Aucune commande.": {
+    "en": "No orders.",
+    "de": "Keine Bestellungen.",
+    "ar": "لا توجد طلبات."
+  },
+  "Aucun favori": {
+    "en": "No favorites",
+    "de": "Keine Favoriten",
+    "ar": "لا توجد مفضلات"
+  },
+  "Aucun produit à comparer": {
+    "en": "No products to compare",
+    "de": "Keine Produkte zum Vergleichen",
+    "ar": "لا توجد منتجات للمقارنة"
+  },
+  "Aucun produit consulté": {
+    "en": "No viewed products",
+    "de": "Keine angesehenen Produkte",
+    "ar": "لا توجد منتجات تمت مشاهدتها"
+  },
+  "Aucun produit disponible": {
+    "en": "No products available",
+    "de": "Keine Produkte verfügbar",
+    "ar": "لا توجد منتجات متاحة"
+  },
+  "Aucun module trouvé.": {
+    "en": "No modules found.",
+    "de": "Keine Module gefunden.",
+    "ar": "لم يتم العثور على وحدات."
+  },
+  "Rechercher un module": {
+    "en": "Search modules",
+    "de": "Module suchen",
+    "ar": "بحث عن وحدة"
+  },
+  "Produits, paiements, configuration…": {
+    "en": "Products, payments, settings…",
+    "de": "Produkte, Zahlungen, Einstellungen…",
+    "ar": "المنتجات والمدفوعات والإعدادات…"
+  },
+  "Modules disponibles": {
+    "en": "Available modules",
+    "de": "Verfügbare Module",
+    "ar": "الوحدات المتاحة"
+  },
+  "↑ ↓ Naviguer · Entrée Ouvrir · Échap Fermer": {
+    "en": "↑ ↓ Navigate · Enter Open · Esc Close",
+    "de": "↑ ↓ Navigieren · Enter Öffnen · Esc Schließen",
+    "ar": "↑ ↓ تنقل · Enter فتح · Esc إغلاق"
+  },
+  "Dates en UTC": {
+    "en": "Dates in UTC",
+    "de": "Daten in UTC",
+    "ar": "التواريخ بالتوقيت العالمي"
+  },
+  "Mois précédent": {
+    "en": "Previous month",
+    "de": "Vorheriger Monat",
+    "ar": "الشهر السابق"
+  },
+  "Mois suivant": {
+    "en": "Next month",
+    "de": "Nächster Monat",
+    "ar": "الشهر التالي"
+  },
+  "Début": {
+    "en": "Start",
+    "de": "Beginn",
+    "ar": "البداية"
+  },
+  "Fin": {
+    "en": "End",
+    "de": "Ende",
+    "ar": "النهاية"
+  },
+  "Garantie": {
+    "en": "Warranty",
+    "de": "Garantie",
+    "ar": "الضمان"
+  },
+  "Poids (source)": {
+    "en": "Weight (source)",
+    "de": "Gewicht (Quelle)",
+    "ar": "الوزن (المصدر)"
+  },
+  "Dimensions (source)": {
+    "en": "Dimensions (source)",
+    "de": "Abmessungen (Quelle)",
+    "ar": "الأبعاد (المصدر)"
+  },
+  "Quantité minimum": {
+    "en": "Minimum quantity",
+    "de": "Mindestmenge",
+    "ar": "الحد الأدنى للكمية"
+  },
+  "Non renseignée": {
+    "en": "Not specified",
+    "de": "Nicht angegeben",
+    "ar": "غير محدد"
+  },
+  "Connexion sécurisée...": {
+    "en": "Secure sign-in…",
+    "de": "Sichere Anmeldung…",
+    "ar": "تسجيل دخول آمن…"
+  },
+  "Connexion indisponible.": {
+    "en": "Sign-in unavailable.",
+    "de": "Anmeldung nicht verfügbar.",
+    "ar": "تسجيل الدخول غير متاح."
+  },
+  "Code promotionnel": {
+    "en": "Coupon code",
+    "de": "Gutscheincode",
+    "ar": "رمز الخصم"
+  },
+  "Facultatif": {
+    "en": "Optional",
+    "de": "Optional",
+    "ar": "اختياري"
+  },
+  "Vérification": {
+    "en": "Review",
+    "de": "Prüfung",
+    "ar": "مراجعة"
+  },
+  "Vos coordonnées": {
+    "en": "Your details",
+    "de": "Ihre Kontaktdaten",
+    "ar": "بيانات الاتصال"
+  },
+  "Récapitulatif final": {
+    "en": "Final summary",
+    "de": "Abschlussübersicht",
+    "ar": "الملخص النهائي"
+  },
+  "Continuer vers la vérification": {
+    "en": "Continue to review",
+    "de": "Weiter zur Prüfung",
+    "ar": "متابعة للمراجعة"
+  },
+  "Vérifiez votre commande": {
+    "en": "Review your order",
+    "de": "Bestellung prüfen",
+    "ar": "راجع طلبك"
+  },
+  "Passer à la caisse →": {
+    "en": "Checkout →",
+    "de": "Zur Kasse →",
+    "ar": "إتمام الشراء →"
+  },
+  "Découvrir le catalogue": {
+    "en": "Explore catalog",
+    "de": "Katalog entdecken",
+    "ar": "استكشف الكتالوج"
+  },
+  "Explorer le catalogue": {
+    "en": "Explore catalog",
+    "de": "Katalog entdecken",
+    "ar": "استكشف الكتالوج"
+  },
+  "Choisir une adresse": {
+    "en": "Choose an address",
+    "de": "Adresse wählen",
+    "ar": "اختر عنوانا"
+  },
+  "Utiliser une adresse enregistrée": {
+    "en": "Use a saved address",
+    "de": "Gespeicherte Adresse verwenden",
+    "ar": "استخدم عنوانا محفوظا"
+  },
+  "Nom complet": {
+    "en": "Full name",
+    "de": "Vollständiger Name",
+    "ar": "الاسم الكامل"
+  },
+  "Adresse": {
+    "en": "Address",
+    "de": "Adresse",
+    "ar": "العنوان"
+  },
+  "Ville": {
+    "en": "City",
+    "de": "Stadt",
+    "ar": "المدينة"
+  },
+  "Code postal": {
+    "en": "Postal code",
+    "de": "Postleitzahl",
+    "ar": "الرمز البريدي"
+  },
+  "Pays": {
+    "en": "Country",
+    "de": "Land",
+    "ar": "البلد"
+  },
+  "Carte de démonstration": {
+    "en": "Demo card",
+    "de": "Testkarte",
+    "ar": "بطاقة تجريبية"
+  },
+  "Choisir une carte": {
+    "en": "Choose a card",
+    "de": "Karte auswählen",
+    "ar": "اختر بطاقة"
+  },
+  "Paiement accepté": {
+    "en": "Payment accepted",
+    "de": "Zahlung akzeptiert",
+    "ar": "تم قبول الدفع"
+  },
+  "Paiement refusé": {
+    "en": "Payment declined",
+    "de": "Zahlung abgelehnt",
+    "ar": "تم رفض الدفع"
+  },
+  "Scénario": {
+    "en": "Scenario",
+    "de": "Szenario",
+    "ar": "سيناريو"
+  },
+  "Informations enregistrées.": {
+    "en": "Details saved.",
+    "de": "Daten gespeichert.",
+    "ar": "تم حفظ البيانات."
+  },
+  "Retirer la photo": {
+    "en": "Remove photo",
+    "de": "Foto entfernen",
+    "ar": "إزالة الصورة"
+  },
+  "Voir la page publiée": {
+    "en": "View published page",
+    "de": "Veröffentlichte Seite ansehen",
+    "ar": "عرض الصفحة المنشورة"
+  },
+  "Publication et historique": {
+    "en": "Publishing and history",
+    "de": "Veröffentlichung und Verlauf",
+    "ar": "النشر والسجل"
+  },
+  "Restaurer en brouillon": {
+    "en": "Restore as draft",
+    "de": "Als Entwurf wiederherstellen",
+    "ar": "استعادة كمسودة"
+  },
+  "Voir les révisions précédentes": {
+    "en": "View previous revisions",
+    "de": "Frühere Revisionen ansehen",
+    "ar": "عرض الإصدارات السابقة"
+  },
+  "Titre ou slug": {
+    "en": "Title or slug",
+    "de": "Titel oder Slug",
+    "ar": "العنوان أو المعرف"
+  },
+  "Brouillons hors ligne": {
+    "en": "Offline drafts",
+    "de": "Offline-Entwürfe",
+    "ar": "مسودات غير منشورة"
+  },
+  "Archivées": {
+    "en": "Archived",
+    "de": "Archiviert",
+    "ar": "مؤرشفة"
+  },
+  "Identité": {
+    "en": "Identity",
+    "de": "Identität",
+    "ar": "الهوية"
+  },
+  "Nom de la boutique": {
+    "en": "Shop name",
+    "de": "Shopname",
+    "ar": "اسم المتجر"
+  },
+  "Rue": {
+    "en": "Street",
+    "de": "Straße",
+    "ar": "الشارع"
+  },
+  "Horaires": {
+    "en": "Opening hours",
+    "de": "Öffnungszeiten",
+    "ar": "ساعات العمل"
+  },
+  "Logos de paiement": {
+    "en": "Payment logos",
+    "de": "Zahlungslogos",
+    "ar": "شعارات الدفع"
+  },
+  "Logos de livraison": {
+    "en": "Shipping logos",
+    "de": "Versandlogos",
+    "ar": "شعارات التوصيل"
+  },
+  "Identifiant": {
+    "en": "Identifier",
+    "de": "Kennung",
+    "ar": "المعرف"
+  },
+  "URL du logo": {
+    "en": "Logo URL",
+    "de": "Logo-URL",
+    "ar": "رابط الشعار"
+  },
+  "URL du favicon": {
+    "en": "Favicon URL",
+    "de": "Favicon-URL",
+    "ar": "رابط الأيقونة"
+  },
+  "Aperçu de la page": {
+    "en": "Page preview",
+    "de": "Seitenvorschau",
+    "ar": "معاينة الصفحة"
+  },
+  "Commandes récentes": {
+    "en": "Recent orders",
+    "de": "Letzte Bestellungen",
+    "ar": "الطلبات الأخيرة"
+  },
+  "Paiements récents": {
+    "en": "Recent payments",
+    "de": "Letzte Zahlungen",
+    "ar": "المدفوعات الأخيرة"
+  },
+  "Statuts des commandes": {
+    "en": "Order statuses",
+    "de": "Bestellstatus",
+    "ar": "حالات الطلبات"
+  },
+  "Montants par devise": {
+    "en": "Amounts by currency",
+    "de": "Beträge nach Währung",
+    "ar": "المبالغ حسب العملة"
+  },
+  "Répartition des commandes": {
+    "en": "Order breakdown",
+    "de": "Bestellverteilung",
+    "ar": "توزيع الطلبات"
+  },
+  "Répartition des paiements": {
+    "en": "Payment breakdown",
+    "de": "Zahlungsverteilung",
+    "ar": "توزيع المدفوعات"
+  },
+  "Opérations sur cette page": {
+    "en": "Operations on this page",
+    "de": "Vorgänge auf dieser Seite",
+    "ar": "العمليات في هذه الصفحة"
+  },
+  "Captures sur cette page": {
+    "en": "Captures on this page",
+    "de": "Erfassungen auf dieser Seite",
+    "ar": "التحصيلات في هذه الصفحة"
+  },
+  "Refus sur cette page": {
+    "en": "Declines on this page",
+    "de": "Ablehnungen auf dieser Seite",
+    "ar": "الرفض في هذه الصفحة"
+  },
+  "Détail du paiement": {
+    "en": "Payment details",
+    "de": "Zahlungsdetails",
+    "ar": "تفاصيل الدفع"
+  },
+  "Transactions de paiement": {
+    "en": "Payment transactions",
+    "de": "Zahlungstransaktionen",
+    "ar": "معاملات الدفع"
+  },
+  "Commande": {
+    "en": "Order",
+    "de": "Bestellung",
+    "ar": "طلب"
+  },
+  "Date UTC": {
+    "en": "UTC date",
+    "de": "UTC-Datum",
+    "ar": "تاريخ UTC"
+  },
+  "Détail": {
+    "en": "Details",
+    "de": "Details",
+    "ar": "تفاصيل"
+  },
+  "En revue": {
+    "en": "In review",
+    "de": "In Prüfung",
+    "ar": "قيد المراجعة"
+  },
+  "Approuvé": {
+    "en": "Approved",
+    "de": "Genehmigt",
+    "ar": "معتمد"
+  },
+  "Suspendu": {
+    "en": "Suspended",
+    "de": "Gesperrt",
+    "ar": "معلق"
+  },
+  "Archivé": {
+    "en": "Archived",
+    "de": "Archiviert",
+    "ar": "مؤرشف"
+  },
+  "Inconnu": {
+    "en": "Unknown",
+    "de": "Unbekannt",
+    "ar": "غير معروف"
+  },
+  "Gras": {
+    "en": "Bold",
+    "de": "Fett",
+    "ar": "عريض"
+  },
+  "Italique": {
+    "en": "Italic",
+    "de": "Kursiv",
+    "ar": "مائل"
+  },
+  "Barré": {
+    "en": "Strikethrough",
+    "de": "Durchgestrichen",
+    "ar": "مشطوب"
+  },
+  "Titre 2": {
+    "en": "Heading 2",
+    "de": "Überschrift 2",
+    "ar": "عنوان 2"
+  },
+  "Titre 3": {
+    "en": "Heading 3",
+    "de": "Überschrift 3",
+    "ar": "عنوان 3"
+  },
+  "Liste": {
+    "en": "List",
+    "de": "Liste",
+    "ar": "قائمة"
+  },
+  "Liste numérotée": {
+    "en": "Numbered list",
+    "de": "Nummerierte Liste",
+    "ar": "قائمة مرقمة"
+  },
+  "Citation": {
+    "en": "Quote",
+    "de": "Zitat",
+    "ar": "اقتباس"
+  },
+  "Bloc de code": {
+    "en": "Code block",
+    "de": "Codeblock",
+    "ar": "كتلة كود"
+  },
+  "Séparateur": {
+    "en": "Divider",
+    "de": "Trennlinie",
+    "ar": "فاصل"
+  },
+  "Rétablir": {
+    "en": "Redo",
+    "de": "Wiederholen",
+    "ar": "إعادة"
+  },
+  "Mise en forme": {
+    "en": "Formatting",
+    "de": "Formatierung",
+    "ar": "تنسيق"
+  },
+  "Contenu riche": {
+    "en": "Rich content",
+    "de": "Rich-Text-Inhalt",
+    "ar": "محتوى منسق"
+  },
+  "Agrandir": {
+    "en": "Enlarge",
+    "de": "Vergrößern",
+    "ar": "تكبير"
+  },
+  "Image précédente": {
+    "en": "Previous image",
+    "de": "Vorheriges Bild",
+    "ar": "الصورة السابقة"
+  },
+  "Image suivante": {
+    "en": "Next image",
+    "de": "Nächstes Bild",
+    "ar": "الصورة التالية"
+  },
+  "Fermer la galerie": {
+    "en": "Close gallery",
+    "de": "Galerie schließen",
+    "ar": "إغلاق المعرض"
+  },
+  "Galerie produit": {
+    "en": "Product gallery",
+    "de": "Produktgalerie",
+    "ar": "معرض المنتج"
+  },
+  "Ouvrir l’éditeur JSON": {
+    "en": "Open JSON editor",
+    "de": "JSON-Editor öffnen",
+    "ar": "فتح محرر JSON"
+  },
+  "Appliquer au brouillon local": {
+    "en": "Apply to local draft",
+    "de": "Auf lokalen Entwurf anwenden",
+    "ar": "تطبيق على المسودة المحلية"
+  },
+  "Glissez une image ou choisissez un fichier": {
+    "en": "Drop an image or choose a file",
+    "de": "Bild ablegen oder Datei wählen",
+    "ar": "اسحب صورة أو اختر ملفا"
+  },
+  "Aperçu avant envoi": {
+    "en": "Preview before upload",
+    "de": "Vorschau vor Upload",
+    "ar": "معاينة قبل الرفع"
+  },
+  "Texte alternatif": {
+    "en": "Alt text",
+    "de": "Alternativtext",
+    "ar": "النص البديل"
+  },
+  "Position": {
+    "en": "Position",
+    "de": "Position",
+    "ar": "الموضع"
+  },
+  "Actualiser la galerie": {
+    "en": "Refresh gallery",
+    "de": "Galerie aktualisieren",
+    "ar": "تحديث المعرض"
+  },
+  "Enregistrer l’offre": {
+    "en": "Save offer",
+    "de": "Angebot speichern",
+    "ar": "حفظ العرض"
+  },
+  "Ajouter une relation": {
+    "en": "Add relation",
+    "de": "Beziehung hinzufügen",
+    "ar": "إضافة علاقة"
+  },
+  "Ajouter un seuil": {
+    "en": "Add tier",
+    "de": "Staffel hinzufügen",
+    "ar": "إضافة مستوى"
+  },
+  "Tarifs dégressifs": {
+    "en": "Tiered pricing",
+    "de": "Staffelpreise",
+    "ar": "أسعار متدرجة"
+  },
+  "Prix unitaire": {
+    "en": "Unit price",
+    "de": "Stückpreis",
+    "ar": "سعر الوحدة"
+  },
+  "Quantité min.": {
+    "en": "Min. quantity",
+    "de": "Mindestmenge",
+    "ar": "الحد الأدنى للكمية"
+  },
+  "Référence": {
+    "en": "Reference",
+    "de": "Referenz",
+    "ar": "المرجع"
+  },
+  "Client": {
+    "en": "Customer",
+    "de": "Kunde",
+    "ar": "العميل"
+  },
+  "État": {
+    "en": "State",
+    "de": "Zustand",
+    "ar": "الحالة"
+  },
+  "Transporteur": {
+    "en": "Carrier",
+    "de": "Versanddienstleister",
+    "ar": "شركة الشحن"
+  },
+  "Numéro de suivi": {
+    "en": "Tracking number",
+    "de": "Sendungsnummer",
+    "ar": "رقم التتبع"
+  },
+  "Réserver": {
+    "en": "Reserve",
+    "de": "Reservieren",
+    "ar": "حجز"
+  },
+  "Confirmer": {
+    "en": "Confirm",
+    "de": "Bestätigen",
+    "ar": "تأكيد"
+  },
+  "Libérer": {
+    "en": "Release",
+    "de": "Freigeben",
+    "ar": "تحرير"
+  },
+  "Opérations": {
+    "en": "Operations",
+    "de": "Vorgänge",
+    "ar": "العمليات"
+  },
+  "Réceptionner": {
+    "en": "Receive",
+    "de": "Wareneingang buchen",
+    "ar": "استلام"
+  },
+  "Modifier le prix": {
+    "en": "Edit price",
+    "de": "Preis ändern",
+    "ar": "تعديل السعر"
+  },
+  "Prix et publication": {
+    "en": "Pricing and publication",
+    "de": "Preise und Veröffentlichung",
+    "ar": "التسعير والنشر"
+  },
+  "Ouvrir le stock": {
+    "en": "Open inventory",
+    "de": "Bestand öffnen",
+    "ar": "فتح المخزون"
+  },
+  "Email vérifié": {
+    "en": "Email verified",
+    "de": "E-Mail bestätigt",
+    "ar": "البريد مؤكد"
+  },
+  "Recherche": {
+    "en": "Search",
+    "de": "Suche",
+    "ar": "بحث"
+  },
+  "Statut actuel": {
+    "en": "Current status",
+    "de": "Aktueller Status",
+    "ar": "الحالة الحالية"
+  },
+  "Annuler la commande": {
+    "en": "Cancel order",
+    "de": "Bestellung stornieren",
+    "ar": "إلغاء الطلب"
+  },
+  "Motif obligatoire": {
+    "en": "Reason required",
+    "de": "Begründung erforderlich",
+    "ar": "السبب مطلوب"
+  },
+  "Journal du paiement": {
+    "en": "Payment log",
+    "de": "Zahlungsprotokoll",
+    "ar": "سجل الدفع"
+  },
+  "Articles commandés": {
+    "en": "Ordered items",
+    "de": "Bestellte Artikel",
+    "ar": "العناصر المطلوبة"
+  },
+  "Réservations de stock": {
+    "en": "Stock reservations",
+    "de": "Bestandsreservierungen",
+    "ar": "حجوزات المخزون"
+  },
+  "Informations complémentaires": {
+    "en": "Additional information",
+    "de": "Weitere Informationen",
+    "ar": "معلومات إضافية"
+  },
+  "Préparation & expédition": {
+    "en": "Fulfillment & shipping",
+    "de": "Abwicklung & Versand",
+    "ar": "التجهيز والشحن"
+  },
+  "Flux d’événements": {
+    "en": "Event stream",
+    "de": "Ereignisstrom",
+    "ar": "تدفق الأحداث"
+  },
+  "Journal des statuts": {
+    "en": "Status log",
+    "de": "Statusprotokoll",
+    "ar": "سجل الحالات"
+  },
+  "Historique des paiements": {
+    "en": "Payment history",
+    "de": "Zahlungsverlauf",
+    "ar": "سجل المدفوعات"
+  },
+  "Opération réussie.": {
+    "en": "Operation successful.",
+    "de": "Vorgang erfolgreich.",
+    "ar": "تمت العملية بنجاح."
+  },
+  "Cette page est indisponible": {
+    "en": "This page is unavailable",
+    "de": "Diese Seite ist nicht verfügbar",
+    "ar": "هذه الصفحة غير متاحة"
+  },
+  "Rechargez la page pour réessayer.": {
+    "en": "Reload the page to try again.",
+    "de": "Seite neu laden und erneut versuchen.",
+    "ar": "أعد تحميل الصفحة للمحاولة مجددا."
+  },
+  "Connexion à Keycloak...": {
+    "en": "Connecting to Keycloak…",
+    "de": "Verbindung zu Keycloak…",
+    "ar": "جار الاتصال بـ Keycloak…"
+  },
+  "Accès refusé": {
+    "en": "Access denied",
+    "de": "Zugriff verweigert",
+    "ar": "تم رفض الوصول"
+  },
+  "Connexion impossible": {
+    "en": "Connection failed",
+    "de": "Verbindung fehlgeschlagen",
+    "ar": "فشل الاتصال"
+  },
+  "Kontaktdaten noch nicht hinterlegt.": {
+    "en": "Contact details not yet configured.",
+    "de": "Kontaktdaten noch nicht hinterlegt.",
+    "ar": "بيانات الاتصال غير مضافة بعد."
+  },
+  "Kontaktinformationen": {
+    "en": "Contact information",
+    "de": "Kontaktinformationen",
+    "ar": "معلومات الاتصال"
+  },
+  "Company": {
+    "en": "Company",
+    "de": "Unternehmen",
+    "ar": "الشركة"
+  },
+  "Service & Hilfe": {
+    "en": "Service & help",
+    "de": "Service & Hilfe",
+    "ar": "الخدمة والمساعدة"
+  },
+  "Rechtliches": {
+    "en": "Legal",
+    "de": "Rechtliches",
+    "ar": "الشؤون القانونية"
   }
 };
 export function translateText(value,locale){return typeof value==='string'?(Object.hasOwn(messages,value)?messages[value][locale]??value:value):value}

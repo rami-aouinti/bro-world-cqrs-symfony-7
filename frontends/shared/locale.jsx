@@ -6,6 +6,7 @@ const Context=createContext({locale:'en',setLocale:()=>{},t:key=>dictionaries.en
 export function LocaleProvider({children}){
  const [locale,setLocale]=useState(()=>{try{const x=localStorage.getItem('bw-ui-locale');return Object.hasOwn(dictionaries,x)?x:'en'}catch{return 'en'}});
  useEffect(()=>{document.documentElement.lang=locale;document.documentElement.dir=locale==='ar'?'rtl':'ltr';try{localStorage.setItem('bw-ui-locale',locale)}catch{}},[locale]);
+ useEffect(()=>{const sync=e=>{if(e.key==='bw-ui-locale'&&Object.hasOwn(dictionaries,e.newValue))setLocale(e.newValue)};window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync)},[]);
  return <Context.Provider value={{locale,setLocale,t:key=>dictionaries[locale][keys.indexOf(key)]||translateText(key,locale)}}>{children}</Context.Provider>
 }
 export const useLocale=()=>useContext(Context);

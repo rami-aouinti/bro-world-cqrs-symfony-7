@@ -82,14 +82,14 @@ function ProfileDetails() {
       <fieldset disabled={busy || reading}>
         {details.avatar && <img className="account-avatar" src={details.avatar} width="96" height="96" alt="Photo de profil"/>}
         <label><T>{"Photo de profil"}</T><input type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar}/></label>
-        {details.avatar && <button type="button" className="secondary" onClick={() => setDetails({...details, avatar: null})}>Retirer la photo</button>}
+        {details.avatar && <button type="button" className="secondary" onClick={() => setDetails({...details, avatar: null})}><T>{"Retirer la photo"}</T></button>}
         <label><T>{"Nom affiché"}</T><input required maxLength={160} value={displayName} onChange={e => setDisplayName(e.target.value)}/></label>
         <label>E-mail<input type="email" autoComplete="email" readOnly value={details.email || ''}/></label>
         <label><T>{"Téléphone"}</T><input type="tel" autoComplete="tel" maxLength={40} value={details.phone} onChange={e => setDetails({...details, phone: e.target.value})}/></label>
         <button><T>{"Enregistrer mes informations"}</T></button>
       </fieldset>
     </form>}
-    {saved && <p role="status">Informations enregistrées.</p>}
+    {saved && <p role="status"><T>{"Informations enregistrées."}</T></p>}
   </section>;
 }
 
@@ -155,8 +155,8 @@ function AccountEntries({kind}) {
         <legend>{id ? 'Modifier l’entrée' : addresses ? 'Ajouter une adresse' : 'Ajouter une carte de test'}</legend>
         {(addresses ? addressFields : [['label', 'Libellé de la carte', 80]]).map(([key, label, max]) =>
           <label key={key}>{label}<input required maxLength={max} value={form[key]} onChange={e => setForm({...form, [key]: e.target.value})}/></label>)}
-        {!addresses && <label>Scénario<select value={form.scenario} onChange={e => setForm({...form, scenario: e.target.value})}>
-          <option value="approve">Paiement accepté</option><option value="decline">Paiement refusé</option>
+        {!addresses && <label><T>{"Scénario"}</T><select value={form.scenario} onChange={e => setForm({...form, scenario: e.target.value})}>
+          <option value="approve"><T>{"Paiement accepté"}</T></option><option value="decline"><T>{"Paiement refusé"}</T></option>
         </select></label>}
         <div className="row"><button><T>{"Enregistrer"}</T></button>{id && <button type="button" className="secondary" onClick={reset}><T>{"Annuler"}</T></button>}</div>
       </fieldset>

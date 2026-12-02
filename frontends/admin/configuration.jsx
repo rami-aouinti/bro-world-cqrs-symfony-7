@@ -1,3 +1,5 @@
+import {useLocale} from '../shared/locale';
+import {T} from '../shared/locale';
 import {ActionBar} from '../shared/components/ActionBar';
 import {JsonEditor} from '../shared/components/JsonEditor';
 import {useEffect, useState} from 'react';
@@ -19,6 +21,7 @@ const events = {
 };
 
 export function ConfigurationAdmin({call}) {
+ const {t}=useLocale();
   const [record, setRecord] = useState(null);
   const [settings, setSettings] = useState(null);
   const [history, setHistory] = useState([]);
@@ -71,12 +74,12 @@ export function ConfigurationAdmin({call}) {
     <div className="row">
       <button type="button" className="secondary" disabled={busy} onClick={() => {
         if (!changed || window.confirm('Abandonner les modifications non enregistrées ?')) load();
-      }}>Recharger</button>
+      }}><T>{"Recharger"}</T></button>
       {record && <span>Révision {record.version} · Publiée {record.publishedVersion}{hasDraft && ' · Brouillon disponible'}</span>}
     </div>
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="notice" role="status">{notice}</p>}
-    {!settings ? (busy && <p role="status">Chargement…</p>) : <>
+    {!settings ? (busy && <p role="status"><T>{"Chargement…"}</T></p>) : <>
       <JsonEditor value={settings} onApply={setSettings} disabled={busy}/><form onSubmit={event => {
         event.preventDefault();
         mutate('/draft', 'PUT', {settings}, 'Brouillon enregistré.');
@@ -84,8 +87,8 @@ export function ConfigurationAdmin({call}) {
         <fieldset className="configuration-fields" disabled={busy}>
           <div className="grid">
             {Object.entries(groups).map(([group, fields]) => <section key={group} className="card">
-              <h2>{group}</h2>
-              {Object.entries(fields).map(([key, label]) => <label key={key}>{label}
+              <h2>{t(group)}</h2>
+              {Object.entries(fields).map(([key, label]) => <label key={key}>{t(label)}
                 {key === 'shopDescription' ?
                   <textarea maxLength={2000} value={settings[key]} onChange={event => setField(key, event.target.value)}/> :
                   <input required={key === 'shopTitle'} type={key === 'email' ? 'email' : 'text'}
@@ -94,8 +97,8 @@ export function ConfigurationAdmin({call}) {
               </label>)}
             </section>)}
             <section className="card">
-              <h2>Thème</h2>
-              <label>Palette<select value={settings.theme} onChange={event => setField('theme', event.target.value)}>
+              <h2><T>{"Thème"}</T></h2>
+              <label><T>{"Palette"}</T><select value={settings.theme} onChange={event => setField('theme', event.target.value)}>
                 {Object.keys(settings.themes).map(name => <option key={name}>{name}</option>)}
               </select></label>
               {Object.entries(settings.themes[settings.theme]).map(([key, color]) => <label key={key}>{key}
@@ -106,27 +109,27 @@ export function ConfigurationAdmin({call}) {
             </section>
           </div>
           {Object.entries(logoGroups).map(([key, label]) => <section className="card" key={key}>
-            <h2>{label}</h2>
+            <h2>{t(label)}</h2>
             <p className="muted">Format du logo · https://cdn.simpleicons.org/identifiant/RRGGBB</p>
             {(settings[key] || []).map((item, index) => <div className="row" key={index}>
-              {Object.entries({id: 'Identifiant', name: 'Nom', logoUrl: 'URL du logo'}).map(([field, text]) => <label key={field}>{text}
+              {Object.entries({id: 'Identifiant', name: 'Nom', logoUrl: 'URL du logo'}).map(([field, text]) => <label key={field}>{t(text)}
                 <input required value={item[field]} onChange={event => setField(key,
                   settings[key].map((current, position) => position === index ? {...current, [field]: event.target.value} : current))}/>
               </label>)}
-              <button type="button" className="secondary" onClick={() => setField(key, settings[key].filter((_, position) => position !== index))}>Retirer</button>
+              <button type="button" className="secondary" onClick={() => setField(key, settings[key].filter((_, position) => position !== index))}><T>{"Retirer"}</T></button>
             </div>)}
             <button type="button" className="secondary" disabled={(settings[key] || []).length >= 20} onClick={() => setField(key, [
               ...(settings[key] || []), {id: '', name: '', logoUrl: ''},
-            ])}>Ajouter un logo</button>
+            ])}><T>{"Ajouter un logo"}</T></button>
           </section>)}
           <ActionBar>
-            <button disabled={!changed}>Enregistrer le brouillon</button>
-            <button type="button" disabled={changed || !hasDraft} onClick={() => mutate('/publish', 'POST', {}, 'Configuration publiée.')}>Publier</button>
+            <button disabled={!changed}><T>{"Enregistrer le brouillon"}</T></button>
+            <button type="button" disabled={changed || !hasDraft} onClick={() => mutate('/publish', 'POST', {}, 'Configuration publiée.')}><T>{"Publier"}</T></button>
           </ActionBar>
         </fieldset>
       </form>
       <section className="card configuration-preview" style={themeVariables(settings)}>
-        <h2>Aperçu de la boutique</h2>
+        <h2><T>{"Aperçu de la boutique"}</T></h2>
         <div className="configuration-preview-header">
           {settings.logo.startsWith('https://') && <img src={settings.logo} width="44" height="34" alt="" referrerPolicy="no-referrer"/>}
           <strong>{settings.shopTitle}</strong>
@@ -139,7 +142,7 @@ export function ConfigurationAdmin({call}) {
         <p>{[settings.street, settings.postalCode, settings.city, settings.country, settings.email, settings.phone].filter(Boolean).join(' · ')}</p>
       </section>
       <section className="card">
-        <h2>Historique</h2>
+        <h2><T>{"Historique"}</T></h2>
         <ul>{history.map(row => <li key={row.version}>
           <strong>v{row.version} · {events[row.type]}</strong> <span>{row.recorded_at} UTC · {row.actor}</span>
           {row.source_version && <span> · depuis v{row.source_version}</span>}{' '}
@@ -148,7 +151,7 @@ export function ConfigurationAdmin({call}) {
               if (window.confirm('Publier cette ancienne configuration comme nouvelle révision ?')) {
                 mutate('/history/' + row.version + '/restore', 'POST', {}, 'Révision restaurée et publiée.');
               }
-            }}>Restaurer</button>
+            }}><T>{"Restaurer"}</T></button>
         </li>)}</ul>
         {history.length >= 30 && <button type="button" className="secondary" disabled={busy} onClick={async () => {
           setBusy(true);
@@ -161,7 +164,7 @@ export function ConfigurationAdmin({call}) {
           } finally {
             setBusy(false);
           }
-        }}>Révisions précédentes</button>}
+        }}><T>{"Révisions précédentes"}</T></button>}
       </section>
     </>}
   </>;
