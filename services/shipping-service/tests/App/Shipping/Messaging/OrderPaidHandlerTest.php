@@ -15,7 +15,7 @@ final class OrderPaidHandlerTest extends TestCase
         $db=$this->createMock(Connection::class);
         $db->expects($this->once())->method('transactional')->willReturnCallback(static fn(callable $operation):mixed=>$operation());
         $calls=0;
-        $db->expects($this->exactly(2))->method('executeStatement')->willReturnCallback(function(string $sql,array $params=[])use(&$calls,$orderId,$address):int {
+        $db->expects($this->exactly(3))->method('executeStatement')->willReturnCallback(function(string $sql,array $params=[])use(&$calls,$orderId,$address):int {
             ++$calls;
             if($calls===1) {
                 self::assertStringContainsString('INSERT INTO shipments',$sql);
@@ -23,6 +23,11 @@ final class OrderPaidHandlerTest extends TestCase
                 self::assertSame($orderId,$params[1]);
                 self::assertSame($address,json_decode($params[2],true,512,JSON_THROW_ON_ERROR));
                 self::assertSame('2026-12-02 01:00:00.000000',$params[3]);
+            } elseif($calls===2) {
+                self::assertStringContainsString('INSERT INTO shipment_events',$sql);
+                self::assertSame('order',$params[2]);
+                self::assertSame('order-paid:'.$orderId,$params[3]);
+                self::assertSame('applied',$params[8] ?? 'applied');
             } else {
                 self::assertStringContainsString("processing_status='deferred'",$sql);
                 self::assertSame($orderId,$params[0]);
@@ -31,7 +36,7 @@ final class OrderPaidHandlerTest extends TestCase
         });
         $handler=new OrderPaidHandler($db);
         $handler(new OrderPaid($orderId,$address,'2026-12-02T01:00:00.000000+00:00'));
-        self::assertSame(2,$calls);
+        self::assertSame(3,$calls);
     }
     public function testInvalidOrderIdIsRejectedBeforeDatabaseAccess():void
     {
