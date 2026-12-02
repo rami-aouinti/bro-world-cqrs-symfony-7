@@ -24,6 +24,12 @@ final readonly class OrderPaidHandler
         $now=gmdate('Y-m-d H:i:s.u');
         $this->db->transactional(function()use($shipmentId,$orderId,$address,$paidAt,$now):void {
             $this->db->executeStatement("INSERT INTO shipments(id,order_id,status,shipping_address,created_at,updated_at) VALUES(?,?,'preparing',?,?,?) ON DUPLICATE KEY UPDATE order_id=VALUES(order_id)",[$shipmentId,$orderId,json_encode($address,JSON_THROW_ON_ERROR),$paidAt,$now]);
+            $initialEventId=Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:shipment:'.$orderId.':preparing')->toString();
+            $initialPayload=json_encode(['event_id'=>'order-paid:'.$orderId,'order_id'=>$orderId,'event_type'=>'shipment.preparing','occurred_at'=>(new \\DateTimeImmutable($paidAt,new \\DateTimeZone('UTC')))->format('Y-m-d\\TH:i:s.uP'),'carrier'=>null,'tracking_number'=>null],JSON_THROW_ON_ERROR);
+            $this->db->executeStatement(
+                "INSERT INTO shipment_events(id,order_id,source,external_event_id,event_type,occurred_at,received_at,payload_hash,payload,processing_status,processed_at) VALUES(?,?,'order',?,'shipment.preparing',?,?,?,?, 'applied',?) ON DUPLICATE KEY UPDATE external_event_id=VALUES(external_event_id)",
+                [$initialEventId,$orderId,'order-paid:'.$orderId,$paidAt,$now,hash('sha256',$initialPayload),$initialPayload,$now]
+            );
             $this->db->executeStatement("UPDATE shipment_outbox o INNER JOIN shipment_events e ON e.id=o.event_id SET o.published_at=NULL,o.last_error=NULL WHERE e.order_id=? AND e.processing_status='deferred'",[$orderId]);
         });
     }
