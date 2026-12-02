@@ -216,3 +216,7 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
 .tablewrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
 .tablewrap th{text-align:start;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.ui-button,.btn,.theme-toggle{transition:none!important;animation:none!important;transform:none!important}}
+
+.bw-metric{display:grid;gap:8px;min-width:0;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
+.bw-metric__label{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.85rem;font-weight:650}
+.bw-metric__value{font-size:clamp(1.6rem,3vw,2.4rem);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

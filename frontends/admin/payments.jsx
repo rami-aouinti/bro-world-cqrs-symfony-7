@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {money} from '../shared/api';
+import {MetricCard} from '../shared/components/MetricCard';
 import {useResource} from '../shared/use-resource';
 import {DataTable,Pagination} from '../shared/components/DataTable';
 import {StatusBadge,Button,LoadingState} from '../shared/ui';
@@ -10,7 +11,7 @@ export function Payments({call}){
  useEffect(()=>setSelected(null),[status,page,data]);
  const rows=data?.items||[];
  return <><section className="admin-welcome"><p className="eyebrow">FINANCE / PAYMENT OPERATIONS</p><h1>Paiements</h1><p>Suivi des autorisations, captures et remboursements simulés.</p></section>
- <div className="grid">{[['Opérations sur cette page',rows.length],['Captures sur cette page',rows.filter(x=>['captured','partially_refunded','refunded'].includes(x.status)).length],['Refus sur cette page',rows.filter(x=>x.status==='declined').length]].map(([label,value])=><section className="card" key={label}><p className="muted">{label}</p><h2>{data?value:'—'}</h2></section>)}</div>
+ <div className="grid">{[['Opérations sur cette page',rows.length],['Captures sur cette page',rows.filter(x=>['captured','partially_refunded','refunded'].includes(x.status)).length],['Refus sur cette page',rows.filter(x=>x.status==='declined').length]].map(([label,value])=><MetricCard key={label} label={label} value={data?value:null}/>)}</div>
  <div className="row"><label>Statut<select value={status} onChange={e=>{setStatus(e.target.value);setPage(0)}}><option value="">Tous</option>{statuses.map(s=><option key={s}>{s}</option>)}</select></label><button className="secondary" onClick={refresh}>Actualiser</button></div>
  {error&&<p role="alert" className="error">{error}</p>}{!data&&!error&&<LoadingState/>}
  {data&&<><DataTable caption="Transactions de paiement" rows={rows} rowKey={x=>x.order_id} columns={[{key:'order_id',title:'Commande',render:x=><small>{x.order_id}</small>},{key:'amount',title:'Montant',render:money},{key:'captured',title:'Capturé',render:x=>money({...x,cents:x.captured_cents||0})},{key:'refunded',title:'Remboursé',render:x=>money({...x,cents:x.refunded_cents||0})},{key:'status',title:'Statut',render:x=><StatusBadge status={x.status}/>},{key:'created_at',title:'Date UTC'},{key:'details',title:'Détail',render:x=><Button variant="secondary" onClick={()=>setSelected(x)}>Consulter</Button>}]}/><Pagination page={page+1} onChange={p=>setPage(p-1)} hasNext={rows.length===20&&page<5000}/></>}

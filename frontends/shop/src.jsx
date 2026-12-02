@@ -1,3 +1,4 @@
+import {ErrorBoundary} from '../shared/components/ErrorBoundary';
 import {ShopConfigProvider, themeVariables, useShopConfig} from '../shared/shop-config';
 import React,{useEffect,useState,lazy,Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -57,5 +58,5 @@ function ShopTitle(){
  },[pathname,shopTitle]);
  return null;
 }
-function ShopApp(){const settings=useShopConfig();return <BrowserRouter><ShopTitle/><CommerceProvider><div className="shop-shell" style={themeVariables(settings)}><StoreHeader/><main><Suspense fallback={<LoadingState/>}><Routes><Route path="/" element={<Catalog/>}/><Route path="/products/:id" element={<Detail/>}/><Route path="/products/:id/:slug" element={<Detail/>}/><Route path="/products/:id/review" element={<ReviewPage/>}/><Route path="/profile" element={<AccountPage/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/orders" element={<Orders/>}/><Route path="/orders/:id" element={<OrderPage/>}/><Route path="/pages/:slug" element={<CmsPage/>}/><Route path="*" element={<p>Page introuvable. <Link to="/">Retour</Link></p>}/></Routes></Suspense></main><StoreFooter/></div></CommerceProvider></BrowserRouter>}
+function ShopApp(){const settings=useShopConfig();return <BrowserRouter><ShopTitle/><CommerceProvider><div className="shop-shell" style={themeVariables(settings)}><StoreHeader/><main><ErrorBoundary><Suspense fallback={<LoadingState/>}><Routes><Route path="/" element={<Catalog/>}/><Route path="/products/:id" element={<Detail/>}/><Route path="/products/:id/:slug" element={<Detail/>}/><Route path="/products/:id/review" element={<ReviewPage/>}/><Route path="/profile" element={<AccountPage/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/orders" element={<Orders/>}/><Route path="/orders/:id" element={<OrderPage/>}/><Route path="/pages/:slug" element={<CmsPage/>}/><Route path="*" element={<p>Page introuvable. <Link to="/">Retour</Link></p>}/></Routes></Suspense></ErrorBoundary></main><StoreFooter/></div></CommerceProvider></BrowserRouter>}
 createRoot(document.getElementById('root')).render(<App/>);
