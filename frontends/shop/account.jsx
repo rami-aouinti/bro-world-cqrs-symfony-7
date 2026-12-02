@@ -1,3 +1,4 @@
+import {UserRound,MapPin,CreditCard} from 'lucide-react';
 import {T,useLocale} from '../shared/locale';
 import {useEffect, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
@@ -77,8 +78,8 @@ function ProfileDetails() {
     }
   }
 
-  return <section className="card">
-    <h2><T>{"Mes informations"}</T></h2>
+  return <section className="card account-panel">
+    <h2 className="customer-card-heading"><UserRound aria-hidden="true"/><T>{"Mes informations"}</T></h2>
     {error && <p className="error" role="alert">{t(error)}</p>}
     {!details ? (!error && <p role="status"><T>{"Chargement…"}</T></p>) : <form onSubmit={save}>
       <fieldset disabled={busy || reading}>
@@ -139,8 +140,8 @@ function AccountEntries({kind}) {
     }
   }
 
-  return <section className="card">
-    <h2>{t(addresses ? 'Mes adresses' : 'Mes cartes de démonstration')}</h2>
+  return <section className="card account-panel">
+    <h2 className="customer-card-heading">{addresses?<MapPin aria-hidden="true"/>:<CreditCard aria-hidden="true"/>}{t(addresses ? 'Mes adresses' : 'Mes cartes de démonstration')}</h2>
     {!addresses && <p><T>{"Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé."}</T></p>}
     {loading && <p role="status"><T>{"Chargement…"}</T></p>}
     {(error || loadError) && <p className="error" role="alert">{t(error || loadError)}</p>}
@@ -177,9 +178,8 @@ export function AccountPage() {
   const profileParams = new URLSearchParams(params);
   profileParams.delete('tab');
   const validReturn = returnTo === '/checkout' || /^\/orders\/[a-f0-9-]{36}$/.test(returnTo || '');
-  return <Authenticated><section className="customer-account">
+  return <Authenticated><section className="customer-account customer-page" aria-label={t("Mon profil")}>
     {validReturn && <Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link>}
-    <h1><T>{"Mon profil"}</T></h1>
     <nav className="account-navigation" aria-label={t('account.navigation')}>
       <Link to={{search: profileParams.toString()}} aria-current={invoices ? undefined : 'page'}>{t('account.profile')}</Link>
       <Link to={{search: invoicesParams.toString()}} aria-current={invoices ? 'page' : undefined}>{t('account.invoices')}</Link>
