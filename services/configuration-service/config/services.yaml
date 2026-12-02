@@ -1,0 +1,8 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\Configuration\ConfigurationStore: ~
+    App\Configuration\ConfigurationValidator: ~
+    UI\Http\Rest\Controller\ConfigurationController:
+        tags: ['controller.service_arguments']
