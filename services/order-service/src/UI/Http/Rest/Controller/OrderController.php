@@ -16,6 +16,26 @@ final readonly class OrderController {
  public function create(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{return new JsonResponse($this->checkout->create($id,$this->owner($u),$r->toArray()));}
  #[Route('/orders/{id}',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['GET'])]
  public function read(string $id,#[CurrentUser] TokenUser $u):JsonResponse{$row=$this->checkout->read($id,$this->owner($u));return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);}
+ #[Route('/orders/{id}/return-eligibility', requirements: ['id' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'], methods: ['GET'])]
+ public function returnEligibility(string $id, #[CurrentUser] TokenUser $user): JsonResponse
+ {
+  $row = $this->db->fetchAssociative(
+   'SELECT status, shipment_status, delivered_at, items FROM shop_orders WHERE id = ? AND owner_hash = ?',
+   [strtolower($id), $this->owner($user)],
+  );
+  $headers = ['Cache-Control' => 'private, no-store'];
+  if ($row === false) {
+   return new JsonResponse(['error' => 'Order not found'], 404, $headers);
+  }
+
+  $items = json_decode($row['items'], true, 512, JSON_THROW_ON_ERROR);
+  $lines = array_map(static fn (array $item): array => ['id' => $item['id'], 'quantity' => $item['quantity']], $items);
+
+  return new JsonResponse([
+   'eligible' => $row['status'] === 'paid' && $row['shipment_status'] === 'delivered' && $row['delivered_at'] !== null,
+   'lines' => $lines,
+  ], 200, $headers);
+ }
  #[Route('/orders/{id}/checkout',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['POST'])]
  public function pay(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
   try{$row=$this->checkout->advance($id,$this->owner($u),$r->toArray()['choice']??'');return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);}catch(\RuntimeException $e){return new JsonResponse(['error'=>'Checkout interrupted. Retry this order.'],503);}

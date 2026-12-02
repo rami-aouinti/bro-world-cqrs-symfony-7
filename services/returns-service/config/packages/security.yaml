@@ -14,5 +14,7 @@ security:
           roles: PUBLIC_ACCESS
         - path: '^/api/returns/admin(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
+        - path: '^/api/returns/requests(?:/|$)'
+          roles: ROLE_USER
         - path: '^/'
           roles: ROLE_NO_ACCESS

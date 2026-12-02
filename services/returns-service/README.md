@@ -1,6 +1,6 @@
 # Returns & Refunds Service
 
-Status: technical foundation and internal RMA command/query persistence. Symfony 7.4 / PHP 8.4 / MySQL 8.0.33 / Broadway / Shared Core / Messenger CQRS. The public API currently exposes the technical probe.
+Status: technical foundation and internal RMA command/query persistence. Symfony 7.4 / PHP 8.4 / MySQL 8.0.33 / Broadway / Shared Core / Messenger CQRS. The API supports customer return requests and administrative decisions.
 
 ## Architecture
 
@@ -8,7 +8,7 @@ Domain: event-sourced Probe aggregate and serializable ProbeRecorded event. Appl
 
 ## Local startup
 
-From repository root, after core platform startup:
+From repository root, after core platform and the Commerce profile are running. Rebuild `order-service` to enable the eligibility route before creating a return:
 
 ```bash
 bash scripts/platform-returns-up.sh
@@ -29,7 +29,7 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 ## Business roadmap
 
 - Implemented in the domain: `ReturnRequest` with unique order line references, positive quantities and a single administrative decision. Approval and rejection record the actor and decision time. Rejection requires a reason.
-- Implemented internally: `RequestReturn`, `DecideReturn` and `GetReturn` handlers backed by MySQL. Client and admin HTTP endpoints and the Order adapter are pending.
+- Implemented internally: `RequestReturn`, `DecideReturn` and `GetReturn` handlers backed by MySQL. Customer HTTP endpoints and the admin decision endpoint are available.
 - full/partial return eligibility and quantity validation.
 - admin authorization.
 - return label provider.
@@ -38,6 +38,14 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 - inventory disposition and restocking.
 - credit note via Billing.
 - customer timeline and compensation.
+
+## RMA API
+
+- Customer `PUT /api/returns/requests/{uuid}` opens a return with `order_id`, `reason` and `lines` containing `order_line_id` and `quantity`.
+- Customer `GET /api/returns/requests/{uuid}` reads the dossier.
+- Admin `PUT /api/returns/admin/requests/{uuid}/decision` accepts `approved` or `rejected` in `status`. A rejection requires `reason`.
+
+Order checks the bearer token against the owner of the order and returns the original line quantities to Returns. A paid and delivered order is eligible. Line references use the product identifiers in the checkout snapshot, including the bundle identifier for bundles. The return window and item-specific policies are pending.
 
 ## RMA persistence
 
