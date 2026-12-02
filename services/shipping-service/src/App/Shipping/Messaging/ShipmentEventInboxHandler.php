@@ -27,7 +27,8 @@ final readonly class ShipmentEventInboxHandler
             $carrier=$payload['carrier']??$shipment['carrier']; $tracking=$payload['tracking_number']??$shipment['tracking_number'];
             if($state==='shipped'&&(!$carrier||!$tracking)) { $this->finish($event['id'],'ignored','Carrier and tracking number are required'); return; }
             if(in_array($shipment['status'],['shipped','delivered'],true)&&($carrier!==$shipment['carrier']||$tracking!==$shipment['tracking_number'])) { $this->finish($event['id'],'ignored','Carrier and tracking are immutable after shipment'); return; }
-            $at=(new \DateTimeImmutable((string)$event['occurred_at'],new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+            $occurredAt=new \DateTimeImmutable((string)$event['occurred_at'],new \DateTimeZone('UTC'));
+            $at=$occurredAt->format('Y-m-d H:i:s.u');
             $fields=['status'=>$state,'carrier'=>$carrier,'tracking_number'=>$tracking,'updated_at'=>gmdate('Y-m-d H:i:s.u')];
             if($state==='shipped'&&$shipment['status']!=='shipped') $fields['shipped_at']=$at;
             if($state==='delivered'&&$shipment['status']!=='delivered') $fields['delivered_at']=$at;
