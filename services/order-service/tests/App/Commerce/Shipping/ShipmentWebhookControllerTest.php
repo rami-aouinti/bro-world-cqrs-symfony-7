@@ -3,9 +3,12 @@ declare(strict_types=1);
 
 namespace Tests\App\Commerce\Shipping;
 
+use App\Commerce\Shipping\Messaging\ShipmentEventInboxHandler;
+use App\Commerce\Shipping\Messaging\ShipmentEventReceived;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use UI\Http\Rest\Controller\ShipmentWebhookController;
 
