@@ -950,5 +950,9 @@
   "reviews.latest": "أحدث التقييمات",
   "reviews.first": "كن أول من يشارك تجربته.",
   "reviews.rating": "{{rating}} من 5 نجوم",
-  "reviews.customer": "عميل"
+  "reviews.customer": "عميل",
+  "billing.address": "عنوان الفاتورة",
+  "billing.same": "استخدم عنوان الشحن للفوترة",
+  "billing.countryCode": "بلد الفوترة (رمز من حرفين)",
+  "billing.countryInvalid": "أدخل رمز البلد من حرفين."
 }

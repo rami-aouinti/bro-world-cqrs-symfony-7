@@ -890,5 +890,9 @@
   "reviews.latest": "Derniers avis",
   "reviews.first": "Soyez le premier à partager votre expérience.",
   "reviews.rating": "{{rating}} étoiles sur 5",
-  "reviews.customer": "Client"
+  "reviews.customer": "Client",
+  "billing.address": "Adresse de facturation",
+  "billing.same": "Utiliser mon adresse de livraison pour la facturation",
+  "billing.countryCode": "Pays de facturation (code ISO à deux lettres)",
+  "billing.countryInvalid": "Saisissez un code pays à deux lettres."
 }

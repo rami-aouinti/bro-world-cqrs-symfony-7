@@ -4,14 +4,16 @@ namespace App\Commerce;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class Checkout {
- public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments){}
+ public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments,private Billing\AutomaticInvoiceSnapshot $invoiceSnapshots){}
  public function create(string $id,string $owner,array $data):array {
   if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
   $items=$data['items']??null;$shipping=$data['shipping']??null;
   if(!is_array($items)||count($items)<1||count($items)>10||!is_array($shipping))throw new \InvalidArgumentException('Invalid cart');
   $clean=[];foreach(['name','address','city','postalCode','country'] as $k){$v=$shipping[$k]??null;if(!is_string($v)||trim($v)===''||mb_strlen($v)>200)throw new \InvalidArgumentException('Invalid shipping address');$clean[$k]=trim($v);}
   $quantities=[];foreach($items as $item){$p=$item['id']??'';$q=$item['quantity']??null;if(!is_string($p)||!Uuid::isValid($p)||!is_int($q)||$q<1||$q>99||isset($quantities[$p]))throw new \InvalidArgumentException('Invalid cart line');$quantities[$p]=$q;}
-  $coupon=Coupons::code($data['coupon']??'');ksort($quantities);$hash=hash('sha256',json_encode($coupon===''?[$quantities,$clean]:[$quantities,$clean,$coupon],JSON_THROW_ON_ERROR));
+  $billing=$data['billing']??null;
+  if($billing!==null&&!is_array($billing))throw new \InvalidArgumentException('Invalid billing address');
+  $coupon=Coupons::code($data['coupon']??'');ksort($quantities);$hash=hash('sha256',json_encode($billing!==null?[$quantities,$clean,$coupon,$billing]:($coupon===''?[$quantities,$clean]:[$quantities,$clean,$coupon]),JSON_THROW_ON_ERROR));
   if(!$this->db->fetchOne('SELECT GET_LOCK(?,5)',['checkout:'.$id]))throw new \RuntimeException('Checkout busy');
   try {
    $old=$this->db->fetchAssociative('SELECT owner_hash,request_hash FROM shop_orders WHERE id=?',[$id]);
@@ -38,9 +40,10 @@ final readonly class Checkout {
    }
    if(count($stock)>30||max($stock)>9900)throw new \InvalidArgumentException('Expanded cart exceeds reservation limits');
    ksort($stock);
-   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon){
+   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing){
     $discount=$this->coupons->claim($coupon,$id,$owner,$currency,$lines,$total);$total-=$discount;
-    $this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);
+    $snapshot=$this->invoiceSnapshots->enabled()&&$billing!==null?$this->invoiceSnapshots->build($id,$owner,$currency,$lines,$total,$billing):null;
+    $this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'invoice_snapshot'=>$snapshot===null?null:json_encode($snapshot,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);
     foreach($stock as $productId=>$quantity)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$productId,'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$productId)->toString(),'quantity'=>$quantity,'status'=>'new']);
     $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>null,'to_status'=>'pending','actor_type'=>'system','actor_id'=>null,'reason'=>'Order created','created_at'=>gmdate('Y-m-d H:i:s')]);
    });
@@ -90,7 +93,7 @@ final readonly class Checkout {
    if($from===false||$from===$status)return;
    $this->db->update('shop_orders',['status'=>$status,'last_error'=>$error],['id'=>$id]);
    if($status==='paid'&&$from!=='paid'){
-    $order=$this->db->fetchAssociative('SELECT shipping FROM shop_orders WHERE id=?',[$id]);
+    $order=$this->db->fetchAssociative('SELECT shipping,invoice_snapshot FROM shop_orders WHERE id=?',[$id]);
     if(!$order)throw new \RuntimeException('Paid order disappeared before publishing its integration event');
     $shipping=json_decode((string)$order['shipping'],true,32,JSON_THROW_ON_ERROR);
     $paidAt=gmdate('Y-m-d H:i:s.u');
@@ -99,6 +102,10 @@ final readonly class Checkout {
      "INSERT INTO order_integration_outbox(event_id,event_type,payload,created_at) VALUES(?,'order.paid.v1',?,?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)",
      [$eventId,json_encode(['order_id'=>$id,'shipping_address'=>$shipping,'paid_at'=>(new \DateTimeImmutable($paidAt,new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.uP')],JSON_THROW_ON_ERROR),$paidAt]
     );
+    if($order['invoice_snapshot']!==null){
+     $invoiceEventId=Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:order:'.$id.':ready-for-invoicing')->toString();
+     $this->db->executeStatement('INSERT INTO order_integration_outbox(event_id,event_type,payload,created_at) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)',[$invoiceEventId,\App\Shared\Contract\Billing\OrderReadyForInvoicing::ROUTING_KEY,json_encode(['order_id'=>$id,'snapshot'=>json_decode($order['invoice_snapshot'],true,32,JSON_THROW_ON_ERROR)],JSON_THROW_ON_ERROR),$paidAt]);
+    }
    }
    $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>$status,'actor_type'=>'system','actor_id'=>null,'reason'=>$error??'Checkout workflow','created_at'=>gmdate('Y-m-d H:i:s')]);
   });

@@ -1,5 +1,6 @@
 parameters:
     shipment_webhook_secret_fallback: ''
+    invoice_policy_fallback: ''
 
 services:
     _defaults:
@@ -29,3 +30,7 @@ services:
     App\Commerce\Shipping\ShipmentTrackingProviderRegistry:
         arguments:
             $providers: !tagged_iterator app.shipment_tracking_provider
+
+    App\Commerce\Billing\AutomaticInvoiceSnapshot:
+        arguments:
+            $policyJson: '%env(default:invoice_policy_fallback:ORDER_INVOICE_POLICY_JSON)%'

@@ -890,5 +890,9 @@
   "reviews.latest": "Neueste Bewertungen",
   "reviews.first": "Teilen Sie als Erster Ihre Erfahrung.",
   "reviews.rating": "{{rating}} von 5 Sternen",
-  "reviews.customer": "Kunde"
+  "reviews.customer": "Kunde",
+  "billing.address": "Rechnungsadresse",
+  "billing.same": "Lieferadresse als Rechnungsadresse verwenden",
+  "billing.countryCode": "Rechnungsland (zweistelliger ISO-Code)",
+  "billing.countryInvalid": "Geben Sie einen zweistelligen Ländercode ein."
 }
