@@ -49,4 +49,15 @@ final class ShipmentWebhookControllerTest extends TestCase
 
         self::assertSame(401, $response->getStatusCode());
     }
+
+    public function testInvalidShipmentMessageIdentifierIsRejected(): void
+    {
+        $db = $this->createMock(Connection::class);
+        $db->expects(self::never())->method('transactional');
+        $bus = $this->createMock(MessageBusInterface::class);
+        $handler = new ShipmentEventInboxHandler($db, $bus);
+
+        $this->expectException(UnrecoverableMessageHandlingException::class);
+        $handler(new ShipmentEventReceived('not-a-uuid'));
+    }
 }
