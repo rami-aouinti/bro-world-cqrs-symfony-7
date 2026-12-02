@@ -12,7 +12,7 @@ framework:
                 default_middleware: allow_no_handlers
         failure_transport: payment_failed
         routing:
-            App\\Commerce\\Shipping\\Messaging\\ShipmentEventReceived: shipment_events
+            App\Commerce\Shipping\Messaging\ShipmentEventReceived: shipment_events
         transports:
             payment_events:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
