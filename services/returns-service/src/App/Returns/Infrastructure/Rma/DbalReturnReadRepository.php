@@ -20,7 +20,7 @@ final readonly class DbalReturnReadRepository implements ReturnReadRepository
     public function find(GetReturn $query): ?array
     {
         $row = $this->db->fetchAssociative(
-            'SELECT id, order_id, status, reason, requested_at, decided_at, decision_reason
+            'SELECT id, order_id, status, reason, requested_at, decided_at, decision_reason, inspected_at
              FROM return_requests WHERE id = ? AND owner_hash = ?',
             [$query->id, $query->ownerHash],
         );
@@ -30,7 +30,7 @@ final readonly class DbalReturnReadRepository implements ReturnReadRepository
     public function findForAdmin(GetAdminReturn $query): ?array
     {
         return $this->withLines($this->db->fetchAssociative(
-            'SELECT id, order_id, status, reason, requested_at, decided_at, decision_actor, decision_reason
+            'SELECT id, order_id, status, reason, requested_at, decided_at, decision_actor, decision_reason, inspected_at, inspection_actor
              FROM return_requests WHERE id = ?',
             [$query->id],
         ));
@@ -63,7 +63,9 @@ final readonly class DbalReturnReadRepository implements ReturnReadRepository
         }
 
         $row['lines'] = $this->db->fetchAllAssociative(
-            'SELECT order_line_id, quantity FROM return_lines WHERE return_id = ? ORDER BY order_line_id',
+            'SELECT order_line_id, quantity, received_quantity, accepted_quantity,
+                    received_quantity - accepted_quantity AS rejected_quantity
+             FROM return_lines WHERE return_id = ? ORDER BY order_line_id',
             [$row['id']],
         );
         return $row;

@@ -33,7 +33,7 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 - full/partial return eligibility and quantity validation.
 - admin authorization.
 - return label provider.
-- inspection workflow.
+- Final inspection and quantities per line implemented. Shipment tracking and return labels are pending.
 - idempotent partial refund via Payment.
 - inventory disposition and restocking.
 - credit note via Billing.
@@ -46,6 +46,7 @@ Shared health checks: liveness reports PHP/service identity; readiness checks da
 - Admin `GET /api/returns/admin/requests` lists requests newest first. Optional filters are `status`, `limit` (1–100, default 25) and `offset` (0–100000, default 0). The response contains `items` and `next_offset`.
 - Admin `GET /api/returns/admin/requests/{uuid}` reads the return lines and recorded decision.
 - Admin `PUT /api/returns/admin/requests/{uuid}/decision` accepts `approved` or `rejected` in `status`. A rejection requires `reason`.
+- Admin `PUT /api/returns/admin/requests/{uuid}/inspection` finalizes the inspection of an approved return. Send every requested line with `order_line_id`, `received_quantity` and `accepted_quantity`. A missing item can be recorded with zero received. Rejected quantity is calculated as received minus accepted. The original requested quantities remain reserved after inspection.
 
 Order checks the bearer token against the owner of the order and returns the original line quantities to Returns. A paid and delivered order is eligible. Line references use the product identifiers in the checkout snapshot, including the bundle identifier for bundles. The return window and item-specific policies are pending.
 

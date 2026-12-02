@@ -260,7 +260,8 @@
               "enum": [
                 "requested",
                 "approved",
-                "rejected"
+                "rejected",
+                "inspected"
               ]
             }
           },
@@ -333,6 +334,90 @@
           },
           "404": {
             "description": "Return not found"
+          }
+        }
+      }
+    },
+    "/api/returns/admin/requests/{id}/inspection": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Record the final inspection for every requested line",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "lines"
+                ],
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "order_line_id",
+                        "received_quantity",
+                        "accepted_quantity"
+                      ],
+                      "properties": {
+                        "order_line_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "received_quantity": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "accepted_quantity": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Inspection recorded or already applied"
+          },
+          "400": {
+            "description": "Invalid quantities or payload"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "404": {
+            "description": "Return not found"
+          },
+          "409": {
+            "description": "Return is ineligible, already inspected or quantities exceed the request"
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "503": {
+            "description": "Service unavailable"
           }
         }
       }

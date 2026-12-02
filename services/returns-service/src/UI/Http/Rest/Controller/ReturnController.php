@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller;
 
-use App\Returns\Application\Rma\{DecideReturn, GetAdminReturn, GetReturn, ListReturns, OrderEligibility, OrderUnavailable, RequestReturn};
-use App\Returns\Domain\{ReturnDecision, ReturnLine, ReturnRequest, ReturnStatus};
+use App\Returns\Application\Rma\{DecideReturn, GetAdminReturn, GetReturn, InspectReturn, ListReturns, OrderEligibility, OrderUnavailable, RequestReturn};
+use App\Returns\Domain\{InspectedReturnLine, ReturnDecision, ReturnLine, ReturnRequest, ReturnStatus};
 use App\Shared\Application\Command\CommandBusInterface;
 use App\Shared\Application\Query\QueryBusInterface;
 use BroWorld\Core\Security\TokenUser;
@@ -151,6 +151,47 @@ final readonly class ReturnController
             return new Response(status: 204);
         } catch (\InvalidArgumentException|JsonException) {
             return $this->error('Invalid return decision.', 400);
+        } catch (\OutOfBoundsException) {
+            return $this->error('Return not found.', 404);
+        } catch (\DomainException $e) {
+            return $this->error($e->getMessage(), 409);
+        } catch (StorageException) {
+            return $this->error('Return service temporarily unavailable.', 503);
+        }
+    }
+
+    #[Route('/returns/admin/requests/{id}/inspection', requirements: ['id' => self::UUID], methods: ['PUT'])]
+    public function inspect(string $id, Request $request, #[CurrentUser] TokenUser $user): Response
+    {
+        if (strlen($request->getContent()) > 16384) {
+            return $this->error('Request body is too large.', 413);
+        }
+
+        try {
+            $items = $request->toArray()['lines'] ?? null;
+            if (!is_array($items) || !array_is_list($items) || $items === [] || count($items) > 30) {
+                throw new \InvalidArgumentException('Invalid inspection lines.');
+            }
+
+            $lines = [];
+            foreach ($items as $item) {
+                $lineId = $item['order_line_id'] ?? null;
+                $received = $item['received_quantity'] ?? null;
+                $accepted = $item['accepted_quantity'] ?? null;
+                if (!is_string($lineId) || !Uuid::isValid($lineId) || !is_int($received) || !is_int($accepted)
+                    || isset($lines[strtolower($lineId)])
+                ) {
+                    throw new \InvalidArgumentException('Invalid inspection line.');
+                }
+
+                $lines[strtolower($lineId)] = new InspectedReturnLine($received, $accepted);
+            }
+
+            $this->commands->handle(new InspectReturn(strtolower($id), $this->owner($user), new \DateTimeImmutable(), $lines));
+
+            return new Response(status: 204);
+        } catch (\InvalidArgumentException|JsonException) {
+            return $this->error('Invalid return inspection.', 400);
         } catch (\OutOfBoundsException) {
             return $this->error('Return not found.', 404);
         } catch (\DomainException $e) {

@@ -17,7 +17,7 @@ final readonly class ReturnDecision
     ) {
         $this->actorId = trim($actorId);
         $this->reason = $reason === null ? null : trim($reason);
-        if ($this->actorId === '' || $status === ReturnStatus::Requested
+        if ($this->actorId === '' || !in_array($status, [ReturnStatus::Approved, ReturnStatus::Rejected], true)
             || ($status === ReturnStatus::Rejected && ($this->reason === null || $this->reason === ''))
         ) {
             throw new \InvalidArgumentException('A decision requires an actor and a final status, and a rejection requires a reason.');

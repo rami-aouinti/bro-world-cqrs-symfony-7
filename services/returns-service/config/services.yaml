@@ -22,3 +22,4 @@ services:
         tags: ['controller.service_arguments']
     App\Returns\Application\Rma\GetAdminReturnHandler: ~
     App\Returns\Application\Rma\ListReturnsHandler: ~
+    App\Returns\Application\Rma\InspectReturnHandler: ~

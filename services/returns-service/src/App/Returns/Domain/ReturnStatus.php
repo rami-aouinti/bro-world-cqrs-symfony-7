@@ -9,4 +9,5 @@ enum ReturnStatus: string
     case Requested = 'requested';
     case Approved = 'approved';
     case Rejected = 'rejected';
+    case Inspected = 'inspected';
 }

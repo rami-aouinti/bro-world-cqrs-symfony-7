@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Returns\Infrastructure\Rma;
 
 use App\Returns\Application\Rma\DecideReturn;
+use App\Returns\Application\Rma\InspectReturn;
 use App\Returns\Application\Rma\RequestReturn;
 use App\Returns\Application\Rma\ReturnWriteRepository;
 use App\Returns\Domain\ReturnLine;
@@ -52,8 +53,8 @@ final readonly class DbalReturnWriteRepository implements ReturnWriteRepository
             $reserved = $this->db->fetchAllKeyValue(
                 'SELECT l.order_line_id, SUM(l.quantity)
                  FROM return_lines l JOIN return_requests r ON r.id = l.return_id
-                 WHERE r.order_id = ? AND r.status IN (?, ?) GROUP BY l.order_line_id',
-                [$request->orderId, ReturnStatus::Requested->value, ReturnStatus::Approved->value],
+                 WHERE r.order_id = ? AND r.status IN (?, ?, ?) GROUP BY l.order_line_id',
+                [$request->orderId, ReturnStatus::Requested->value, ReturnStatus::Approved->value, ReturnStatus::Inspected->value],
             );
             foreach ($quantities as $lineId => $quantity) {
                 $ordered = $command->orderedQuantities[$lineId] ?? 0;
@@ -97,7 +98,8 @@ final readonly class DbalReturnWriteRepository implements ReturnWriteRepository
 
             $decision = $command->decision;
             if ($row['status'] !== ReturnStatus::Requested->value) {
-                if ($row['status'] === $decision->status->value && $row['decision_actor'] === $decision->actorId
+                if (($row['status'] === $decision->status->value
+                    || ($row['status'] === ReturnStatus::Inspected->value && $decision->status === ReturnStatus::Approved)) && $row['decision_actor'] === $decision->actorId
                     && $row['decision_reason'] === $decision->reason
                 ) {
                     return;
@@ -123,6 +125,55 @@ final readonly class DbalReturnWriteRepository implements ReturnWriteRepository
                 'decision_actor' => $decision->actorId,
                 'decision_reason' => $decision->reason,
             ], ['id' => $request->id]);
+        });
+    }
+
+    public function inspect(InspectReturn $command): void
+    {
+        $results = $command->lines;
+        ksort($results, SORT_STRING);
+        $hash = hash('sha256', json_encode([$command->actor, $results], JSON_THROW_ON_ERROR));
+
+        $this->db->transactional(function () use ($command, $results, $hash): void {
+            $row = $this->db->fetchAssociative(
+                'SELECT status, decided_at, inspection_hash FROM return_requests WHERE id = ? FOR UPDATE',
+                [$command->id],
+            );
+            if ($row === false) {
+                throw new \OutOfBoundsException('Return request not found.');
+            }
+            if ($row['inspection_hash'] === $hash) {
+                return;
+            }
+            if ($row['status'] !== ReturnStatus::Approved->value || self::utc($command->at) < $row['decided_at']) {
+                throw new \DomainException('Only approved returns can be inspected after approval.');
+            }
+
+            $requested = $this->db->fetchAllKeyValue(
+                'SELECT order_line_id, quantity FROM return_lines WHERE return_id = ?',
+                [$command->id],
+            );
+            if (count($requested) !== count($results)) {
+                throw new \DomainException('Inspection must cover each requested line.');
+            }
+
+            foreach ($results as $lineId => $line) {
+                if (!isset($requested[$lineId]) || $line->received > (int) $requested[$lineId]) {
+                    throw new \DomainException('Received quantity exceeds the requested quantity or refers to an unknown line.');
+                }
+
+                $this->db->update('return_lines', [
+                    'received_quantity' => $line->received,
+                    'accepted_quantity' => $line->accepted,
+                ], ['return_id' => $command->id, 'order_line_id' => $lineId]);
+            }
+
+            $this->db->update('return_requests', [
+                'status' => ReturnStatus::Inspected->value,
+                'inspected_at' => self::utc($command->at),
+                'inspection_actor' => $command->actor,
+                'inspection_hash' => $hash,
+            ], ['id' => $command->id]);
         });
     }
 
