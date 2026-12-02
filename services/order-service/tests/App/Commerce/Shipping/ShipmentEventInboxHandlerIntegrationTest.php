@@ -1,0 +1,124 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\App\Commerce\Shipping;
+
+use App\Commerce\Shipping\Messaging\ShipmentEventInboxHandler;
+use App\Commerce\Shipping\Messaging\ShipmentEventReceived;
+use App\Commerce\Shipping\ShipmentTransitionPolicy;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+final class ShipmentEventInboxHandlerIntegrationTest extends TestCase
+{
+    private ?Connection $db = null;
+
+    protected function setUp(): void
+    {
+        $url = getenv('SHIPMENT_TEST_DATABASE_URL');
+        if (!is_string($url) || $url === '') {
+            self::markTestSkipped('SHIPMENT_TEST_DATABASE_URL is not configured');
+        }
+
+        $this->db = DriverManager::getConnection(['url' => $url]);
+        $this->db->executeStatement('CREATE TEMPORARY TABLE shop_orders (
+            id CHAR(36) NOT NULL PRIMARY KEY,
+            status VARCHAR(16) NOT NULL,
+            shipment_status VARCHAR(24) DEFAULT NULL,
+            carrier VARCHAR(80) DEFAULT NULL,
+            tracking_number VARCHAR(120) DEFAULT NULL,
+            shipped_at DATETIME(6) DEFAULT NULL,
+            delivered_at DATETIME(6) DEFAULT NULL
+        ) ENGINE=InnoDB');
+        $this->db->executeStatement('CREATE TEMPORARY TABLE order_shipment_events (
+            id CHAR(36) NOT NULL PRIMARY KEY,
+            order_id CHAR(36) NOT NULL,
+            source VARCHAR(24) NOT NULL,
+            external_event_id VARCHAR(160) DEFAULT NULL,
+            event_type VARCHAR(48) NOT NULL,
+            occurred_at DATETIME(6) NOT NULL,
+            received_at DATETIME(6) NOT NULL,
+            payload_hash CHAR(64) NOT NULL,
+            payload JSON NOT NULL,
+            processing_status VARCHAR(16) NOT NULL,
+            processed_at DATETIME DEFAULT NULL,
+            processing_error VARCHAR(255) DEFAULT NULL,
+            UNIQUE INDEX order_shipment_event_external(source, external_event_id),
+            INDEX order_shipment_event_order(order_id, occurred_at, received_at)
+        ) ENGINE=InnoDB');
+        $this->db->executeStatement('CREATE TEMPORARY TABLE order_shipment_history (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            order_id CHAR(36) NOT NULL,
+            from_status VARCHAR(24) DEFAULT NULL,
+            to_status VARCHAR(24) NOT NULL,
+            carrier VARCHAR(80) DEFAULT NULL,
+            tracking_number VARCHAR(120) DEFAULT NULL,
+            actor_id VARCHAR(128) NOT NULL,
+            created_at DATETIME(6) NOT NULL
+        ) ENGINE=InnoDB');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->db?->close();
+    }
+
+    public function testOutOfOrderEventsAreDeferredThenAppliedWithMicrosecondPrecision(): void
+    {
+        $orderId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $preparingId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $shippedId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+        $this->db->insert('shop_orders', ['id' => $orderId, 'status' => 'paid']);
+
+        $this->insertEvent($shippedId, $orderId, 'shipment.shipped', '2026-12-02 10:00:02.654321', 'pending', [
+            'carrier' => 'DHL',
+            'tracking_number' => 'TRACK-123',
+        ]);
+        $this->insertEvent($preparingId, $orderId, 'shipment.preparing', '2026-12-02 10:00:01.123456', 'pending', [
+            'carrier' => 'DHL',
+            'tracking_number' => null,
+        ]);
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects(self::once())
+            ->method('dispatch')
+            ->with(self::callback(static fn (object $message): bool => $message instanceof ShipmentEventReceived && $message->eventId === $shippedId))
+            ->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
+
+        $handler = new ShipmentEventInboxHandler($this->db, new ShipmentTransitionPolicy(), $bus);
+
+        $handler(new ShipmentEventReceived($shippedId));
+        self::assertSame('deferred', $this->db->fetchOne('SELECT processing_status FROM order_shipment_events WHERE id = ?', [$shippedId]));
+
+        $handler(new ShipmentEventReceived($preparingId));
+        self::assertSame('applied', $this->db->fetchOne('SELECT processing_status FROM order_shipment_events WHERE id = ?', [$preparingId]));
+
+        // The predecessor re-queues the deferred event; process that delivery as the worker would.
+        $handler(new ShipmentEventReceived($shippedId));
+
+        $order = $this->db->fetchAssociative('SELECT * FROM shop_orders WHERE id = ?', [$orderId]);
+        self::assertSame('shipped', $order['shipment_status']);
+        self::assertSame('2026-12-02 10:00:02.654321', $order['shipped_at']);
+        self::assertSame('applied', $this->db->fetchOne('SELECT processing_status FROM order_shipment_events WHERE id = ?', [$shippedId]));
+        self::assertSame(2, (int) $this->db->fetchOne('SELECT COUNT(*) FROM order_shipment_history WHERE order_id = ?', [$orderId]));
+    }
+
+    private function insertEvent(string $id, string $orderId, string $type, string $occurredAt, string $status, array $payload): void
+    {
+        $this->db->insert('order_shipment_events', [
+            'id' => $id,
+            'order_id' => $orderId,
+            'source' => 'dhl',
+            'external_event_id' => $id,
+            'event_type' => $type,
+            'occurred_at' => $occurredAt,
+            'received_at' => '2026-12-02 10:00:03.000000',
+            'payload_hash' => hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR)),
+            'payload' => json_encode($payload, JSON_THROW_ON_ERROR),
+            'processing_status' => $status,
+        ]);
+    }
+}
