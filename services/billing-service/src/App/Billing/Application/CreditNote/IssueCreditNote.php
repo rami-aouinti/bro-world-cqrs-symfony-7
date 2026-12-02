@@ -9,12 +9,12 @@ use App\Shared\Application\Command\CommandInterface;
 final readonly class IssueCreditNote implements CommandInterface
 {
     /** @param array<int, int> $amounts */
-    public function __construct(public string $invoiceId, public string $id, public string $reason, public array $amounts)
+    public function __construct(public string $invoiceId, public string $id, public string $reason, public array $amounts, public ?ConfirmedRefund $refund = null)
     {
     }
 
     /** @param array<string, mixed> $input */
-    public static function fromArray(string $invoiceId, string $id, array $input): self
+    public static function fromArray(string $invoiceId, string $id, array $input, ?ConfirmedRefund $refund = null): self
     {
         $reason = $input['reason'] ?? null;
         $lines = $input['lines'] ?? null;
@@ -40,6 +40,6 @@ final readonly class IssueCreditNote implements CommandInterface
         }
         ksort($amounts);
 
-        return new self(strtolower($invoiceId), strtolower($id), trim($reason), $amounts);
+        return new self(strtolower($invoiceId), strtolower($id), trim($reason), $amounts, $refund);
     }
 }

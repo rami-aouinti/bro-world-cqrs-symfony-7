@@ -965,5 +965,6 @@
   "admin.returns.allocate": "Erstattung berechnen",
   "admin.returns.refunded": "Erstattung bestätigt",
   "admin.returns.allocated": "Erstattung berechnet",
-  "admin.returns.execute": "Erstattung ausführen"
+  "admin.returns.execute": "Erstattung ausführen",
+  "admin.credit.returnId": "ID der erstatteten Retoure (optional)"
 }

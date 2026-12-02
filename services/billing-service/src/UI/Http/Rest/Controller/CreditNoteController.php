@@ -6,25 +6,29 @@ namespace UI\Http\Rest\Controller;
 
 use App\Billing\Application\CreditNote\GetCreditNote;
 use App\Billing\Application\CreditNote\GetCreditOverview;
-use Ramsey\Uuid\Uuid;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Billing\Application\CreditNote\IssueCreditNote;
+use App\Billing\Infrastructure\CreditNote\ReturnsRefundLookup;
 use App\Shared\Application\Command\CommandBusInterface;
 use App\Shared\Application\Query\QueryBusInterface;
 use BroWorld\Core\Security\TokenUser;
+use Ramsey\Uuid\Uuid;
 use Doctrine\DBAL\Exception\RetryableException;
 use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final readonly class CreditNoteController
 {
     private const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 
-    public function __construct(private CommandBusInterface $commands, private QueryBusInterface $queries)
-    {
+    public function __construct(
+        private CommandBusInterface $commands,
+        private QueryBusInterface $queries,
+        private ReturnsRefundLookup $refunds,
+    ) {
     }
 
     #[Route('/billing/admin/invoices/{invoiceId}/credit-notes', requirements: ['invoiceId'=>self::UUID], methods: ['GET'])]
@@ -43,12 +47,33 @@ final readonly class CreditNoteController
     #[IsGranted('ROLE_PLATFORM_ADMIN')]
     public function issue(string $invoiceId, string $id, Request $request): JsonResponse
     {
+        return $this->process($invoiceId, $id, $request, null);
+    }
+
+    #[Route('/billing/admin/invoices/{invoiceId}/return-credits/{returnId}', requirements: [
+        'invoiceId' => self::UUID, 'returnId' => self::UUID,
+    ], methods: ['PUT'])]
+    #[IsGranted('ROLE_PLATFORM_ADMIN')]
+    public function issueForReturn(string $invoiceId, string $returnId, Request $request): JsonResponse
+    {
+        $returnId = strtolower($returnId);
+        $id = Uuid::uuid5(Uuid::NAMESPACE_URL, 'bro-world:billing:return-credit:'.$returnId)->toString();
+
+        return $this->process($invoiceId, $id, $request, $returnId);
+    }
+
+    private function process(string $invoiceId, string $id, Request $request, ?string $returnId): JsonResponse
+    {
         if (strlen($request->getContent()) > 32768) {
             return $this->response(['error' => 'Credit note request is too large'], 413);
         }
 
         try {
-            $command = IssueCreditNote::fromArray($invoiceId, $id, $request->toArray());
+            $payload = $request->toArray();
+            $refund = $returnId === null ? null : $this->refunds->find(
+                strtolower($invoiceId), $returnId, $request->headers->get('Authorization', ''),
+            );
+            $command = IssueCreditNote::fromArray($invoiceId, $id, $payload, $refund);
             $this->commands->handle($command);
 
             return $this->response($this->queries->ask(new GetCreditNote($command->invoiceId, $command->id, null)));
@@ -62,6 +87,8 @@ final readonly class CreditNoteController
             return $this->response(['error' => $exception->getMessage()], 409);
         } catch (RetryableException) {
             return $this->response(['error' => 'Retry this credit note request'], 503);
+        } catch (\RuntimeException) {
+            return $this->response(['error' => 'Credit note temporarily unavailable'], 503);
         }
     }
 

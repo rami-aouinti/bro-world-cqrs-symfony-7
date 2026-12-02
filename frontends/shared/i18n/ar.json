@@ -1025,5 +1025,6 @@
   "admin.returns.allocate": "حساب الاسترداد",
   "admin.returns.refunded": "تم تأكيد الاسترداد",
   "admin.returns.allocated": "تم حساب الاسترداد",
-  "admin.returns.execute": "تنفيذ الاسترداد"
+  "admin.returns.execute": "تنفيذ الاسترداد",
+  "admin.credit.returnId": "معرّف المرتجع المسترد مبلغه (اختياري)"
 }

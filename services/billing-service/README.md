@@ -144,3 +144,15 @@ The customer can read an issued note via
 Billing checks ownership against the original invoice. This increment records
 the accounting adjustment in Billing. Payment refunds, Returns automation,
 credit note PDF and Store presentation require separate integration.
+
+### Reconcile a confirmed Payment refund
+
+Send the same credit note payload to
+`PUT /api/billing/admin/invoices/{invoiceId}/return-credits/{returnId}`
+or enter the refunded return ID in the Admin credit note form.
+Returns must confirm a non-zero refund for the invoice's order and supply the
+Payment version. Match the return to the original invoice lines explicitly.
+Billing checks the calculated gross total and currency against the confirmed
+refund inside the credit transaction. The return ID derives a stable credit
+note ID and is recorded with the Payment version. This workflow records an
+existing refund. Initiate the actual refund through Returns.

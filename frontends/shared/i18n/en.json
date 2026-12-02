@@ -965,5 +965,6 @@
   "admin.returns.allocate": "Calculate refund",
   "admin.returns.refunded": "Refund confirmed",
   "admin.returns.allocated": "Refund allocated",
-  "admin.returns.execute": "Execute refund"
+  "admin.returns.execute": "Execute refund",
+  "admin.credit.returnId": "Confirmed return ID (optional)"
 }

@@ -965,5 +965,6 @@
   "admin.returns.allocate": "Calculer le remboursement",
   "admin.returns.refunded": "Remboursement confirmé",
   "admin.returns.allocated": "Remboursement calculé",
-  "admin.returns.execute": "Exécuter le remboursement"
+  "admin.returns.execute": "Exécuter le remboursement",
+  "admin.credit.returnId": "Identifiant du retour remboursé (facultatif)"
 }

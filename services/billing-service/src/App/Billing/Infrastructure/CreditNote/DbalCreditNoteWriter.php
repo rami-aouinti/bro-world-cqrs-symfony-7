@@ -26,7 +26,11 @@ final readonly class DbalCreditNoteWriter implements CreditNoteWriter
                 throw new \OutOfBoundsException('Invoice not found');
             }
 
-            $fingerprint = hash('sha256', json_encode([$command->reason, $command->amounts], JSON_THROW_ON_ERROR));
+            $identity = [$command->reason, $command->amounts];
+            if ($command->refund !== null) {
+                $identity[] = $command->refund;
+            }
+            $fingerprint = hash('sha256', json_encode($identity, JSON_THROW_ON_ERROR));
             $existing = $this->db->fetchOne(
                 'SELECT fingerprint FROM billing_credit_notes WHERE invoice_id = ? AND id = ? FOR UPDATE',
                 [$command->invoiceId, $command->id],
@@ -68,6 +72,12 @@ final readonly class DbalCreditNoteWriter implements CreditNoteWriter
                 );
             }
 
+            if ($command->refund !== null && ($original['currency'] !== $command->refund->currency
+                || $totalNet + $totalTax !== $command->refund->grossMinor)
+            ) {
+                throw new \DomainException('The credit gross total and currency must match the confirmed refund');
+            }
+
             $next = (int) $this->db->fetchOne('SELECT next_number FROM billing_credit_sequence WHERE id = 1 FOR UPDATE');
             if ($next < 1) {
                 throw new \RuntimeException('Billing credit note series is missing');
@@ -85,6 +95,10 @@ final readonly class DbalCreditNoteWriter implements CreditNoteWriter
                         'net_minor' => $totalNet,
                         'tax_minor' => $totalTax,
                         'gross_minor' => $totalNet + $totalTax,
+                        ...($command->refund === null ? [] : ['refund' => [
+                            'return_id' => $command->refund->returnId,
+                            'payment_version' => $command->refund->paymentVersion,
+                        ]]),
                     ], JSON_THROW_ON_ERROR),
                 ],
             );
