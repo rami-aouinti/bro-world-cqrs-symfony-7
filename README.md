@@ -59,3 +59,21 @@ Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/d
 
 This project follows the [all-contributors](https://github.com/all-contributors/all-contributors) specification. Contributions of any kind welcome!
 
+
+## Store customer account
+
+Signed-in store users can open **Mon profil** to update their display name,
+phone number and photo, and manage delivery addresses and demo cards. The
+verified email comes from Keycloak. Saved addresses fill the checkout delivery
+form. The payment screen requires the customer to select a demo card, which
+supplies the approval or decline scenario used by the existing simulator.
+Cards store a label and simulation scenario only.
+
+For an existing local installation, rebuild the user service image, run
+the User database migration, then recreate the user service and shop.
+
+```bash
+docker compose --env-file .env.microservices -f compose.microservices.yaml build user-service shop
+docker compose --env-file .env.microservices -f compose.microservices.yaml run --rm user-migrate
+docker compose --env-file .env.microservices -f compose.microservices.yaml up -d --no-deps user-service shop
+```

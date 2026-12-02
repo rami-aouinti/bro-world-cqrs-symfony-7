@@ -18,7 +18,7 @@ security:
           roles: PUBLIC_ACCESS
         - path: '^/api/users/admin/profiles$'
           roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/users/me$'
-          roles: ROLE_USER_PROFILE
+        - path: '^/api/users/me(?:/|$)'
+          roles: ROLE_USER
         - path: '^/'
           roles: ROLE_NO_ACCESS

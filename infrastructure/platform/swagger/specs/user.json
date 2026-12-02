@@ -25,7 +25,7 @@
       "get": {
         "operationId": "getProfile",
         "summary": "Get current profile",
-        "description": "Required realm role: users.profile. platform.admin also grants access. ",
+        "description": "Requires an authenticated Keycloak user. ",
         "tags": [
           "Profile"
         ],
@@ -74,7 +74,7 @@
       "put": {
         "operationId": "updateProfile",
         "summary": "Create or update current profile",
-        "description": "Required realm role: users.profile. platform.admin also grants access. Identity and verified email are derived from the access token, not the request body.",
+        "description": "Requires an authenticated Keycloak user. Identity and verified email are derived from the access token, not the request body.",
         "tags": [
           "Profile"
         ],

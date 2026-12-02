@@ -231,3 +231,15 @@
 @media(max-width:780px){.checkout-layout{grid-template-columns:1fr}.checkout-sidebar{position:static;grid-row:1}.checkout-summary-card{padding:15px}.checkout-main{grid-row:2}.checkout-summary-card .commerce-line{padding:7px 0}.checkout-security{margin-top:10px}.checkout-help{display:none}}
 @media(max-width:520px){.checkout-experience{padding:18px 13px 44px}.checkout-heading{margin-bottom:20px}.checkout-heading h1{font-size:32px}.checkout-steps{margin-bottom:18px}.checkout-steps li{gap:8px;padding-right:10px}.checkout-steps li+li{padding-left:12px}.checkout-steps li>span{width:32px;height:32px;font-size:9px}.checkout-steps li strong{font-size:10px}.checkout-steps li small{font-size:8px}.checkout-main{padding:18px 14px}.checkout-form{grid-template-columns:1fr}.checkout-form label,.checkout-form label:nth-child(1),.checkout-form label:nth-child(2),.checkout-coupon{grid-column:1}.checkout-section-heading h2{font-size:20px}.checkout-summary-heading{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.checkout-primary{transition:none}}
+
+.customer-account .account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 20px;
+}
+.customer-account fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+.customer-account legend { font-weight: 700; margin-bottom: 12px; }
+.account-avatar { object-fit: cover; border-radius: 50%; }
+.account-entries { list-style: none; padding: 0; }
+.account-entries li { padding: 12px 0; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }

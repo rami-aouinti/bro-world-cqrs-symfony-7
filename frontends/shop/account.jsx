@@ -1,0 +1,174 @@
+import {useEffect, useState} from 'react';
+import {Link, useLocation} from 'react-router-dom';
+import {Authenticated, call, useAccountEntries} from './commerce';
+
+const endpoint = '/api/users/me';
+const addressFields = [
+  ['label', 'Libellé', 80],
+  ['name', 'Prénom et nom', 200],
+  ['address', 'Rue et numéro', 200],
+  ['city', 'Ville', 200],
+  ['postalCode', 'Code postal', 200],
+  ['country', 'Pays', 200],
+];
+const emptyAddress = Object.fromEntries(addressFields.map(([key]) => [key, '']));
+const emptyCard = {label: '', scenario: 'approve'};
+
+function ProfileDetails() {
+  const [details, setDetails] = useState(null);
+  const [displayName, setDisplayName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const profile = call(endpoint).catch(error => {
+      if (error.status === 404) return null;
+      throw error;
+    });
+    Promise.all([profile, call(endpoint + '/details')])
+      .then(([profile, details]) => {
+        if (active) {
+          setDisplayName(profile?.display_name || '');
+          setDetails(details);
+        }
+      })
+      .catch(error => { if (active) setError(error.message); });
+    return () => { active = false; };
+  }, []);
+
+  function changeAvatar(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 512000 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Choisissez une photo JPEG, PNG ou WebP de 500 Kio maximum.');
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    setReading(true);
+    setSaved(false);
+    setError('');
+    reader.onload = () => setDetails(current => ({...current, avatar: reader.result}));
+    reader.onerror = () => setError('Impossible de lire la photo.');
+    reader.onloadend = () => setReading(false);
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true);
+    setSaved(false);
+    setError('');
+    try {
+      await call(endpoint, {method: 'PUT', body: {display_name: displayName}});
+      setDetails(await call(endpoint + '/details', {method: 'PUT', body: details}));
+      setSaved(true);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="card">
+    <h2>Mes informations</h2>
+    {error && <p className="error" role="alert">{error}</p>}
+    {!details ? (!error && <p role="status">Chargement…</p>) : <form onSubmit={save}>
+      <fieldset disabled={busy || reading}>
+        {details.avatar && <img className="account-avatar" src={details.avatar} width="96" height="96" alt="Photo de profil"/>}
+        <label>Photo de profil<input type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar}/></label>
+        {details.avatar && <button type="button" className="secondary" onClick={() => setDetails({...details, avatar: null})}>Retirer la photo</button>}
+        <label>Nom affiché<input required maxLength={160} value={displayName} onChange={e => setDisplayName(e.target.value)}/></label>
+        <label>E-mail<input type="email" autoComplete="email" readOnly value={details.email || ''}/></label>
+        <label>Téléphone<input type="tel" autoComplete="tel" maxLength={40} value={details.phone} onChange={e => setDetails({...details, phone: e.target.value})}/></label>
+        <button>Enregistrer mes informations</button>
+      </fieldset>
+    </form>}
+    {saved && <p role="status">Informations enregistrées.</p>}
+  </section>;
+}
+
+function AccountEntries({kind}) {
+  const addresses = kind === 'addresses';
+  const empty = addresses ? emptyAddress : emptyCard;
+  const {items, setItems, error: loadError, loading} = useAccountEntries(kind);
+  const [form, setForm] = useState(empty);
+  const [id, setId] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const reset = () => { setId(null); setForm(empty); };
+
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    const entryId = id || crypto.randomUUID();
+    setId(entryId);
+    try {
+      const entry = await call(endpoint + '/' + kind + '/' + entryId, {method: 'PUT', body: form});
+      setItems(current => current.some(item => item.id === entryId)
+        ? current.map(item => item.id === entryId ? entry : item)
+        : [...current, entry]);
+      reset();
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(entryId) {
+    setBusy(true);
+    setError('');
+    try {
+      await call(endpoint + '/' + kind + '/' + entryId, {method: 'DELETE'});
+      setItems(current => current.filter(item => item.id !== entryId));
+      if (id === entryId) reset();
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="card">
+    <h2>{addresses ? 'Mes adresses' : 'Mes cartes de démonstration'}</h2>
+    {!addresses && <p>Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé.</p>}
+    {loading && <p role="status">Chargement…</p>}
+    {(error || loadError) && <p className="error" role="alert">{error || loadError}</p>}
+    <ul className="account-entries">{items.map(({id, ...item}) => <li key={id}>
+      <strong>{item.label}</strong>
+      <p>{addresses ? [item.name, item.address, item.postalCode + ' ' + item.city, item.country].join(' · ')
+        : item.scenario === 'approve' ? 'Paiement accepté' : 'Paiement refusé'}</p>
+      <div className="row">
+        <button type="button" className="secondary" disabled={busy} onClick={() => {setForm(item); setId(id);}}>Modifier</button>
+        <button type="button" className="danger" disabled={busy} onClick={() => remove(id)}>Supprimer</button>
+      </div>
+    </li>)}</ul>
+    <form onSubmit={save}>
+      <fieldset disabled={busy || loading || !!loadError}>
+        <legend>{id ? 'Modifier l’entrée' : addresses ? 'Ajouter une adresse' : 'Ajouter une carte de test'}</legend>
+        {(addresses ? addressFields : [['label', 'Libellé de la carte', 80]]).map(([key, label, max]) =>
+          <label key={key}>{label}<input required maxLength={max} value={form[key]} onChange={e => setForm({...form, [key]: e.target.value})}/></label>)}
+        {!addresses && <label>Scénario<select value={form.scenario} onChange={e => setForm({...form, scenario: e.target.value})}>
+          <option value="approve">Paiement accepté</option><option value="decline">Paiement refusé</option>
+        </select></label>}
+        <div className="row"><button>Enregistrer</button>{id && <button type="button" className="secondary" onClick={reset}>Annuler</button>}</div>
+      </fieldset>
+    </form>
+  </section>;
+}
+
+export function AccountPage() {
+  const returnTo = new URLSearchParams(useLocation().search).get('return');
+  const validReturn = returnTo === '/checkout' || /^\/orders\/[a-f0-9-]{36}$/.test(returnTo || '');
+  return <Authenticated><section className="customer-account">
+    {validReturn && <Link to={returnTo}>← Reprendre ma commande</Link>}
+    <h1>Mon profil</h1>
+    <div className="account-grid"><ProfileDetails/><AccountEntries kind="addresses"/><AccountEntries kind="cards"/></div>
+  </section></Authenticated>;
+}
