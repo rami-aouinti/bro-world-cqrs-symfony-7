@@ -1,3 +1,4 @@
+import {TextEditor} from '../shared/components/TextEditor';
 import {useEffect, useState} from 'react';
 import {EmptyState, LoadingState, PageHeader} from '../shared/ui';
 import './blog.css';
@@ -29,7 +30,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
             </select></label>
             <label>Position<input required type="number" min={0} max={10000} value={form.position} onChange={event => update('position', event.target.valueAsNumber)}/></label>
           </div>
-          <label>Contenu<textarea rows={10} maxLength={20000} value={form.description} onChange={event => update('description', event.target.value)}/></label>
+          <TextEditor value={form.description} onChange={value=>update('description',value)}/>
           <button disabled={!changed}>Enregistrer le brouillon</button>
         </fieldset>
         <button type="button" className="secondary" disabled={busy} onClick={onClose}>Fermer l’éditeur</button>
