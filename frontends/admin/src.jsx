@@ -30,7 +30,55 @@ function Inventory(){const [id,setId]=useState(''),[page,setPage]=useState(1),d=
 function Stock(){const {id}=useParams(),d=useData(stock+id),a=useAction(d.refresh);const [quantity,setQuantity]=useState(10),[reservation,setReservation]=useState('');const command=(path,method,body)=>a.run(()=>call(stock+id+path,{method,body}));return <><PageHeader eyebrow="LOGISTIQUE" title="Stock" description={id} actions={<><Link className="btn secondary" to="/inventory">← Inventaire</Link><Button variant="secondary" onClick={d.refresh}>Actualiser</Button></>}/><State {...d}/>{d.data&&<div className="grid">{['on_hand','reserved','available'].map((k,i)=><div className="card" key={k}><p>{['En stock','Réservé','Disponible'][i]}</p><h1>{d.data[k]}</h1></div>)}</div>}<div className="card"><h2>Opérations</h2>{a.feedback}<form onSubmit={e=>{e.preventDefault();command('/receive','POST',{quantity:Number(quantity)})}}><label>Quantité<input type="number" required min="1" step="1" value={quantity} onChange={e=>setQuantity(e.target.value)}/></label><button disabled={a.busy}>Réceptionner</button></form><form onSubmit={e=>{e.preventDefault();command('/reservations/'+encodeURIComponent(reservation),'PUT',{quantity:Number(quantity)})}}><label>UUID réservation<input required value={reservation} onChange={e=>setReservation(e.target.value)}/></label><div className="row"><button type="button" className="secondary" onClick={()=>setReservation(crypto.randomUUID())}>Générer UUID</button><button disabled={a.busy}>Réserver</button><button type="button" disabled={a.busy||!reservation} onClick={()=>command('/reservations/'+encodeURIComponent(reservation)+'/confirm','POST')}>Confirmer</button><button type="button" disabled={a.busy||!reservation} className="secondary" onClick={()=>command('/reservations/'+encodeURIComponent(reservation)+'/release','POST')}>Libérer</button></div></form></div></>}
 function Suppliers(){const [page,setPage]=useState(1),d=useData(suppliers+'?page='+page),a=useAction(d.refresh);const empty={name:'',email:'',phone:''};const [edit,setEdit]=useState(null),[form,setForm]=useState(empty);return <><PageHeader eyebrow="PARTENAIRES" title="Fournisseurs" description="Centralisez les coordonnées et les informations de vos fournisseurs."/><div className="card"><h2>{edit?'Modifier':'Nouveau'} fournisseur</h2><form onSubmit={e=>{e.preventDefault();a.run(async()=>{await call(suppliers+(edit?'/'+edit:''),{method:edit?'PUT':'POST',body:{name:form.name,email:form.email||null,phone:form.phone||null}});setEdit(null);setForm(empty)})}}>{['name','email','phone'].map((k,i)=><label key={k}>{['Nom','Email','Téléphone'][i]}<input type={k==='email'?'email':k==='phone'?'tel':'text'} required={k==='name'} value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})}/></label>)}<div className="row"><button disabled={a.busy}>Enregistrer</button><button type="button" className="secondary" onClick={()=>{setEdit(null);setForm(empty)}}>Annuler</button></div></form>{a.feedback}</div><State {...d}/>{d.data&&<><div className="tablewrap"><table><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Actions</th></tr></thead><tbody>{d.data.items.map(s=><tr key={s.id}><td>{s.name}</td><td>{s.email}</td><td>{s.phone}</td><td><button className="secondary" onClick={()=>{setEdit(s.id);setForm({name:s.name,email:s.email||'',phone:s.phone||''})}}>Modifier</button> <button className="danger" disabled={a.busy} onClick={()=>{if(confirm('Supprimer ce fournisseur ?'))a.run(()=>call(suppliers+'/'+s.id,{method:'DELETE'}))}}>Supprimer</button></td></tr>)}</tbody></table></div><Pager data={d.data} page={page} setPage={setPage}/></>}</>}
 function Users(){const [page,setPage]=useState(1),d=useData(profiles+'?page='+page);return <><PageHeader eyebrow="IDENTITÉS" title="Utilisateurs" description="Consultez les profils applicatifs. Les comptes, rôles et mots de passe restent gérés dans Keycloak." actions={<a className="btn" href="http://localhost:8081/admin/master/console/#/bro-world/users" target="_blank" rel="noreferrer">Ouvrir Keycloak ↗</a>}/><State {...d}/>{d.data&&<><div className="tablewrap"><table><thead><tr><th>Nom</th><th>Email vérifié</th><th>ID profil</th></tr></thead><tbody>{d.data.items.map(u=><tr key={u.id}><td>{u.display_name}</td><td>{u.email||'—'}</td><td>{u.id}</td></tr>)}</tbody></table></div><Pager data={d.data} page={page} setPage={setPage}/></>}</>}
-function CommerceList({type}){const isOrder=type==='orders',d=useData('/api/'+type+'/admin');return <><PageHeader eyebrow="COMMERCE" title={isOrder?'Commandes':'Paiements'} description="100 dernières opérations · mode démonstration." actions={<Button variant="secondary" onClick={d.refresh}>Actualiser</Button>}/><State {...d}/>{d.data&&<div className="tablewrap"><table><thead><tr><th>Commande</th><th>Montant</th><th>Statut</th><th>Date UTC</th></tr></thead><tbody>{d.data.items.map(x=><tr key={x.id||x.order_id}><td>{x.id||x.order_id}</td><td>{money(x)}</td><td><StatusBadge status={x.status}/></td><td>{x.created_at}</td></tr>)}</tbody></table>{d.data.items.length===0&&<p>Aucune opération.</p>}</div>}</>}
+function CommerceList({type}){
+  const isOrder=type==='orders',d=useData('/api/'+type+'/admin');
+  const [query,setQuery]=useState(''),[status,setStatus]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState(null);
+  const rows=Array.isArray(d.data?.items)?d.data.items:[];
+  const statuses=[...new Set(rows.map(item=>String(item.status||'unknown')))].sort();
+  const filtered=rows.filter(item=>{
+    const term=query.trim().toLowerCase();
+    const matchesStatus=!status||String(item.status||'unknown')===status;
+    const matchesQuery=!term||[item.id,item.order_id,item.customer_email,item.customer_name,item.status].some(value=>String(value??'').toLowerCase().includes(term));
+    return matchesStatus&&matchesQuery;
+  });
+  const pageSize=15,pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));
+  const visible=filtered.slice((page-1)*pageSize,page*pageSize);
+  const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});};
+  const fieldLabel=key=>key.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  const formatValue=value=>value===null||value===undefined?'—':typeof value==='object'?JSON.stringify(value,null,2):String(value);
+  return <>
+    <PageHeader eyebrow={isOrder?'COMMERCE / ORDER OPERATIONS':'COMMERCE / PAYMENT OPERATIONS'} title={isOrder?'Commandes':'Paiements'} description={isOrder?'Recherchez, filtrez et inspectez les commandes retournées par le service.':'Consultez les opérations de paiement retournées par le service.'} actions={<Button variant="secondary" onClick={()=>{setSelected(null);d.refresh()}}>↻ Actualiser</Button>}/>
+    <div className="commerce-toolbar card">
+      <label className="commerce-search">Recherche<input type="search" value={query} placeholder={isOrder?'ID, client ou statut…':'ID ou statut…'} onChange={event=>{setQuery(event.target.value);setPage(1)}}/></label>
+      <label>Statut<select value={status} onChange={event=>{setStatus(event.target.value);setPage(1)}}><option value="">Tous les statuts</option>{statuses.map(value=><option key={value} value={value}>{value}</option>)}</select></label>
+      <div className="commerce-result-count"><strong>{d.data?filtered.length:'—'}</strong><span>résultat(s) affiché(s)</span></div>
+    </div>
+    <State {...d}/>
+    {d.data&&<>
+      <div className="commerce-list-layout">
+        <section className="tablewrap commerce-table-wrap"><table><thead><tr><th>Référence</th><th>Client</th><th>Montant</th><th>Statut</th><th>Date</th><th></th></tr></thead><tbody>
+          {visible.map((item,index)=><tr key={item.id||item.order_id||index} className={selected===(item.id||item.order_id)?'commerce-row-selected':''}>
+            <td><strong>{item.id||item.order_id||'—'}</strong></td>
+            <td>{item.customer_name||item.customer_email||'—'}</td>
+            <td>{money(item)}</td><td><StatusBadge status={item.status}/></td><td>{dateLabel(item.created_at)}</td>
+            <td><Button size="sm" variant="secondary" onClick={()=>setSelected(item)}>Détails</Button></td>
+          </tr>)}
+        </tbody></table>
+        {filtered.length===0&&<div className="commerce-no-results"><strong>Aucune commande trouvée</strong><span>Modifiez la recherche ou le filtre de statut.</span></div>}
+        </section>
+        {selected&&<aside className="card commerce-detail" aria-label="Détail de l'opération">
+          <div className="commerce-detail__heading"><div><p className="ui-page-header__eyebrow">FICHE {isOrder?'COMMANDE':'PAIEMENT'}</p><h2>{selected.id||selected.order_id||'Détail'}</h2></div><button className="secondary commerce-close" onClick={()=>setSelected(null)} aria-label="Fermer le détail">×</button></div>
+          <div className="commerce-detail__summary"><span>Statut actuel</span><StatusBadge status={selected.status}/><strong>{money(selected)}</strong><small>Créée le {dateLabel(selected.created_at)}</small></div>
+          <h3>Informations disponibles</h3>
+          <dl className="commerce-detail__fields">{Object.entries(selected).filter(([key,value])=>!['id','order_id','status','cents','currency','created_at'].includes(key)&&value!==null&&value!==undefined).map(([key,value])=><div key={key}><dt>{fieldLabel(key)}</dt><dd>{typeof value==='object'?<pre>{formatValue(value)}</pre>:formatValue(value)}</dd></div>)}</dl>
+          <p className="dashboard-footnote">Fiche en lecture seule : seules les informations effectivement renvoyées par l'API sont affichées.</p>
+        </aside>}
+      </div>
+      <div className="ui-pager"><Button size="sm" variant="secondary" disabled={page<=1} onClick={()=>setPage(value=>value-1)}>Précédent</Button><span>Page <strong>{page}</strong> / {pageCount}</span><Button size="sm" variant="secondary" disabled={page>=pageCount} onClick={()=>setPage(value=>value+1)}>Suivant</Button></div>
+      <p className="commerce-api-note">Cette vue filtre les opérations déjà retournées par le service. Elle n'affiche pas de totaux extrapolés.</p>
+    </>}
+  </>;
+}
 function Dashboard(){
   const products=useData(catalog+'/page?page=1&limit=20');
   const orders=useData('/api/orders/admin');
