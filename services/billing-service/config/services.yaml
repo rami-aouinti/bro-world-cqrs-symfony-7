@@ -9,3 +9,12 @@ services:
             $eventStore: '@broadway.event_store.dbal'
     UI\Http\Rest\Controller\ServiceController:
         tags: ['controller.service_arguments']
+    App\Billing\Application\Invoice\IssueInvoiceHandler: ~
+    App\Billing\Application\Invoice\GetInvoiceHandler: ~
+    App\Billing\Application\Invoice\ListInvoicesHandler: ~
+    App\Billing\Infrastructure\Invoice\DbalInvoiceRepository: ~
+    App\Billing\Infrastructure\Invoice\DbalInvoiceReadRepository: ~
+    App\Billing\Application\Invoice\InvoiceRepository: '@App\Billing\Infrastructure\Invoice\DbalInvoiceRepository'
+    App\Billing\Application\Invoice\InvoiceReadRepository: '@App\Billing\Infrastructure\Invoice\DbalInvoiceReadRepository'
+    UI\Http\Rest\Controller\InvoiceController:
+        tags: ['controller.service_arguments']
