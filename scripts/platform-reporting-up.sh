@@ -1,3 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-exec bash "$(dirname "$0")/platform-enterprise-up.sh" reporting
+cd "$(dirname "$0")/.."
+bash scripts/platform-enterprise-up.sh reporting
+dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile reporting)
+"${dc[@]}" up -d --wait rabbitmq
+"${dc[@]}" exec -T reporting-service php bin/console messenger:setup-transports --no-interaction
+"${dc[@]}" up -d --no-deps --force-recreate reporting-payment-consumer

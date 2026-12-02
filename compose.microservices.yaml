@@ -273,6 +273,7 @@ services:
       DATABASE_NAME: reporting_db
       DATABASE_USER: reporting_app
       DATABASE_PASSWORD: ${REPORTING_DB_PASSWORD:-}
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
       OIDC_ISSUER: http://localhost:8081/realms/bro-world
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
@@ -295,6 +296,15 @@ services:
     depends_on:
       mysql-reporting: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  reporting-payment-consumer:
+    image: bro-world/reporting-service:local
+    profiles: [reporting]
+    environment: *reporting-env
+    command: ["php", "bin/console", "messenger:consume", "reporting_payment_captures", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      reporting-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
   mysql-returns:
     profiles: [returns]
     image: mysql:8.0.33
