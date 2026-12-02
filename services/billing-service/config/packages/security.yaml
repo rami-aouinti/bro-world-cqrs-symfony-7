@@ -14,5 +14,7 @@ security:
           roles: PUBLIC_ACCESS
         - path: '^/api/billing/admin(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
+        - path: '^/api/billing/invoices(?:/|$)'
+          roles: IS_AUTHENTICATED_FULLY
         - path: '^/'
           roles: ROLE_NO_ACCESS

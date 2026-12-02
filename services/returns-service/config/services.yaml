@@ -9,3 +9,27 @@ services:
             $eventStore: '@broadway.event_store.dbal'
     UI\Http\Rest\Controller\ServiceController:
         tags: ['controller.service_arguments']
+    App\Returns\Application\Rma\RequestReturnHandler: ~
+    App\Returns\Application\Rma\DecideReturnHandler: ~
+    App\Returns\Application\Rma\GetReturnHandler: ~
+    App\Returns\Infrastructure\Rma\DbalReturnWriteRepository: ~
+    App\Returns\Infrastructure\Rma\DbalReturnReadRepository: ~
+    App\Returns\Application\Rma\ReturnWriteRepository: '@App\Returns\Infrastructure\Rma\DbalReturnWriteRepository'
+    App\Returns\Application\Rma\ReturnReadRepository: '@App\Returns\Infrastructure\Rma\DbalReturnReadRepository'
+    App\Returns\Infrastructure\Rma\HttpOrderEligibility: ~
+    App\Returns\Application\Rma\OrderEligibility: '@App\Returns\Infrastructure\Rma\HttpOrderEligibility'
+    UI\Http\Rest\Controller\ReturnController:
+        tags: ['controller.service_arguments']
+    App\Returns\Application\Rma\GetAdminReturnHandler: ~
+    App\Returns\Application\Rma\ListReturnsHandler: ~
+    App\Returns\Application\Rma\InspectReturnHandler: ~
+    App\Returns\Domain\RefundCalculator: ~
+    App\Returns\Application\Rma\AllocateRefundHandler: ~
+    App\Returns\Infrastructure\Rma\DbalRefundAllocationRepository: ~
+    App\Returns\Application\Rma\RefundAllocationRepository: '@App\Returns\Infrastructure\Rma\DbalRefundAllocationRepository'
+    App\Returns\Infrastructure\Rma\HttpRefundPricing: ~
+    App\Returns\Application\Rma\RefundPricing: '@App\Returns\Infrastructure\Rma\HttpRefundPricing'
+    App\Returns\Application\Rma\ExecuteRefundHandler: ~
+    App\Returns\Infrastructure\Rma\HttpPaymentRefund: ~
+    App\Returns\Infrastructure\Rma\DbalRefundExecution: ~
+    App\Returns\Application\Rma\RefundExecution: '@App\Returns\Infrastructure\Rma\DbalRefundExecution'

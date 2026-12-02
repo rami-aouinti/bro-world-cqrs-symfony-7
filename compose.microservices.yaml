@@ -207,6 +207,13 @@ services:
       OIDC_CLIENT_ID: user-api
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
+      BILLING_PDF_RENDERER_URL: ${BILLING_PDF_RENDERER_URL:-http://billing-pdf-renderer:3000}
+      BILLING_S3_ENDPOINT: ${BILLING_S3_ENDPOINT:-http://rustfs:9000}
+      BILLING_S3_BUCKET: ${BILLING_S3_BUCKET:-billing-invoices}
+      BILLING_S3_REGION: ${BILLING_S3_REGION:-us-east-1}
+      BILLING_S3_ACCESS_KEY: ${BILLING_S3_ACCESS_KEY:-}
+      BILLING_S3_SECRET_KEY: ${BILLING_S3_SECRET_KEY:-}
+      BILLING_AMQP_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-billing: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -223,6 +230,37 @@ services:
     depends_on:
       mysql-billing: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  billing-pdf-renderer:
+    image: ${BILLING_PDF_RENDERER_IMAGE:-gotenberg/gotenberg:8}
+    profiles: [billing-documents]
+    restart: unless-stopped
+  billing-document-worker:
+    image: bro-world/billing-service:local
+    profiles: [billing-documents]
+    environment: *billing-env
+    depends_on:
+      mysql-billing: {condition: service_healthy}
+      billing-pdf-renderer: {condition: service_started}
+    command: ["sh", "-ec", "while true; do php bin/console app:billing:archive-invoices --no-interaction; sleep 10; done"]
+    restart: unless-stopped
+  billing-outbox:
+    image: bro-world/billing-service:local
+    profiles: [billing-events]
+    environment: *billing-env
+    depends_on:
+      mysql-billing: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    command: ["sh", "-ec", "while true; do php bin/console app:billing:publish-outbox --no-interaction; sleep 5; done"]
+    restart: unless-stopped
+  billing-order-worker:
+    image: bro-world/billing-service:local
+    profiles: [billing-events]
+    environment: *billing-env
+    depends_on:
+      mysql-billing: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    command: ["php", "bin/console", "messenger:consume", "billing_order_invoices", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    restart: unless-stopped
   mysql-reporting:
     profiles: [reporting]
     image: mysql:8.0.33
@@ -254,6 +292,7 @@ services:
       DATABASE_NAME: reporting_db
       DATABASE_USER: reporting_app
       DATABASE_PASSWORD: ${REPORTING_DB_PASSWORD:-}
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
       OIDC_ISSUER: http://localhost:8081/realms/bro-world
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
@@ -276,6 +315,15 @@ services:
     depends_on:
       mysql-reporting: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  reporting-payment-consumer:
+    image: bro-world/reporting-service:local
+    profiles: [reporting]
+    environment: *reporting-env
+    command: ["php", "bin/console", "messenger:consume", "reporting_payment_captures", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      reporting-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
   mysql-returns:
     profiles: [returns]
     image: mysql:8.0.33
@@ -744,6 +792,7 @@ services:
       MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
       REDIS_DSN: redis://redis:6379
       ELASTIC_HOST: elasticsearch:9200
+      NOTIFICATION_SHOP_ORIGIN: ${NOTIFICATION_SHOP_ORIGIN:-http://localhost:5173}
     depends_on:
       mysql-notification: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -771,6 +820,15 @@ services:
       mercure: {condition: service_started}
     restart: unless-stopped
     stop_grace_period: 30s
+  notification-invoice-worker:
+    profiles: [billing-notifications]
+    image: bro-world/notification-service:local
+    environment: *notification-env
+    command: ["php", "bin/console", "messenger:consume", "notification_invoice_email", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      mysql-notification: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
   mailpit:
     profiles: [notification]
     image: axllent/mailpit:v1.21.8

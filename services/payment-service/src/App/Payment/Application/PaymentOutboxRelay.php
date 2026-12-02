@@ -2,10 +2,8 @@
 declare(strict_types=1);
 namespace App\Payment\Application;
 
-use App\Payment\Messaging\{PaymentEvent,EventValidator};
+use App\Payment\Messaging\PaymentOutboxMessage;
 use Doctrine\DBAL\Connection;
-use Symfony\Component\Messenger\Envelope;
-use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpStamp;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
 
 final readonly class PaymentOutboxRelay
@@ -20,13 +18,7 @@ final readonly class PaymentOutboxRelay
         return $this->db->transactional(function (): bool {
             $row = $this->db->fetchAssociative('SELECT * FROM payment_outbox WHERE published_at IS NULL ORDER BY created_at,event_id LIMIT 1 FOR UPDATE');
             if (!$row) return false;
-            $payload = json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
-            $payload['aggregate_version'] ??= 1;
-            EventValidator::validate($payload);
-            if ($row['event_type'] !== 'payment.'.$payload['status'].'.v1' || $row['event_id'] !== $payload['event_id']) {
-                throw new \UnexpectedValueException('Outbox envelope mismatch');
-            }
-            $this->sender->send(new Envelope(new PaymentEvent($payload),[new AmqpStamp($row['event_type'], AMQP_NOPARAM, ['delivery_mode'=>2,'message_id'=>$row['event_id']])]));
+            $this->sender->send(PaymentOutboxMessage::fromRow($row));
             $this->db->executeStatement('UPDATE payment_outbox SET published_at=UTC_TIMESTAMP() WHERE event_id=?',[$row['event_id']]);
             return true;
         });

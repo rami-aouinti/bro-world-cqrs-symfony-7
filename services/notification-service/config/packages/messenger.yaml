@@ -1,0 +1,33 @@
+framework:
+    messenger:
+        default_bus: messenger.bus.command
+        buses:
+            messenger.bus.command: ~
+            messenger.bus.query: ~
+            messenger.bus.event.async:
+                default_middleware: allow_no_handlers
+        transports:
+            notification_invoice_email:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: notification_invoice_email_failures
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: billing_events
+                        type: topic
+                    queues:
+                        notification_invoice_email:
+                            binding_keys: ['billing.invoice.email_requested.v1']
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+            notification_invoice_email_failures:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: notification_invoice_email_failures
+                        type: fanout
+                    queues:
+                        notification_invoice_email_failures: ~

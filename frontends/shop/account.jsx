@@ -1,7 +1,8 @@
 import {T,useLocale} from '../shared/locale';
 import {useEffect, useState} from 'react';
-import {Link, useLocation} from 'react-router-dom';
+import {Link, useSearchParams} from 'react-router-dom';
 import {Authenticated, call, useAccountEntries} from './commerce';
+import {AccountInvoices} from './account-invoices';
 
 const endpoint = '/api/users/me';
 const addressFields = [
@@ -167,11 +168,23 @@ function AccountEntries({kind}) {
 }
 
 export function AccountPage() {
-  const returnTo = new URLSearchParams(useLocation().search).get('return');
+  const {t} = useLocale();
+  const [params] = useSearchParams();
+  const returnTo = params.get('return');
+  const invoices = params.get('tab') === 'invoices';
+  const invoicesParams = new URLSearchParams(params);
+  invoicesParams.set('tab', 'invoices');
+  const profileParams = new URLSearchParams(params);
+  profileParams.delete('tab');
   const validReturn = returnTo === '/checkout' || /^\/orders\/[a-f0-9-]{36}$/.test(returnTo || '');
   return <Authenticated><section className="customer-account">
     {validReturn && <Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link>}
     <h1><T>{"Mon profil"}</T></h1>
-    <div className="account-grid"><ProfileDetails/><AccountEntries kind="addresses"/><AccountEntries kind="cards"/></div>
+    <nav className="account-navigation" aria-label={t('account.navigation')}>
+      <Link to={{search: profileParams.toString()}} aria-current={invoices ? undefined : 'page'}>{t('account.profile')}</Link>
+      <Link to={{search: invoicesParams.toString()}} aria-current={invoices ? 'page' : undefined}>{t('account.invoices')}</Link>
+    </nav>
+    {invoices ? <AccountInvoices/> :
+      <div className="account-grid"><ProfileDetails/><AccountEntries kind="addresses"/><AccountEntries kind="cards"/></div>}
   </section></Authenticated>;
 }

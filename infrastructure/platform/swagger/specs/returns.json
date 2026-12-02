@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "returns service — technical foundation",
-    "version": "0.1.0",
-    "description": "Technical CQRS probe only. Business endpoints are not implemented."
+    "title": "Returns Service",
+    "version": "0.2.0",
+    "description": "Customer return requests and administrative decisions."
   },
   "servers": [
     {
@@ -65,6 +65,431 @@
           },
           "404": {
             "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/returns/requests/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a return owned by the authenticated customer",
+        "responses": {
+          "200": {
+            "description": "Return request and lines"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "503": {
+            "description": "Service temporarily unavailable"
+          }
+        }
+      },
+      "put": {
+        "summary": "Open a return using its UUID as the idempotency key",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "order_id",
+                  "reason",
+                  "lines"
+                ],
+                "properties": {
+                  "order_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  },
+                  "lines": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "order_line_id",
+                        "quantity"
+                      ],
+                      "properties": {
+                        "order_line_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Return request and lines"
+          },
+          "400": {
+            "description": "Invalid return request"
+          },
+          "409": {
+            "description": "Order ineligible, quantity unavailable or conflicting UUID"
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "503": {
+            "description": "Service temporarily unavailable"
+          }
+        }
+      }
+    },
+    "/api/returns/admin/requests/{id}/decision": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Record an administrative decision",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "approved",
+                      "rejected"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "description": "Required when rejecting."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Decision saved or already applied"
+          },
+          "400": {
+            "description": "Invalid decision"
+          },
+          "409": {
+            "description": "Conflicting decision"
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "503": {
+            "description": "Service temporarily unavailable"
+          }
+        }
+      }
+    },
+    "/api/returns/admin/requests": {
+      "get": {
+        "summary": "List return requests by most recent first",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "approved",
+                "rejected",
+                "inspected"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items and next_offset (null on the last page)"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "503": {
+            "description": "Service temporarily unavailable"
+          },
+          "400": {
+            "description": "Invalid status or pagination"
+          }
+        }
+      }
+    },
+    "/api/returns/admin/requests/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a return and its lines, including the recorded decision",
+        "responses": {
+          "200": {
+            "description": "Return data"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "503": {
+            "description": "Service temporarily unavailable"
+          },
+          "404": {
+            "description": "Return not found"
+          }
+        }
+      }
+    },
+    "/api/returns/admin/requests/{id}/inspection": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Record the final inspection for every requested line",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "lines"
+                ],
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "order_line_id",
+                        "received_quantity",
+                        "accepted_quantity"
+                      ],
+                      "properties": {
+                        "order_line_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "received_quantity": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "accepted_quantity": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Inspection recorded or already applied"
+          },
+          "400": {
+            "description": "Invalid quantities or payload"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "404": {
+            "description": "Return not found"
+          },
+          "409": {
+            "description": "Return is ineligible, already inspected or quantities exceed the request"
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/api/returns/admin/requests/{id}/refund-allocation": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Allocate the refund for an inspected return using Order and Payment data",
+        "responses": {
+          "204": {
+            "description": "Allocation saved or already present"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "404": {
+            "description": "Return not found"
+          },
+          "409": {
+            "description": "Refund cannot be allocated with the current inspection or pricing"
+          },
+          "503": {
+            "description": "Order, Payment or storage unavailable"
+          }
+        }
+      }
+    },
+    "/api/returns/admin/requests/{id}/refund": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Execute the allocated refund with an idempotency key derived from the return",
+        "responses": {
+          "204": {
+            "description": "Refund confirmed or already processed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator role required"
+          },
+          "404": {
+            "description": "Return not found"
+          },
+          "409": {
+            "description": "Refund allocation missing or Payment refused the operation"
+          },
+          "503": {
+            "description": "Confirmation unavailable, retry the same return"
           }
         }
       }

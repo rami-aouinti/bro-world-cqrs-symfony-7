@@ -9,3 +9,47 @@ services:
             $eventStore: '@broadway.event_store.dbal'
     UI\Http\Rest\Controller\ServiceController:
         tags: ['controller.service_arguments']
+    App\Billing\Application\Invoice\IssueInvoiceHandler: ~
+    App\Billing\Application\Invoice\GetInvoiceHandler: ~
+    App\Billing\Application\Invoice\ListInvoicesHandler: ~
+    App\Billing\Infrastructure\Invoice\DbalInvoiceRepository: ~
+    App\Billing\Infrastructure\Invoice\DbalInvoiceReadRepository: ~
+    App\Billing\Application\Invoice\InvoiceRepository: '@App\Billing\Infrastructure\Invoice\DbalInvoiceRepository'
+    App\Billing\Application\Invoice\InvoiceReadRepository: '@App\Billing\Infrastructure\Invoice\DbalInvoiceReadRepository'
+    UI\Http\Rest\Controller\InvoiceController:
+        tags: ['controller.service_arguments']
+    App\Billing\Application\Document\ArchiveInvoiceDocuments: ~
+    App\Billing\Application\Document\GetInvoicePdfHandler: ~
+    UI\Cli\ArchiveInvoiceDocumentsCommand: ~
+    App\Billing\Infrastructure\Document\GotenbergInvoicePdfRenderer:
+        arguments:
+            $endpoint: '%env(BILLING_PDF_RENDERER_URL)%'
+    App\Billing\Infrastructure\Document\S3InvoiceDocumentStorage:
+        arguments:
+            $endpoint: '%env(BILLING_S3_ENDPOINT)%'
+            $bucket: '%env(BILLING_S3_BUCKET)%'
+            $region: '%env(BILLING_S3_REGION)%'
+            $accessKey: '%env(BILLING_S3_ACCESS_KEY)%'
+            $secretKey: '%env(BILLING_S3_SECRET_KEY)%'
+    App\Billing\Application\Document\InvoicePdfRenderer: '@App\Billing\Infrastructure\Document\GotenbergInvoicePdfRenderer'
+    App\Billing\Application\Document\InvoiceDocumentStorage: '@App\Billing\Infrastructure\Document\S3InvoiceDocumentStorage'
+    App\Billing\Infrastructure\Messaging\BillingOutboxRelay:
+        arguments:
+            $sender: '@messenger.transport.billing_events'
+    UI\Cli\PublishBillingOutboxCommand: ~
+    App\Billing\Infrastructure\Messaging\OrderInvoiceConsumer: ~
+    App\Billing\Application\Document\RequestInvoiceEmailHandler: ~
+    App\Billing\Application\CreditNote\IssueCreditNoteHandler: ~
+    App\Billing\Infrastructure\CreditNote\DbalCreditNoteWriter: ~
+    App\Billing\Application\CreditNote\CreditNoteWriter: '@App\Billing\Infrastructure\CreditNote\DbalCreditNoteWriter'
+    App\Billing\Infrastructure\CreditNote\GetCreditNoteHandler: ~
+    UI\Http\Rest\Controller\CreditNoteController:
+        tags: ['controller.service_arguments']
+parameters:
+    env(BILLING_AMQP_DSN): 'amqp://guest:guest@localhost:5672/%2f'
+    env(BILLING_PDF_RENDERER_URL): ''
+    env(BILLING_S3_ENDPOINT): ''
+    env(BILLING_S3_BUCKET): billing-invoices
+    env(BILLING_S3_REGION): us-east-1
+    env(BILLING_S3_ACCESS_KEY): ''
+    env(BILLING_S3_SECRET_KEY): ''

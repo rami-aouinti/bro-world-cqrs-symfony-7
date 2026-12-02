@@ -273,3 +273,29 @@
 @media(min-width:901px) and (max-width:1150px){.shop-shell .store-appbar{grid-template-columns:minmax(0,1fr) minmax(0,260px) max-content}}
 @media(max-width:900px){.shop-shell .store-appbar{grid-template-columns:minmax(0,1fr) max-content;gap:10px}.shop-shell .store-left{grid-column:1;grid-row:1}.shop-shell .store-right{grid-column:2;grid-row:1}.shop-shell .store-search{grid-column:1/-1;grid-row:2;justify-self:center;max-width:520px}}
 @media(max-width:600px){.shop-shell .store-appbar{grid-template-columns:minmax(0,1fr);padding:10px 12px;gap:8px}.shop-shell .store-left{grid-column:1;grid-row:1}.shop-shell .store-right{grid-column:1;grid-row:2;justify-content:center;min-width:0;flex-wrap:wrap;gap:6px}.shop-shell .store-search{grid-column:1;grid-row:3;max-width:none;height:38px}.shop-shell .store-right .store-icon,.shop-shell .store-right .theme-toggle{width:34px;height:34px;padding:6px}.shop-shell .store-right .bw-language-trigger{width:46px}.shop-shell .bw-language-flag{width:21px;height:14px}.shop-shell .bw-language-chevron{width:9px;height:9px}}
+
+.account-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-block: 0 20px;
+  border-block-end: 1px solid var(--line);
+}
+.account-navigation a {
+  padding-block: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  border-block-end: 2px solid transparent;
+}
+.account-navigation a[aria-current="page"] {
+  color: var(--accent);
+  border-block-end-color: currentColor;
+  font-weight: 700;
+}
+.invoice-entries li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 20px;
+}

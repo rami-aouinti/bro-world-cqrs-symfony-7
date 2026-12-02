@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 final readonly class PublicCatalogController
 {
     private const SELECT='SELECT p.id,p.name,p.cents,p.currency,p.sku,p.description,f.payload FROM catalog_products p LEFT JOIN catalog_feed_products f ON f.product_id=p.id';
-    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger,private \App\Catalog\Application\Media\ManageMedia $media,private \App\Catalog\Application\Bundles\ManageBundles $bundles,private \App\Catalog\Application\Pricing\ManageTiers $tiers,private \App\Catalog\Infrastructure\ReadModel\PublicProductBatch $batch,private \App\Catalog\Infrastructure\ReadModel\SearchCandidateCache $searchCache) {}
+    public function __construct(private Connection $db,private \App\Catalog\Application\Variants\ManageVariants $variants,private \App\Catalog\Application\Content\ManageContent $content,private \App\Catalog\Application\Pricing\ManagePricing $pricing,private \App\Catalog\Infrastructure\ReadModel\ElasticProductIndex $index,private \Psr\Log\LoggerInterface $logger,private \App\Catalog\Application\Media\ManageMedia $media,private \App\Catalog\Application\Bundles\ManageBundles $bundles,private \App\Catalog\Application\Pricing\ManageTiers $tiers,private \App\Catalog\Infrastructure\ReadModel\PublicProductBatch $batch,private \App\Catalog\Infrastructure\ReadModel\SearchCandidateCache $searchCache, private \App\Catalog\Infrastructure\ReadModel\RelatedProductReadModel $relatedProducts) {}
     #[Route('', methods:['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -64,21 +64,63 @@ final readonly class PublicCatalogController
         $batch=$this->batch->load(array_column($items,'id'),$now);
         return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now,$batch[$r['id']]),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string')),'facets'=>['categories'=>$categoryFacets,'brands'=>$brandFacets,'options'=>$optionFacets],'search_engine'=>$engine,'search_truncated'=>$truncated]);
     }
+    #[Route('/batch', methods: ['GET'], priority: 10)]
+    public function batch(Request $request): JsonResponse
+    {
+        $raw = $request->query->getString('ids');
+        $ids = $raw === '' ? [] : explode(',', strtolower($raw));
+        if (count($ids) > 50 || array_filter($ids, static fn(string $id): bool => !Uuid::isValid($id))) {
+            throw new \InvalidArgumentException('Expected up to 50 valid product IDs.');
+        }
+
+        return new JsonResponse(['items' => $this->publicSummaries(array_values(array_unique($ids)), gmdate('Y-m-d H:i:s'), true)]);
+    }
+
+    private function publicSummaries(array $ids, string $now, bool $includeSpecifications = false): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $rows = $this->db->fetchAllAssociative(self::SELECT." WHERE p.status='published' AND p.id IN ($placeholders)", $ids);
+        $byId = array_column($rows, null, 'id');
+        $batch = $this->batch->load(array_keys($byId), $now);
+        $items = [];
+        foreach ($ids as $id) {
+            if (isset($byId[$id])) {
+                $items[] = $this->present($byId[$id], false, $now, $batch[$id], $includeSpecifications);
+            }
+        }
+
+        return $items;
+    }
+
     #[Route('/{id}', methods:['GET'])]
     public function detail(string $id): JsonResponse
     {
         if(!Uuid::isValid($id)) { return new JsonResponse(['error'=>'Product not found'],404); }
         $row=$this->db->fetchAssociative(self::SELECT." WHERE p.id=? AND p.status='published'",[$id]);
-        return $row===false?new JsonResponse(['error'=>'Product not found'],404):new JsonResponse($this->present($row,true,gmdate('Y-m-d H:i:s')));
+        if ($row === false) {
+            return new JsonResponse(['error' => 'Product not found'], 404);
+        }
+
+        $now = gmdate('Y-m-d H:i:s');
+        $product = $this->present($row, true, $now);
+        $excluded = [$row['id'], ...array_column($product['content']['relations'], 'id')];
+        $ids = $this->relatedProducts->findInSharedCategories($row['id'], $excluded);
+        $product['suggestions'] = $this->publicSummaries($ids, $now);
+
+        return new JsonResponse($product);
     }
-    private function present(array $row,bool $detail,string $now,?array $batch=null): array
+    private function present(array $row,bool $detail,string $now,?array $batch=null, bool $includeSpecifications=false): array
     {
         $raw=$row['payload']===null?[]:json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
         unset($row['payload']);
         $row['canonical_path']=\App\Catalog\Application\Content\ProductSeo::path($row['id'],$row['name']);
         if($detail)$row['canonical_url']=\App\Catalog\Application\Content\ProductSeo::origin().$row['canonical_path'];
         $fields=['category','brand','thumbnail','images','rating','discountPercentage','availabilityStatus','tags'];
-        if($detail) { $fields=array_merge($fields,['weight','dimensions','warrantyInformation','shippingInformation','returnPolicy','minimumOrderQuantity']); }
+        if($detail || $includeSpecifications) { $fields=array_merge($fields,['weight','dimensions','warrantyInformation','shippingInformation','returnPolicy','minimumOrderQuantity']); }
         foreach($fields as $key) { if(isset($raw[$key])) { $row[$key]=$raw[$key]; } }
         $row['categories']=$batch!==null?($batch['categories']??[]):$this->db->fetchAllAssociative('SELECT c.id,c.slug,c.name FROM catalog_product_categories pc JOIN catalog_categories c ON c.id=pc.category_id WHERE pc.product_id=? AND c.active=1 ORDER BY c.position,c.name',[$row['id']]);
         $brand=$batch!==null?($batch['brands'][0]??null):$this->db->fetchAssociative('SELECT b.id,b.slug,b.name FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=? AND b.active=1',[$row['id']]);

@@ -5,6 +5,9 @@ services:
         bind:
             $eventStore: '@broadway.event_store.dbal'
     App\User\Infrastructure\ProfileStore: ~
+    App\User\Infrastructure\WishlistStore: ~
+    App\User\Application\Wishlist\GetWishlistHandler: ~
+    App\User\Application\Wishlist\ChangeWishlistHandler: ~
     App\User\Application\UpdateProfileHandler: ~
     App\User\Application\GetProfileHandler: ~
     UI\Http\Rest\Controller\User\:

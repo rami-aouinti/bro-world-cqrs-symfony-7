@@ -25,7 +25,10 @@ function Summary({items,currency,cents,pricing}){const {t}=useLocale();return <s
 export function Cart(){const {t}=useLocale();const {cart,quantity,remove}=useContext(CartContext);return <><h1><T>{"Mon panier"}</T></h1>{!cart.length?<div className="card"><p><T>{"Votre panier est vide."}</T></p><Link className="btn" to="/"><T>{"Découvrir le catalogue"}</T></Link></div>:<div className="commerce-layout"><section className="card">{cart.map(x=><article className="commerce-line" key={x.id}><div><Link to={'/products/'+x.id}><strong>{x.name}</strong></Link><p className="muted">{money(x)} / {t('unité')}</p><label><T>{"Quantité"}</T><input type="number" min="1" max="99" step="1" value={x.quantity} onChange={e=>quantity(x.id,Math.trunc(Number(e.target.value)))}/></label><button className="secondary" onClick={()=>remove(x.id)}><T>{"Supprimer"}</T></button></div><strong>{money({...x,cents:Number(x.cents)*x.quantity})}</strong></article>)}</section><div><Summary items={cart} {...total(cart)}/><Link className="btn checkout-btn" to="/checkout"><T>{"Passer à la caisse →"}</T></Link><p className="muted"><T>{"Prix définitifs vérifiés par le serveur avant paiement."}</T></p></div></div>}</>}
 let kc,init;
 const authListeners=new Set();
-function notifyAuth(){for(const listener of authListeners)listener(Boolean(kc?.authenticated))}
+function currentAccount(){
+ return kc?.authenticated ? JSON.stringify([kc.tokenParsed?.iss,kc.subject]) : null;
+}
+function notifyAuth(){for(const listener of authListeners)listener(currentAccount())}
 function initializeAuth(){
  if(!init){
   kc=new Keycloak({url:'http://localhost:8081',realm:'bro-world',clientId:'platform-web'});
@@ -35,14 +38,20 @@ function initializeAuth(){
  return init;
 }
 export function useShopAuth(){
- const [authenticated,setAuthenticated]=useState(Boolean(kc?.authenticated));
+ const [account,setAccount]=useState(currentAccount);
  const [ready,setReady]=useState(false),[error,setError]=useState('');
- useEffect(()=>{let active=true;authListeners.add(setAuthenticated);initializeAuth().then(()=>{if(active)setReady(true)}).catch(()=>{if(active){setReady(true);setError('Connexion indisponible')}});return()=>{active=false;authListeners.delete(setAuthenticated)}},[]);
+ useEffect(()=>{let active=true;authListeners.add(setAccount);initializeAuth().then(()=>{if(active)setReady(true)}).catch(()=>{if(active){setReady(true);setError('Connexion indisponible')}});return()=>{active=false;authListeners.delete(setAccount)}},[]);
  const action=async(kind)=>{try{setError('');await initializeAuth();const redirectUri=location.origin+location.pathname+location.search;if(kind==='logout')await kc.logout({redirectUri:location.origin+'/'});else if(kind==='register')await kc.register({redirectUri,locale:savedLocale()});else await kc.login({redirectUri,locale:savedLocale()})}catch{setError('Connexion indisponible. Réessayez.')}};
- return {authenticated,ready,error,action};
+ return {authenticated:account!==null,account,ready,error,action};
 }
 async function session(){await initializeAuth();if(!kc.authenticated){await kc.login({redirectUri:location.origin+location.pathname+location.search,locale:savedLocale()});throw new Error('Connexion requise')}await kc.updateToken(30);return kc;}
 export async function call(path,opts={}){const k=await session();return api(path,{...opts,token:k.token})}
+export async function callForAccount(account,path,opts={}){
+ if(!account||currentAccount()!==account)throw new Error('Session changed');
+ await kc.updateToken(30);
+ if(currentAccount()!==account||opts.signal?.aborted)throw new Error('Session changed');
+ return api(path,{...opts,token:kc.token});
+}
 export function useAccountEntries(kind) {
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');

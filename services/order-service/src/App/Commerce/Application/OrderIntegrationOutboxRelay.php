@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace App\Commerce\Application;
 use App\Shared\Contract\Commerce\OrderPaid;
+use App\Shared\Contract\Billing\OrderReadyForInvoicing;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpStamp;
@@ -17,9 +18,15 @@ final readonly class OrderIntegrationOutboxRelay
                 if(!$row) return false;
                 $eventId=(string)$row['event_id'];
                 $payload=json_decode((string)$row['payload'],true,32,JSON_THROW_ON_ERROR);
-                if($row['event_type']!=='order.paid.v1') throw new \RuntimeException('Unsupported integration event type');
-                $message=new OrderPaid((string)$payload['order_id'],(array)$payload['shipping_address'],(string)$payload['paid_at']);
-                $this->sender->send(new Envelope($message,[new AmqpStamp('order.paid.v1',AMQP_NOPARAM,['delivery_mode'=>2,'message_id'=>$eventId])]));
+                $type = (string) $row['event_type'];
+                $message = match ($type) {
+                    'order.paid.v1' => new OrderPaid((string) $payload['order_id'], (array) $payload['shipping_address'], (string) $payload['paid_at']),
+                    OrderReadyForInvoicing::ROUTING_KEY => new OrderReadyForInvoicing((string) $payload['order_id'], (array) $payload['snapshot']),
+                    default => throw new \RuntimeException('Unsupported integration event type'),
+                };
+                $this->sender->send(new Envelope($message, [
+                    new AmqpStamp($type, AMQP_NOPARAM, ['delivery_mode' => 2, 'message_id' => $eventId]),
+                ]));
                 $this->db->executeStatement('UPDATE order_integration_outbox SET published_at=UTC_TIMESTAMP(6),attempts=attempts+1,last_error=NULL WHERE event_id=?',[$eventId]);
                 return true;
             });

@@ -17,3 +17,9 @@ services:
     App\Notification\Infrastructure\ConsumeCommand: ~
     UI\Http\Rest\Controller\NotificationController:
         tags: ['controller.service_arguments']
+    App\Notification\Infrastructure\InvoiceEmailConsumer:
+        arguments:
+            $shopOrigin: '%env(NOTIFICATION_SHOP_ORIGIN)%'
+parameters:
+    env(NOTIFICATION_SHOP_ORIGIN): 'http://localhost:5173'
+    env(MESSENGER_TRANSPORT_DSN): 'amqp://guest:guest@localhost:5672/%2f'
