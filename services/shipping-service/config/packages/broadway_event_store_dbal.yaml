@@ -1,2 +1,10 @@
-broadway_event_store_dbal:
-    connection: default
+services:
+    broadway.event_store.dbal:
+        class: Broadway\EventStore\Dbal\DBALEventStore
+        arguments:
+            - "@doctrine.dbal.default_connection"
+            - "@broadway.serializer.payload"
+            - "@broadway.serializer.metadata"
+            - "events"
+            - true
+            - "@broadway.uuid.converter"
