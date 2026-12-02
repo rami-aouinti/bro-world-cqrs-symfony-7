@@ -30,35 +30,36 @@ final readonly class ShipmentOutboxRelay
 
         try {
             return $this->db->transactional(function () use (&$attemptedEventId): bool {
-            $row = $this->db->fetchAssociative(
-                'SELECT o.event_id
-                 FROM order_shipment_outbox o
-                 WHERE o.published_at IS NULL
-                 ORDER BY o.created_at, o.event_id
-                 LIMIT 1
-                 FOR UPDATE'
-            );
+                $row = $this->db->fetchAssociative(
+                    'SELECT event_id
+                     FROM order_shipment_outbox
+                     WHERE published_at IS NULL
+                     ORDER BY created_at, event_id
+                     LIMIT 1
+                     FOR UPDATE'
+                );
 
-            if (!$row) {
-                return false;
-            }
+                if (!$row) {
+                    return false;
+                }
 
-            $eventId = (string) $row['event_id'];
-            $attemptedEventId = $eventId;
-            $this->sender->send(new Envelope(
-                new ShipmentEventReceived($eventId),
-                [new AmqpStamp('shipment.received.v1', AMQP_NOPARAM, [
-                    'delivery_mode' => 2,
-                    'message_id' => $eventId,
-                ])]
-            ));
+                $eventId = (string) $row['event_id'];
+                $attemptedEventId = $eventId;
 
-            $this->db->executeStatement(
-                'UPDATE order_shipment_outbox
-                 SET published_at = UTC_TIMESTAMP(6), attempts = attempts + 1, last_error = NULL
-                 WHERE event_id = ?',
-                [$eventId]
-            );
+                $this->sender->send(new Envelope(
+                    new ShipmentEventReceived($eventId),
+                    [new AmqpStamp('shipment.received.v1', AMQP_NOPARAM, [
+                        'delivery_mode' => 2,
+                        'message_id' => $eventId,
+                    ])]
+                ));
+
+                $this->db->executeStatement(
+                    'UPDATE order_shipment_outbox
+                     SET published_at = UTC_TIMESTAMP(6), attempts = attempts + 1, last_error = NULL
+                     WHERE event_id = ?',
+                    [$eventId]
+                );
 
                 return true;
             });
