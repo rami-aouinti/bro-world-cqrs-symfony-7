@@ -880,5 +880,9 @@
   "payment.lab.refundAmount": "Montant à rembourser (centimes)",
   "payment.lab.refundHistory": "Historique des remboursements",
   "payment.lab.refunded": "Remboursé",
-  "payment.lab.failed": "Échec"
+  "payment.lab.failed": "Échec",
+  "checkout.demoMethod": "Paiement de démonstration",
+  "checkout.demoApprove": "Simuler un paiement accepté",
+  "checkout.demoDecline": "Simuler un paiement refusé",
+  "checkout.demoOptional": "Une carte de démonstration enregistrée est facultative. Aucun débit réel."
 }

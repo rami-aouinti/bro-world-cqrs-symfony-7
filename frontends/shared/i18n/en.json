@@ -880,5 +880,9 @@
   "payment.lab.refundAmount": "Refund amount (cents)",
   "payment.lab.refundHistory": "Refund history",
   "payment.lab.refunded": "Refunded",
-  "payment.lab.failed": "Failed"
+  "payment.lab.failed": "Failed",
+  "checkout.demoMethod": "Demo payment",
+  "checkout.demoApprove": "Simulate successful payment",
+  "checkout.demoDecline": "Simulate declined payment",
+  "checkout.demoOptional": "A saved demo card is optional. No real charge."
 }

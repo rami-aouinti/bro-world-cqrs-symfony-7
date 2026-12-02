@@ -940,5 +940,9 @@
   "payment.lab.refundAmount": "مبلغ الاسترداد بالسنت",
   "payment.lab.refundHistory": "سجل الاسترداد",
   "payment.lab.refunded": "تم الاسترداد",
-  "payment.lab.failed": "فشل"
+  "payment.lab.failed": "فشل",
+  "checkout.demoMethod": "دفع تجريبي",
+  "checkout.demoApprove": "محاكاة دفع ناجح",
+  "checkout.demoDecline": "محاكاة دفع مرفوض",
+  "checkout.demoOptional": "البطاقة التجريبية المحفوظة اختيارية. لا يتم خصم أموال حقيقية."
 }

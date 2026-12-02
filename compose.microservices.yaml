@@ -1425,6 +1425,16 @@ services:
       payment-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
+  payment-reconciliation:
+    image: bro-world/payment-service:local
+    profiles: [commerce]
+    environment: *payment-env
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["while true; do php bin/console app:payment:sandbox:reconcile --no-interaction || sleep 15; sleep 60; done"]
+    depends_on:
+      payment-service: {condition: service_healthy}
+    restart: unless-stopped
+    stop_grace_period: 30s
   order-shipment-consumer:
     image: bro-world/order-service:local
     profiles: [commerce]

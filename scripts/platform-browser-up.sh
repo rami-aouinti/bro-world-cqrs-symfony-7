@@ -45,7 +45,7 @@ for service in "${services[@]}"; do
 done
 workers=(catalog-worker catalog-outbox inventory-worker inventory-outbox
     order-payment-consumer order-shipment-consumer order-integration-outbox
-    payment-outbox shipping-worker shipping-outbox shipping-integration-outbox)
+    payment-outbox payment-reconciliation shipping-worker shipping-outbox shipping-integration-outbox)
 
 "${dc[@]}" build "${apis[@]}" admin shop
 "${dc[@]}" up -d --wait "${databases[@]}" rabbitmq redis elasticsearch keycloak

@@ -880,5 +880,9 @@
   "payment.lab.refundAmount": "Erstattungsbetrag (Cent)",
   "payment.lab.refundHistory": "Erstattungsverlauf",
   "payment.lab.refunded": "Erstattet",
-  "payment.lab.failed": "Fehlgeschlagen"
+  "payment.lab.failed": "Fehlgeschlagen",
+  "checkout.demoMethod": "Demo-Zahlung",
+  "checkout.demoApprove": "Erfolgreiche Zahlung simulieren",
+  "checkout.demoDecline": "Abgelehnte Zahlung simulieren",
+  "checkout.demoOptional": "Eine gespeicherte Demokarte ist optional. Keine echte Abbuchung."
 }
