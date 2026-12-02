@@ -64,6 +64,7 @@ final readonly class ShipmentWebhookController
             || !is_string($data['occurred_at'] ?? null)
             || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/', $data['occurred_at'])
             || (isset($data['tracking_number']) && (!is_string($data['tracking_number']) || trim($data['tracking_number']) === '' || strlen($data['tracking_number']) > 120))
+            || (($data['event_type'] ?? null) === 'shipment.shipped' && (!is_string($data['tracking_number'] ?? null) || trim($data['tracking_number']) === '' || strlen($data['tracking_number']) > 120))
         ) {
             return new JsonResponse(['error' => 'Invalid shipment event payload'], 400);
         }
