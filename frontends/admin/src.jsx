@@ -35,7 +35,26 @@ function CommerceList({type}){
   const [query,setQuery]=useState(''),[status,setStatus]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState(null);
   const d=useData('/api/'+type+'/admin');
   const detail=useData(isOrder&&selected?.id?'/api/orders/admin/'+encodeURIComponent(selected.id):null);
+  const paymentDetail=useData(isOrder&&selected?.id?'/api/payments/admin/'+encodeURIComponent(selected.id):null);
+  const [refundCents,setRefundCents]=useState(''),[refundBusy,setRefundBusy]=useState(false),[refundError,setRefundError]=useState(''),[refundMessage,setRefundMessage]=useState(''),[refundKey,setRefundKey]=useState(()=>crypto.randomUUID());
   const detailRecord=isOrder?detail.data:selected;
+  useEffect(()=>{if(paymentDetail.data){const remaining=Math.max(0,Number(paymentDetail.data.captured_cents)-Number(paymentDetail.data.refunded_cents));setRefundCents(String(remaining));}},[paymentDetail.data?.order_id,paymentDetail.data?.version]);
+  const submitRefund=async()=>{
+    const remaining=Number(paymentDetail.data?.captured_cents)-Number(paymentDetail.data?.refunded_cents);
+    const amount=refundCents===''?remaining:Number(refundCents);
+    if(!Number.isSafeInteger(amount)||amount<1||amount>remaining){setRefundError('Saisissez un montant valide dans la limite du solde remboursable.');return;}
+    if(!confirm('Confirmer le remboursement de '+money({cents:amount,currency:paymentDetail.data.currency})+' ?'))return;
+    setRefundBusy(true);setRefundError('');setRefundMessage('');
+    try{
+      await call('/api/payments/admin/'+encodeURIComponent(selected.id)+'/refund',{method:'POST',body:{cents:amount},headers:{'Idempotency-Key':refundKey}});
+      setRefundMessage('Remboursement enregistré.');
+      setRefundKey(crypto.randomUUID());
+      paymentDetail.refresh();
+      detail.refresh();
+      d.refresh();
+    }catch(error){setRefundError(error.message);}
+    finally{setRefundBusy(false);}
+  };
   const rows=Array.isArray(d.data?.items)?d.data.items:[];
   const statuses=[...new Set(rows.map(item=>String(item.status||'unknown')))].sort();
   const filtered=rows.filter(item=>{
@@ -64,7 +83,7 @@ function CommerceList({type}){
             <td><strong>{item.id||item.order_id||'—'}</strong></td>
             <td>{item.customer_name||item.customer_email||'—'}</td>
             <td>{money(item)}</td><td><StatusBadge status={item.status}/></td><td>{dateLabel(item.created_at)}</td>
-            <td><Button size="sm" variant="secondary" onClick={()=>setSelected(item)}>Détails</Button></td>
+            <td><Button size="sm" variant="secondary" onClick={()=>{setSelected(item);setRefundCents('');setRefundError('');setRefundMessage('');setRefundKey(crypto.randomUUID())}}>Détails</Button></td>
           </tr>)}
         </tbody></table>
         {filtered.length===0&&<div className="commerce-no-results"><strong>Aucune commande trouvée</strong><span>Modifiez la recherche ou le filtre de statut.</span></div>}
@@ -73,6 +92,15 @@ function CommerceList({type}){
           <div className="commerce-detail__heading"><div><p className="ui-page-header__eyebrow">FICHE {isOrder?'COMMANDE':'PAIEMENT'}</p><h2>{selected.id||selected.order_id||'Détail'}</h2></div><button className="secondary commerce-close" onClick={()=>setSelected(null)} aria-label="Fermer le détail">×</button></div>
           {isOrder&&<State data={detail.data} error={detail.error}/>}
           {detailRecord&&<><div className="commerce-detail__summary"><span>Statut actuel</span><StatusBadge status={detailRecord.status}/><strong>{money(detailRecord)}</strong><small>Créée le {dateLabel(detailRecord.created_at)}</small></div>
+          {isOrder&&<section className="commerce-payment-panel"><h3>Paiement</h3><State data={paymentDetail.data} error={paymentDetail.error}/>{paymentDetail.data&&<>
+            <div className="commerce-payment-metrics"><span>État <strong>{paymentDetail.data.status}</strong></span><span>Capturé <strong>{money({cents:paymentDetail.data.captured_cents,currency:paymentDetail.data.currency})}</strong></span><span>Remboursé <strong>{money({cents:paymentDetail.data.refunded_cents,currency:paymentDetail.data.currency})}</strong></span></div>
+            {['captured','partially_refunded'].includes(paymentDetail.data.status)&&Number(paymentDetail.data.captured_cents)>Number(paymentDetail.data.refunded_cents)&&<form className="commerce-refund-form" onSubmit={event=>{event.preventDefault();submitRefund()}}>
+              <label>Montant à rembourser (centimes)<input type="number" min="1" max={Number(paymentDetail.data.captured_cents)-Number(paymentDetail.data.refunded_cents)} step="1" value={refundCents} onChange={event=>{setRefundCents(event.target.value);setRefundKey(crypto.randomUUID())}}/></label>
+              <Button disabled={refundBusy||!refundCents} loading={refundBusy}>Rembourser</Button>
+              {refundMessage&&<p className="notice" role="status">{refundMessage}</p>}{refundError&&<p className="error" role="alert">{refundError}</p>}
+            </form>}
+            <h4>Journal du paiement</h4>{paymentDetail.data.history?.length?<ol className="commerce-history">{paymentDetail.data.history.map(event=><li key={event.version}><strong>{event.status}</strong><span>{dateLabel(event.occurred_at)} · {event.cents>0?money({cents:event.cents,currency:paymentDetail.data.currency}):'—'} · version {event.version}</span></li>)}</ol>:<p className="dashboard-footnote">Aucun événement de paiement enregistré.</p>}
+          </>}</section>}
           <h3>Informations disponibles</h3>
           <dl className="commerce-detail__fields">{Object.entries(detailRecord).filter(([key,value])=>!['id','order_id','status','cents','currency','created_at','payment_history'].includes(key)&&!/(password|token|secret|authorization|card.?number|cvv|cvc)/i.test(key)&&value!==null&&value!==undefined).map(([key,value])=><div key={key}><dt>{fieldLabel(key)}</dt><dd>{typeof value==='object'?<pre>{formatValue(value)}</pre>:formatValue(value)}</dd></div>)}</dl>
           {isOrder&&<><h3>Historique des paiements</h3>{detailRecord.payment_history?.length?<ol className="commerce-history">{detailRecord.payment_history.map(event=><li key={event.event_id||event.aggregate_version}><strong>{event.status||event.type||'Événement'}</strong><span>{dateLabel(event.occurred_at)} · version {event.aggregate_version??'—'}</span></li>)}</ol>:<p className="dashboard-footnote">Aucun événement de paiement reçu pour cette commande.</p>}</>}
