@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\App\Commerce\Shipping;
 
+use App\Commerce\Shipping\ShipmentTransitionPolicy;
 use App\Commerce\Shipping\Messaging\ShipmentEventInboxHandler;
 use App\Commerce\Shipping\Messaging\ShipmentEventReceived;
 use Doctrine\DBAL\Connection;
