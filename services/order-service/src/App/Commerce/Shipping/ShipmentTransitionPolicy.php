@@ -17,7 +17,7 @@ final class ShipmentTransitionPolicy
 
     public function evaluate(?string $current, string $target): string
     {
-        if (!isset(self::RANKS[$target])) {
+        if (!isset(self::RANKS[$target]) || ($current !== null && !isset(self::RANKS[$current]))) {
             return self::IGNORE;
         }
 
