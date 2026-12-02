@@ -23,7 +23,7 @@ final readonly class OrderPaidHandler
         $shipmentId=Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:shipment:'.$orderId)->toString();
         $now=gmdate('Y-m-d H:i:s.u');
         $this->db->transactional(function()use($shipmentId,$orderId,$address,$now):void {
-            $this->db->executeStatement("INSERT INTO shipments(id,order_id,status,shipping_address,created_at,updated_at) VALUES(?,?,'preparing',?,?,?) ON DUPLICATE KEY UPDATE order_id=VALUES(order_id)",[$shipmentId,$orderId,json_encode($address,JSON_THROW_ON_ERROR),$now,$now]);
+            $this->db->executeStatement("INSERT INTO shipments(id,order_id,status,shipping_address,created_at,updated_at) VALUES(?,?,'preparing',?,?,?) ON DUPLICATE KEY UPDATE order_id=VALUES(order_id)",[$shipmentId,$orderId,json_encode($address,JSON_THROW_ON_ERROR),$paidAt,$now]);
             $this->db->executeStatement("UPDATE shipment_outbox o INNER JOIN shipment_events e ON e.id=o.event_id SET o.published_at=NULL,o.last_error=NULL WHERE e.order_id=? AND e.processing_status='deferred'",[$orderId]);
         });
     }
