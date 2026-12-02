@@ -42,6 +42,20 @@ services:
       - name: order-api
         paths: [/api/orders]
         strip_path: false
+  - name: shipping-service
+    url: http://shipping-service:8080
+    connect_timeout: 3000
+    read_timeout: 15000
+    write_timeout: 15000
+    retries: 0
+    routes:
+      - name: shipping-api
+        paths: [/api/shipments]
+        strip_path: false
+      - name: shipping-webhooks
+        paths: [/api/webhooks/shipping]
+        methods: [POST]
+        strip_path: false
   - name: payment-service
     url: http://payment-service:8080
     retries: 0
