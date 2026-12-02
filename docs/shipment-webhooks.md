@@ -32,8 +32,8 @@ Allowed event types are `shipment.preparing`, `shipment.shipped`, and `shipment.
 - The unique `(source, external_event_id)` key makes retries idempotent. Reusing an event ID with a different normalized payload returns HTTP 409.
 - A dispatch failure returns HTTP 503; retry the same event ID and body.
 - The `order-worker` service consumes the queue in the `commerce` compose profile.
-- The handler locks the event and order, applies only legal transitions on paid orders, rejects stale/out-of-order events, and writes shipment history in the same database transaction.
-- Unsupported transitions are retained with `processing_status=ignored` and a diagnostic reason; they are not silently discarded.
+- The handler locks the event and order, applies only legal transitions on paid orders, rejects stale events, defers valid future transitions until their prerequisites arrive, and writes shipment history in the same database transaction.
+- Unsupported or regressive transitions are retained with `processing_status=ignored`; valid but premature transitions use `processing_status=deferred` and are replayed after a preceding transition is applied.
 - Shipment metadata becomes immutable after carrier handoff.
 
 Run the commerce migration service before starting the webhook flow:
