@@ -1,0 +1,878 @@
+[
+  {
+    "file": "admin/blog.jsx",
+    "line": 46,
+    "kind": "raw-attribute",
+    "value": "Aperçu de la page"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 48,
+    "kind": "raw-text",
+    "value": "· /pages/"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 133,
+    "kind": "raw-attribute",
+    "value": "Blog & CMS"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 133,
+    "kind": "raw-attribute",
+    "value": "Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop."
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 148,
+    "kind": "raw-text",
+    "value": "Révision"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 148,
+    "kind": "raw-expression",
+    "value": "Archivée"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 148,
+    "kind": "raw-expression",
+    "value": "En ligne"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 148,
+    "kind": "raw-expression",
+    "value": "Hors ligne"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 167,
+    "kind": "raw-text",
+    "value": "v"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 167,
+    "kind": "raw-text",
+    "value": "UTC ·"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 168,
+    "kind": "raw-text",
+    "value": "· depuis v"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 186,
+    "kind": "raw-attribute",
+    "value": "Aucune page"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 189,
+    "kind": "raw-text",
+    "value": "/pages/"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 191,
+    "kind": "raw-expression",
+    "value": "Archivée"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 191,
+    "kind": "raw-expression",
+    "value": "En ligne · brouillon modifié"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 191,
+    "kind": "raw-expression",
+    "value": "En ligne"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 191,
+    "kind": "raw-expression",
+    "value": "Brouillon"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 198,
+    "kind": "raw-attribute",
+    "value": "Pagination"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 200,
+    "kind": "raw-text",
+    "value": "Page"
+  },
+  {
+    "file": "admin/blog.jsx",
+    "line": 200,
+    "kind": "raw-text",
+    "value": "pages éditoriales"
+  },
+  {
+    "file": "admin/bundles.jsx",
+    "line": 8,
+    "kind": "missing-key",
+    "value": ""
+  },
+  {
+    "file": "admin/calendar.jsx",
+    "line": 12,
+    "kind": "raw-attribute",
+    "value": "Calendrier commercial"
+  },
+  {
+    "file": "admin/calendar.jsx",
+    "line": 12,
+    "kind": "raw-attribute",
+    "value": "Consultez les dates de début et de fin des coupons renvoyés par le service de commandes."
+  },
+  {
+    "file": "admin/command-palette.jsx",
+    "line": 18,
+    "kind": "raw-text",
+    "value": "Ctrl K"
+  },
+  {
+    "file": "admin/configuration.jsx",
+    "line": 73,
+    "kind": "raw-attribute",
+    "value": "Configuration de la boutique"
+  },
+  {
+    "file": "admin/configuration.jsx",
+    "line": 73,
+    "kind": "raw-attribute",
+    "value": "Préparez vos modifications, prévisualisez-les et publiez-les."
+  },
+  {
+    "file": "admin/configuration.jsx",
+    "line": 113,
+    "kind": "raw-text",
+    "value": "· https://cdn.simpleicons.org/identifiant/RRGGBB"
+  },
+  {
+    "file": "admin/configuration.jsx",
+    "line": 147,
+    "kind": "raw-text",
+    "value": "v"
+  },
+  {
+    "file": "admin/configuration.jsx",
+    "line": 147,
+    "kind": "raw-text",
+    "value": "UTC ·"
+  },
+  {
+    "file": "admin/configuration.jsx",
+    "line": 148,
+    "kind": "raw-text",
+    "value": "v"
+  },
+  {
+    "file": "admin/content.jsx",
+    "line": 7,
+    "kind": "raw-text",
+    "value": "Cross-selling"
+  },
+  {
+    "file": "admin/content.jsx",
+    "line": 7,
+    "kind": "raw-text",
+    "value": "Up-selling"
+  },
+  {
+    "file": "admin/content.jsx",
+    "line": 7,
+    "kind": "raw-text",
+    "value": "j"
+  },
+  {
+    "file": "admin/media.jsx",
+    "line": 6,
+    "kind": "raw-text",
+    "value": "KiB"
+  },
+  {
+    "file": "admin/media.jsx",
+    "line": 6,
+    "kind": "raw-text",
+    "value": "KiB"
+  },
+  {
+    "file": "admin/payments.jsx",
+    "line": 23,
+    "kind": "raw-attribute",
+    "value": "Transactions de paiement"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 36,
+    "kind": "raw-attribute",
+    "value": "Chargement des données…"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 37,
+    "kind": "raw-attribute",
+    "value": "Pagination"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 39,
+    "kind": "raw-attribute",
+    "value": "Produits"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 39,
+    "kind": "raw-attribute",
+    "value": "Gérez le catalogue, les prix et les statuts de publication."
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 39,
+    "kind": "raw-attribute",
+    "value": "Nom"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 39,
+    "kind": "raw-attribute",
+    "value": "Prix en centimes"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 39,
+    "kind": "raw-attribute",
+    "value": "Statut"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 40,
+    "kind": "raw-attribute",
+    "value": "CATALOGUE / PRODUIT"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 40,
+    "kind": "raw-attribute",
+    "value": "Modifiez les informations, le prix et le cycle de publication."
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 41,
+    "kind": "raw-attribute",
+    "value": "Inventaire"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 41,
+    "kind": "raw-attribute",
+    "value": "Consultez les produits et pilotez les niveaux de stock."
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 41,
+    "kind": "raw-attribute",
+    "value": "UUID produit"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 42,
+    "kind": "raw-attribute",
+    "value": "LOGISTIQUE"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 42,
+    "kind": "raw-attribute",
+    "value": "Stock"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 43,
+    "kind": "raw-attribute",
+    "value": "PARTENAIRES"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 43,
+    "kind": "raw-attribute",
+    "value": "Fournisseurs"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 43,
+    "kind": "raw-attribute",
+    "value": "Centralisez les coordonnées et les informations de vos fournisseurs."
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 43,
+    "kind": "raw-expression",
+    "value": "Modifier"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 43,
+    "kind": "raw-expression",
+    "value": "Nouveau"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 43,
+    "kind": "raw-text",
+    "value": "fournisseur"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 43,
+    "kind": "raw-text",
+    "value": "Email"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 44,
+    "kind": "raw-attribute",
+    "value": "IDENTITÉS"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 44,
+    "kind": "raw-attribute",
+    "value": "Utilisateurs"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 44,
+    "kind": "raw-attribute",
+    "value": "Consultez les profils applicatifs. Les comptes, rôles et mots de passe restent gérés dans Keycloak."
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 44,
+    "kind": "raw-text",
+    "value": "ID profil"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 114,
+    "kind": "raw-text",
+    "value": "↻ Actualiser"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 118,
+    "kind": "raw-text",
+    "value": "résultat(s) affiché(s)"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 131,
+    "kind": "raw-text",
+    "value": "Modifiez la recherche ou le filtre de statut."
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 133,
+    "kind": "raw-attribute",
+    "value": "Détail de l'opération"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 134,
+    "kind": "raw-text",
+    "value": "FICHE"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 134,
+    "kind": "raw-expression",
+    "value": "COMMANDE"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 134,
+    "kind": "raw-expression",
+    "value": "PAIEMENT"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 134,
+    "kind": "raw-expression",
+    "value": "Détail"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 134,
+    "kind": "raw-attribute",
+    "value": "Fermer le détail"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 136,
+    "kind": "raw-text",
+    "value": "Créée le"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 137,
+    "kind": "raw-attribute",
+    "value": "Ex. Demande du client avant préparation"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 141,
+    "kind": "raw-text",
+    "value": "Montant à rembourser (centimes)"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 145,
+    "kind": "raw-text",
+    "value": "· version"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 147,
+    "kind": "raw-text",
+    "value": "ligne(s) dans cette commande"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 147,
+    "kind": "raw-expression",
+    "value": "Article"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 147,
+    "kind": "raw-expression",
+    "value": "Référence indisponible"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 147,
+    "kind": "raw-text",
+    "value": "· Qté"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 149,
+    "kind": "raw-text",
+    "value": "Quantité :"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 153,
+    "kind": "raw-attribute",
+    "value": "DHL, DPD, UPS…"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 153,
+    "kind": "raw-attribute",
+    "value": "Référence de suivi"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 154,
+    "kind": "raw-expression",
+    "value": "Enregistrement…"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 154,
+    "kind": "raw-expression",
+    "value": "Démarrer la préparation"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 154,
+    "kind": "raw-expression",
+    "value": "Confirmer l’expédition"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 154,
+    "kind": "raw-expression",
+    "value": "Confirmer la livraison"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 154,
+    "kind": "raw-text",
+    "value": "Expédiée le"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 154,
+    "kind": "raw-text",
+    "value": "Livrée le"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 157,
+    "kind": "raw-expression",
+    "value": "Création"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 157,
+    "kind": "raw-expression",
+    "value": "Transporteur non renseigné"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 158,
+    "kind": "raw-text",
+    "value": "· reçu"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 158,
+    "kind": "raw-text",
+    "value": "· source"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 160,
+    "kind": "raw-expression",
+    "value": "Création"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 160,
+    "kind": "raw-expression",
+    "value": "Administrateur"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 160,
+    "kind": "raw-expression",
+    "value": "Système"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 161,
+    "kind": "raw-expression",
+    "value": "Événement"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 161,
+    "kind": "raw-text",
+    "value": "· version"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 185,
+    "kind": "raw-attribute",
+    "value": "BRO WORLD / OPERATIONS"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 185,
+    "kind": "raw-attribute",
+    "value": "Command Center"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 185,
+    "kind": "raw-attribute",
+    "value": "Vue opérationnelle du catalogue, des commandes, des paiements et des identités."
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 188,
+    "kind": "raw-expression",
+    "value": "Produits au total"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 188,
+    "kind": "raw-expression",
+    "value": "Chargement du catalogue"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 189,
+    "kind": "raw-expression",
+    "value": "Commandes retournées par le service"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 189,
+    "kind": "raw-expression",
+    "value": "Chargement des commandes"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 190,
+    "kind": "raw-expression",
+    "value": "Opérations retournées par le service"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 190,
+    "kind": "raw-expression",
+    "value": "Chargement des paiements"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 191,
+    "kind": "raw-expression",
+    "value": "Profils au total"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 191,
+    "kind": "raw-expression",
+    "value": "Chargement des profils"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 196,
+    "kind": "raw-expression",
+    "value": "Commande"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 200,
+    "kind": "raw-expression",
+    "value": "Paiement"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 209,
+    "kind": "raw-text",
+    "value": "Modules de gestion"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 213,
+    "kind": "raw-text",
+    "value": "B"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 213,
+    "kind": "raw-text",
+    "value": "Bro World"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 213,
+    "kind": "raw-text",
+    "value": "CONTROL CENTER"
+  },
+  {
+    "file": "admin/src.jsx",
+    "line": 213,
+    "kind": "raw-text",
+    "value": "Shop ↗"
+  },
+  {
+    "file": "admin/variants.jsx",
+    "line": 10,
+    "kind": "raw-text",
+    "value": "combinaison(s) à créer"
+  },
+  {
+    "file": "admin/variants.jsx",
+    "line": 10,
+    "kind": "raw-expression",
+    "value": "Projection en cours"
+  },
+  {
+    "file": "admin/variants.jsx",
+    "line": 10,
+    "kind": "raw-expression",
+    "value": "En attente"
+  },
+  {
+    "file": "admin/workspace.jsx",
+    "line": 21,
+    "kind": "raw-attribute",
+    "value": "Mon espace de travail"
+  },
+  {
+    "file": "admin/workspace.jsx",
+    "line": 21,
+    "kind": "raw-attribute",
+    "value": "Réorganisez les widgets par glisser-déposer ou avec les boutons. Préférences locales."
+  },
+  {
+    "file": "shop/commerce.jsx",
+    "line": 24,
+    "kind": "raw-text",
+    "value": "Coupon"
+  },
+  {
+    "file": "shop/commerce.jsx",
+    "line": 75,
+    "kind": "raw-attribute",
+    "value": "Moyens de paiement"
+  },
+  {
+    "file": "shop/footer.jsx",
+    "line": 10,
+    "kind": "raw-text",
+    "value": "WhatsApp-Service"
+  },
+  {
+    "file": "shop/footer.jsx",
+    "line": 10,
+    "kind": "raw-text",
+    "value": "WhatsApp ·"
+  },
+  {
+    "file": "shop/footer.jsx",
+    "line": 10,
+    "kind": "raw-text",
+    "value": "Social Media"
+  },
+  {
+    "file": "shop/footer.jsx",
+    "line": 10,
+    "kind": "raw-attribute",
+    "value": "Versandpartner"
+  },
+  {
+    "file": "shop/footer.jsx",
+    "line": 10,
+    "kind": "raw-attribute",
+    "value": "Zahlungsarten"
+  },
+  {
+    "file": "shop/footer.jsx",
+    "line": 10,
+    "kind": "raw-attribute",
+    "value": "Retour en haut"
+  },
+  {
+    "file": "shop/recent-products.jsx",
+    "line": 15,
+    "kind": "raw-attribute",
+    "value": "Récemment consultés"
+  },
+  {
+    "file": "shop/recent-products.jsx",
+    "line": 15,
+    "kind": "raw-attribute",
+    "value": "Historique de cette session de navigation."
+  },
+  {
+    "file": "shop/recent-products.jsx",
+    "line": 15,
+    "kind": "raw-attribute",
+    "value": "Aucun produit consulté"
+  },
+  {
+    "file": "shop/recent-products.jsx",
+    "line": 15,
+    "kind": "raw-attribute",
+    "value": "Aucun produit disponible"
+  },
+  {
+    "file": "shop/recommendations.jsx",
+    "line": 13,
+    "kind": "raw-text",
+    "value": "DANS LA MÊME CATÉGORIE"
+  },
+  {
+    "file": "shop/recommendations.jsx",
+    "line": 13,
+    "kind": "raw-text",
+    "value": "Vous aimerez peut-être aussi"
+  },
+  {
+    "file": "shop/src.jsx",
+    "line": 59,
+    "kind": "raw-attribute",
+    "value": "Aucun produit trouvé"
+  },
+  {
+    "file": "shop/src.jsx",
+    "line": 59,
+    "kind": "raw-attribute",
+    "value": "Essayez une autre recherche ou modifiez vos filtres."
+  },
+  {
+    "file": "shared/components/Calendar.jsx",
+    "line": 12,
+    "kind": "raw-attribute",
+    "value": "Aucun événement"
+  },
+  {
+    "file": "shared/components/DataTable.jsx",
+    "line": 6,
+    "kind": "raw-attribute",
+    "value": "Aucun résultat"
+  },
+  {
+    "file": "shared/components/ImageDropzone.jsx",
+    "line": 8,
+    "kind": "raw-text",
+    "value": "KiB"
+  },
+  {
+    "file": "shared/components/StatusChart.jsx",
+    "line": 7,
+    "kind": "raw-attribute",
+    "value": "Aucune donnée"
+  },
+  {
+    "file": "shared/components/StatusChart.jsx",
+    "line": 7,
+    "kind": "raw-text",
+    "value": "transactions"
+  },
+  {
+    "file": "shared/components/TextEditor.jsx",
+    "line": 6,
+    "kind": "raw-attribute",
+    "value": "Insertion de texte"
+  },
+  {
+    "file": "shared/components/TextEditor.jsx",
+    "line": 6,
+    "kind": "raw-text",
+    "value": "Paragraphe"
+  },
+  {
+    "file": "shared/components/TextEditor.jsx",
+    "line": 6,
+    "kind": "raw-text",
+    "value": "Puce"
+  },
+  {
+    "file": "shared/components/TextEditor.jsx",
+    "line": 6,
+    "kind": "raw-text",
+    "value": "Séparateur"
+  },
+  {
+    "file": "shared/components/TextEditor.jsx",
+    "line": 6,
+    "kind": "raw-text",
+    "value": "Texte brut · aperçu sécurisé"
+  },
+  {
+    "file": "shared/ui.jsx",
+    "line": 40,
+    "kind": "missing-key",
+    "value": "Unknown"
+  }
+]
