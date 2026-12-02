@@ -15,9 +15,19 @@ data:
         read_timeout: 15000
         write_timeout: 15000
         routes:
+          {{- if eq $name "shipping" }}
+          - name: shipping-api
+            paths: [/api/shipments]
+            strip_path: false
+          - name: shipping-webhooks
+            paths: [/api/webhooks/shipping]
+            methods: [POST]
+            strip_path: false
+          {{- else }}
           - name: {{ $name }}-api
             paths: [/api/{{ if eq $name "user" }}users{{ else }}{{ $name }}{{ end }}]
             strip_path: false
+          {{- end }}
     {{- end }}
     plugins:
       - name: correlation-id
