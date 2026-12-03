@@ -133,7 +133,7 @@ final class ElasticProductIndex implements ProductSearchInterface
             $result = $this->client->search(['client'=>['timeout'=>3,'connect_timeout'=>1],'body'=>$body]);
             $pit = $result['pit_id'] ?? $pit;
             if (($result['timed_out'] ?? false) || ($result['_shards']['failed'] ?? 0) > 0) {
-                throw new \\RuntimeException('Incomplete Elasticsearch response');
+                throw new \RuntimeException('Incomplete Elasticsearch response');
             }
             $hits = $result['hits']['hits'];
             $hasNext = count($hits) > $limit;
@@ -141,7 +141,7 @@ final class ElasticProductIndex implements ProductSearchInterface
             if (!$hasNext) { $this->closeCursor($pit); }
             return ['items'=>array_column($hits,'_source'),'limit'=>$limit,'hasNext'=>$hasNext,
                 'pit'=>$hasNext?$pit:null,'after'=>$hasNext?$hits[count($hits)-1]['sort']:null];
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             $this->closeCursor($pit);
             throw $e;
         }
@@ -150,6 +150,6 @@ final class ElasticProductIndex implements ProductSearchInterface
     private function closeCursor(string $pit): void
     {
         try { $this->client->closePointInTime(['body'=>['id'=>$pit]]); }
-        catch (\\Exception) { /* Elasticsearch expires abandoned contexts after one minute. */ }
+        catch (\Exception) { /* Elasticsearch expires abandoned contexts after one minute. */ }
     }
 }
