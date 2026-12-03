@@ -7,7 +7,7 @@ namespace App\Catalog\Infrastructure\ReadModel;
 use App\Catalog\Application\Query\ProductReadRepositoryInterface;
 use App\Shared\Domain\Exception\NotFoundException;
 use Doctrine\DBAL\Connection;
-use App\Catalog\Application\Query\ProductPageQuery;
+use App\Catalog\Application\Query\{ProductPageQuery,ProductFilterExpression};
 
 final class ProductReadRepository implements ProductReadRepositoryInterface
 {
@@ -38,6 +38,7 @@ final class ProductReadRepository implements ProductReadRepositoryInterface
         }
         if ($query->minCents !== null) { $conditions[] = 'cents >= ?'; $params[] = $query->minCents; }
         if ($query->maxCents !== null) { $conditions[] = 'cents <= ?'; $params[] = $query->maxCents; }
+        if ($query->expression !== null) { $conditions[] = ProductFilterExpression::sql($query->expression,$params); }
         $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
         $order = match ($query->sort) { 'price_asc' => 'cents ASC, id ASC', 'price_desc' => 'cents DESC, id ASC', 'name_desc' => 'name DESC, id ASC', default => 'name ASC, id ASC' };
         $offset = ($query->page - 1) * $query->limit;

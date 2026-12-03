@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Infrastructure\ReadModel;
 
-use App\Catalog\Application\Query\{ProductSearchInterface, SearchProductsQuery};
+use App\Catalog\Application\Query\{ProductSearchInterface, SearchProductsQuery, ProductFilterExpression};
 use Elasticsearch\Client;
 use Elasticsearch\ClientBuilder;
 use Elasticsearch\Common\Exceptions\Conflict409Exception;
@@ -113,6 +113,7 @@ final class ElasticProductIndex implements ProductSearchInterface
         }
         $range = array_filter(['gte'=>$q->minCents,'lte'=>$q->maxCents], static fn($v)=>$v !== null);
         if ($range) { $filter[] = ['range'=>['cents'=>$range]]; }
+        if ($q->expression !== null) { $filter[] = ProductFilterExpression::elastic($q->expression); }
         $must = trim($query->term) === '' ? ['match_all'=>(object) []] : ['multi_match'=>['query'=>$query->term,'fields'=>['name^3','description','sku^2'],'type'=>'best_fields']];
         $sort = match ($q->sort) { 'price_asc'=>[['cents'=>'asc'],['id'=>'asc']], 'price_desc'=>[['cents'=>'desc'],['id'=>'asc']], 'name_desc'=>[['name.raw'=>'desc'],['id'=>'asc']], 'name'=>[['name.raw'=>'asc'],['id'=>'asc']], default=>[['_score'=>'desc'],['name.raw'=>'asc'],['id'=>'asc']] };
         return ['timeout'=>'2s','_source'=>['id','name','sku','currency','status','cents','version'],

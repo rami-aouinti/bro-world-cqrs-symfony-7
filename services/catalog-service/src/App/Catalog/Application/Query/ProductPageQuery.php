@@ -8,8 +8,9 @@ use App\Shared\Application\Query\QueryInterface;
 
 final readonly class ProductPageQuery implements QueryInterface
 {
-    public function __construct(public int $page = 1, public int $limit = 20, public ?string $status = null, public ?string $currency = null, public ?int $minCents = null, public ?int $maxCents = null, public string $sort = 'name')
+    public function __construct(public int $page = 1, public int $limit = 20, public ?string $status = null, public ?string $currency = null, public ?int $minCents = null, public ?int $maxCents = null, public string $sort = 'name', public ?array $expression = null)
     {
+        if ($expression !== null) { ProductFilterExpression::validate($expression,$currency); }
         if ($page < 1 || $limit < 1 || $limit > 100 || $page > intdiv(10000, $limit)) {
             throw new \InvalidArgumentException('Invalid pagination (maximum window 10000).');
         }

@@ -74,12 +74,17 @@ final class ProductController
     private function filters(Request $request): ProductPageQuery
     {
         $params = $request->query;
+        $raw = $params->get('expression');
+        if ($raw !== null && (!is_string($raw) || strlen($raw)>8192)) { throw new \InvalidArgumentException('Invalid filter expression'); }
+        try { $expression = $raw === null ? null : json_decode($raw,true,16,JSON_THROW_ON_ERROR); }
+        catch (\JsonException $e) { throw new \InvalidArgumentException('Invalid filter expression',0,$e); }
+        if ($raw !== null && !is_array($expression)) { throw new \InvalidArgumentException('Invalid filter expression'); }
         return new ProductPageQuery(
             $params->getInt('page', 1), $params->getInt('limit', 20),
             $params->get('status'), $params->get('currency'),
             $params->has('minCents') ? $params->getInt('minCents') : null,
             $params->has('maxCents') ? $params->getInt('maxCents') : null,
-            (string) $params->get('sort', 'name')
+            (string) $params->get('sort', 'name'), $expression
         );
     }
 

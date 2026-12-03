@@ -35,7 +35,9 @@ final readonly class ProductCursorController
                 || ($min !== null && !is_int($min)) || ($max !== null && !is_int($max))) {
                 throw new \InvalidArgumentException('Invalid filter types');
             }
-            $query = new SearchProductsQuery($term,new ProductPageQuery(1,$limit,$status,$currency,$min,$max,$sort));
+            $expression = $data['expression'] ?? null;
+            if ($expression !== null && !is_array($expression)) { throw new \InvalidArgumentException('Invalid expression'); }
+            $query = new SearchProductsQuery($term,new ProductPageQuery(1,$limit,$status,$currency,$min,$max,$sort,$expression));
             $binding = hash('sha256',json_encode([$user->issuer,$user->subject,$term,get_object_vars($query->filters)],JSON_THROW_ON_ERROR));
             $pit = null; $after = null;
             if (isset($data['cursor'])) {
