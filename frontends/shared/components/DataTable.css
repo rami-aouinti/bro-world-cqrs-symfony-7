@@ -49,3 +49,14 @@
 .bw-dt-tools{margin-inline-start:auto;justify-content:flex-end}
 .bw-dt-actions button{white-space:nowrap;flex:none}
 .bw-dt-tools button{min-width:38px;min-height:38px;display:inline-flex;align-items:center;justify-content:center}
+
+/* Full-width data grid and anchored, non-layout-shifting column settings. */
+.bw-dt-settings-anchor{position:relative;display:inline-flex;flex:none;z-index:20}
+.bw-dt-settings-anchor>.bw-dt-settings{position:absolute;inset-block-start:calc(100% + 8px);inset-inline-end:0;width:min(410px,calc(100vw - 32px));max-width:none;max-height:min(65vh,460px);overflow:auto;margin:0;box-shadow:0 12px 32px rgba(0,0,0,.24);z-index:30;background:var(--surface2)}
+.bw-dt-settings-anchor .bw-dt-column-option{gap:6px;padding:5px 0}
+.admin-shell .admin-content .bw-dt-settings-anchor .bw-dt-column-option label{margin:0;min-width:0;flex:1}
+.admin-shell .admin-content .bw-dt-settings-anchor .bw-dt-column-option button{min-width:30px;width:30px;min-height:30px;height:30px;padding:4px}
+.admin-shell .admin-content .bw-dt-settings-anchor .bw-dt-sortable-handle{background:transparent;color:var(--muted);border:1px solid var(--line);box-shadow:none}
+.bw-dt-scroll{width:100%;min-width:0;box-sizing:border-box}
+.bw-dt-scroll table{min-width:100%}
+@media(max-width:600px){.bw-dt-settings-anchor>.bw-dt-settings{inset-inline-end:auto;inset-inline-start:0;width:min(320px,calc(100vw - 32px))}}
