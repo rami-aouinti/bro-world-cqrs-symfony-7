@@ -15,3 +15,15 @@
 .bw-dt-footer select{width:auto;min-width:64px}
 .bw-dt-skeleton{display:block;width:75%;height:14px;border-radius:4px;background:var(--line)}
 @media(max-width:600px){.bw-dt-filters label{flex-basis:100%}.bw-dt-scroll td,.bw-dt-scroll th{padding:10px}}
+
+.bw-dt-settings{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);display:grid;gap:8px;max-width:440px;margin-inline-start:auto;width:100%;box-sizing:border-box}
+.bw-dt-settings-head,.bw-dt-column-option,.bw-dt-selection{display:flex;align-items:center;gap:8px}
+.bw-dt-settings-head{justify-content:space-between;margin-bottom:4px}
+.bw-dt-column-option{padding:6px 0;border-top:1px solid var(--line)}
+.bw-dt-column-option label{display:flex;align-items:center;gap:8px;flex:1;margin:0}
+.bw-data-table input[type=checkbox]{width:16px;height:16px;min-width:16px;margin:0;accent-color:var(--accent)}
+.bw-dt-check{width:24px;text-align:center}
+.bw-dt-selection{justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--accent-soft);color:var(--ink)}
+.bw-dt-scroll tr[data-selected=true]{background:var(--accent-soft)}
+.bw-dt-column-option button{padding:6px;min-width:30px}
+.bw-dt-toolbar>button{flex:none}
