@@ -14,7 +14,7 @@ final class ElasticProductIndex implements ProductSearchInterface
 {
     private const INDEX = 'catalog_products_v1';
     private Client $client;
-    public function __construct(array $elasticConfig) { $this->client = ClientBuilder::fromConfig($elasticConfig, true); }
+    public function __construct(array $elasticConfig, private readonly ProductListingCache $listings) { $this->client = ClientBuilder::fromConfig($elasticConfig, true); }
 
     public function ensureIndex(): void
     {
@@ -34,14 +34,14 @@ final class ElasticProductIndex implements ProductSearchInterface
         }
     }
 
-    public function put(array $row): void
+    public function put(array $row, bool $waitForRefresh = false): void
     {
         $this->ensureIndex();
         $row['version'] = (int) $row['version'];
         $row['cents'] = (int) $row['cents'];
         try {
             $this->client->index(['index'=>self::INDEX, 'id'=>$row['id'], 'body'=>$row,
-                'version'=>$row['version'] + 1, 'version_type'=>'external_gte']);
+                'version'=>$row['version'] + 1, 'version_type'=>'external_gte', 'refresh'=>$waitForRefresh ? 'wait_for' : 'false']);
         } catch (Conflict409Exception) {
             // An older document cannot overwrite a newer projection.
         }
@@ -87,6 +87,11 @@ final class ElasticProductIndex implements ProductSearchInterface
     public function refresh(): void { $this->client->indices()->refresh(['index'=>self::INDEX]); }
 
     public function search(SearchProductsQuery $query): array
+    {
+        return $this->listings->remember('elastic', ['term'=>$query->term,'filters'=>get_object_vars($query->filters)], fn(): array => $this->loadSearch($query));
+    }
+
+    private function loadSearch(SearchProductsQuery $query): array
     {
         $q = $query->filters;
         $filter = [];
