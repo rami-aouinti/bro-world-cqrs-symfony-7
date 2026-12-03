@@ -27,7 +27,8 @@ final readonly class CatalogExportController
  }
  #[Route('/{id}/download',requirements:['id'=>'[a-fA-F0-9-]{36}'],methods:['GET'])]
  public function download(string $id,#[CurrentUser] TokenUser $user):Response{
-  $bytes=$this->jobs->download($id,$this->owner($user));
+  try{$bytes=$this->jobs->download($id,$this->owner($user));}
+  catch(\RuntimeException){return new JsonResponse(['error'=>'Export storage temporarily unavailable'],503,self::HEADERS);}
   if(!is_string($bytes))return new JsonResponse(['error'=>'Export unavailable'],404,self::HEADERS);
   return new Response($bytes,200,self::HEADERS+['Content-Type'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition'=>'attachment; filename="catalog-'.$id.'.xlsx"','X-Content-Type-Options'=>'nosniff']);
  }

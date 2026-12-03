@@ -977,6 +977,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 45s
   catalog-export-worker:
+    profiles: [media]
     image: bro-world/catalog-service:local
     environment: *catalog-env
     entrypoint: ["/bin/sh", "-ec"]
@@ -984,6 +985,7 @@ services:
     depends_on:
       mysql-catalog: {condition: service_healthy}
       elasticsearch: {condition: service_healthy}
+      rustfs: {condition: service_started}
     restart: unless-stopped
     stop_grace_period: 45s
   catalog-outbox:
