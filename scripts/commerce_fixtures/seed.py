@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from identity import API, customer, customer_name, local_client, local_key, password, request, username
+from identity import API, check_admin_login, customer, customer_name, local_client, local_key, password, request, username
 
 RETURNS = ("full_refund", "partial_refund", "inspected", "approved", "rejected", "requested")
 CYCLE = RETURNS + ("declined", "declined", "pending") + ("paid",) * 11
@@ -252,14 +252,22 @@ def stop(signum, frame):
 
 def main():
     signal.signal(signal.SIGTERM, stop)
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, epilog=(
+        "The shell launcher accepts --running-admin or --ask-admin before these options "
+        "to select the Keycloak administrator credentials."
+    ))
     parser.add_argument("--users", type=positive, default=100)
     parser.add_argument("--suppliers", type=positive, default=100)
     parser.add_argument("--orders", type=positive, default=1000)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check-auth", action="store_true", help="check the master admin login and client-list access")
     mode.add_argument("--plan", action="store_true", help="show the scenario counts without writing data")
     mode.add_argument("--login", type=positive, metavar="N", help="print the local store credentials for fixture customer N")
     args = parser.parse_args()
+    if args.check_auth:
+        check_admin_login()
+        print("Keycloak master login OK. The account can list clients in bro-world.")
+        return
     if args.plan:
         mix = Counter(s for _, _, s in orders(args.users, args.orders))
         print(json.dumps({"users": args.users, "suppliers": args.suppliers, "orders": args.orders, "scenarios": mix}, indent=2))

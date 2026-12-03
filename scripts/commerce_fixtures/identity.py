@@ -38,6 +38,12 @@ def request(method, url, data=None, token=None, *, form=False, missing=False, si
         except HTTPError as error:
             if error.code == 404 and missing:
                 return None
+            if error.code in (400, 401) and url == KC + "/realms/master/protocol/openid-connect/token":
+                raise RuntimeError(
+                    f"Keycloak rejected the master realm admin login (HTTP {error.code}). "
+                    "Run bash scripts/platform-seed-commerce.sh --running-admin --check-auth to test the "
+                    "running container's bootstrap credentials, or use --ask-admin for your current admin login."
+                ) from None
             if error.code == 429 and attempt < 4:
                 delay = error.headers.get("Retry-After", "60")
                 time.sleep(min(120, max(1, int(delay) if delay.isdigit() else 60)))
@@ -85,15 +91,24 @@ def customer_name(number):
     return GIVEN_NAMES[given], FAMILY_NAMES[family % len(FAMILY_NAMES)]
 
 
-@contextmanager
-def local_client(key):
+def master_admin_token():
     discovery = request("GET", REALM + "/.well-known/openid-configuration")
     if discovery["issuer"] != "http://localhost:8081/realms/bro-world":
         raise RuntimeError("Commerce fixtures require the localhost development realm")
-    master = token_source(KC + "/realms/master", {
-        "client_id": "admin-cli", "grant_type": "password", "username": "admin",
+    return token_source(KC + "/realms/master", {
+        "client_id": "admin-cli", "grant_type": "password",
+        "username": os.environ.get("KEYCLOAK_ADMIN_USERNAME", "admin"),
         "password": os.environ["KEYCLOAK_ADMIN_PASSWORD"],
     })
+
+
+def check_admin_login():
+    request("GET", MANAGE + "/clients?max=1", token=master_admin_token())
+
+
+@contextmanager
+def local_client(key):
+    master = master_admin_token()
     clients = MANAGE + "/clients"
     secret = password(key, "client:" + CLIENT)
     matches = request("GET", clients + "?" + urlencode({"clientId": CLIENT}), token=master)

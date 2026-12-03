@@ -57,6 +57,18 @@ Open the Shop at `http://localhost:5173` to see a customer's orders, or the Admi
 
 Keep the same user and supplier counts when increasing the order target. Repeating a run checks existing orders, payments and RMA states and resumes unfinished work. A smaller target processes a subset of the dataset. The final JSON includes observed status counts, elapsed time and p50/p95/max for checkout requests executed in this run. Timings include gateway waits and measure sequential fixture traffic.
 
+### Keycloak admin login returns HTTP 401
+
+The fixture runner signs in to the `master` realm with `admin` and the Compose value of `KEYCLOAK_ADMIN_PASSWORD` by default. Keycloak stores accounts in its database. If the env file changed after the server was initialized, first check the credentials configured on the running container. The check signs in and reads the client list without creating fixture records.
+
+```bash
+bash scripts/platform-seed-commerce.sh --running-admin --check-auth
+# Once the check succeeds, use the same credentials for the seed
+bash scripts/platform-seed-commerce.sh --running-admin
+```
+
+If that login is also rejected, use `bash scripts/platform-seed-commerce.sh --ask-admin` and enter the current `master` administrator username and password. Password input is hidden. The launcher accepts the credential option first. For unattended runs, supply `FIXTURE_ADMIN_USERNAME` and `FIXTURE_ADMIN_PASSWORD` through the process environment. If admin access has been lost, follow the [Keycloak admin recovery guide](https://www.keycloak.org/server/bootstrap-admin-recovery) with the existing database.
+
 ## Repository layout
 
 - `services/`: independent applications, migrations and tests

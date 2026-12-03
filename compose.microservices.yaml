@@ -1217,7 +1217,8 @@ services:
     image: python:3.13-alpine
     entrypoint: ["python", "-Bu", "/fixtures/seed.py"]
     environment:
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set secret}
+      KEYCLOAK_ADMIN_USERNAME: ${FIXTURE_ADMIN_USERNAME:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${FIXTURE_ADMIN_PASSWORD:-${KEYCLOAK_ADMIN_PASSWORD:?set secret}}
       SHIPMENT_WEBHOOK_SECRET: ${SHIPMENT_WEBHOOK_SECRET:-}
     volumes:
       - ./scripts/commerce_fixtures:/fixtures:ro
