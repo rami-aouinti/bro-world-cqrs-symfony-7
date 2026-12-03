@@ -71,9 +71,24 @@ final readonly class OrderController {
    $conditions[]='id LIKE ?';$params[]=strtolower($term).'%';
   }
   $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
-  $items=$this->db->fetchAllAssociative('SELECT id,status,cents,currency,created_at FROM shop_orders'.$where.' ORDER BY '.$order.' LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
+  $items=$this->db->fetchAllAssociative('SELECT id,status,cents,currency,created_at,shipping FROM shop_orders'.$where.' ORDER BY '.$order.' LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
+  foreach($items as &$item){$shipping=json_decode($item['shipping'],true,512,JSON_THROW_ON_ERROR);$item['customer_name']=is_string($shipping['name']??null)?$shipping['name']:null;unset($item['shipping']);}unset($item);
   $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM shop_orders'.$where,$params);
   return new JsonResponse(['items'=>$items,'total'=>$total,'page'=>$page,'limit'=>$limit],200,['Cache-Control'=>'private, no-store']);
+ }
+ #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
+ #[Route('/orders/admin/references',methods:['GET'],priority:30)]
+ public function references(Request $request):JsonResponse{
+  $ids=explode(',',(string)$request->query->get('ids',''));
+  $headers=['Cache-Control'=>'private, no-store'];
+  if(count($ids)>100||array_filter($ids,static fn($id)=>!Uuid::isValid($id)))return new JsonResponse(['error'=>'Invalid reference IDs'],400,$headers);
+  $ids=array_values(array_unique(array_map('strtolower',$ids)));
+  $rows=$this->db->fetchAllAssociative("SELECT id,shipping FROM shop_orders WHERE id IN (".implode(',',array_fill(0,count($ids),'?')).")",$ids);
+  $items=array_map(static function(array $row):array{
+   $shipping=json_decode($row['shipping'],true,512,JSON_THROW_ON_ERROR);
+   return ['id'=>$row['id'],'customer_name'=>is_string($shipping['name']??null)?$shipping['name']:null];
+  },$rows);
+  return new JsonResponse(['items'=>$items],200,$headers);
  }
  #[Route('/orders/admin/{id}',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['GET'],priority:10)]
  public function adminDetail(string $id):JsonResponse {

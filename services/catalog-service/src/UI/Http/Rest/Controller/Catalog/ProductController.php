@@ -88,6 +88,18 @@ final class ProductController
         );
     }
 
+    #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
+    #[Route('/references', methods: ['GET'], priority: 30)]
+    public function references(Request $request, \Doctrine\DBAL\Connection $db): JsonResponse
+    {
+        $ids=explode(',',(string)$request->query->get('ids',''));
+        $headers=['Cache-Control'=>'private, no-store'];
+        if(count($ids)>100||array_filter($ids,static fn($id)=>!Uuid::isValid($id)))return new JsonResponse(['error'=>'Invalid reference IDs'],400,$headers);
+        $ids=array_values(array_unique(array_map('strtolower',$ids)));
+        $items=$db->fetchAllAssociative('SELECT id,name,sku FROM catalog_products WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids);
+        return new JsonResponse(['items'=>$items],200,$headers);
+    }
+
     #[Route('/{id}', methods: ['GET'])]
     public function get(string $id): JsonResponse { return new JsonResponse($this->queries->ask(new GetProductQuery($this->id($id)))); }
 
