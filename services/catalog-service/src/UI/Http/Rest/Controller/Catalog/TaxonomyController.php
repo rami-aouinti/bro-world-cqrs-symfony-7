@@ -8,6 +8,12 @@ final readonly class TaxonomyController {
  public function __construct(private ManageTaxonomy $taxonomy){}
  #[Route('/catalog/taxonomy/{type}',requirements:['type'=>'categories|brands'],methods:['GET'])]
  public function list(string $type):JsonResponse{return new JsonResponse(['items'=>$this->taxonomy->list($type)]);}
+ #[Route('/catalog/taxonomy/{type}/page',requirements:['type'=>'categories|brands'],methods:['GET'])]
+ public function page(string $type,Request $r):JsonResponse{
+  $q=$r->query;$active=$q->get('active');
+  if($active!==null&&!in_array($active,['0','1'],true))throw new \InvalidArgumentException('Invalid active filter');
+  return new JsonResponse($this->taxonomy->page($type,$q->getInt('page',1),$q->getInt('limit',25),(string)$q->get('q',''),$active===null?null:$active==='1',(string)$q->get('sort','name')));
+ }
  #[Route('/catalog/public/{type}',requirements:['type'=>'categories|brands'],methods:['GET'])]
  public function publicList(string $type):JsonResponse{return new JsonResponse(['items'=>$this->taxonomy->list($type,true)]);}
  #[Route('/catalog/taxonomy/{type}',requirements:['type'=>'categories|brands'],methods:['POST'])]
