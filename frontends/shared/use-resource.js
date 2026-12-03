@@ -23,5 +23,5 @@ export function useResource(call,path){
  },[call,scope,group,path,query.data,query.isFetching,query.isError,client]);
  const refresh=useCallback(()=>client.invalidateQueries({predicate:q=>q.queryKey[0]==='resource'&&q.queryKey[1]===scope&&affectedResourceGroups(group).includes(q.queryKey[2]),refetchType:'active'}),[client,scope,group]);
  const refreshAll=useCallback(()=>client.invalidateQueries({queryKey:['resource',scope],refetchType:'active'}),[client,scope]);
- return {data:!path||query.isFetching||query.isError?null:query.data??null,error:path&&query.isError?(query.error?.message||'Erreur de chargement'):'',refresh,refreshAll,isFetching:query.isFetching};
+ return {data:!path||query.isError?null:query.data??null,error:path&&query.isError?(query.error?.message||'Erreur de chargement'):'',failure:path&&query.isError?query.error:null,refresh,refreshAll,isFetching:query.isFetching};
 }
