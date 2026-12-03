@@ -82,14 +82,16 @@ function ProfileDetails() {
   return <section className="account-panel">
     {error && <p className="error" role="alert">{t(error)}</p>}
     {!details ? (!error && <p role="status"><T>{"Chargement…"}</T></p>) : <form onSubmit={save}>
-      <fieldset disabled={busy || reading}>
+      <fieldset disabled={busy || reading} className="account-form-fields">
+        <div className="account-avatar-controls">
         {details.avatar && <img className="account-avatar" src={details.avatar} width="96" height="96" alt={t("Photo de profil")}/>}
         <label><T>{"Photo de profil"}</T><input type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar}/></label>
         {details.avatar && <button type="button" className="secondary" onClick={() => setDetails({...details, avatar: null})}><T>{"Retirer la photo"}</T></button>}
+        </div>
         <label><T>{"Nom affiché"}</T><input required maxLength={160} value={displayName} onChange={e => setDisplayName(e.target.value)}/></label>
         <label><T>{"E-mail"}</T><input type="email" autoComplete="email" readOnly value={details.email || ''}/></label>
         <label><T>{"Téléphone"}</T><input type="tel" autoComplete="tel" maxLength={40} value={details.phone} onChange={e => setDetails({...details, phone: e.target.value})}/></label>
-        <button><T>{"Enregistrer mes informations"}</T></button>
+        <div className="account-form-actions"><button><T>{"Enregistrer mes informations"}</T></button></div>
       </fieldset>
     </form>}
     {saved && <p role="status"><T>{"Informations enregistrées."}</T></p>}
@@ -154,14 +156,14 @@ function AccountEntries({kind}) {
       </div>
     </li>)}</ul>
     <form onSubmit={save}>
-      <fieldset disabled={busy || loading || !!loadError}>
+      <fieldset disabled={busy || loading || !!loadError} className={addresses ? "account-form-fields" : undefined}>
         <legend>{t(id ? 'Modifier l’entrée' : addresses ? 'Ajouter une adresse' : 'Ajouter une carte de test')}</legend>
         {(addresses ? addressFields : [['label', 'Libellé de la carte', 80]]).map(([key, label, max]) =>
           <label key={key}>{t(label)}<input required maxLength={max} value={form[key]} onChange={e => setForm({...form, [key]: e.target.value})}/></label>)}
         {!addresses && <label><T>{"Scénario"}</T><select value={form.scenario} onChange={e => setForm({...form, scenario: e.target.value})}>
           <option value="approve"><T>{"Paiement accepté"}</T></option><option value="decline"><T>{"Paiement refusé"}</T></option>
         </select></label>}
-        <div className="row"><button><T>{"Enregistrer"}</T></button>{id && <button type="button" className="secondary" onClick={reset}><T>{"Annuler"}</T></button>}</div>
+        <div className="row account-form-actions"><button><T>{"Enregistrer"}</T></button>{id && <button type="button" className="secondary" onClick={reset}><T>{"Annuler"}</T></button>}</div>
       </fieldset>
     </form>
   </section>;
@@ -182,10 +184,10 @@ export function AccountPage() {
  const returnTo=params.get('return');
  const validReturn=returnTo==='/checkout'||/^\/orders\/[a-f0-9-]{36}$/.test(returnTo||'');
  return <Authenticated><section className="customer-account customer-page account-tab-layout" aria-label={t('Mon profil')}>
-  <header className="account-page-heading"><h1>{t('Mon profil')}</h1>{validReturn&&<Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link>}</header>
   <nav className="account-navigation account-tabs" aria-label={t('account.navigation')}>
    {tabs.map(([id,label,Icon])=>{const next=new URLSearchParams(params);next.set('tab',id);return <Link key={id} to={{search:'?'+next.toString()}} aria-current={active===id?'page':undefined}><Icon size={18} aria-hidden="true"/><span>{t(label)}</span></Link>})}
   </nav>
+  {validReturn&&<div className="account-return-link"><Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link></div>}
   <div className="account-tab-content" key={active}>
    {active==='information'&&<ProfileDetails/>}
    {active==='addresses'&&<AccountEntries kind="addresses"/>}
