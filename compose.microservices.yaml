@@ -976,6 +976,16 @@ services:
       rustfs: {condition: service_started}
     restart: unless-stopped
     stop_grace_period: 45s
+  catalog-export-worker:
+    image: bro-world/catalog-service:local
+    environment: *catalog-env
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["while true; do php bin/console app:catalog:export:process --no-interaction; sleep 5; done"]
+    depends_on:
+      mysql-catalog: {condition: service_healthy}
+      elasticsearch: {condition: service_healthy}
+    restart: unless-stopped
+    stop_grace_period: 45s
   catalog-outbox:
     image: bro-world/catalog-service:local
     environment: *catalog-env
