@@ -16,6 +16,29 @@ final readonly class LifecycleController {
   $history=$this->replay->history(Uuid::fromString($id)->toString());
   return new JsonResponse($history);
  }
+ #[Route('/catalog/lifecycle/bulk',methods:['POST'],priority:20)]
+ public function bulk(Request $r,#[CurrentUser] TokenUser $user):JsonResponse{
+  $data=$r->toArray();$items=$data['items']??null;$action=$data['action']??null;$reason=$data['reason']??null;
+  if(!is_array($items)||!array_is_list($items)||count($items)<1||count($items)>50||!in_array($action,['publish','archive','suspend'],true)||!is_string($reason)||trim($reason)===''||strlen($reason)>500)return new JsonResponse(['error'=>'Invalid bulk request'],400);
+  $seen=[];
+  foreach($items as $item){
+   if(!is_array($item)||!is_string($item['id']??null)||!Uuid::isValid($item['id'])||!is_int($item['version']??null)||$item['version']<0||isset($seen[strtolower($item['id'])]))return new JsonResponse(['error'=>'Invalid or duplicate product/version'],400);
+   $seen[strtolower($item['id'])]=true;
+  }
+  $results=[];$actor=hash('sha256',$user->issuer."\n".$user->subject);
+  foreach($items as $item){
+   $id=Uuid::fromString($item['id'])->toString();
+   try{
+    $product=$this->products->get($id);
+    if($product->getPlayhead()!==$item['version']){$results[]=['id'=>$id,'status'=>409,'error'=>'Product changed; refresh'];continue;}
+    $product->transition($action,$actor,$reason);$this->products->store($product);
+    $results[]=['id'=>$id,'status'=>200];
+   }catch(ProductStateConflict|\Doctrine\DBAL\Exception\UniqueConstraintViolationException $e){$results[]=['id'=>$id,'status'=>409,'error'=>'Product state conflict; refresh'];}
+   catch(\App\Shared\Domain\Exception\NotFoundException){$results[]=['id'=>$id,'status'=>404,'error'=>'Product not found'];}
+   catch(\InvalidArgumentException){$results[]=['id'=>$id,'status'=>422,'error'=>'Invalid transition'];}
+  }
+  return new JsonResponse(['items'=>$results],200,['Cache-Control'=>'private, no-store']);
+ }
  #[Route('/catalog/lifecycle/{id}',methods:['POST'])]
  public function transition(string $id,Request $r,#[CurrentUser] TokenUser $user):JsonResponse{
   $data=$r->toArray();$action=$data['action']??null;$reason=$data['reason']??null;$version=$data['version']??null;
