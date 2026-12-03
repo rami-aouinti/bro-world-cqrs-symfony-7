@@ -1011,5 +1011,18 @@
   "reporting.categories": "Top-Kategorien",
   "reporting.countries": "Bestellungen nach Land",
   "reporting.unknown": "Unbekannt",
-  "reporting.downloadArchive": "Archivierten Bericht herunterladen"
+  "reporting.downloadArchive": "Archivierten Bericht herunterladen",
+  "notification.title": "Benachrichtigungen",
+  "notification.scope": "Versandaufträge Ihres Kontos. Gesendet bedeutet vom Transport akzeptiert, nicht empfangen.",
+  "notification.id": "Auftrags-ID",
+  "notification.channel": "Kanal",
+  "notification.created": "Erstellt",
+  "notification.completed": "Abgeschlossen",
+  "notification.email": "E-Mail",
+  "notification.push": "Push",
+  "notification.queued": "In Warteschlange",
+  "notification.processing": "In Bearbeitung",
+  "notification.sent": "Gesendet",
+  "notification.failed": "Fehlgeschlagen",
+  "notification.empty": "Keine Versandaufträge auf dieser Seite."
 }
