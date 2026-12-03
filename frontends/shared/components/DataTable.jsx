@@ -1,4 +1,7 @@
 import React,{useEffect,useState,useRef,useMemo} from 'react';
+import {DndContext,PointerSensor,KeyboardSensor,useSensor,useSensors,closestCenter} from '@dnd-kit/core';
+import {SortableContext,useSortable,sortableKeyboardCoordinates,verticalListSortingStrategy} from '@dnd-kit/sortable';
+import {CSS} from '@dnd-kit/utilities';
 import {useReactTable,getCoreRowModel,flexRender} from '@tanstack/react-table';
 import {ArrowDown,ArrowUp,ArrowUpDown,RefreshCw,Settings2,Download,GripVertical} from 'lucide-react';
 import {useLocale} from '../locale';
@@ -7,6 +10,12 @@ import {Pagination} from './Pagination';
 import './DataTable.css';
 import {visibleColumns,moveColumn,tableCsv,normalizeTablePreferences,clampColumnWidth,reorderColumn} from './data-table-model';
 
+function SortableColumnOption({col,children,label}){
+ const {attributes,listeners,setNodeRef,setActivatorNodeRef,transform,transition,isDragging}=useSortable({id:col.key});
+ return <div ref={setNodeRef} className="bw-dt-column-option" style={{transform:CSS.Transform.toString(transform),transition,opacity:isDragging ? 0.65 : 1}}>
+ <button type="button" ref={setActivatorNodeRef} className="bw-dt-grip bw-dt-sortable-handle" {...attributes} {...listeners} aria-label={label} title={label}><GripVertical size={16} aria-hidden="true"/></button>{children}</div>;
+}
+
 export function DataTable({columns,rows=[],rowKey,caption='Résultats',sort,onSort,loading=false,error='',onRefresh,toolbar,page,total,pageSize,onPageChange,onPageSizeChange,maxPage,hasNext,cursorPager,tableId,selectable=false,onSelectionChange,exportPage=false}){
  const {t,locale}=useLocale();
  const number=new Intl.NumberFormat(locale);
@@ -14,6 +23,7 @@ export function DataTable({columns,rows=[],rowKey,caption='Résultats',sort,onSo
  const [prefs,setPrefs]=useState(()=>{try{return normalizeTablePreferences(storageKey?JSON.parse(localStorage.getItem(storageKey)||'{}'):{},columns)}catch{return normalizeTablePreferences({},columns)}});
  const [selected,setSelected]=useState([]);
  const [settings,setSettings]=useState(false);
+ const sensors=useSensors(useSensor(PointerSensor,{activationConstraint:{distance:6}}),useSensor(KeyboardSensor,{coordinateGetter:sortableKeyboardCoordinates}));
  const drag=useRef(null),resize=useRef(null),selectAll=useRef(null);
  const definitions=useMemo(()=>columns.map(c=>({id:c.key,accessorFn:row=>row[c.key],header:c.title,cell:ctx=>c.render?c.render(ctx.row.original):ctx.getValue(),meta:{source:c},enableHiding:c.hideable!==false,enableSorting:!!c.sortKey,size:160,minSize:90,maxSize:720})),[columns]);
  const visibility=Object.fromEntries(columns.map(c=>[c.key,c.hideable===false||!prefs.hidden.includes(c.key)]));
@@ -52,7 +62,7 @@ export function DataTable({columns,rows=[],rowKey,caption='Résultats',sort,onSo
  const sortable=c=>Boolean(onSort&&c.sortKey);
  return <section className="bw-data-table" aria-busy={loading}>
   {(toolbar||onRefresh||tableId||exportPage)&&<div className="bw-dt-toolbar"><div className="bw-dt-filters">{toolbar}</div>{tableId&&<Button variant="secondary" onClick={()=>setSettings(v=>!v)} aria-expanded={settings} aria-label={t('Colonnes')} title={t('Colonnes')}><Settings2 size={17} aria-hidden="true"/></Button>}{exportPage&&<Button variant="secondary" disabled={loading||!rows.length||!shown.some(c=>c.exportValue)} onClick={download} title={t('Exporter la page CSV')} aria-label={t('Exporter la page CSV')}><Download size={17} aria-hidden="true"/></Button>}{onRefresh&&<Button variant="secondary" onClick={onRefresh} disabled={loading} aria-label={t('Actualiser')} title={t('Actualiser')}><RefreshCw size={17} aria-hidden="true"/></Button>}</div>}
-  {tableId&&settings&&<div className="bw-dt-settings"><div className="bw-dt-settings-head"><strong>{t('Colonnes')}</strong><Button variant="secondary" onClick={()=>setPrefs(normalizeTablePreferences({},columns))}>{t('Réinitialiser')}</Button></div>{visibleColumns(columns,{...prefs,hidden:[]}).map((col,i,all)=><div className="bw-dt-column-option" key={col.key} onDragOver={e=>{if(drag.current)e.preventDefault()}} onDrop={e=>dropColumn(e,col.key)}><span className="bw-dt-grip" draggable onDragStart={e=>startDrag(e,col.key)} onDragEnd={()=>{drag.current=null}} title={t("Déplacer")}><GripVertical size={16} aria-hidden="true"/></span><label><input type="checkbox" checked={shown.some(c=>c.key===col.key)} disabled={col.hideable===false||(shown.length===1&&shown[0].key===col.key)} onChange={()=>toggleColumn(col.key)}/>{t(col.title)}</label><Button variant="secondary" disabled={i===0} aria-label={t(col.title)+' ↑'} onClick={()=>setPrefs(p=>moveColumn(columns,p,col.key,-1))}><ArrowUp size={14}/></Button><Button variant="secondary" disabled={i===all.length-1} aria-label={t(col.title)+' ↓'} onClick={()=>setPrefs(p=>moveColumn(columns,p,col.key,1))}><ArrowDown size={14}/></Button></div>)}</div>}
+  {tableId&&settings&&<div className="bw-dt-settings"><div className="bw-dt-settings-head"><strong>{t('Colonnes')}</strong><Button variant="secondary" onClick={()=>setPrefs(normalizeTablePreferences({},columns))}>{t('Réinitialiser')}</Button></div><DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({active,over})=>{if(over&&active.id!==over.id)setPrefs(p=>reorderColumn(columns,p,active.id,over.id))}}><SortableContext items={visibleColumns(columns,{...prefs,hidden:[]}).map(c=>c.key)} strategy={verticalListSortingStrategy}>{visibleColumns(columns,{...prefs,hidden:[]}).map((col,i,all)=><SortableColumnOption key={col.key} col={col} label={t("Déplacer")+" · "+t(col.title)}><label><input type="checkbox" checked={shown.some(c=>c.key===col.key)} disabled={col.hideable===false||(shown.length===1&&shown[0].key===col.key)} onChange={()=>toggleColumn(col.key)}/>{t(col.title)}</label><Button variant="secondary" disabled={i===0} aria-label={t(col.title)+' ↑'} onClick={()=>setPrefs(p=>moveColumn(columns,p,col.key,-1))}><ArrowUp size={14}/></Button><Button variant="secondary" disabled={i===all.length-1} aria-label={t(col.title)+' ↓'} onClick={()=>setPrefs(p=>moveColumn(columns,p,col.key,1))}><ArrowDown size={14}/></Button></SortableColumnOption>)}</SortableContext></DndContext></div>}
   {selection.length>0&&<div className="bw-dt-selection" role="status">{number.format(selection.length)} · {t('Sélectionné')} <Button variant="secondary" onClick={()=>choose([])}>{t('Annuler')}</Button></div>}
   {error&&<p role="alert" className="error">{t(error)}</p>}
   <div className="tablewrap bw-dt-scroll"><table style={tableId?{tableLayout:"fixed",minWidth:shown.reduce((sum,c)=>sum+(prefs.widths?.[c.key]||160),selectable?44:0)}:undefined}><colgroup>{selectable&&<col style={{width:44}}/>}{shown.map(c=><col key={c.key} style={tableId?{width:prefs.widths?.[c.key]||160}:undefined}/>)}</colgroup><caption className="bw-sr-only">{t(caption)}</caption>
