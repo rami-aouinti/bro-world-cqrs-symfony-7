@@ -16,9 +16,11 @@ export function ProductCard({product:p}){
  return <article className="store-product">
   <Link to={p.canonical_path||'/products/'+p.id}>
    <div className="store-product-photo">{p.promotion?.name&&<span className="store-product-promo">{p.promotion.name}</span>}<Photo key={url} url={url} name={name} metadata={p.responsive_images?.[url]}/></div>
-   <div className="store-product-meta"><span>{p.brand||p.category||'BRO WORLD'}</span><Rating value={p.rating}/></div>
-   <h3>{name}</h3>
-   <div className="store-product-foot"><strong>{money(p)}{p.promotion&&p.base_cents!=null&&<del>{money({...p,cents:p.base_cents})}</del>}</strong></div>
+   <div className="store-product-info">
+    <div className="store-product-meta"><span>{p.brand||p.category||'BRO WORLD'}</span></div>
+    <h3>{name}</h3>
+    <div className="store-product-foot"><strong>{money(p)}{p.promotion&&p.base_cents!=null&&<del>{money({...p,cents:p.base_cents})}</del>}</strong></div>
+   </div>
   </Link>
   <SelectionActions id={p.id} compact/>
  </article>

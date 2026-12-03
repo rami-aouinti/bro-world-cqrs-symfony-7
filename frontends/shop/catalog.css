@@ -479,3 +479,35 @@
  .catalog-content .is-list .store-product>.bw-selection-compact{inset-inline-start:13px;width:98px}
 }
 @media(prefers-reduced-motion:reduce){.store-product>.bw-selection-compact .bw-selection-button{transition:none}}
+
+/* Keep the product title and price together, independent of row height. */
+.store-product .store-product-info,.catalog-content .store-product .store-product-info{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ min-width:0;padding:12px 3px 4px;text-align:center;
+}
+.store-product .store-product-info .store-product-meta{
+ flex:none;min-height:0;margin:0;justify-content:center;align-items:center;
+}
+.store-product .store-product-info h3,.catalog-content .store-product .store-product-info h3{
+ display:block;flex:none;width:100%;min-height:0;margin:0;
+ font-size:clamp(16px,1.3vw,19px);font-weight:700;line-height:1.28;
+ color:var(--ink);text-align:center;overflow-wrap:anywhere;overflow:visible;
+}
+.store-product .store-product-info .store-product-foot,.catalog-content .store-product .store-product-info .store-product-foot{
+ flex:none;margin:0;padding:0;justify-content:center;align-self:center;
+}
+.store-product .store-product-info .store-product-foot>strong,.catalog-content .store-product .store-product-info .store-product-foot>strong{
+ font-size:clamp(19px,1.55vw,23px);line-height:1.25;font-weight:800;
+ justify-content:center;gap:6px;letter-spacing:-.3px;
+}
+.catalog-content .is-list .store-product>a{
+ grid-template-columns:140px minmax(0,1fr);grid-template-rows:auto;align-items:center;
+}
+.catalog-content .is-list .store-product-photo{grid-row:1;grid-column:1}
+.catalog-content .is-list .store-product-info{grid-row:1;grid-column:2;padding:4px 0}
+@media(max-width:600px){
+ .store-product .store-product-info,.catalog-content .store-product .store-product-info{gap:4px;padding-top:9px}
+ .store-product .store-product-info h3,.catalog-content .store-product .store-product-info h3{font-size:15px}
+ .store-product .store-product-info .store-product-foot>strong,.catalog-content .store-product .store-product-info .store-product-foot>strong{font-size:18px}
+ .catalog-content .is-list .store-product>a{grid-template-columns:108px minmax(0,1fr)}
+}
