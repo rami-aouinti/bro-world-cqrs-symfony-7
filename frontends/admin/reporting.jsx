@@ -2,9 +2,9 @@ import React, {useEffect, useState} from 'react';
 import {useLocale} from '../shared/locale';
 import {useSearchParams} from 'react-router-dom';
 import './reporting.css';
+import {metrics,readPreferences,savePreferences,toggleColumn,defaultPreferences} from './reporting-preferences.js';
 
 const base = '/api/reporting/admin/analytics';
-const metrics = ['capturedMinor', 'refundedMinor', 'netMinor', 'invoicedMinor', 'creditedMinor', 'paidOrders', 'averageOrderMinor'];
 const initialFilters = () => {
     const now = new Date();
     const day = value => value.toISOString().slice(0, 10);
@@ -25,7 +25,9 @@ export function Reporting({call}) {
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(true);
     const [downloading, setDownloading] = useState(false);
-    const [metric, setMetric] = useState('netMinor');
+    const [preferences,setPreferences]=useState(()=>readPreferences(window.localStorage));
+    const {metric,columns}=preferences;
+    useEffect(()=>{savePreferences(window.localStorage,preferences)},[preferences]);
     const params = new URLSearchParams(Object.entries(request).filter(([, value]) => value)).toString();
 
     useEffect(() => {
@@ -98,8 +100,8 @@ export function Reporting({call}) {
                 </div>;
             })}
             {!!period.series.length && <div className="reporting-table"><table>
-                <thead><tr><th scope="col">{t('reporting.period')}</th><th scope="col">{t('reporting.currency')}</th>{metrics.map(field => <th key={field} scope="col">{t('reporting.' + field)}</th>)}</tr></thead>
-                <tbody>{period.series.map(row => <tr key={row.bucket + row.currency}><th scope="row">{row.bucket}</th><td>{row.currency}</td>{metrics.map(field => <td key={field}>{display(row, field)}</td>)}</tr>)}</tbody>
+                <thead><tr><th scope="col">{t('reporting.period')}</th><th scope="col">{t('reporting.currency')}</th>{columns.map(field => <th key={field} scope="col">{t('reporting.' + field)}</th>)}</tr></thead>
+                <tbody>{period.series.map(row => <tr key={row.bucket + row.currency}><th scope="row">{row.bucket}</th><td>{row.currency}</td>{columns.map(field => <td key={field}>{display(row, field)}</td>)}</tr>)}</tbody>
             </table></div>}
             <div className="reporting-rankings">
                 {['products', 'brands', 'categories', 'countries'].map(section => <div key={section}>
@@ -126,9 +128,10 @@ export function Reporting({call}) {
         {loading && <p role="status">{t('reporting.loading')}</p>}
         {data && <>
             <div className="reporting-controls">
-                <label>{t('reporting.metric')} <select value={metric} onChange={event => setMetric(event.target.value)}>{metrics.map(field => <option key={field} value={field}>{t('reporting.' + field)}</option>)}</select></label>
+                <label>{t('reporting.metric')} <select value={metric} onChange={event => setPreferences(previous=>({...previous,metric:event.target.value}))}>{metrics.map(field => <option key={field} value={field}>{t('reporting.' + field)}</option>)}</select></label>
                 {['csv', 'xlsx', 'pdf'].map(format => <button key={format} type="button" disabled={downloading} onClick={() => download(base + '/export/' + format + '?' + params, 'reporting.' + format)}>{format.toUpperCase()}</button>)}
             </div>
+            <details className="card"><summary>{t('reporting.metric')}</summary><div className="reporting-controls">{metrics.map(field=><label key={field} style={{display:'flex',alignItems:'center',gap:'.4rem'}}><input type="checkbox" checked={columns.includes(field)} disabled={columns.length===1&&columns.includes(field)} onChange={()=>setPreferences(previous=>toggleColumn(previous,field))}/>{t('reporting.'+field)}</label>)}<button type="button" className="secondary" onClick={()=>setPreferences(defaultPreferences())}>{t('Réinitialiser')}</button></div></details>
             {period(data.current, 'reporting.current')}
             {period(data.comparison, 'reporting.comparison')}
         </>}
