@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM php:8.4-apache-bookworm AS toolchain
 ARG PHP_BUILD_JOBS=2
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -18,8 +19,12 @@ WORKDIR /workspace
 COPY packages/ packages/
 COPY services/${SERVICE}-service/ services/${SERVICE}-service/
 WORKDIR /workspace/services/${SERVICE}-service
-RUN test -f composer.lock \
-    && composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress --classmap-authoritative \
+ENV COMPOSER_MAX_PARALLEL_HTTP=4 COMPOSER_CACHE_DIR=/tmp/composer-cache COMPOSER_PROCESS_TIMEOUT=900
+RUN --mount=type=cache,id=platform-composer,target=/tmp/composer-cache,sharing=locked \
+    test -f composer.lock \
+    && (composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress --classmap-authoritative \
+        || (sleep 5 && composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress --classmap-authoritative) \
+        || (sleep 10 && composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress --classmap-authoritative)) \
     && composer check-platform-reqs --no-dev \
     && rm -rf tests phpunit.xml.dist vendor/bro-world/shared-core-bundle/tests
 
