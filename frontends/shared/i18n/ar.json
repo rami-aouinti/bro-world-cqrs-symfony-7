@@ -1071,5 +1071,18 @@
   "reporting.categories": "أفضل الفئات",
   "reporting.countries": "الطلبات حسب البلد",
   "reporting.unknown": "غير معروف",
-  "reporting.downloadArchive": "تنزيل التقرير المؤرشف"
+  "reporting.downloadArchive": "تنزيل التقرير المؤرشف",
+  "notification.title": "الإشعارات",
+  "notification.scope": "مهام الإرسال التي أنشأها حسابك. تعني حالة الإرسال قبولها من وسيلة النقل وليس استلامها.",
+  "notification.id": "معرّف المهمة",
+  "notification.channel": "القناة",
+  "notification.created": "تاريخ الإنشاء",
+  "notification.completed": "تاريخ الإكمال",
+  "notification.email": "البريد الإلكتروني",
+  "notification.push": "إشعار فوري",
+  "notification.queued": "في الانتظار",
+  "notification.processing": "قيد المعالجة",
+  "notification.sent": "تم الإرسال",
+  "notification.failed": "فشل",
+  "notification.empty": "لا توجد مهام إرسال في هذه الصفحة."
 }
