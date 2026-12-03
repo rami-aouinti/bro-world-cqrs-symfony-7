@@ -96,15 +96,17 @@ final class ElasticProductIndex implements ProductSearchInterface
         $range = array_filter(['gte'=>$q->minCents,'lte'=>$q->maxCents], static fn($v)=>$v !== null);
         if ($range) { $filter[] = ['range'=>['cents'=>$range]]; }
         $must = trim($query->term) === '' ? ['match_all'=>(object) []] : ['multi_match'=>['query'=>$query->term,'fields'=>['name^3','description','sku^2'],'type'=>'best_fields']];
-        $sort = match ($q->sort) { 'price_asc'=>[['cents'=>'asc'],['id'=>'asc']], 'price_desc'=>[['cents'=>'desc'],['id'=>'asc']], default=>[['_score'=>'desc'],['name.raw'=>'asc'],['id'=>'asc']] };
+        $sort = match ($q->sort) { 'price_asc'=>[['cents'=>'asc'],['id'=>'asc']], 'price_desc'=>[['cents'=>'desc'],['id'=>'asc']], 'name_desc'=>[['name.raw'=>'desc'],['id'=>'asc']], 'name'=>[['name.raw'=>'asc'],['id'=>'asc']], default=>[['_score'=>'desc'],['name.raw'=>'asc'],['id'=>'asc']] };
         try {
-            $result = $this->client->search(['index'=>self::INDEX,'body'=>[
+            $result = $this->client->search(['index'=>self::INDEX,'client'=>['timeout'=>3,'connect_timeout'=>1],'body'=>[
+                'timeout'=>'2s','_source'=>['id','name','sku','currency','status','cents','version'],
                 'query'=>['bool'=>['must'=>[$must],'filter'=>$filter]],
                 'sort'=>$sort,'from'=>($q->page-1)*$q->limit,'size'=>$q->limit,'track_total_hits'=>true,
             ]]);
         } catch (Missing404Exception) {
             return ['items'=>[],'total'=>0,'page'=>$q->page,'limit'=>$q->limit];
         }
+        if (($result['timed_out'] ?? false) || ($result['_shards']['failed'] ?? 0) > 0) { throw new \RuntimeException('Incomplete Elasticsearch response'); }
         return ['items'=>array_column($result['hits']['hits'],'_source'),'total'=>$result['hits']['total']['value'],'page'=>$q->page,'limit'=>$q->limit];
     }
 }
