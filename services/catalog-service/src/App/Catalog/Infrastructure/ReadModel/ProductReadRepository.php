@@ -31,6 +31,17 @@ final class ProductReadRepository implements ProductReadRepositoryInterface
 
     private function loadPage(ProductPageQuery $query): array
     {
+        [$conditions,$params] = $this->conditions($query);
+        $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
+        $order = match ($query->sort) { 'price_asc' => 'cents ASC, id ASC', 'price_desc' => 'cents DESC, id ASC', 'name_desc' => 'name DESC, id ASC', default => 'name ASC, id ASC' };
+        $offset = ($query->page - 1) * $query->limit;
+        $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM catalog_products' . $where, $params);
+        $items = $this->connection->fetchAllAssociative('SELECT id, name, sku, cents, currency, status, version FROM catalog_products' . $where . ' ORDER BY ' . $order . ' LIMIT ' . $query->limit . ' OFFSET ' . $offset, $params);
+        return ['items' => $items, 'total' => $total, 'page' => $query->page, 'limit' => $query->limit];
+    }
+
+    private function conditions(ProductPageQuery $query): array
+    {
         $conditions = [];
         $params = [];
         foreach (['status' => $query->status, 'currency' => $query->currency] as $column => $value) {
@@ -39,12 +50,33 @@ final class ProductReadRepository implements ProductReadRepositoryInterface
         if ($query->minCents !== null) { $conditions[] = 'cents >= ?'; $params[] = $query->minCents; }
         if ($query->maxCents !== null) { $conditions[] = 'cents <= ?'; $params[] = $query->maxCents; }
         if ($query->expression !== null) { $conditions[] = ProductFilterExpression::sql($query->expression,$params); }
-        $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
-        $order = match ($query->sort) { 'price_asc' => 'cents ASC, id ASC', 'price_desc' => 'cents DESC, id ASC', 'name_desc' => 'name DESC, id ASC', default => 'name ASC, id ASC' };
-        $offset = ($query->page - 1) * $query->limit;
-        $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM catalog_products' . $where, $params);
-        $items = $this->connection->fetchAllAssociative('SELECT id, name, sku, cents, currency, status, version FROM catalog_products' . $where . ' ORDER BY ' . $order . ' LIMIT ' . $query->limit . ' OFFSET ' . $offset, $params);
-        return ['items' => $items, 'total' => $total, 'page' => $query->page, 'limit' => $query->limit];
+        return [$conditions,$params];
+    }
+
+    /** Live keyset traversal, without offset or total count. */
+    public function cursorPage(ProductPageQuery $query, ?array $after): array
+    {
+        [$conditions,$params]=$this->conditions($query);
+        [$field,$direction]=match($query->sort){
+            'price_asc'=>['cents','ASC'],'price_desc'=>['cents','DESC'],
+            'name_desc'=>['name','DESC'],'name'=>['name','ASC'],
+            default=>throw new \InvalidArgumentException('Unsupported SQL cursor sort')
+        };
+        if($after!==null){
+            if(count($after)!==2 || !is_string($after[1]) || !\Ramsey\Uuid\Uuid::isValid($after[1])
+                || ($field==='cents'&&!is_int($after[0])) || ($field==='name'&&!is_string($after[0]))) {
+                throw new \InvalidArgumentException('Invalid SQL cursor');
+            }
+            $op=$direction==='ASC'?'>':'<';
+            $conditions[]="($field $op ? OR ($field = ? AND id > ?))";
+            array_push($params,$after[0],$after[0],$after[1]);
+        }
+        $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
+        $items=$this->connection->fetchAllAssociative('SELECT id,name,sku,cents,currency,status,version FROM catalog_products'.$where." ORDER BY $field $direction,id ASC LIMIT ".($query->limit+1),$params);
+        $hasNext=count($items)>$query->limit;
+        $items=array_slice($items,0,$query->limit);
+        $last=$hasNext?$items[count($items)-1]:null;
+        return ['items'=>$items,'hasNext'=>$hasNext,'pit'=>null,'after'=>$last===null?null:[$field==='cents'?(int)$last[$field]:$last[$field],$last['id']]];
     }
 
     public function all(): array
