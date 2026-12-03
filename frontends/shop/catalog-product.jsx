@@ -1,6 +1,5 @@
 import React,{useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Eye} from 'lucide-react';
 import {useLocale} from '../shared/locale';
 import {money} from '../shared/api';
 import {SelectionActions} from './selection';
@@ -10,8 +9,8 @@ export function Photo({url,name,metadata,detail=false}){const [failed,setFailed]
 export function Rating({value}){return value!=null?<span className="rating">★ {Number(value).toFixed(1)} / 5</span>:null}
 export function Price({product:p}){return <div>{p.promotion&&<div className="row"><span className="pill">{p.promotion.name}</span><del className="muted">{money({...p,cents:p.base_cents})}</del></div>}<p className="price">{money(p)}</p></div>}
 
-export function ProductCard({product:p,onPreview}){
- const {t,locale}=useLocale();
+export function ProductCard({product:p}){
+ const {locale}=useLocale();
  const name=p.content?.translations?.[locale]?.name||p.name;
  const url=p.thumbnail||p.images?.[0];
  return <article className="store-product">
@@ -21,7 +20,6 @@ export function ProductCard({product:p,onPreview}){
    <h3>{name}</h3>
    <div className="store-product-foot"><strong>{money(p)}{p.promotion&&p.base_cents!=null&&<del>{money({...p,cents:p.base_cents})}</del>}</strong></div>
   </Link>
-  <SelectionActions id={p.id}/>
-  <div className="catalog-card-actions"><button type="button" className="secondary" onClick={e=>onPreview(p.id,e.currentTarget)}><Eye size={16} aria-hidden="true"/>{t('Découvrir')}</button></div>
+  <SelectionActions id={p.id} compact/>
  </article>
 }

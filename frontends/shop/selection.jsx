@@ -1,3 +1,4 @@
+import {Heart,ArrowLeftRight} from 'lucide-react';
 import {useLocale} from '../shared/locale';
 import React,{createContext,useContext,useState,useEffect,useRef} from 'react';
 import {Link} from 'react-router-dom';
@@ -91,8 +92,12 @@ export function SelectionProvider({children}){
  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export const useSelection=()=>useContext(Context);
-export function SelectionActions({id}){
+export function SelectionActions({id,compact=false}){
  const {t}=useLocale();const s=useSelection(),favorite=s.favorites.includes(id),compared=s.compare.includes(id);
- return <div className="bw-selection-actions"><button type="button" className={'bw-selection-button '+(favorite?'bw-selection-active':'')} aria-pressed={favorite} disabled={s.wishlistDisabled||(!favorite&&s.favorites.length>=LIMITS.favorites)} onClick={()=>s.toggle('favorites',id)} aria-label={t(favorite?'Retirer des favoris':'Ajouter aux favoris')}><span aria-hidden="true">{favorite?'♥':'♡'}</span><small>{t("favorites")}</small></button><button type="button" className={'bw-selection-button '+(compared?'bw-selection-active':'')} aria-pressed={compared} disabled={!compared&&s.compare.length>=LIMITS.compare} onClick={()=>s.toggle('compare',id)} aria-label={t(compared?'Retirer du comparateur':'Ajouter au comparateur')}><span aria-hidden="true">⇄</span><small>{t("compare")}</small></button></div>
+ const favoriteLabel=t(favorite?'Retirer des favoris':'Ajouter aux favoris'),compareLabel=t(compared?'Retirer du comparateur':'Ajouter au comparateur');
+ return <div className={'bw-selection-actions'+(compact?' bw-selection-compact':'')}>
+  <button type="button" className={'bw-selection-button bw-selection-favorite '+(favorite?'bw-selection-active':'')} aria-pressed={favorite} disabled={s.wishlistDisabled||(!favorite&&s.favorites.length>=LIMITS.favorites)} onClick={()=>s.toggle('favorites',id)} aria-label={favoriteLabel} title={favoriteLabel}><Heart size={20} fill={favorite?'currentColor':'none'} aria-hidden="true"/>{!compact&&<small>{t("favorites")}</small>}</button>
+  <button type="button" className={'bw-selection-button bw-selection-compare '+(compared?'bw-selection-active':'')} aria-pressed={compared} disabled={!compared&&s.compare.length>=LIMITS.compare} onClick={()=>s.toggle('compare',id)} aria-label={compareLabel} title={compareLabel}><ArrowLeftRight size={20} aria-hidden="true"/>{!compact&&<small>{t("compare")}</small>}</button>
+ </div>
 }
 export function SelectionLinks(){const {t}=useLocale();const s=useSelection();return <><Link className="store-icon bw-selection-link" to="/favorites" aria-label={t('favorites')+' ('+s.favorites.length+')'}><span aria-hidden="true">♡</span>{s.favorites.length>0&&<small>{s.favorites.length}</small>}</Link><Link className="store-icon bw-selection-link" to="/compare" aria-label={t('compare')+' ('+s.compare.length+')'}><span aria-hidden="true">⇄</span>{s.compare.length>0&&<small>{s.compare.length}</small>}</Link></>}
