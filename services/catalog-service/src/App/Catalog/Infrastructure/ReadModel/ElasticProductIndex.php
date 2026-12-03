@@ -94,6 +94,19 @@ final class ElasticProductIndex implements ProductSearchInterface
     private function loadSearch(SearchProductsQuery $query): array
     {
         $q = $query->filters;
+        $body = $this->searchBody($query);
+        try {
+            $result = $this->client->search(['index'=>self::INDEX,'client'=>['timeout'=>3,'connect_timeout'=>1],'body'=>$body+['from'=>($q->page-1)*$q->limit,'size'=>$q->limit,'track_total_hits'=>true]]);
+        } catch (Missing404Exception) {
+            return ['items'=>[],'total'=>0,'page'=>$q->page,'limit'=>$q->limit];
+        }
+        if (($result['timed_out'] ?? false) || ($result['_shards']['failed'] ?? 0) > 0) { throw new \RuntimeException('Incomplete Elasticsearch response'); }
+        return ['items'=>array_column($result['hits']['hits'],'_source'),'total'=>$result['hits']['total']['value'],'page'=>$q->page,'limit'=>$q->limit];
+    }
+
+    private function searchBody(SearchProductsQuery $query): array
+    {
+        $q = $query->filters;
         $filter = [];
         foreach (['status'=>$q->status,'currency'=>$q->currency] as $field=>$value) {
             if ($value !== null) { $filter[] = ['term'=>[$field=>$value]]; }
@@ -102,16 +115,41 @@ final class ElasticProductIndex implements ProductSearchInterface
         if ($range) { $filter[] = ['range'=>['cents'=>$range]]; }
         $must = trim($query->term) === '' ? ['match_all'=>(object) []] : ['multi_match'=>['query'=>$query->term,'fields'=>['name^3','description','sku^2'],'type'=>'best_fields']];
         $sort = match ($q->sort) { 'price_asc'=>[['cents'=>'asc'],['id'=>'asc']], 'price_desc'=>[['cents'=>'desc'],['id'=>'asc']], 'name_desc'=>[['name.raw'=>'desc'],['id'=>'asc']], 'name'=>[['name.raw'=>'asc'],['id'=>'asc']], default=>[['_score'=>'desc'],['name.raw'=>'asc'],['id'=>'asc']] };
+        return ['timeout'=>'2s','_source'=>['id','name','sku','currency','status','cents','version'],
+            'query'=>['bool'=>['must'=>[$must],'filter'=>$filter]],'sort'=>$sort];
+    }
+
+    /** Cursor searches deliberately bypass the listing cache. */
+    public function cursorPage(SearchProductsQuery $query, ?string $pit, ?array $after): array
+    {
+        $limit = $query->filters->limit;
+        $pit ??= $this->client->openPointInTime(['index'=>self::INDEX,'keep_alive'=>'1m'])['id'];
+        $body = $this->searchBody($query);
+        $body['pit'] = ['id'=>$pit,'keep_alive'=>'1m'];
+        $body['size'] = $limit + 1;
+        $body['track_total_hits'] = false;
+        if ($after !== null) { $body['search_after'] = $after; }
         try {
-            $result = $this->client->search(['index'=>self::INDEX,'client'=>['timeout'=>3,'connect_timeout'=>1],'body'=>[
-                'timeout'=>'2s','_source'=>['id','name','sku','currency','status','cents','version'],
-                'query'=>['bool'=>['must'=>[$must],'filter'=>$filter]],
-                'sort'=>$sort,'from'=>($q->page-1)*$q->limit,'size'=>$q->limit,'track_total_hits'=>true,
-            ]]);
-        } catch (Missing404Exception) {
-            return ['items'=>[],'total'=>0,'page'=>$q->page,'limit'=>$q->limit];
+            $result = $this->client->search(['client'=>['timeout'=>3,'connect_timeout'=>1],'body'=>$body]);
+            $pit = $result['pit_id'] ?? $pit;
+            if (($result['timed_out'] ?? false) || ($result['_shards']['failed'] ?? 0) > 0) {
+                throw new \\RuntimeException('Incomplete Elasticsearch response');
+            }
+            $hits = $result['hits']['hits'];
+            $hasNext = count($hits) > $limit;
+            $hits = array_slice($hits,0,$limit);
+            if (!$hasNext) { $this->closeCursor($pit); }
+            return ['items'=>array_column($hits,'_source'),'limit'=>$limit,'hasNext'=>$hasNext,
+                'pit'=>$hasNext?$pit:null,'after'=>$hasNext?$hits[count($hits)-1]['sort']:null];
+        } catch (\\Throwable $e) {
+            $this->closeCursor($pit);
+            throw $e;
         }
-        if (($result['timed_out'] ?? false) || ($result['_shards']['failed'] ?? 0) > 0) { throw new \RuntimeException('Incomplete Elasticsearch response'); }
-        return ['items'=>array_column($result['hits']['hits'],'_source'),'total'=>$result['hits']['total']['value'],'page'=>$q->page,'limit'=>$q->limit];
+    }
+
+    private function closeCursor(string $pit): void
+    {
+        try { $this->client->closePointInTime(['body'=>['id'=>$pit]]); }
+        catch (\\Exception) { /* Elasticsearch expires abandoned contexts after one minute. */ }
     }
 }
