@@ -25,8 +25,8 @@ final class ProductListingCache
             $pool = $this->pool();
             $generation = $pool->getItem('generation_'.$scope);
             if (!$generation->isHit()) {
-                // A missing generation must not allow reuse of an old cache namespace.
-                return $load();
+                $generation->set(bin2hex(random_bytes(16)))->expiresAfter(0);
+                $pool->save($generation);
             }
             $key = hash('sha256', serialize([$scope, $generation->get(), $criteria]));
             $item = $pool->getItem($key);
