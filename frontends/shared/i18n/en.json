@@ -1011,5 +1011,18 @@
   "reporting.categories": "Top categories",
   "reporting.countries": "Orders by country",
   "reporting.unknown": "Unknown",
-  "reporting.downloadArchive": "Download archived report"
+  "reporting.downloadArchive": "Download archived report",
+  "notification.title": "Notifications",
+  "notification.scope": "Delivery jobs created by your account. Sent means accepted by the transport, not received.",
+  "notification.id": "Job ID",
+  "notification.channel": "Channel",
+  "notification.created": "Created",
+  "notification.completed": "Completed",
+  "notification.email": "Email",
+  "notification.push": "Push",
+  "notification.queued": "Queued",
+  "notification.processing": "Processing",
+  "notification.sent": "Sent",
+  "notification.failed": "Failed",
+  "notification.empty": "No delivery jobs on this page."
 }
