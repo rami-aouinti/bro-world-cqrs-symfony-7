@@ -17,6 +17,20 @@ final readonly class Coupons {
  public function list():array{
   return array_map(static function($r){$r['eligible_products']=json_decode($r['eligible_products'],true,512,JSON_THROW_ON_ERROR);return $r;},$this->db->fetchAllAssociative('SELECT c.*,(SELECT COUNT(*) FROM order_coupon_claims u WHERE u.code=c.code) AS claimed FROM order_coupons c ORDER BY c.code LIMIT 200'));
  }
+ public function page(int $page,int $limit,string $term,?bool $active,?string $currency,string $sort):array{
+  if($page<1||$limit<1||$limit>100||$page>intdiv(10000,$limit)||!preg_match('/^[A-Za-z0-9_-]{0,32}$/D',$term))throw new \InvalidArgumentException('Invalid coupon pagination or search');
+  if($currency!==null&&!in_array($currency,['EUR','USD','GBP'],true))throw new \InvalidArgumentException('Invalid currency');
+  $order=match($sort){'code'=>'c.code ASC','code_desc'=>'c.code DESC','ends'=>'c.ends_at ASC,c.code ASC','ends_desc'=>'c.ends_at DESC,c.code DESC',default=>throw new \InvalidArgumentException('Invalid coupon sort')};
+  $conditions=[];$params=[];
+  if($term!==''){$conditions[]="c.code LIKE ? ESCAPE '!'";$params[]=str_replace('_','!_',strtoupper($term)).'%';}
+  if($active!==null){$conditions[]='c.active=?';$params[]=(int)$active;}
+  if($currency!==null){$conditions[]='c.currency=?';$params[]=$currency;}
+  $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
+  $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM order_coupons c'.$where,$params);
+  $rows=$this->db->fetchAllAssociative('SELECT c.*,(SELECT COUNT(*) FROM order_coupon_claims u WHERE u.code=c.code) AS claimed FROM order_coupons c'.$where.' ORDER BY '.$order.' LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
+  foreach($rows as &$row){$row['eligible_products']=json_decode($row['eligible_products'],true,512,JSON_THROW_ON_ERROR);}unset($row);
+  return ['items'=>$rows,'total'=>$total,'page'=>$page,'limit'=>$limit];
+ }
  public function save(string $code,array $in):array{
   $code=self::code($code);$kind=$in['kind']??null;$currency=$in['currency']??null;$amount=$in['amount']??null;$min=$in['minimum_cents']??0;$max=$in['max_uses']??0;$per=$in['per_customer']??1;$active=$in['active']??true;$eligible=$in['eligible_products']??[];
   if($code===''||!in_array($currency,['USD','EUR','GBP'],true)||!in_array($kind,['percent','fixed'],true)||!is_int($amount)||$amount<1||$amount>1000000000||($kind==='percent'&&$amount>99)||!is_int($min)||$min<0||$min>1000000000||!is_int($max)||$max<1||$max>1000000||!is_int($per)||$per<1||$per>$max||!is_bool($active)||!is_array($eligible)||!array_is_list($eligible)||count($eligible)>100)throw new \InvalidArgumentException('Invalid coupon configuration');
