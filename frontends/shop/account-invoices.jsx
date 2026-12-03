@@ -13,7 +13,7 @@ function invoiceAmount(snapshot, locale) {
   return format.format(snapshot.gross_minor / (10 ** format.resolvedOptions().maximumFractionDigits));
 }
 
-export function AccountInvoices() {
+export function AccountInvoices({embedded=false}) {
   const {t, locale} = useLocale();
   const [before, setBefore] = useState(null);
   const [revision, setRevision] = useState(0);
@@ -75,7 +75,7 @@ export function AccountInvoices() {
     }
   }
 
-  return <section className="card" aria-labelledby="account-invoices-title">
+  return <section className={embedded?"account-panel":"card"} aria-labelledby="account-invoices-title">
     <div className="bw-invoice-toolbar">
       <h2 id="account-invoices-title">{t('account.invoices')}</h2>
       <IconButton icon={RefreshCw} label={t('invoice.refresh')} loading={!page && !error} disabled={downloading !== null || emailing !== null} onClick={() => load(before)}/>

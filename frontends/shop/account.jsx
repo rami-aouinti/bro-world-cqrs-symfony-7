@@ -1,9 +1,10 @@
-import {UserRound,MapPin,CreditCard} from 'lucide-react';
+import {UserRound,MapPin,CreditCard,ReceiptText,Heart} from 'lucide-react';
 import {T,useLocale} from '../shared/locale';
 import {useEffect, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Authenticated, call, useAccountEntries} from './commerce';
 import {AccountInvoices} from './account-invoices';
+import {SelectionPage} from './selection-pages';
 
 const endpoint = '/api/users/me';
 const addressFields = [
@@ -78,8 +79,7 @@ function ProfileDetails() {
     }
   }
 
-  return <section className="card account-panel">
-    <h2 className="customer-card-heading"><UserRound aria-hidden="true"/><T>{"Mes informations"}</T></h2>
+  return <section className="account-panel">
     {error && <p className="error" role="alert">{t(error)}</p>}
     {!details ? (!error && <p role="status"><T>{"Chargement…"}</T></p>) : <form onSubmit={save}>
       <fieldset disabled={busy || reading}>
@@ -140,8 +140,7 @@ function AccountEntries({kind}) {
     }
   }
 
-  return <section className="card account-panel">
-    <h2 className="customer-card-heading">{addresses?<MapPin aria-hidden="true"/>:<CreditCard aria-hidden="true"/>}{t(addresses ? 'Mes adresses' : 'Mes cartes de démonstration')}</h2>
+  return <section className="account-panel">
     {!addresses && <p><T>{"Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé."}</T></p>}
     {loading && <p role="status"><T>{"Chargement…"}</T></p>}
     {(error || loadError) && <p className="error" role="alert">{t(error || loadError)}</p>}
@@ -168,23 +167,31 @@ function AccountEntries({kind}) {
   </section>;
 }
 
+const tabs=[
+ ['information','account.profile',UserRound],
+ ['addresses','Mes adresses',MapPin],
+ ['invoices','account.invoices',ReceiptText],
+ ['wishlist','favorites',Heart],
+ ['cards','Mes cartes de démonstration',CreditCard],
+];
 export function AccountPage() {
-  const {t} = useLocale();
-  const [params] = useSearchParams();
-  const returnTo = params.get('return');
-  const invoices = params.get('tab') === 'invoices';
-  const invoicesParams = new URLSearchParams(params);
-  invoicesParams.set('tab', 'invoices');
-  const profileParams = new URLSearchParams(params);
-  profileParams.delete('tab');
-  const validReturn = returnTo === '/checkout' || /^\/orders\/[a-f0-9-]{36}$/.test(returnTo || '');
-  return <Authenticated><section className="customer-account customer-page" aria-label={t("Mon profil")}>
-    {validReturn && <Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link>}
-    <nav className="account-navigation" aria-label={t('account.navigation')}>
-      <Link to={{search: profileParams.toString()}} aria-current={invoices ? undefined : 'page'}>{t('account.profile')}</Link>
-      <Link to={{search: invoicesParams.toString()}} aria-current={invoices ? 'page' : undefined}>{t('account.invoices')}</Link>
-    </nav>
-    {invoices ? <AccountInvoices/> :
-      <div className="account-grid"><ProfileDetails/><AccountEntries kind="addresses"/><AccountEntries kind="cards"/></div>}
-  </section></Authenticated>;
+ const {t}=useLocale();
+ const [params]=useSearchParams();
+ const requested=params.get('tab');
+ const active=tabs.some(([id])=>id===requested)?requested:'information';
+ const returnTo=params.get('return');
+ const validReturn=returnTo==='/checkout'||/^\/orders\/[a-f0-9-]{36}$/.test(returnTo||'');
+ return <Authenticated><section className="customer-account customer-page account-tab-layout" aria-label={t('Mon profil')}>
+  <header className="account-page-heading"><h1>{t('Mon profil')}</h1>{validReturn&&<Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link>}</header>
+  <nav className="account-navigation account-tabs" aria-label={t('account.navigation')}>
+   {tabs.map(([id,label,Icon])=>{const next=new URLSearchParams(params);next.set('tab',id);return <Link key={id} to={{search:'?'+next.toString()}} aria-current={active===id?'page':undefined}><Icon size={18} aria-hidden="true"/><span>{t(label)}</span></Link>})}
+  </nav>
+  <div className="account-tab-content" key={active}>
+   {active==='information'&&<ProfileDetails/>}
+   {active==='addresses'&&<AccountEntries kind="addresses"/>}
+   {active==='invoices'&&<AccountInvoices embedded/>}
+   {active==='wishlist'&&<SelectionPage kind="favorites" embedded/>}
+   {active==='cards'&&<AccountEntries kind="cards"/>}
+  </div>
+ </section></Authenticated>;
 }
