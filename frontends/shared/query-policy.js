@@ -11,3 +11,16 @@ export function nextPagePath(path,data){
  params.set('page',String(page+1));
  return path.slice(0,split)+'?'+params;
 }
+
+const relatedGroups={
+ orders:['orders','payments','billing','returns','inventory','shipping','reporting'],
+ payments:['payments','orders','billing','returns','reporting'],
+ returns:['returns','orders','payments','billing','inventory','reporting'],
+ shipping:['shipping','orders'],
+ billing:['billing','orders','reporting'],
+ inventory:['inventory','catalog'],
+ catalog:['catalog','inventory'],
+};
+export function affectedResourceGroups(group){
+ return Object.hasOwn(relatedGroups,group)?[...relatedGroups[group]]:[group];
+}
