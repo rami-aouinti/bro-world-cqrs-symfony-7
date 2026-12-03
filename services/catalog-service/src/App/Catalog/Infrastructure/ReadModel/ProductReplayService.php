@@ -12,7 +12,7 @@ use Ramsey\Uuid\Uuid;
 
 final class ProductReplayService
 {
-    public function __construct(private readonly EventStore $eventStore, private readonly Connection $connection, private readonly ProductProjector $projector) {}
+    public function __construct(private readonly EventStore $eventStore, private readonly Connection $connection, private readonly ProductProjector $projector, private readonly ProductListingCache $listings) {}
 
     public function history(string $id, ?int $until = null): array
     {
@@ -33,7 +33,7 @@ final class ProductReplayService
     /** Maintenance only: stop API writes and workers before rebuilding. */
     public function rebuild(?string $id = null): int
     {
-        return $this->connection->transactional(function () use ($id): int {
+        $count = $this->connection->transactional(function () use ($id): int {
             if ($id === null) {
                 $ids = $this->connection->fetchFirstColumn('SELECT uuid FROM events WHERE type = ?', [str_replace('\\', '.', ProductCreated::class)]);
                 $this->connection->executeStatement('DELETE FROM catalog_products');
@@ -51,5 +51,7 @@ final class ProductReplayService
             }
             return count($ids);
         });
+        $this->listings->invalidate('sql');
+        return $count;
     }
 }

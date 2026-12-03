@@ -25,10 +25,10 @@ final class ProductListingCache
             $pool = $this->pool();
             $generation = $pool->getItem('generation_'.$scope);
             if (!$generation->isHit()) {
-                $generation->set(bin2hex(random_bytes(16)))->expiresAfter(0);
-                $pool->save($generation);
+                // No initialization write: it could overwrite concurrent invalidation.
+                // A missing generation uses a stable initial namespace.
             }
-            $key = hash('sha256', serialize([$scope, $generation->get(), $criteria]));
+            $key = hash('sha256', serialize([$scope, $generation->isHit() ? $generation->get() : 'initial', $criteria]));
             $item = $pool->getItem($key);
             if ($item->isHit() && is_array($item->get())) { return $item->get(); }
         } catch (\Throwable) {
@@ -45,7 +45,9 @@ final class ProductListingCache
         try {
             $pool = $this->pool();
             $item = $pool->getItem('generation_'.$scope);
-            $pool->save($item->set(bin2hex(random_bytes(16)))->expiresAfter(0));
+            if (!$pool->save($item->set(bin2hex(random_bytes(16)))->expiresAfter(0))) {
+                throw new \RuntimeException('Redis generation update failed');
+            }
         } catch (\Throwable $e) {
             $this->logger->warning('Catalog listing cache invalidation unavailable', ['scope'=>$scope,'exception_class'=>$e::class]);
         }
