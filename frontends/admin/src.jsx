@@ -1,3 +1,4 @@
+import {productFilterSchema,readProductPresets,saveProductPreset} from './product-filter-presets.js';
 import {QueryClientProvider} from '@tanstack/react-query';
 import {resourceClient} from '../shared/query-client';
 import {DataTable} from '../shared/components/DataTable';
@@ -53,14 +54,21 @@ function useAction(refresh){const notify=useToast();const [message,setMessage]=u
 function Products(){
  const {t}=useLocale(),navigate=useNavigate();
  const [page,setPage]=useState(1),[limit,setLimit]=useState(25),[filter,setFilter]=useState(''),[name,setName]=useState(''),[cents,setCents]=useState(''),[currency,setCurrency]=useState('EUR'),[open,setOpen]=useState(false),[search,setSearch]=useState(''),[query,setQuery]=useState(''),[filterCurrency,setFilterCurrency]=useState(''),[sort,setSort]=useState({key:'name',direction:'asc'});
+ const [presets,setPresets]=useState(()=>{try{return readProductPresets(sessionStorage.getItem('bw.product-presets.v1'))}catch{return []}}),[presetName,setPresetName]=useState(''),[presetError,setPresetError]=useState('');
+ const filterState={status:filter,currency:filterCurrency,sort,limit};
+ const validFilters=productFilterSchema.safeParse(filterState);
+ function updatePresets(next){setPresets(next);try{sessionStorage.setItem('bw.product-presets.v1',JSON.stringify(next))}catch{}}
+ function savePreset(){const next=saveProductPreset(presets,presetName,filterState);if(!next){setPresetError('Invalid preset');return}updatePresets(next);setPresetName('');setPresetError('')}
+ function applyPreset(value){setFilter(value.status);setFilterCurrency(value.currency);setSort(value.sort);setLimit(value.limit);setPage(1);setSearch('');setQuery('')}
  useEffect(()=>{const timer=setTimeout(()=>{setQuery(search.trim());setPage(1)},300);return()=>clearTimeout(timer)},[search]);
  const sortValue=sort.key==='price'&&filterCurrency?'price_'+sort.direction:sort.direction==='desc'?'name_desc':'name';
  const params=new URLSearchParams({page:String(page),limit:String(limit),sort:sortValue,...(filter?{status:filter}:{}),...(filterCurrency?{currency:filterCurrency}:{}),...(query?{q:query}:{})});
- const d=useData(catalog+(query?'/search?':'/page?')+params),a=useAction(d.refresh);
+ const d=useData(validFilters.success?catalog+(query?'/search?':'/page?')+params:null),a=useAction(d.refresh);
  useEffect(()=>{if(d.data){const last=Math.max(1,Math.min(Math.floor(10000/limit),Math.ceil(d.data.total/limit)));if(page>last)setPage(last)}},[d.data,limit,page]);
  return <><PageHeader title="Produits" description="Gérez le catalogue, les prix et les statuts de publication." actions={<Button onClick={()=>setOpen(true)}>{t('Nouveau produit')}</Button>}/>
  <Modal open={open} onClose={()=>{if(!a.busy)setOpen(false)}} title="Nouveau produit"><form onSubmit={e=>{e.preventDefault();if(a.busy)return;a.run(async()=>{const product=await call(catalog,{method:'POST',body:{name:name.trim(),cents:Number(cents),currency}});setOpen(false);setName('');setCents('');navigate('/products/'+product.id)})}}><label>{t('Nom')}<input required value={name} onChange={e=>setName(e.target.value)}/></label><div className="bw-catalog-form-grid"><label>{t('Prix en centimes')}<input required type="number" min="1" step="1" value={cents} onChange={e=>setCents(e.target.value)}/></label><label>{t('admin.catalog.currency')}<select value={currency} onChange={e=>setCurrency(e.target.value)}>{['EUR','USD','GBP'].map(c=><option key={c}>{c}</option>)}</select></label></div>{a.feedback}<div className="bw-catalog-form-actions"><Button variant="secondary" onClick={()=>setOpen(false)} disabled={a.busy}>{t('Fermer')}</Button><Button type="submit" disabled={a.busy||!name.trim()}>{t('Créer un brouillon')}</Button></div></form></Modal>
  <section className="card bw-catalog-list">
+ <div className="bw-dt-toolbar"><label>{t('Saved filters')}<select value="" onChange={e=>{const p=presets.find(p=>p.name===e.target.value);if(p)applyPreset(p.value)}}><option value="">{t('Choisir')}</option>{presets.map(p=><option key={p.name} value={p.name}>{p.name}</option>)}</select></label><label>{t('Nom')}<input maxLength={40} value={presetName} onChange={e=>setPresetName(e.target.value)}/></label><Button variant="secondary" disabled={!presetName.trim()||!validFilters.success} onClick={savePreset}>{t('Enregistrer')}</Button>{presets.map(p=><Button key={p.name} variant="secondary" onClick={()=>updatePresets(presets.filter(x=>x.name!==p.name))}>{t('Supprimer')} · {p.name}</Button>)}</div>{presetError&&<p role="alert" className="error">{t(presetError)}</p>}
  <CatalogTable items={d.data?.items||[]} currency={filterCurrency} sort={sort} onSort={value=>{setSort(value);setPage(1)}} loading={!d.data&&!d.error} error={d.error} onRefresh={d.refresh} page={page} total={d.data?.total||0} pageSize={limit} maxPage={Math.floor(10000/limit)} onPageChange={setPage} onPageSizeChange={value=>{setLimit(value);setPage(1)}} toolbar={<>
  <label>{t('Recherche')}<input type="search" maxLength={50} value={search} onChange={e=>setSearch(e.target.value)} placeholder={t('Recherche')}/></label>
  <label>{t('Statut')}<select value={filter} onChange={e=>{setFilter(e.target.value);setPage(1)}}><option value="">{t('Tous les statuts')}</option>{['draft','in_review','approved','published','suspended','archived'].map(v=><option key={v} value={v}>{t(v)}</option>)}</select></label>
