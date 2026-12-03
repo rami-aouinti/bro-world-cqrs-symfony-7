@@ -1,3 +1,5 @@
+import {QueryClientProvider} from '@tanstack/react-query';
+import {resourceClient} from '../shared/query-client';
 import {useCatalog,useProduct,useCatalogView} from './catalog-hooks';
 import {ProductCard,Photo,Rating,Price,image} from './catalog-product';
 import {normalizeCatalogParams,readFilters} from './catalog-filter-model';
@@ -59,4 +61,4 @@ function ShopTitle(){
  return null;
 }
 function ShopApp(){const {t}=useLocale();const useBackTopLabel=t('Retour en haut');const settings=useShopConfig();return <BrowserRouter><ShopTitle/><CommerceProvider><SelectionProvider><HistoryProvider><div className="shop-shell" style={themeVariables(settings)}><StoreHeader/><main><ErrorBoundary><Suspense fallback={<LoadingState/>}><Routes><Route path="/" element={<Catalog/>}/><Route path="/products/:id" element={<Detail/>}/><Route path="/products/:id/:slug" element={<Detail/>}/><Route path="/products/:id/review" element={<ReviewPage/>}/><Route path="/recent" element={<RecentProducts full/>}/><Route path="/favorites" element={<SelectionPage kind="favorites"/>}/><Route path="/compare" element={<SelectionPage kind="compare"/>}/><Route path="/profile" element={<AccountPage/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/orders" element={<Orders/>}/><Route path="/orders/:id" element={<OrderPage/>}/><Route path="/payment-sandbox" element={<SandboxPaymentLab/>}/><Route path="/pages/:slug" element={<CmsPage/>}/><Route path="*" element={<p><T>{"Page introuvable."}</T> <Link to="/"><T>{"Retour"}</T></Link></p>}/></Routes></Suspense></ErrorBoundary></main><StoreFooter/><button type="button" className="store-back-top" aria-label={useBackTopLabel} onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}>↑</button></div></HistoryProvider></SelectionProvider></CommerceProvider></BrowserRouter>}
-createRoot(document.getElementById('root')).render(<LocaleProvider><App/></LocaleProvider>);
+createRoot(document.getElementById('root')).render(<QueryClientProvider client={resourceClient}><LocaleProvider><App/></LocaleProvider></QueryClientProvider>);
