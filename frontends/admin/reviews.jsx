@@ -1,8 +1,31 @@
-import {Pagination} from '../shared/components/Pagination';
+import React,{useState} from 'react';
+import {DataTable} from '../shared/components/DataTable';
+import {PageHeader,Button,StatusBadge} from '../shared/ui';
 import {ProductReference} from './References';
 import {useLocale} from '../shared/locale';
-import {T} from '../shared/locale';
-import React,{useEffect,useState} from 'react';
-import {Link} from 'react-router-dom';
+import {useResource} from '../shared/use-resource';
 const base='/api/catalog/reviews/admin';
-export function Reviews({call}){const {t}=useLocale();const [status,setStatus]=useState('pending'),[page,setPage]=useState(1),[data,setData]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);useEffect(()=>{let alive=true;setData(null);call(base+'?'+new URLSearchParams({status,page})).then(x=>alive&&setData(x)).catch(e=>alive&&setError(e.message));return()=>{alive=false}},[status,page,revision]);const moderate=async(r,next)=>{setBusy(true);setError('');setNotice('');try{await call(base+'/'+r.id,{method:'PUT',body:{status:next,updated_at:r.updated_at}});setNotice('Avis '+(next==='approved'?'approuvé':'rejeté'));setRevision(x=>x+1)}catch(e){setError(e.message)}finally{setBusy(false)}};return <><h1><T>{"Modération des avis"}</T></h1><div className="row"><label><T>{"Statut"}</T><select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);setError('');setNotice('')}}>{[['pending','En attente'],['approved','Approuvés'],['rejected','Rejetés'],['withdrawn','Retirés']].map(([v,n])=><option key={v} value={v}>{t(n)}</option>)}</select></label><button className="secondary" onClick={()=>setRevision(x=>x+1)}><T>{"Actualiser"}</T></button></div>{error&&<p className="error">{t(error)}</p>}{notice&&<p className="notice">{t(notice)}</p>}{data?<><p>{t('reviews',{count:data.total})}</p><div className="grid">{data.items.map(r=><article className="card" key={r.id}><ProductReference call={call} id={r.product_id} name={r.product_name}/><h3>{r.display_name} · {r.rating}/5</h3><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{r.comment}</p><small>{r.updated_at} UTC</small>{r.status!=='withdrawn'&&<div className="row"><button disabled={busy||r.status==='approved'} onClick={()=>moderate(r,'approved')}><T>{"Approuver"}</T></button><button className="danger" disabled={busy||r.status==='rejected'} onClick={()=>moderate(r,'rejected')}><T>{"Rejeter"}</T></button></div>}</article>)}</div><Pagination page={page} total={data.total} pageSize={data.limit} onChange={setPage}/></>:!error?<p><T>{"Chargement..."}</T></p>:null}</>}
+export function Reviews({call}){
+ const {t}=useLocale();
+ const [status,setStatus]=useState('pending'),[page,setPage]=useState(1),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+ const d=useResource(call,base+'?'+new URLSearchParams({status,page}));
+ const moderate=async(r,next)=>{
+  if(busy)return;
+  setBusy(true);setError('');setNotice('');
+  try{
+   await call(base+'/'+r.id,{method:'PUT',body:{status:next,updated_at:r.updated_at}});
+   setNotice(next==='approved'?'Avis approuvé':'Avis rejeté');d.refresh();
+  }catch(e){setError(e.message)}finally{setBusy(false)}
+ };
+ return <><PageHeader title="Modération des avis"/>
+ {error&&<p role="alert" className="error">{t(error)}</p>}{notice&&<p role="status" className="notice">{t(notice)}</p>}
+ <section className="card"><DataTable tableId="admin-reviews" caption="Modération des avis" rows={d.data?.items||[]} rowKey={r=>r.id} loading={!d.data&&!d.error} error={d.error} onRefresh={busy?undefined:d.refresh} page={page} total={d.data?.total||0} pageSize={d.data?.limit||20} onPageChange={n=>{if(!busy)setPage(n)}} toolbar={<label>{t('Statut')}<select disabled={busy} value={status} onChange={e=>{setStatus(e.target.value);setPage(1);setError('');setNotice('')}}>{[['pending','En attente'],['approved','Approuvés'],['rejected','Rejetés'],['withdrawn','Retirés']].map(([v,n])=><option key={v} value={v}>{t(n)}</option>)}</select></label>} columns={[
+ {key:'product',title:'Produit',hideable:false,render:r=><ProductReference call={call} id={r.product_id} name={r.product_name}/>},
+ {key:'display_name',title:'Client'},
+ {key:'rating',title:'Note',render:r=>r.rating+'/5'},
+ {key:'comment',title:'Commentaire',render:r=><span style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{r.comment}</span>},
+ {key:'updated_at',title:'Date',render:r=>r.updated_at+' UTC'},
+ {key:'status',title:'Statut',render:r=><StatusBadge status={r.status}/>},
+ {key:'actions',title:'Actions',hideable:false,render:r=>r.status!=='withdrawn'&&<div className="bw-catalog-row-actions"><Button disabled={busy||r.status==='approved'} onClick={()=>moderate(r,'approved')}>{t('Approuver')}</Button><Button variant="danger" disabled={busy||r.status==='rejected'} onClick={()=>moderate(r,'rejected')}>{t('Rejeter')}</Button></div>}
+ ]}/></section></>
+}
