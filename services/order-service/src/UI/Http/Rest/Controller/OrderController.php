@@ -53,7 +53,28 @@ final readonly class OrderController {
  #[Route('/orders',methods:['GET'])]
  public function list(#[CurrentUser] TokenUser $u):JsonResponse{return new JsonResponse(['items'=>$this->db->fetchAllAssociative('SELECT id,status,cents,currency,created_at FROM shop_orders WHERE owner_hash=? ORDER BY created_at DESC LIMIT 100',[$this->owner($u)])]);}
  #[Route('/orders/admin',methods:['GET'],priority:10)]
- public function admin():JsonResponse{return new JsonResponse(['items'=>$this->db->fetchAllAssociative('SELECT id,status,cents,currency,created_at FROM shop_orders ORDER BY created_at DESC LIMIT 100')]);}
+ public function admin(Request $request):JsonResponse{
+  $q=$request->query;
+  $page=$q->getInt('page',1);$limit=$q->getInt('limit',100);
+  $term=trim((string)$q->get('q',''));$status=$q->get('status');$currency=$q->get('currency');
+  if($page<1||$limit<1||$limit>100||$page>intdiv(10000,$limit)||strlen($term)>36)return new JsonResponse(['error'=>'Invalid pagination or search'],400);
+  if($status!==null&&!preg_match('/^[a-z_]{1,32}$/D',$status))return new JsonResponse(['error'=>'Invalid status'],400);
+  if($currency!==null&&!in_array($currency,['EUR','USD','GBP'],true))return new JsonResponse(['error'=>'Invalid currency'],400);
+  $sort=$q->get('sort','created_desc');
+  $order=match($sort){'created_desc'=>'created_at DESC,id DESC','created'=>'created_at ASC,id ASC','status'=>'status ASC,id ASC','status_desc'=>'status DESC,id DESC','amount'=>$currency?'cents ASC,id ASC':null,'amount_desc'=>$currency?'cents DESC,id DESC':null,default=>null};
+  if($order===null)return new JsonResponse(['error'=>'Invalid sort or missing currency'],400);
+  $conditions=[];$params=[];
+  if($status!==null){$conditions[]='status=?';$params[]=$status;}
+  if($currency!==null){$conditions[]='currency=?';$params[]=$currency;}
+  if($term!==''){
+   if(!preg_match('/^[a-fA-F0-9-]+$/D',$term))return new JsonResponse(['error'=>'Search requires an order ID or ID prefix'],400);
+   $conditions[]='id LIKE ?';$params[]=strtolower($term).'%';
+  }
+  $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
+  $items=$this->db->fetchAllAssociative('SELECT id,status,cents,currency,created_at FROM shop_orders'.$where.' ORDER BY '.$order.' LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
+  $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM shop_orders'.$where,$params);
+  return new JsonResponse(['items'=>$items,'total'=>$total,'page'=>$page,'limit'=>$limit],200,['Cache-Control'=>'private, no-store']);
+ }
  #[Route('/orders/admin/{id}',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['GET'],priority:10)]
  public function adminDetail(string $id):JsonResponse {
   if(!Uuid::isValid($id))return new JsonResponse(['error'=>'Invalid order ID'],400);
