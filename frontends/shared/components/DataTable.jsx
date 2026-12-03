@@ -1,24 +1,39 @@
-import React,{useEffect,useState} from 'react';
-import {ArrowDown,ArrowUp,ArrowUpDown,RefreshCw,Settings2,Download} from 'lucide-react';
+import React,{useEffect,useState,useRef} from 'react';
+import {ArrowDown,ArrowUp,ArrowUpDown,RefreshCw,Settings2,Download,GripVertical} from 'lucide-react';
 import {useLocale} from '../locale';
 import {EmptyState,Button} from '../ui';
 import {Pagination} from './Pagination';
 import './DataTable.css';
-import {visibleColumns,moveColumn,tableCsv} from './data-table-model';
+import {visibleColumns,moveColumn,tableCsv,normalizeTablePreferences,clampColumnWidth,reorderColumn} from './data-table-model';
 
 export function DataTable({columns,rows=[],rowKey,caption='Résultats',sort,onSort,loading=false,error='',onRefresh,toolbar,page,total,pageSize,onPageChange,onPageSizeChange,maxPage,hasNext,cursorPager,tableId,selectable=false,onSelectionChange,exportPage=false}){
  const {t,locale}=useLocale();
  const number=new Intl.NumberFormat(locale);
  const storageKey=tableId?'bw.table.v1.'+tableId:null;
- const [prefs,setPrefs]=useState(()=>{try{const p=JSON.parse(localStorage.getItem(storageKey)||'{}');return {hidden:Array.isArray(p?.hidden)?p.hidden:[],order:Array.isArray(p?.order)?p.order:[]}}catch{return {hidden:[],order:[]}}});
+ const [prefs,setPrefs]=useState(()=>{try{return normalizeTablePreferences(storageKey?JSON.parse(localStorage.getItem(storageKey)||'{}'):{},columns)}catch{return normalizeTablePreferences({},columns)}});
  const [selected,setSelected]=useState([]);
  const [settings,setSettings]=useState(false);
+ const drag=useRef(null),resize=useRef(null),selectAll=useRef(null);
  const shown=visibleColumns(columns,prefs);
  const ids=rows.map(rowKey);
  const selectedHere=ids.filter(id=>selected.includes(id));
  const selection=selectable?selectedHere:[];
+ const selectionKey=JSON.stringify(ids);
  useEffect(()=>{if(storageKey)try{localStorage.setItem(storageKey,JSON.stringify(prefs))}catch{}},[storageKey,prefs]);
- useEffect(()=>{setSelected([])},[page,sort?.key,sort?.direction,loading]);
+ useEffect(()=>{setSelected([]);onSelectionChange?.([])},[page,sort?.key,sort?.direction,loading,selectionKey,tableId]);
+ useEffect(()=>{if(selectAll.current)selectAll.current.indeterminate=selection.length>0&&selection.length<ids.length},[selection.length,ids.length]);
+ function setWidth(key,width){setPrefs(p=>({...p,widths:{...p.widths,[key]:clampColumnWidth(width)}}))}
+ function startResize(e,key){
+  if(e.button!==0)return;
+  e.preventDefault();e.stopPropagation();
+  const rtl=getComputedStyle(e.currentTarget).direction==='rtl';
+  resize.current={key,x:e.clientX,width:e.currentTarget.closest('th').getBoundingClientRect().width,sign:rtl?-1:1};
+  e.currentTarget.setPointerCapture(e.pointerId);
+ }
+ function moveResize(e){const r=resize.current;if(r)setWidth(r.key,r.width+(e.clientX-r.x)*r.sign)}
+ function endResize(){resize.current=null}
+ function startDrag(e,key){drag.current=key;e.dataTransfer.setData('text/plain',key);e.dataTransfer.effectAllowed='move'}
+ function dropColumn(e,key){e.preventDefault();if(drag.current)setPrefs(p=>reorderColumn(columns,p,drag.current,key));drag.current=null}
  function choose(next){setSelected(next);onSelectionChange?.(next)}
  function toggleColumn(key){setPrefs(p=>({...p,hidden:p.hidden.includes(key)?p.hidden.filter(v=>v!==key):[...p.hidden,key]}))}
  function download(){
@@ -32,11 +47,11 @@ export function DataTable({columns,rows=[],rowKey,caption='Résultats',sort,onSo
  const sortable=c=>Boolean(onSort&&c.sortKey);
  return <section className="bw-data-table" aria-busy={loading}>
   {(toolbar||onRefresh||tableId||exportPage)&&<div className="bw-dt-toolbar"><div className="bw-dt-filters">{toolbar}</div>{tableId&&<Button variant="secondary" onClick={()=>setSettings(v=>!v)} aria-expanded={settings} aria-label={t('Colonnes')} title={t('Colonnes')}><Settings2 size={17} aria-hidden="true"/></Button>}{exportPage&&<Button variant="secondary" disabled={loading||!rows.length||!shown.some(c=>c.exportValue)} onClick={download} title={t('Exporter la page CSV')} aria-label={t('Exporter la page CSV')}><Download size={17} aria-hidden="true"/></Button>}{onRefresh&&<Button variant="secondary" onClick={onRefresh} disabled={loading} aria-label={t('Actualiser')} title={t('Actualiser')}><RefreshCw size={17} aria-hidden="true"/></Button>}</div>}
-  {tableId&&settings&&<div className="bw-dt-settings"><div className="bw-dt-settings-head"><strong>{t('Colonnes')}</strong><Button variant="secondary" onClick={()=>setPrefs({hidden:[],order:[]})}>{t('Réinitialiser')}</Button></div>{visibleColumns(columns,{...prefs,hidden:[]}).map((col,i,all)=><div className="bw-dt-column-option" key={col.key}><label><input type="checkbox" checked={shown.some(c=>c.key===col.key)} disabled={col.hideable===false||(shown.length===1&&shown[0].key===col.key)} onChange={()=>toggleColumn(col.key)}/>{t(col.title)}</label><Button variant="secondary" disabled={i===0} aria-label={t(col.title)+' ↑'} onClick={()=>setPrefs(p=>moveColumn(columns,p,col.key,-1))}><ArrowUp size={14}/></Button><Button variant="secondary" disabled={i===all.length-1} aria-label={t(col.title)+' ↓'} onClick={()=>setPrefs(p=>moveColumn(columns,p,col.key,1))}><ArrowDown size={14}/></Button></div>)}</div>}
+  {tableId&&settings&&<div className="bw-dt-settings"><div className="bw-dt-settings-head"><strong>{t('Colonnes')}</strong><Button variant="secondary" onClick={()=>setPrefs(normalizeTablePreferences({},columns))}>{t('Réinitialiser')}</Button></div>{visibleColumns(columns,{...prefs,hidden:[]}).map((col,i,all)=><div className="bw-dt-column-option" key={col.key} onDragOver={e=>{if(drag.current)e.preventDefault()}} onDrop={e=>dropColumn(e,col.key)}><span className="bw-dt-grip" draggable onDragStart={e=>startDrag(e,col.key)} onDragEnd={()=>{drag.current=null}} title={t("Déplacer")}><GripVertical size={16} aria-hidden="true"/></span><label><input type="checkbox" checked={shown.some(c=>c.key===col.key)} disabled={col.hideable===false||(shown.length===1&&shown[0].key===col.key)} onChange={()=>toggleColumn(col.key)}/>{t(col.title)}</label><Button variant="secondary" disabled={i===0} aria-label={t(col.title)+' ↑'} onClick={()=>setPrefs(p=>moveColumn(columns,p,col.key,-1))}><ArrowUp size={14}/></Button><Button variant="secondary" disabled={i===all.length-1} aria-label={t(col.title)+' ↓'} onClick={()=>setPrefs(p=>moveColumn(columns,p,col.key,1))}><ArrowDown size={14}/></Button></div>)}</div>}
   {selection.length>0&&<div className="bw-dt-selection" role="status">{number.format(selection.length)} · {t('Sélectionné')} <Button variant="secondary" onClick={()=>choose([])}>{t('Annuler')}</Button></div>}
   {error&&<p role="alert" className="error">{t(error)}</p>}
-  <div className="tablewrap bw-dt-scroll"><table><caption className="bw-sr-only">{t(caption)}</caption>
-   <thead><tr>{selectable&&<th className="bw-dt-check"><input type="checkbox" aria-label={t('Sélectionner la page')} disabled={loading||!ids.length} checked={ids.length>0&&selection.length===ids.length} onChange={e=>choose(e.target.checked?ids:[])}/></th>}{shown.map(c=>{const active=sortable(c)&&sort?.key===c.sortKey;const Icon=active?(sort.direction==='desc'?ArrowDown:ArrowUp):ArrowUpDown;return <th key={c.key} scope="col" aria-sort={sortable(c)?active?(sort.direction==='desc'?'descending':'ascending'):'none':undefined}>{sortable(c)?<button type="button" className="bw-dt-sort" onClick={()=>onSort({key:c.sortKey,direction:active&&sort.direction==='asc'?'desc':'asc'})}>{t(c.title)}<Icon size={14} aria-hidden="true"/></button>:t(c.title)}</th>})}</tr></thead>
+  <div className="tablewrap bw-dt-scroll"><table style={tableId?{tableLayout:"fixed",minWidth:shown.reduce((sum,c)=>sum+(prefs.widths?.[c.key]||160),selectable?44:0)}:undefined}><colgroup>{selectable&&<col style={{width:44}}/>}{shown.map(c=><col key={c.key} style={tableId?{width:prefs.widths?.[c.key]||160}:undefined}/>)}</colgroup><caption className="bw-sr-only">{t(caption)}</caption>
+   <thead><tr>{selectable&&<th className="bw-dt-check"><input ref={selectAll} type="checkbox" aria-label={t('Sélectionner la page')} disabled={loading||!ids.length} checked={ids.length>0&&selection.length===ids.length} onChange={e=>choose(e.target.checked?ids:[])}/></th>}{shown.map(c=>{const active=sortable(c)&&sort?.key===c.sortKey;const Icon=active?(sort.direction==='desc'?ArrowDown:ArrowUp):ArrowUpDown;return <th key={c.key} scope="col" onDragOver={tableId?e=>{if(drag.current)e.preventDefault()}:undefined} onDrop={tableId?e=>dropColumn(e,c.key):undefined} aria-sort={sortable(c)?active?(sort.direction==='desc'?'descending':'ascending'):'none':undefined}><div className="bw-dt-heading">{tableId&&<span className="bw-dt-grip" draggable onDragStart={e=>startDrag(e,c.key)} onDragEnd={()=>{drag.current=null}} title={t("Déplacer")}><GripVertical size={14} aria-hidden="true"/></span>}{sortable(c)?<button type="button" className="bw-dt-sort" onClick={()=>onSort({key:c.sortKey,direction:active&&sort.direction==='asc'?'desc':'asc'})}>{t(c.title)}<Icon size={14} aria-hidden="true"/></button>:t(c.title)}</div>{tableId&&<span className="bw-dt-resize" role="separator" aria-orientation="vertical" aria-label={t('Colonnes')+' · '+t(c.title)} aria-valuemin={90} aria-valuemax={720} aria-valuenow={prefs.widths?.[c.key]||160} tabIndex={0} onPointerDown={e=>startResize(e,c.key)} onPointerMove={moveResize} onPointerUp={endResize} onLostPointerCapture={endResize} onDoubleClick={()=>setWidth(c.key,160)} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const sign=getComputedStyle(e.currentTarget).direction==='rtl'?-1:1;setWidth(c.key,(prefs.widths?.[c.key]||160)+(e.key==='ArrowRight'?10:-10)*sign)}}}/>}</th>})}</tr></thead>
    <tbody>{loading?Array.from({length:Math.min(pageSize||5,5)},(_,i)=><tr key={'loading-'+i} aria-hidden="true">{selectable&&<td/>}{shown.map(c=><td key={c.key}><span className="bw-dt-skeleton"/></td>)}</tr>):rows.map(row=><tr key={rowKey(row)} data-selected={selection.includes(rowKey(row))}>{selectable&&<td className="bw-dt-check"><input type="checkbox" aria-label={t('Sélectionner')+' '+rowKey(row)} checked={selection.includes(rowKey(row))} onChange={e=>choose(e.target.checked?[...selection,rowKey(row)]:selection.filter(id=>id!==rowKey(row)))}/></td>}{shown.map(c=><td key={c.key}>{c.render?c.render(row):row[c.key]}</td>)}</tr>)}</tbody>
   </table>{!loading&&!error&&!rows.length&&<EmptyState title="Aucun résultat"/>}</div>
   {loading&&<span className="bw-sr-only" role="status">{t('Chargement des données…')}</span>}
