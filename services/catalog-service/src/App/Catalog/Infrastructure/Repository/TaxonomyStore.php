@@ -9,6 +9,18 @@ final readonly class TaxonomyStore {
  public function list(string $type,bool $public=false):array{
   return $this->db->fetchAllAssociative('SELECT * FROM '.$this->table($type).($public?' WHERE active=1':'').' ORDER BY '.($type==='categories'?'position,name,id':'name,id'));
  }
+ public function page(string $type,int $page,int $limit,string $term,?bool $active,string $sort):array{
+  $table=$this->table($type);
+  if($page<1||$limit<1||$limit>100||$page>intdiv(10000,$limit)||mb_strlen($term)>100)throw new \InvalidArgumentException('Invalid taxonomy pagination or search');
+  $order=match($sort){'name'=>'name ASC,id ASC','name_desc'=>'name DESC,id ASC','slug'=>'slug ASC,id ASC','slug_desc'=>'slug DESC,id ASC',default=>throw new \InvalidArgumentException('Invalid taxonomy sort')};
+  $conditions=[];$params=[];
+  if($active!==null){$conditions[]='active=?';$params[]=(int)$active;}
+  if(trim($term)!==''){$pattern='%'.strtr(trim($term),['!'=>'!!','%'=>'!%','_'=>'!_']).'%';$conditions[]="(name LIKE ? ESCAPE '!' OR slug LIKE ? ESCAPE '!')";array_push($params,$pattern,$pattern);}
+  $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
+  $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM '.$table.$where,$params);
+  $items=$this->db->fetchAllAssociative('SELECT * FROM '.$table.$where.' ORDER BY '.$order.' LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
+  return ['items'=>$items,'total'=>$total,'page'=>$page,'limit'=>$limit];
+ }
  private function event(string $id,string $type,array $payload):void{$this->db->insert('catalog_taxonomy_events',['id'=>Uuid::uuid4()->toString(),'subject_id'=>$id,'event_type'=>$type,'payload'=>json_encode($payload,JSON_THROW_ON_ERROR),'created_at'=>(new \DateTimeImmutable('now',new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.u')]);}
  public function save(string $type,?string $id,array $row):array{
   $t=$this->table($type);$new=$id===null;$id??=Uuid::uuid4()->toString();
