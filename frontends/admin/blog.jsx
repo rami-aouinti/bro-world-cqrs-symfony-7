@@ -1,7 +1,7 @@
 import {Modal} from '../shared/components/Modal';
 import {Button} from '../shared/ui';
 import {Plus} from 'lucide-react';
-import {Pagination} from '../shared/components/Pagination';
+import {DataTable} from '../shared/components/DataTable';
 import {useLocale} from '../shared/locale';
 import {T} from '../shared/locale';
 import {ActionBar} from '../shared/components/ActionBar';
@@ -192,19 +192,12 @@ export function BlogAdmin({call}) {
         </select></label>
         <button><T>{"Rechercher"}</T></button>
       </form>
-      {!results ? <LoadingState/> : results.items.length === 0 ? <EmptyState title="Aucune page"/> : <div className="tablewrap">
-        <table><thead><tr><th><T>{"Titre"}</T></th><th><T>{"Catégorie"}</T></th><th><T>{"Statut"}</T></th><th><T>{"Action"}</T></th></tr></thead>
-          <tbody>{results.items.map(item => <tr key={item.id}>
-            <td><strong>{item.title}</strong><br/><small>/pages/{item.slug}</small></td>
-            <td>{t(categories[item.category])}</td>
-            <td>{t(item.archived ? 'Archivée' : item.published ? (item.has_draft ? 'En ligne · brouillon modifié' : 'En ligne') : 'Brouillon')}</td>
-            <td><button className="secondary" disabled={busy} onClick={() => {
-              if (!record || record.id !== item.id || record.version !== item.version) open(item);
-            }}><T>{"Ouvrir"}</T></button></td>
-          </tr>)}</tbody>
-        </table>
-      </div>}
-      {results&&<Pagination page={page} total={results.total} pageSize={results.limit} onChange={setPage}/>}
+      <DataTable tableId="admin-blog" selectable exportPage caption="Pages" rows={results?.items||[]} rowKey={x=>x.id} loading={!results} onRefresh={()=>{setError('');setRevision(v=>v+1)}} page={page} total={results?.total||0} pageSize={results?.limit||50} onPageChange={setPage} columns={[
+        {key:'title',title:'Titre',hideable:false,exportValue:x=>x.title,render:x=><><strong>{x.title}</strong><br/><small>/pages/{x.slug}</small></>},
+        {key:'category',title:'Catégorie',exportValue:x=>t(categories[x.category]),render:x=>t(categories[x.category])},
+        {key:'status',title:'Statut',exportValue:x=>t(x.archived?'Archivée':x.published?'En ligne':'Brouillon'),render:x=>t(x.archived?'Archivée':x.published?(x.has_draft?'En ligne · brouillon modifié':'En ligne'):'Brouillon')},
+        {key:'actions',title:'Action',hideable:false,render:x=><Button variant="secondary" disabled={busy} onClick={()=>{if(!record||record.id!==x.id||record.version!==x.version)open(x)}}>{t('Ouvrir')}</Button>}
+      ]}/>
     </section>
   </>;
 }
