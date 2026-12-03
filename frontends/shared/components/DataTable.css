@@ -27,3 +27,15 @@
 .bw-dt-scroll tr[data-selected=true]{background:var(--accent-soft)}
 .bw-dt-column-option button{padding:6px;min-width:30px}
 .bw-dt-toolbar>button{flex:none}
+
+.bw-dt-heading{display:flex;align-items:center;gap:6px;min-width:0;padding-inline-end:8px}
+.bw-dt-grip{display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:grab;color:var(--muted);touch-action:none}
+.bw-dt-grip:active{cursor:grabbing}
+.bw-dt-heading .bw-dt-sort{white-space:normal;text-align:start;min-width:0}
+.bw-dt-resize{position:absolute;inset-block:0;inset-inline-end:0;width:10px;cursor:col-resize;touch-action:none;user-select:none;z-index:2}
+.bw-dt-resize::after{content:'';position:absolute;inset-block:8px;inset-inline-end:3px;width:2px;border-radius:2px;background:var(--line)}
+.bw-dt-resize:hover::after,.bw-dt-resize:focus-visible::after{background:var(--accent)}
+.bw-dt-scroll td{overflow-wrap:anywhere;vertical-align:middle}
+.bw-dt-scroll .bw-catalog-row-actions{flex-wrap:wrap}
+.bw-dt-scroll th{overflow-wrap:anywhere;white-space:normal}
+.bw-dt-settings .bw-dt-grip{padding:4px}
