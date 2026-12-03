@@ -1,7 +1,7 @@
 import {useCallback,useEffect} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from './api';
-import {resourceGroup,nextPagePath} from './query-policy.js';
+import {resourceGroup,nextPagePath,affectedResourceGroups} from './query-policy.js';
 const scopes=new WeakMap();
 let nextScope=0;
 function scopeFor(call){
@@ -21,7 +21,7 @@ export function useResource(call,path){
   const next=nextPagePath(path,query.data);
   if(next)void client.prefetchQuery(options(call,scope,next));
  },[call,scope,group,path,query.data,query.isFetching,query.isError,client]);
- const refresh=useCallback(()=>client.invalidateQueries({queryKey:['resource',scope,group],refetchType:'active'}),[client,scope,group]);
+ const refresh=useCallback(()=>client.invalidateQueries({predicate:q=>q.queryKey[0]==='resource'&&q.queryKey[1]===scope&&affectedResourceGroups(group).includes(q.queryKey[2]),refetchType:'active'}),[client,scope,group]);
  const refreshAll=useCallback(()=>client.invalidateQueries({queryKey:['resource',scope],refetchType:'active'}),[client,scope]);
  return {data:!path||query.isFetching||query.isError?null:query.data??null,error:path&&query.isError?(query.error?.message||'Erreur de chargement'):'',refresh,refreshAll,isFetching:query.isFetching};
 }
