@@ -13,9 +13,19 @@ final readonly class SupplierController
     #[Route('', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {
-        $page=max(1,min(1000,$request->query->getInt('page',1)));
-        $limit=50;
-        return new JsonResponse(['items'=>$this->db->fetchAllAssociative('SELECT * FROM catalog_suppliers ORDER BY name,id LIMIT 50 OFFSET '.(($page-1)*$limit)), 'total'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_suppliers'),'page'=>$page,'limit'=>$limit]);
+        $page=$request->query->getInt('page',1);
+        $limit=$request->query->getInt('limit',50);
+        $term=trim((string)$request->query->get('q',''));
+        if($page<1||$limit<1||$limit>100||$page>intdiv(10000,$limit)||mb_strlen($term)>100)throw new \InvalidArgumentException('Invalid supplier pagination or search');
+        $order=match($request->query->get('sort','name')){'name'=>'name ASC,id ASC','name_desc'=>'name DESC,id ASC','email'=>'email ASC,id ASC','email_desc'=>'email DESC,id ASC',default=>throw new \InvalidArgumentException('Invalid supplier sort')};
+        $where='';$params=[];
+        if($term!==''){
+            $pattern='%'.strtr($term,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
+            $where=" WHERE (name LIKE ? ESCAPE '!' OR email LIKE ? ESCAPE '!' OR phone LIKE ? ESCAPE '!')";
+            $params=[$pattern,$pattern,$pattern];
+        }
+        $items=$this->db->fetchAllAssociative('SELECT id,name,email,phone FROM catalog_suppliers'.$where.' ORDER BY '.$order.' LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
+        return new JsonResponse(['items'=>$items,'total'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_suppliers'.$where,$params),'page'=>$page,'limit'=>$limit]);
     }
     #[Route('', methods: ['POST'])]
     public function create(Request $request): JsonResponse
