@@ -11,7 +11,7 @@ use App\Catalog\Application\Query\ProductPageQuery;
 
 final class ProductReadRepository implements ProductReadRepositoryInterface
 {
-    public function __construct(private readonly Connection $connection, private readonly ProductCache $cache) {}
+    public function __construct(private readonly Connection $connection, private readonly ProductCache $cache, private readonly ProductListingCache $listings) {}
 
     public function find(string $id): array
     {
@@ -26,6 +26,11 @@ final class ProductReadRepository implements ProductReadRepositoryInterface
 
     public function page(ProductPageQuery $query): array
     {
+        return $this->listings->remember('sql', get_object_vars($query), fn(): array => $this->loadPage($query));
+    }
+
+    private function loadPage(ProductPageQuery $query): array
+    {
         $conditions = [];
         $params = [];
         foreach (['status' => $query->status, 'currency' => $query->currency] as $column => $value) {
@@ -37,7 +42,7 @@ final class ProductReadRepository implements ProductReadRepositoryInterface
         $order = match ($query->sort) { 'price_asc' => 'cents ASC, id ASC', 'price_desc' => 'cents DESC, id ASC', 'name_desc' => 'name DESC, id ASC', default => 'name ASC, id ASC' };
         $offset = ($query->page - 1) * $query->limit;
         $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM catalog_products' . $where, $params);
-        $items = $this->connection->fetchAllAssociative('SELECT * FROM catalog_products' . $where . ' ORDER BY ' . $order . ' LIMIT ' . $query->limit . ' OFFSET ' . $offset, $params);
+        $items = $this->connection->fetchAllAssociative('SELECT id, name, sku, cents, currency, status, version FROM catalog_products' . $where . ' ORDER BY ' . $order . ' LIMIT ' . $query->limit . ' OFFSET ' . $offset, $params);
         return ['items' => $items, 'total' => $total, 'page' => $query->page, 'limit' => $query->limit];
     }
 
