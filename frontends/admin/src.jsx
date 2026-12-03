@@ -96,11 +96,25 @@ useEffect(()=>{if(d.data){const last=Math.max(1,Math.min(Math.floor(10000/limit)
 {key:'phone',title:'Téléphone',exportValue:x=>x.phone},
 {key:'actions',title:'Actions',hideable:false,render:s=><div className="bw-catalog-row-actions"><button type="button" className="secondary" disabled={a.busy} onClick={()=>{setOpen(true);setEdit(s.id);setForm({name:s.name,email:s.email||'',phone:s.phone||''})}}>{t('Modifier')}</button><button type="button" className="danger" disabled={a.busy} onClick={()=>{if(confirm(t('Supprimer ce fournisseur ?')))a.run(()=>call(suppliers+'/'+s.id,{method:'DELETE'}))}}>{t('Supprimer')}</button></div>}
 ]}/></section></>}
-function Users(){const [page,setPage]=useState(1),d=useData(profiles+'?page='+page);return <><PageHeader eyebrow="IDENTITÉS" title="Utilisateurs" description="Consultez les profils applicatifs. Les comptes, rôles et mots de passe restent gérés dans Keycloak." actions={<a className="btn" href="http://localhost:8081/admin/master/console/#/bro-world/users" target="_blank" rel="noreferrer"><T>{"Ouvrir Keycloak ↗"}</T></a>}/><State {...d}/>{d.data&&<><div className="tablewrap"><table><thead><tr><th><T>{"Nom"}</T></th><th><T>{"Email vérifié"}</T></th></tr></thead><tbody>{d.data.items.map(u=><tr key={u.id}><td>{u.display_name||u.email||"—"}</td><td>{u.email||'—'}</td></tr>)}</tbody></table></div><Pager data={d.data} page={page} setPage={setPage}/></>}</>}
+function Users(){
+ const {t}=useLocale();
+ const [page,setPage]=useState(1),[limit,setLimit]=useState(25),[term,setTerm]=useState(''),[query,setQuery]=useState(''),[sort,setSort]=useState({key:'name',direction:'asc'});
+ useEffect(()=>{const timer=setTimeout(()=>{setQuery(term.trim());setPage(1)},300);return()=>clearTimeout(timer)},[term]);
+ const d=useData(profiles+'?'+new URLSearchParams({page:String(page),limit:String(limit),q:query,sort:sort.key+(sort.direction==='desc'?'_desc':'')}));
+ useEffect(()=>{if(d.data){const last=Math.max(1,Math.min(Math.floor(10000/limit),Math.ceil(d.data.total/limit)));if(page>last)setPage(last)}},[d.data,page,limit]);
+ return <><PageHeader eyebrow="IDENTITÉS" title="Utilisateurs" description="Consultez les profils applicatifs. Les comptes, rôles et mots de passe restent gérés dans Keycloak." actions={<a className="btn" href="http://localhost:8081/admin/master/console/#/bro-world/users" target="_blank" rel="noreferrer">{t('Ouvrir Keycloak ↗')}</a>}/>
+ <section className="card"><DataTable tableId="admin-users" caption="Utilisateurs" rows={d.data?.items||[]} rowKey={x=>x.id} loading={!d.data&&!d.error} error={d.error} onRefresh={d.refresh} page={page} total={d.data?.total||0} pageSize={limit} maxPage={Math.floor(10000/limit)} onPageChange={setPage} onPageSizeChange={n=>{setLimit(n);setPage(1)}} sort={sort} onSort={v=>{setSort(v);setPage(1)}} toolbar={<><label>{t('Recherche')}<input type="search" maxLength={100} value={term} onChange={e=>setTerm(e.target.value)}/></label><Button variant="secondary" onClick={()=>{setTerm('');setQuery('');setSort({key:'name',direction:'asc'});setPage(1)}}>{t('Réinitialiser')}</Button></>} columns={[
+ {key:'display_name',title:'Nom',sortKey:'name',hideable:false,render:x=>x.display_name||x.email||'—'},
+ {key:'email',title:'Email',sortKey:'email',render:x=>x.email||'—'}
+ ]}/></section></>
+}
 function CommerceList({type}){const {t,locale}=useLocale();
   const isOrder=type==='orders';
-  const [query,setQuery]=useState(''),[status,setStatus]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState(null);
-  const d=useData('/api/'+type+'/admin');
+  const [query,setQuery]=useState(''),[term,setTerm]=useState(''),[status,setStatus]=useState(''),[currency,setCurrency]=useState(''),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(25),[sort,setSort]=useState({key:'created',direction:'desc'}),[selected,setSelected]=useState(null);
+  useEffect(()=>{const timer=setTimeout(()=>{setTerm(query.trim());setPage(1)},300);return()=>clearTimeout(timer)},[query]);
+  const params=new URLSearchParams({page:String(page),limit:String(pageSize),sort:sort.key+(sort.direction==='desc'?'_desc':''),...(term?{q:term}:{}),...(status?{status}:{}),...(currency?{currency}:{})});
+  const d=useData('/api/'+type+'/admin'+(isOrder?'?'+params:''));
+  useEffect(()=>{if(d.data&&isOrder){const last=Math.max(1,Math.min(Math.floor(10000/pageSize),Math.ceil(d.data.total/pageSize)));if(page>last)setPage(last)}},[d.data,page,pageSize,isOrder]);
   const detail=useData(isOrder&&selected?.id?'/api/orders/admin/'+encodeURIComponent(selected.id):null);
   const paymentDetail=useData(isOrder&&selected?.id?'/api/payments/admin/'+encodeURIComponent(selected.id):null);
   const [refundCents,setRefundCents]=useState(''),[refundBusy,setRefundBusy]=useState(false),[refundError,setRefundError]=useState(''),[refundMessage,setRefundMessage]=useState(''),[refundKey,setRefundKey]=useState(()=>crypto.randomUUID());
@@ -156,40 +170,28 @@ function CommerceList({type}){const {t,locale}=useLocale();
     finally{setShipmentBusy(false);}
   };
   const rows=Array.isArray(d.data?.items)?d.data.items:[];
-  const statuses=[...new Set(rows.map(item=>String(item.status||'unknown')))].sort();
-  const filtered=rows.filter(item=>{
-    const term=query.trim().toLowerCase();
-    const matchesStatus=!status||String(item.status||'unknown')===status;
-    const matchesQuery=!term||[item.id,item.order_id,item.customer_email,item.customer_name,item.order_number,item.reference,item.status].some(value=>String(value??'').toLowerCase().includes(term));
-    return matchesStatus&&matchesQuery;
-  });
-  const pageSize=15,pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));
-  const safePage=Math.min(page,pageCount);
-  const visible=filtered.slice((safePage-1)*pageSize,safePage*pageSize);
+  const statuses=[...new Set([...rows.map(x=>x.status),...(status?[status]:[]),'pending','paid','cancelled'])].filter(Boolean).sort();
   const operationBusy=refundBusy||cancelBusy||shipmentBusy;
   const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString(document.documentElement.lang||'en',{dateStyle:'medium',timeStyle:'short'});};
   const fieldLabel=key=>key.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
   const formatValue=value=>value===null||value===undefined?'—':typeof value==='object'?JSON.stringify(value,null,2):String(value);
   return <>
     <PageHeader eyebrow={isOrder?'COMMERCE / ORDER OPERATIONS':'COMMERCE / PAYMENT OPERATIONS'} title={isOrder?'Commandes':'Paiements'} description={isOrder?'Recherchez, filtrez et inspectez les commandes retournées par le service.':'Consultez les opérations de paiement retournées par le service.'} actions={<Button variant="secondary" disabled={operationBusy} onClick={()=>{setSelected(null);d.refresh()}}><T>{"↻ Actualiser"}</T></Button>}/>
-    <OrderOverviewMetrics rows={rows} loaded={!!d.data}/><div className="commerce-toolbar card">
-      <label className="commerce-search"><T>{"Recherche"}</T><input type="search" value={query} placeholder={t('Rechercher')} onChange={event=>{setQuery(event.target.value);setPage(1)}}/></label>
-      <label><T>{"Statut"}</T><select value={status} onChange={event=>{setStatus(event.target.value);setPage(1)}}><option value=""><T>{"Tous les statuts"}</T></option>{statuses.map(value=><option key={value} value={value}>{t(value)}</option>)}</select></label>
-      <div className="commerce-result-count"><strong>{d.data?new Intl.NumberFormat(locale).format(filtered.length):'—'}</strong><span>{t('admin.results',{count:filtered.length})}</span></div>
-    </div>
-    <State {...d}/>
-    {d.data&&<>
-      <div className="commerce-list-layout bw-commerce-workspace" data-detail={!!selected}>
-        <section className="tablewrap commerce-table-wrap"><table><thead><tr><th><T>{"Référence"}</T></th><th><T>{"Client"}</T></th><th><T>{"Montant"}</T></th><th><T>{"Statut"}</T></th><th><T>{"Date"}</T></th><th></th></tr></thead><tbody>
-          {visible.map((item,index)=><tr key={item.id||item.order_id||index} className={(selected?.id||selected?.order_id)===(item.id||item.order_id)?'commerce-row-selected':''}>
-            <td><OrderReference call={call} row={item} kind={isOrder?"order":"payment"}/></td>
-            <td><CustomerReference call={call} row={item}/></td>
-            <td>{money(item)}</td><td><StatusBadge status={item.status}/></td><td>{dateLabel(item.created_at)}</td>
-            <td><Button size="sm" variant="secondary" disabled={operationBusy} onClick={()=>{setSelected(item);setShipmentError('');setShipmentMessage('');setRefundCents('');setRefundError('');setRefundMessage('');setRefundKey(crypto.randomUUID());setCancelReason('');setCancelError('');setCancelMessage('')}}><T>{"Détails"}</T></Button></td>
-          </tr>)}
-        </tbody></table>
-        {filtered.length===0&&<div className="commerce-no-results"><strong><T>{"Aucune commande trouvée"}</T></strong><span><T>{"Modifiez la recherche ou le filtre de statut."}</T></span></div>}
-        </section>
+    <OrderOverviewMetrics rows={rows} loaded={!!d.data}/>
+    <div className="commerce-list-layout bw-commerce-workspace" data-detail={!!selected}>
+      <section className="card"><DataTable tableId="admin-orders" selectable exportPage caption="Commandes" rows={rows} rowKey={x=>x.id||x.order_id} loading={!d.data&&!d.error} error={d.error} onRefresh={operationBusy?undefined:d.refresh} page={page} total={d.data?.total||0} pageSize={pageSize} maxPage={Math.floor(10000/pageSize)} onPageChange={setPage} onPageSizeChange={n=>{setPageSize(n);setPage(1)}} sort={sort} onSort={v=>{setSort(v);setPage(1)}} toolbar={<>
+       <label>{t('Référence')}<input type="search" maxLength={36} value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Référence')}/></label>
+       <label>{t('Statut')}<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1)}}><option value="">{t('Tous les statuts')}</option>{statuses.map(v=><option key={v} value={v}>{t(v)}</option>)}</select></label>
+       <label>{t('Devise')}<select value={currency} onChange={e=>{setCurrency(e.target.value);if(!e.target.value&&sort.key==='amount')setSort({key:'created',direction:'desc'});setPage(1)}}><option value="">{t('Toutes les devises')}</option>{['EUR','USD','GBP'].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+       <Button variant="secondary" onClick={()=>{setQuery('');setTerm('');setStatus('');setCurrency('');setSort({key:'created',direction:'desc'});setPage(1)}}>{t('Réinitialiser')}</Button>
+      </>} columns={[
+      {key:'id',title:'Référence',hideable:false,exportValue:x=>x.id,render:x=><OrderReference call={call} row={x} kind="order"/>},
+      {key:'customer',title:'Client',render:x=><CustomerReference call={call} row={x}/>},
+      {key:'amount',title:'Montant',sortKey:currency?'amount':undefined,exportValue:x=>Number(x.cents)/100+' '+x.currency,render:money},
+      {key:'status',title:'Statut',sortKey:'status',exportValue:x=>x.status,render:x=><StatusBadge status={x.status}/>},
+      {key:'created_at',title:'Date',sortKey:'created',exportValue:x=>x.created_at,render:x=>dateLabel(x.created_at)},
+      {key:'actions',title:'Actions',hideable:false,render:item=><Button size="sm" variant="secondary" disabled={operationBusy} onClick={()=>{setSelected(item);setShipmentError('');setShipmentMessage('');setRefundCents('');setRefundError('');setRefundMessage('');setRefundKey(crypto.randomUUID());setCancelReason('');setCancelError('');setCancelMessage('')}}>{t('Détails')}</Button>}
+      ]}/></section>
         {selected&&<aside className="card commerce-detail bw-commerce-detail" aria-label={t("Détail de l'opération")}>
           <div className="commerce-detail__heading"><div><p className="ui-page-header__eyebrow">{t(isOrder?'Fiche commande':'Fiche paiement')}</p><h2><OrderReference call={call} row={detailRecord||selected} kind={isOrder?'order':'payment'}/></h2></div><button type="button" className="secondary commerce-close" disabled={operationBusy} onClick={()=>setSelected(null)} aria-label={t("Fermer le détail")}>×</button></div>
           {isOrder&&<State data={detail.data} error={detail.error}/>}
@@ -223,14 +225,12 @@ function CommerceList({type}){const {t,locale}=useLocale();
           <p className="dashboard-footnote"><T>{"Les transitions disponibles sont contrôlées par les règles métier du service. Chaque changement administratif est tracé."}</T></p></>}
         </aside>}
       </div>
-      <Pagination page={safePage} totalPages={pageCount} onChange={setPage}/>
-      <p className="commerce-api-note"><T>{"Cette vue filtre les opérations déjà retournées par le service. Elle n'affiche pas de totaux extrapolés."}</T></p>
-    </>}
+      <p className="commerce-api-note">{t('Les compteurs reflètent les éléments renvoyés par les API au chargement.')}</p>
   </>;
 }
 function Dashboard(){const {t,locale}=useLocale();
   const products=useData(catalog+'/page?page=1&limit=20');
-  const orders=useData('/api/orders/admin');
+  const orders=useData('/api/orders/admin?limit=20');
   const payments=useData('/api/payments/admin?limit=20&offset=0');
   const users=useData(profiles+'?page=1');
   const modules=[['Produits','products','Cycle de vie du catalogue'],['Inventaire','inventory','Stocks et réservations'],['Utilisateurs','users','Profils et identités'],['Fournisseurs','suppliers','Annuaire fournisseurs'],['Catégories','categories','Arborescence du catalogue'],['Marques','brands','Gestion des marques'],['Attributs','attributes','Groupes, options et variantes'],['Avis clients','reviews','Modération des commentaires'],['Coupons','coupons','Codes promotionnels'],['Commandes','orders','Suivi des commandes'],['Paiements','payments','Autorisations simulées'],['admin.billing.title','billing','admin.billing.description'],['admin.returns.title','returns','admin.returns.description'],['Blog & CMS','blog','Pages éditoriales'],['Configuration','configuration','Identité, contact et thèmes']];
@@ -251,7 +251,7 @@ function Dashboard(){const {t,locale}=useLocale();
     <div className="dashboard-context" data-state={errors?'error':loading?'loading':'ready'} role="status">{errors?<AlertCircle size={16} aria-hidden="true"/>:loading?<RefreshCw size={16} className="bw-admin-spin" aria-hidden="true"/>:<CheckCircle2 size={16} aria-hidden="true"/>}<span>{t(errors?'admin.dashboard.partial':loading?'Chargement…':'admin.dashboard.loaded')}</span><span className="dashboard-context__note"><T>{"Les compteurs reflètent les éléments renvoyés par les API au chargement."}</T></span></div>
     <div className="dashboard-kpis">
       <article className="dashboard-kpi"><div className="dashboard-kpi__top"><span><T>{"Catalogue"}</T></span><span className="dashboard-kpi__icon"><ModuleIcon path="/products" size={20}/></span></div><strong>{count(products.data?.total??(products.data?productRows.length:null))}</strong><p>{t(products.data?'Produits au total':'Chargement du catalogue')}</p><Link to="/products"><T>{"Gérer les produits →"}</T></Link></article>
-      <article className="dashboard-kpi"><div className="dashboard-kpi__top"><span><T>{"Commandes"}</T></span><span className="dashboard-kpi__icon"><ModuleIcon path="/orders" size={20}/></span></div><strong>{count(orders.data?rows.length:null)}</strong><p>{t(orders.data?'Commandes retournées par le service':'Chargement des commandes')}</p><Link to="/orders"><T>{"Suivre les commandes →"}</T></Link></article>
+      <article className="dashboard-kpi"><div className="dashboard-kpi__top"><span><T>{"Commandes"}</T></span><span className="dashboard-kpi__icon"><ModuleIcon path="/orders" size={20}/></span></div><strong>{count(orders.data?.total??null)}</strong><p>{t(orders.data?'Commandes au total':'Chargement des commandes')}</p><Link to="/orders"><T>{"Suivre les commandes →"}</T></Link></article>
       <article className="dashboard-kpi"><div className="dashboard-kpi__top"><span><T>{"Paiements"}</T></span><span className="dashboard-kpi__icon"><ModuleIcon path="/payments" size={20}/></span></div><strong>{count(payments.data?paymentRows.length:null)}</strong><p>{t(payments.data?'Opérations retournées par le service':'Chargement des paiements')}</p><Link to="/payments"><T>{"Voir les paiements →"}</T></Link></article>
       <article className="dashboard-kpi"><div className="dashboard-kpi__top"><span><T>{"Utilisateurs"}</T></span><span className="dashboard-kpi__icon"><ModuleIcon path="/users" size={20}/></span></div><strong>{count(users.data?.total??(users.data?userRows.length:null))}</strong><p>{t(users.data?'Profils au total':'Chargement des profils')}</p><Link to="/users"><T>{"Consulter les profils →"}</T></Link></article>
     </div>
