@@ -6,6 +6,7 @@ namespace App\Catalog\Infrastructure\Reliability;
 
 use App\Catalog\Domain\Event\{ProductCreated, ProductPriceChanged, ProductPublished, ProductArchived, ProductDetailsChanged, ProductLifecycleChanged};
 use App\Catalog\Infrastructure\ReadModel\ProductProjector;
+use App\Catalog\Infrastructure\ReadModel\ProductListingCache;
 use Broadway\Domain\DomainMessage;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -15,7 +16,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 #[AsMessageHandler(bus: 'messenger.bus.event.async', fromTransport: 'events', priority: 20)]
 final class CatalogInboxConsumer
 {
-    public function __construct(private readonly Connection $connection, private readonly ProductProjector $projector) {}
+    public function __construct(private readonly Connection $connection, private readonly ProductProjector $projector, private readonly ProductListingCache $listings) {}
 
     public function __invoke(DomainMessage $message): void
     {
@@ -35,5 +36,7 @@ final class CatalogInboxConsumer
             // If the projection fails, the inbox insert rolls back as well.
             ($this->projector)($message);
         });
+        // Invalidate only after the SQL transaction commits, including safe redelivery.
+        $this->listings->invalidate('sql');
     }
 }
