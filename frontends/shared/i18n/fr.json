@@ -1011,5 +1011,18 @@
   "reporting.categories": "Top catégories",
   "reporting.countries": "Commandes par pays",
   "reporting.unknown": "Inconnu",
-  "reporting.downloadArchive": "Télécharger le rapport archivé"
+  "reporting.downloadArchive": "Télécharger le rapport archivé",
+  "notification.title": "Notifications",
+  "notification.scope": "Envois créés par votre compte. Envoyé signifie accepté par le transport, pas reçu.",
+  "notification.id": "Identifiant",
+  "notification.channel": "Canal",
+  "notification.created": "Créé le",
+  "notification.completed": "Terminé le",
+  "notification.email": "E-mail",
+  "notification.push": "Push",
+  "notification.queued": "En attente",
+  "notification.processing": "En cours",
+  "notification.sent": "Envoyé",
+  "notification.failed": "Échoué",
+  "notification.empty": "Aucun envoi sur cette page."
 }
