@@ -17,6 +17,6 @@ final readonly class ProductPageQuery implements QueryInterface
         if ($currency !== null && !in_array($currency, ['EUR','USD','GBP'], true)) { throw new \InvalidArgumentException('Invalid currency.'); }
         if (($minCents !== null || $maxCents !== null || in_array($sort, ['price_asc','price_desc'], true)) && $currency === null) { throw new \InvalidArgumentException('Currency required for price filters or sorting.'); }
         if (($minCents !== null && $minCents < 0) || ($maxCents !== null && $maxCents < 0) || ($minCents !== null && $maxCents !== null && $minCents > $maxCents)) { throw new \InvalidArgumentException('Invalid price range.'); }
-        if (!in_array($sort, ['name','price_asc','price_desc'], true)) { throw new \InvalidArgumentException('Invalid sort.'); }
+        if (!in_array($sort, ['name','name_desc','price_asc','price_desc','relevance'], true)) { throw new \InvalidArgumentException('Invalid sort.'); }
     }
 }
