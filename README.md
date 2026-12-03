@@ -24,6 +24,39 @@ docker compose --env-file .env.microservices -f compose.microservices.yaml --pro
 - Swagger: http://localhost:8083
 - Optional smoke: `./scripts/platform-smoke.sh`
 
+## Local commerce volume fixtures
+
+With the Shop, Commerce workers and DummyJSON feed already running:
+
+```bash
+bash scripts/platform-returns-up.sh
+bash scripts/platform-seed-commerce.sh
+```
+
+On a fresh local installation, run `bash scripts/platform-browser-up.sh --demo` first. The fixture command reads published, individually stocked DummyJSON products already in Catalog. It creates Keycloak customers and User profiles, adds supplier offers to those products, and exercises the normal Order, Inventory, simulated Payment, Shipping and Returns APIs. Run it on the local demo stack with other stock writers paused. It receives stock in small batches as needed and consumes stock for paid orders.
+
+| Default workload | Expected result |
+|---|---|
+| 100 customers and 100 suppliers | Ten orders per customer and at least one product offer per supplier |
+| 1,000 orders | 850 paid, 100 cancelled after a declined payment, 50 pending |
+| 950 simulated payments | 750 captured, 100 declined, 50 fully refunded, 50 partially refunded |
+| 300 returns on delivered orders | 50 requested, 50 approved, 50 rejected, 150 inspected (including the 100 confirmed refunds) |
+
+```bash
+# Preview a distribution without writing any records
+bash scripts/platform-seed-commerce.sh --plan --users 100 --suppliers 100 --orders 5000
+
+# Extend the same dataset to 5,000 orders
+bash scripts/platform-seed-commerce.sh --orders 5000
+
+# Show the username and password for the first generated Shop customer
+bash scripts/platform-seed-commerce.sh --login 1
+```
+
+Open the Shop at `http://localhost:5173` to see a customer's orders, or the Admin at `http://localhost:5173/admin/` to inspect suppliers, payments and returns. Credentials are specific to the local `commerce-fixture-data` volume. The runner temporarily registers a confidential Keycloak client for the run and removes it on exit. An interrupted run can reuse its own client. The fixture customer accounts remain available for normal Shop login.
+
+Keep the same user and supplier counts when increasing the order target. Repeating a run checks existing orders, payments and RMA states and resumes unfinished work. A smaller target processes a subset of the dataset. The final JSON includes observed status counts, elapsed time and p50/p95/max for checkout requests executed in this run. Timings include gateway waits and measure sequential fixture traffic.
+
 ## Repository layout
 
 - `services/`: independent applications, migrations and tests

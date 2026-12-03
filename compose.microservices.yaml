@@ -1212,6 +1212,16 @@ services:
       context: ./frontends
       args: {APP: admin}
     restart: unless-stopped
+  commerce-fixtures:
+    profiles: [fixtures]
+    image: python:3.13-alpine
+    entrypoint: ["python", "-Bu", "/fixtures/seed.py"]
+    environment:
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set secret}
+      SHIPMENT_WEBHOOK_SECRET: ${SHIPMENT_WEBHOOK_SECRET:-}
+    volumes:
+      - ./scripts/commerce_fixtures:/fixtures:ro
+      - commerce-fixture-data:/data
   feed-import-service:
     image: bro-world/feed-import-service:local
     build: ./services/feed-import-service
@@ -1529,6 +1539,7 @@ volumes:
   mysql-shipping-data:
   mysql-payment-data:
   feed-import-data:
+  commerce-fixture-data:
   mysql-user-data:
   mysql-catalog-data:
   mysql-inventory-data:
