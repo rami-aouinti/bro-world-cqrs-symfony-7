@@ -39,3 +39,13 @@
 .bw-dt-scroll .bw-catalog-row-actions{flex-wrap:wrap}
 .bw-dt-scroll th{overflow-wrap:anywhere;white-space:normal}
 .bw-dt-settings .bw-dt-grip{padding:4px}
+
+/* Keep filters and table operations in independent rows. */
+.bw-data-table>.bw-dt-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
+.bw-dt-toolbar>.bw-dt-filters{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;width:100%}
+.bw-dt-toolbar>.bw-dt-filters:empty,.bw-dt-context-actions:empty,.bw-dt-tools:empty{display:none}
+.bw-dt-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.bw-dt-context-actions,.bw-dt-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bw-dt-tools{margin-inline-start:auto;justify-content:flex-end}
+.bw-dt-actions button{white-space:nowrap;flex:none}
+.bw-dt-tools button{min-width:38px;min-height:38px;display:inline-flex;align-items:center;justify-content:center}

@@ -56,3 +56,15 @@
 .admin-content .configuration-fields .card{min-width:0}
 .admin-content form:has(.configuration-fields){max-width:none}
 .admin-content .configuration-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+
+/* Compact catalog controls; independent of global form-label margins. */
+.admin-shell .admin-content .bw-data-table .bw-dt-filters label{margin:0;min-width:0;flex:1 1 155px;display:grid;gap:6px;align-content:end}
+.admin-shell .admin-content .bw-product-filter-grid{display:grid;grid-template-columns:minmax(180px,2fr) minmax(140px,1.3fr) minmax(125px,1fr) repeat(2,minmax(100px,.8fr)) auto;gap:10px;align-items:end;width:100%;min-width:0}
+.admin-shell .admin-content .bw-product-filter-grid label,.admin-shell .admin-content .bw-product-presets label{margin:0;min-width:0;display:grid;gap:6px;font-size:12px;line-height:1.35}
+.admin-shell .admin-content .bw-product-filter-grid input,.admin-shell .admin-content .bw-product-filter-grid select,.admin-shell .admin-content .bw-product-filter-grid button,.admin-shell .admin-content .bw-product-presets input,.admin-shell .admin-content .bw-product-presets select,.admin-shell .admin-content .bw-product-presets button{height:38px;min-height:38px;box-sizing:border-box;margin:0}
+.admin-shell .admin-content .bw-product-presets{grid-column:1/-1;display:grid;grid-template-columns:minmax(140px,1fr) minmax(140px,1fr) auto auto;gap:10px;align-items:end;padding:12px;background:var(--surface2);border:1px solid var(--line);border-radius:8px}
+.bw-product-presets .error{grid-column:1/-1;margin:0}
+.admin-shell .bw-catalog-list .bw-dt-scroll{margin:0}
+@media(max-width:1300px){.admin-shell .admin-content .bw-product-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:800px){.admin-shell .admin-content .bw-product-filter-grid,.admin-shell .admin-content .bw-product-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.admin-shell .admin-content .bw-product-filter-grid,.admin-shell .admin-content .bw-product-presets{grid-template-columns:minmax(0,1fr)}}
