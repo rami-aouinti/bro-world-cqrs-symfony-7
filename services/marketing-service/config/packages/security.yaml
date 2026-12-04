@@ -14,10 +14,7 @@ security:
           roles: PUBLIC_ACCESS
         - path: '^/api/marketing/admin(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/marketing/public/campaigns          roles: PUBLIC_ACCESS
-        - path: '^/'
-          roles: ROLE_NO_ACCESS
-
+        - path: '^/api/marketing/public/campaigns$'
           roles: PUBLIC_ACCESS
         - path: '^/'
           roles: ROLE_NO_ACCESS

@@ -47,7 +47,7 @@ final readonly class Coupons {
   if((int)$this->db->fetchOne('SELECT COUNT(*) FROM order_coupon_claims WHERE code=?',[$code])>=(int)$r['max_uses']||(int)$this->db->fetchOne('SELECT COUNT(*) FROM order_coupon_claims WHERE code=? AND owner_hash=?',[$code,$owner])>=(int)$r['per_customer'])throw new \InvalidArgumentException('Coupon usage limit reached');
   $eligible=json_decode($r['eligible_products'],true,512,JSON_THROW_ON_ERROR);$subtotal=0;
   foreach($lines as $l)if(!$l['discounted']&&(!$eligible||in_array(strtolower($l['id']),$eligible,true)))$subtotal+=$l['cents']*$l['quantity'];
-  $discount=min($subtotal-1,$r['kind']==='percent'?intdiv($subtotal*(int)$r['amount'],100):(int)$r['amount']);
+  $discount=CouponDiscount::calculate($subtotal,$r['kind'],(int)$r['amount']);
   if($discount<1)throw new \InvalidArgumentException('No eligible full-price items for coupon');
   $this->db->insert('order_coupon_claims',['order_id'=>$id,'code'=>$code,'owner_hash'=>$owner,'discount_cents'=>$discount,'created_at'=>$now]);
   return $discount;
