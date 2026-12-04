@@ -14,5 +14,8 @@ security:
           roles: PUBLIC_ACCESS
         - path: '^/api/loyalty/admin(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
+        - path: '^/api/loyalty/me/points          roles: ROLE_NO_ACCESS
+
+          roles: ROLE_USER
         - path: '^/'
           roles: ROLE_NO_ACCESS

@@ -1,10 +1,12 @@
-import {UserRound,MapPin,CreditCard,ReceiptText,Heart} from 'lucide-react';
+import {UserRound,MapPin,CreditCard,ReceiptText,Heart,Gift} from 'lucide-react';
 import {T,useLocale} from '../shared/locale';
 import {useEffect, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Authenticated, call, useAccountEntries} from './commerce';
 import {AccountInvoices} from './account-invoices';
 import {SelectionPage} from './selection-pages';
+
+import {LoyaltyPoints} from './loyalty';
 
 const endpoint = '/api/users/me';
 const addressFields = [
@@ -175,6 +177,7 @@ const tabs=[
  ['invoices','account.invoices',ReceiptText],
  ['wishlist','favorites',Heart],
  ['cards','Mes cartes de démonstration',CreditCard],
+ ['loyalty','loyalty.title',Gift],
 ];
 export function AccountPage() {
  const {t}=useLocale();
@@ -194,6 +197,7 @@ export function AccountPage() {
    {active==='invoices'&&<AccountInvoices embedded/>}
    {active==='wishlist'&&<SelectionPage kind="favorites" embedded/>}
    {active==='cards'&&<AccountEntries kind="cards"/>}
+   {active==='loyalty'&&<LoyaltyPoints/>}
   </div>
  </section></Authenticated>;
 }

@@ -27,3 +27,5 @@ services:
     App\Loyalty\Infrastructure\PaymentSummaryCommand: ~
     App\Loyalty\Infrastructure\OrderPointsProjection: ~
     App\Loyalty\Infrastructure\OrderLoyaltyConsumer: ~
+    UI\Http\Rest\Controller\CustomerPointsController:
+        tags: ['controller.service_arguments']

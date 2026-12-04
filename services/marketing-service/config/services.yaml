@@ -22,3 +22,5 @@ services:
     App\Shared\Infrastructure\Enterprise\BackfillCommand:
         arguments:
             $service: 'marketing'
+    UI\Http\Rest\Controller\PublicCampaignController:
+        tags: ['controller.service_arguments']

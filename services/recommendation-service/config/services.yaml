@@ -25,3 +25,5 @@ services:
     App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~
     App\Recommendation\Infrastructure\PaidOrderConsumer: ~
     App\Recommendation\Infrastructure\CoPurchaseCommand: ~
+    UI\Http\Rest\Controller\PublicRecommendationsController:
+        tags: ['controller.service_arguments']
