@@ -9,3 +9,9 @@ services:
             $eventStore: '@broadway.event_store.dbal'
     UI\Http\Rest\Controller\ServiceController:
         tags: ['controller.service_arguments']
+
+    App\Procurement\Application\ChangeRecordHandler: ~
+    App\Procurement\Application\ReadRecordsHandler: ~
+    App\Procurement\Infrastructure\RecordRepository: ~
+    UI\Http\Rest\Controller\BusinessController:
+        tags: ['controller.service_arguments']
