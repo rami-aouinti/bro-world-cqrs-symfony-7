@@ -5,7 +5,7 @@ use App\Shared\Contract\Reporting\CommerceReported;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class Checkout {
- public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments,private Billing\AutomaticInvoiceSnapshot $invoiceSnapshots){}
+ public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments,private Billing\AutomaticInvoiceSnapshot $invoiceSnapshots,private CheckoutRiskGateway $risk){}
  public function create(string $id,string $owner,array $data,?string $verifiedEmail=null):array {
   if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
   $items=$data['items']??null;$shipping=$data['shipping']??null;
@@ -71,6 +71,12 @@ final readonly class Checkout {
    $token=$this->http->machineToken();
    if($order['status']==='compensating')return $this->release($id,$owner,$token);
    if($order['status']!=='authorized'){
+    // Do not reevaluate after reservation began: authorization may already have succeeded on a retry.
+    if($this->risk->enabled() && $order['status']==='pending' && !(int)$this->db->fetchOne("SELECT COUNT(*) FROM order_steps WHERE order_id=? AND status<>'new'",[$id])){
+     $risk=$this->risk->assess($id,(int)$order['cents'],$order['currency'],$token);
+     if($risk==='manual_review')throw new \RuntimeException('Checkout requires manual review');
+     if($risk==='rejected'){$this->status($id,'compensating','Checkout declined');return $this->release($id,$owner,$token);}
+    }
     foreach($this->db->fetchAllAssociative('SELECT * FROM order_steps WHERE order_id=? ORDER BY product_id',[$id]) as $s){if($s['status']==='reserved')continue;
      try{$this->http->call($this->url($s),'PUT',['quantity'=>(int)$s['quantity']],$token);$this->step($s,'reserved');}
      catch(\RuntimeException $e){if($e->getMessage()==='Dependency HTTP 409'){$this->status($id,'compensating','Insufficient stock');return $this->release($id,$owner,$token);}throw $e;}

@@ -12,6 +12,8 @@ security:
     access_control:
         - path: '^/health/'
           roles: PUBLIC_ACCESS
+        - path: '^/api/fraud/internal/checkout/'
+          roles: ROLE_USER
         - path: '^/api/fraud/admin(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
         - path: '^/'

@@ -728,6 +728,7 @@ services:
       <<: *build
       args: {SERVICE: fraud}
     environment: &fraud-env
+      COMMERCE_INTERNAL_SECRET: ${COMMERCE_INTERNAL_SECRET:-}
       SERVICE_NAME: fraud-service
       APP_ENV: prod
       APP_DEBUG: "0"
@@ -1289,6 +1290,7 @@ services:
       <<: *build
       args: {SERVICE: order}
     environment: &order-env
+      ORDER_FRAUD_GATE_ENABLED: ${ORDER_FRAUD_GATE_ENABLED:-0}
       ORDER_INVOICE_POLICY_JSON: ${ORDER_INVOICE_POLICY_JSON:-}
       SERVICE_NAME: order-service
       APP_ENV: prod
