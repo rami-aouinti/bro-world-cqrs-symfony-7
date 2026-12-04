@@ -1,0 +1,12 @@
+services:
+    _defaults: { autowire: true, autoconfigure: true }
+    App\Homepage\Infrastructure\LayoutRepository: ~
+    App\Homepage\Infrastructure\CommerceReader:
+        arguments:
+            $base: '%env(KONG_INTERNAL_URL)%'
+    App\Homepage\Application\ReadHomepageHandler: ~
+    App\Homepage\Application\ReadDraftHandler: ~
+    App\Homepage\Application\SaveLayoutHandler: ~
+    App\Homepage\Application\PublishLayoutHandler: ~
+    UI\Http\Rest\Controller\HomepageController:
+        tags: ['controller.service_arguments']
