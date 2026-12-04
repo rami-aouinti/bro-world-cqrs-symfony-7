@@ -19,3 +19,7 @@ Only on a dedicated demonstration deployment with no real customers or payments:
 ## Historical demo invoices
 
 After configuring the fictional Bro World Demo invoice policy, run `php bin/console app:order:invoice:backfill --demo --limit=500` in Order. Add `--apply` only after review. Only German fixture addresses and the fictional seller are accepted; existing invoice requests are preserved. Other countries and tax-rounding exceptions require review. The command creates invoice requests through the transactional outbox, not new payments; it does not generate credit notes for historical refunds or populate the original checkout snapshot. Do not use for real invoices.
+
+## Enterprise demo fixtures
+
+Preview: `FIXTURE_CONFIRM_PUBLIC_DEMO=YES bash scripts/platform-seed-enterprise.sh --public-demo --running-admin`. Add `--apply --probes 5 --notifications 5` to seed six CMS pages (five published), seven sets of technical probes and five fictional emails through Mailpit. Configuration is read-only. Existing pages and probe IDs are preserved. The seven probe-only services do not yet have business fixtures. Use only on a dedicated demo system.
