@@ -11,3 +11,7 @@ This procedure updates an existing initialized Core stack, not a fresh installat
 7. For future operations always use both Compose files and both env files. Local development continues to use the original file alone. Optional profiles need separate migrations and resource review; local demo scripts and fixtures are not production deployment tools.
 
 This configuration is not a full production security audit. Verify trusted proxy headers, admin access, backups, certificate renewal and absence of demo credentials before exposing real customer data.
+
+## Optional public demo fixtures
+
+Only on a dedicated demonstration deployment with no real customers or payments: after feed import and starting Order, Payment, Shipping, Returns and their required workers, run `FIXTURE_CONFIRM_PUBLIC_DEMO=YES bash scripts/platform-seed-commerce.sh --public-demo --running-admin --check-auth`, then repeat with `--users 5 --suppliers 10 --orders 20` instead of `--check-auth`. The runner checks the actual realm issuer, uses the existing temporary client and fake payment provider, and retains fixture data in the existing fixture volume. Never use on a real production store. Start small and monitor memory; do not run concurrent fixture jobs. Local mode continues to require localhost. Fixture users persist; restrict public registration and review demo account access.

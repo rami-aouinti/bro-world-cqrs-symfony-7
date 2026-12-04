@@ -48,3 +48,15 @@ class FixtureAdminLoginTest(unittest.TestCase):
         self.assertIn("HTTP 401", str(error.exception))
         self.assertIn("--ask-admin", str(error.exception))
         self.assertNotIn("test-secret", str(error.exception))
+
+    def test_public_demo_requires_exact_https_issuer(self):
+        issuer = "https://auth.example.invalid/realms/bro-world"
+        with patch.dict(os.environ, {"FIXTURE_PUBLIC_DEMO": "1", "FIXTURE_EXPECTED_ISSUER": issuer,
+                                     "KEYCLOAK_ADMIN_PASSWORD": "test"}), patch("identity.request", return_value={"issuer": issuer}):
+            self.assertTrue(callable(identity.master_admin_token()))
+        with patch.dict(os.environ, {"FIXTURE_PUBLIC_DEMO": "0"}), patch("identity.request", return_value={"issuer": issuer}):
+            with self.assertRaises(RuntimeError):
+                identity.master_admin_token()
+        with patch.dict(os.environ, {"FIXTURE_PUBLIC_DEMO": "1", "FIXTURE_EXPECTED_ISSUER": issuer}), patch("identity.request", return_value={"issuer": "https://other.example.invalid/realms/bro-world"}):
+            with self.assertRaises(RuntimeError):
+                identity.master_admin_token()

@@ -7,7 +7,7 @@ import secrets
 import time
 from contextlib import contextmanager
 from urllib.error import HTTPError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 KC = "http://keycloak:8080"
@@ -93,8 +93,15 @@ def customer_name(number):
 
 def master_admin_token():
     discovery = request("GET", REALM + "/.well-known/openid-configuration")
-    if discovery["issuer"] != "http://localhost:8081/realms/bro-world":
-        raise RuntimeError("Commerce fixtures require the localhost development realm")
+    expected = "http://localhost:8081/realms/bro-world"
+    if os.environ.get("FIXTURE_PUBLIC_DEMO") == "1":
+        expected = os.environ.get("FIXTURE_EXPECTED_ISSUER", "")
+        parsed = urlsplit(expected)
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+                or parsed.path != "/realms/bro-world" or parsed.query or parsed.fragment):
+            raise RuntimeError("Public demo fixtures require an explicit HTTPS realm issuer")
+    if discovery["issuer"] != expected:
+        raise RuntimeError("Commerce fixtures issuer mismatch; refusing to write demo data")
     return token_source(KC + "/realms/master", {
         "client_id": "admin-cli", "grant_type": "password",
         "username": os.environ.get("KEYCLOAK_ADMIN_USERNAME", "admin"),

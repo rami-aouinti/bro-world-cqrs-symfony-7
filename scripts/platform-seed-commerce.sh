@@ -2,7 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile fixtures)
-runner=(run --rm -T --no-deps commerce-fixtures)
+runner=(run --rm -T --no-deps -e FIXTURE_PUBLIC_DEMO=0 -e FIXTURE_EXPECTED_ISSUER= commerce-fixtures)
+if [[ "${1:-}" == --public-demo ]]; then
+    shift
+    test -f .env.production || { echo "Missing .env.production" >&2; exit 2; }
+    dc=(docker compose --env-file .env.microservices --env-file .env.production -f compose.microservices.yaml -f compose.production.yaml --profile fixtures --profile commerce --profile returns)
+    issuer=$("${dc[@]}" config --format json | python3 -c 'import json,sys; c=json.load(sys.stdin)["services"]; issuer=c["catalog-service"]["environment"]["OIDC_ISSUER"]; assert issuer==c["keycloak"]["environment"]["KC_HOSTNAME"]+"/realms/bro-world"; assert issuer.startswith("https://"); print(issuer)')
+    [[ "${FIXTURE_CONFIRM_PUBLIC_DEMO:-}" == "YES" ]] || { echo "Demo data only: set FIXTURE_CONFIRM_PUBLIC_DEMO=YES explicitly; never use on real customer data." >&2; exit 2; }
+    runner=(run --rm -T --no-deps -e FIXTURE_PUBLIC_DEMO=1 -e "FIXTURE_EXPECTED_ISSUER=$issuer" commerce-fixtures)
+fi
 
 # Only the fixture runner receives the override. Keep passwords out of argv and traces.
 case "${1:-}" in
