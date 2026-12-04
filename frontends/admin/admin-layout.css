@@ -88,3 +88,12 @@
 .admin-shell .bw-nav-children[hidden]{display:none}
 .admin-shell .bw-nav-children a{min-height:34px;padding:7px 8px;font-size:12px}
 @media(prefers-reduced-motion:reduce){.admin-shell .bw-nav-chevron{transition:none}}
+
+
+/* Compact accordion: override legacy section margins from shared/style.css. */
+.admin-shell main>.bw-admin-navigation{gap:3px;align-content:start;grid-auto-rows:max-content;padding:10px}
+.admin-shell .bw-admin-navigation .bw-nav-group{margin:0;gap:2px;align-content:start}
+.admin-shell .bw-admin-navigation .bw-nav-parent{min-height:38px;padding:7px 9px;margin:0}
+.admin-shell .bw-admin-navigation .bw-nav-children{gap:1px;margin-block:0 3px}
+.admin-shell .bw-admin-navigation .bw-nav-children a{min-height:32px;padding:5px 8px}
+.admin-shell .bw-admin-navigation .bw-nav-search{margin-block-end:5px}
