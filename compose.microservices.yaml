@@ -510,6 +510,15 @@ services:
       timeout: 5s
       retries: 12
     restart: unless-stopped
+  enterprise-audit-consumer:
+    image: bro-world/cart-service:local
+    profiles: [enterprise-events]
+    environment: *cart-env
+    command: ["php", "bin/console", "messenger:consume", "enterprise_events", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      cart-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
   cart-migrate:
     image: bro-world/cart-service:local
     profiles: [cart-maintenance]
@@ -671,6 +680,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+    restart: unless-stopped
+  recommendation-paid-order-consumer:
+    image: bro-world/recommendation-service:local
+    profiles: [enterprise-events]
+    environment: *recommendation-env
+    command: ["php", "bin/console", "messenger:consume", "recommendation_paid_orders", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      recommendation-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
     restart: unless-stopped
   recommendation-migrate:
     image: bro-world/recommendation-service:local

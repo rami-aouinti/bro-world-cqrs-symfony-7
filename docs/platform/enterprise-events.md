@@ -21,3 +21,28 @@ Run `bash scripts/platform-enterprise-backfill.sh --production` for a dry run. A
 Recommendation subscribes to the existing order.reporting.paid.v1 contract with its own queue. One paid order contributes at most one count to each directional pair of distinct products, regardless of quantity. Inbox and pair updates share a database transaction. This is a historical co-purchase signal, not a personalized recommendation or refund-adjusted net-sales metric. No past orders are replayed automatically; no storefront endpoint is changed. Inspect the top 20 pairs using `app:recommendation:copurchases PRODUCT_UUID` in recommendation-service.
 
 Other integrations (loyalty ledger, fraud authorization, inventory receipts, marketing consent, support workflows) still require domain contracts and business policies. The generic RecordChanged audit event must not trigger those effects.
+
+## Optional persistent consumers and deployment
+
+The `enterprise-events` Compose profile provides two dedicated consumers (audit and recommendation), not seven PHP outbox daemons. For small hosts, bounded manual runs remain an alternative. Keep the existing flock-protected publisher schedule; do not install duplicate crontab entries. The publisher needs access to the Docker socket, so it remains an operator-managed host task rather than mounting the socket in an application container.
+
+On the public demo host, pause the existing outbox cron until deployment and consumer startup are verified. Back up the Cart and Recommendation databases, then run:
+
+```bash
+# dcpall must include both env files and both Compose files.
+for service in cart marketing procurement loyalty support fraud recommendation; do
+    dcpall build "$service-service" || break
+done
+# Only continue if all builds succeeded.
+dcpall run --rm --no-deps cart-migrate
+dcpall run --rm --no-deps recommendation-migrate
+# Only continue if both migrations succeeded.
+dcpall up -d --no-deps cart-service marketing-service procurement-service loyalty-service support-service fraud-service recommendation-service
+dcpall exec -T cart-service php bin/console messenger:setup-transports enterprise_events enterprise_audit_failed
+dcpall exec -T recommendation-service php bin/console messenger:setup-transports recommendation_paid_orders recommendation_failed
+dcpall up -d --no-deps --force-recreate enterprise-audit-consumer recommendation-paid-order-consumer
+dcpall logs --tail=50 enterprise-audit-consumer recommendation-paid-order-consumer
+bash scripts/platform-enterprise-backfill.sh --production
+```
+
+Only after verifying the dry run and consumer health, run the backfill with `--apply`, publish pending events and resume the existing cron. Monitor queue backlog, failure queues and host memory. No production action is implicit in this documentation.
