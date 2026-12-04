@@ -1,6 +1,7 @@
 """Seed only supported enterprise demo APIs; no direct database writes."""
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import signal
@@ -9,7 +10,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlencode
 
-from identity import API, local_client, local_key, request, customer
+from identity import API, local_client, local_key, request
 
 PROBES = ("cart", "marketing", "procurement", "loyalty", "recommendation", "support", "fraud")
 PAGES = (
@@ -59,18 +60,23 @@ def seed(args, key):
                     raise RuntimeError("Ambiguous page search; refusing duplicate creation")
                 request("POST", url, payload, operator)
                 report["pages_created"] += 1
-        # Notifications use a fictional fixture customer's token, never the temporary admin identity.
-        # The launcher checks SMTP is Mailpit before allowing these messages.
+        # The admin-only API requires the temporary operator. Its subject changes
+        # on each run, so verify prior deterministic jobs using a read-only snapshot.
+        existing_jobs = dict(line.rstrip("\n").split("\t") for line in sys.stdin if line.strip())
         for number in range(1, args.notifications + 1):
-            token = customer(number, key, master, credentials)
-            url = f"{API}/notifications/{fixture_id('email', number)}"
-            row = request("GET", url, token=token, missing=True)
-            if row is None:
-                request("PUT", url, {"channel": "email", "recipient": f"bw-fixture-{number:05d}@example.invalid",
-                        "subject": "Bro World demo notification", "body": "Fictional test email. No action required."}, token)
-                row = request("GET", url, token=token)
-            if row is None:
-                raise RuntimeError("Notification verification failed")
+            identity = fixture_id("email", number)
+            payload = {"recipient": f"bw-fixture-{number:05d}@example.invalid",
+                       "subject": "Bro World demo notification", "body": "Fictional test email. No action required."}
+            expected = hashlib.sha256(("email" + json.dumps(payload, separators=(",", ":"))).encode()).hexdigest()
+            if identity in existing_jobs:
+                if existing_jobs[identity] != expected:
+                    raise RuntimeError("Existing notification fixture has different payload")
+            else:
+                url = f"{API}/notifications/{identity}"
+                request("PUT", url, {"channel": "email", **payload}, operator)
+                row = request("GET", url, token=operator)
+                if row["id"] != identity:
+                    raise RuntimeError("Notification verification failed")
             report["notifications_verified"] += 1
     print(json.dumps(report, indent=2))
 

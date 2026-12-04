@@ -45,4 +45,9 @@ for arg in "$@"; do
 done
 runner=( "${runner[@]:0:${#runner[@]}-1}" -e "ENTERPRISE_MAILPIT_CONFIRMED=$mailpit_confirmed" commerce-fixtures )
 # Reuse the same isolated runner, issuer guard, credentials and volume lock.
-exec "${dc[@]}" "${runner[@]:0:${#runner[@]}-1}" --entrypoint python commerce-fixtures -Bu /fixtures/enterprise.py "$@" </dev/null
+if [[ "$mailpit_confirmed" == 1 ]]; then
+    ids=$(python3 -c 'import uuid; print(",".join(chr(39)+str(uuid.uuid5(uuid.NAMESPACE_URL,"bro-world:enterprise-fixture:email:"+str(i)))+chr(39) for i in range(1,21)))')
+    "${check[@]}" exec -T mysql-notification sh -c 'export MYSQL_PWD="$MYSQL_PASSWORD"; exec mysql --batch --skip-column-names -u "$MYSQL_USER" "$MYSQL_DATABASE"' <<< "SELECT id,request_hash FROM notifications WHERE id IN ($ids);" | "${dc[@]}" "${runner[@]:0:${#runner[@]}-1}" --entrypoint python commerce-fixtures -Bu /fixtures/enterprise.py "$@"
+else
+    exec "${dc[@]}" "${runner[@]:0:${#runner[@]}-1}" --entrypoint python commerce-fixtures -Bu /fixtures/enterprise.py "$@" </dev/null
+fi
