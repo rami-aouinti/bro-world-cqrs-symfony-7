@@ -11,3 +11,28 @@ framework:
                     queues:
                         enterprise_audit:
                             binding_keys: ['enterprise.#']
+            procurement_stock_signals:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: procurement_signals_failed
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 30000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: inventory_availability_events
+                        type: topic
+                    queues:
+                        procurement_stock_signals:
+                            binding_keys: ['inventory.availability.changed.v1']
+            procurement_signals_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: procurement_signals_failed
+                        type: fanout
+                    queues:
+                        procurement_signals_failed: ~

@@ -15,3 +15,6 @@ services:
     UI\Cli\Command\:
         resource: '../src/UI/Cli/Command/'
     App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~
+    UI\Cli\Command\AvailabilityRelayCommand:
+        arguments:
+            $sender: '@messenger.transport.inventory_availability'

@@ -22,3 +22,7 @@ services:
     App\Shared\Infrastructure\Enterprise\BackfillCommand:
         arguments:
             $service: 'support'
+    App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~
+    App\Support\Infrastructure\ReturnRequestedConsumer: ~
+    UI\Http\Rest\Controller\ReturnCaseController:
+        tags: ['controller.service_arguments']

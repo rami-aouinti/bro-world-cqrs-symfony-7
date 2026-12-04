@@ -378,6 +378,7 @@ services:
       <<: *build
       args: {SERVICE: returns}
     environment: &returns-env
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
       SERVICE_NAME: returns-service
       APP_ENV: prod
       APP_DEBUG: "0"
@@ -572,6 +573,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+    restart: unless-stopped
+  support-return-consumer:
+    image: bro-world/support-service:local
+    profiles: [enterprise-events]
+    environment: *support-env
+    command: ["php", "bin/console", "messenger:consume", "support_return_requests", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      support-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
     restart: unless-stopped
   support-migrate:
     image: bro-world/support-service:local
@@ -807,6 +817,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+    restart: unless-stopped
+  procurement-stock-consumer:
+    image: bro-world/procurement-service:local
+    profiles: [enterprise-events]
+    environment: *procurement-env
+    command: ["php", "bin/console", "messenger:consume", "procurement_stock_signals", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      procurement-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
     restart: unless-stopped
   procurement-migrate:
     image: bro-world/procurement-service:local

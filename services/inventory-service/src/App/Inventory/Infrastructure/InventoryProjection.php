@@ -23,6 +23,7 @@ final class InventoryProjection
             catch (UniqueConstraintViolationException) { return; }
             if ($e instanceof StockOpened) {
                 $this->connection->insert('inventory_stock',['id'=>$e->id,'product_id'=>$e->productId,'on_hand'=>0,'reserved'=>0,'closed'=>0,'version'=>$v]);
+                $this->appendAvailability($e->id);
                 return;
             }
             $changes=match(true) {
@@ -34,6 +35,16 @@ final class InventoryProjection
             };
             $affected=$this->connection->executeStatement('UPDATE inventory_stock SET on_hand=on_hand+?, reserved=reserved+?, closed=GREATEST(closed,?), version=? WHERE id=? AND version=?',[$changes[0],$changes[1],$e instanceof StockClosed?1:0,$v,$e->id,$v-1]);
             if ($affected!==1) { throw new \RuntimeException('Inventory projection gap.'); }
+            $this->appendAvailability($e->id);
         });
+    }
+
+    private function appendAvailability(string $id): void
+    {
+        $row=$this->connection->fetchAssociative('SELECT product_id,version,on_hand-reserved AS available,closed FROM inventory_stock WHERE id=?',[$id]);
+        if ($row===false) throw new \RuntimeException('Missing inventory projection');
+        $this->connection->insert('inventory_availability_outbox',[
+            'product_id'=>$row['product_id'],'version'=>$row['version'],'available'=>$row['available'],'closed'=>$row['closed'],
+        ]);
     }
 }

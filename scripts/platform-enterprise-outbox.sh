@@ -14,4 +14,6 @@ for service in cart marketing procurement loyalty support fraud recommendation; 
     "${dc[@]}" --profile "$service" exec -T "$service-service" php bin/console app:enterprise:outbox --no-interaction || failed=1
 done
 "${dc[@]}" --profile procurement exec -T procurement-service php bin/console app:procurement:publish-receipts --no-interaction || failed=1
+"${dc[@]}" exec -T inventory-service php bin/console app:inventory:publish-availability --no-interaction || failed=1
+"${dc[@]}" --profile returns exec -T returns-service php bin/console app:returns:publish-support --no-interaction || failed=1
 exit "$failed"

@@ -11,3 +11,28 @@ framework:
                     queues:
                         enterprise_audit:
                             binding_keys: ['enterprise.#']
+            support_return_requests:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: support_returns_failed
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 30000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: returns_events
+                        type: topic
+                    queues:
+                        support_return_requests:
+                            binding_keys: ['returns.requested.v1']
+            support_returns_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: support_returns_failed
+                        type: fanout
+                    queues:
+                        support_returns_failed: ~

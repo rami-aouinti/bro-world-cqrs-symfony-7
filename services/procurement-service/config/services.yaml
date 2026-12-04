@@ -28,3 +28,7 @@ services:
     App\Procurement\Infrastructure\ReceiptRelayCommand:
         arguments:
             $sender: '@messenger.transport.procurement_receipts'
+    App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~
+    App\Procurement\Infrastructure\StockSignalConsumer: ~
+    UI\Http\Rest\Controller\ReorderController:
+        tags: ['controller.service_arguments']

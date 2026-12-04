@@ -70,6 +70,16 @@ framework:
                     queues:
                         inventory_procurement_receipts:
                             binding_keys: ['procurement.goods_received.v1']
+            inventory_availability:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: inventory_availability_events
+                        type: topic
+                    queues:
+                        procurement_stock_signals:
+                            binding_keys: ['inventory.availability.changed.v1']
             failed:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 retry_strategy:

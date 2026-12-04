@@ -72,6 +72,7 @@ final readonly class DbalReturnWriteRepository implements ReturnWriteRepository
                 'requested_at' => self::utc($request->requestedAt),
                 'request_hash' => $hash,
             ]);
+            $this->db->insert('return_support_outbox',['return_id'=>$request->id,'order_id'=>$request->orderId,'owner_hash'=>$command->ownerHash]);
             foreach ($request->lines as $line) {
                 $this->db->insert('return_lines', [
                     'return_id' => $request->id,
