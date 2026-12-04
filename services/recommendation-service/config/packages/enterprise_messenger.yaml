@@ -11,3 +11,28 @@ framework:
                     queues:
                         enterprise_audit:
                             binding_keys: ['enterprise.#']
+            recommendation_paid_orders:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: recommendation_failed
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 30000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: order_events
+                        type: topic
+                    queues:
+                        recommendation_paid_orders:
+                            binding_keys: ['order.reporting.paid.v1']
+            recommendation_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: recommendation_failed
+                        type: fanout
+                    queues:
+                        recommendation_failed: ~

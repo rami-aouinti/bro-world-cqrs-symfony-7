@@ -19,3 +19,6 @@ services:
             $sender: '@messenger.transport.enterprise_events'
             $service: 'loyalty'
     App\Shared\Infrastructure\Enterprise\OutboxCommand: ~
+    App\Shared\Infrastructure\Enterprise\BackfillCommand:
+        arguments:
+            $service: 'loyalty'

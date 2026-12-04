@@ -19,3 +19,9 @@ services:
             $sender: '@messenger.transport.enterprise_events'
             $service: 'recommendation'
     App\Shared\Infrastructure\Enterprise\OutboxCommand: ~
+    App\Shared\Infrastructure\Enterprise\BackfillCommand:
+        arguments:
+            $service: 'recommendation'
+    App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~
+    App\Recommendation\Infrastructure\PaidOrderConsumer: ~
+    App\Recommendation\Infrastructure\CoPurchaseCommand: ~

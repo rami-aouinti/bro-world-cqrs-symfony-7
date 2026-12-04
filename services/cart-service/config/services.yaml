@@ -19,3 +19,8 @@ services:
             $sender: '@messenger.transport.enterprise_events'
             $service: 'cart'
     App\Shared\Infrastructure\Enterprise\OutboxCommand: ~
+    App\Shared\Infrastructure\Enterprise\BackfillCommand:
+        arguments:
+            $service: 'cart'
+    App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~
+    App\Shared\Infrastructure\Enterprise\AuditConsumer: ~

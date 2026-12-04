@@ -3,6 +3,12 @@ framework:
         transports:
             enterprise_events:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: enterprise_audit_failed
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 30000
                 options:
                     confirm_timeout: 5
                     exchange:
@@ -11,3 +17,12 @@ framework:
                     queues:
                         enterprise_audit:
                             binding_keys: ['enterprise.#']
+            enterprise_audit_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: enterprise_audit_failed
+                        type: fanout
+                    queues:
+                        enterprise_audit_failed: ~
