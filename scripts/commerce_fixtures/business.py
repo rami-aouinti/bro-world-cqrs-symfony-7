@@ -44,6 +44,22 @@ def records(n, refs):
         "recommendation":({"product_id":product["id"],"related_product_id":related["id"],"score":70+n%30}, ["active"] if n%2==0 else []),
     }
 
+INITIAL = {"cart":"open","marketing":"draft","procurement":"draft","loyalty":"available",
+           "support":"open","fraud":"pending","recommendation":"draft"}
+
+def remaining_transitions(service, row, payload, transitions):
+    # Resume only a matching fixture at an exact prefix of its original workflow.
+    # Preserve records edited by operators or associated with different references.
+    if row.get("data") != payload:
+        return []
+    version = row.get("version")
+    states = [INITIAL[service], *transitions]
+    if type(version) is not int or not 1 <= version <= len(states):
+        return []
+    if row.get("status") != states[version-1]:
+        return []
+    return transitions[version-1:]
+
 def seed_business(count, master, operator):
     refs=collect(master,operator,count)
     report={s:{"created":0,"preserved":0,"transitions":0} for s in ROUTES}
@@ -56,10 +72,10 @@ def seed_business(count, master, operator):
             row=request("GET",url,token=operator,missing=True)
             if row is not None:
                 report[service]["preserved"]+=1
-                continue
-            row=request("PUT",url,payload,operator)
-            report[service]["created"]+=1
-            for status in transitions:
+            else:
+                row=request("PUT",url,payload,operator)
+                report[service]["created"]+=1
+            for status in remaining_transitions(service, row, payload, transitions):
                 row=request("PATCH",url+"/status",{"version":row["version"],"status":status},operator)
                 if row["status"]!=status:
                     raise RuntimeError("Transition verification failed: "+service)
