@@ -15,3 +15,7 @@ This configuration is not a full production security audit. Verify trusted proxy
 ## Optional public demo fixtures
 
 Only on a dedicated demonstration deployment with no real customers or payments: after feed import and starting Order, Payment, Shipping, Returns and their required workers, run `FIXTURE_CONFIRM_PUBLIC_DEMO=YES bash scripts/platform-seed-commerce.sh --public-demo --running-admin --check-auth`, then repeat with `--users 5 --suppliers 10 --orders 20` instead of `--check-auth`. The runner checks the actual realm issuer, uses the existing temporary client and fake payment provider, and retains fixture data in the existing fixture volume. Never use on a real production store. Start small and monitor memory; do not run concurrent fixture jobs. Local mode continues to require localhost. Fixture users persist; restrict public registration and review demo account access.
+
+## Historical demo invoices
+
+After configuring the fictional Bro World Demo invoice policy, run `php bin/console app:order:invoice:backfill --demo --limit=500` in Order. Add `--apply` only after review. Only German fixture addresses and the fictional seller are accepted; existing invoice requests are preserved. Other countries and tax-rounding exceptions require review. The command creates invoice requests through the transactional outbox, not new payments; it does not generate credit notes for historical refunds or populate the original checkout snapshot. Do not use for real invoices.
