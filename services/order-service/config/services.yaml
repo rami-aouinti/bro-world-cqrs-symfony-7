@@ -34,3 +34,7 @@ services:
     App\Commerce\Billing\AutomaticInvoiceSnapshot:
         arguments:
             $policyJson: '%env(default:invoice_policy_fallback:ORDER_INVOICE_POLICY_JSON)%'
+
+    UI\Cli\Command\OrderReportingReplayCommand:
+        arguments:
+            $sender: '@messenger.transport.order_events'
