@@ -50,3 +50,6 @@ etc/artifact/chart/charts/
 
 # Isolated platform secrets
 /.env.microservices
+
+/.env.production
+/.production-generated/

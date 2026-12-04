@@ -122,3 +122,7 @@ docker compose --env-file .env.microservices -f compose.microservices.yaml build
 docker compose --env-file .env.microservices -f compose.microservices.yaml run --rm user-migrate
 docker compose --env-file .env.microservices -f compose.microservices.yaml up -d --no-deps user-service shop
 ```
+
+## Public VPS deployment
+
+See [STRATO / Plesk deployment](docs/platform/production.md) for the production overlay and upgrade scripts. Local development defaults remain unchanged.

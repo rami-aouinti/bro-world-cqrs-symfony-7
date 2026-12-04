@@ -1,0 +1,13 @@
+# STRATO / Plesk deployment (existing Core stack)
+
+This procedure updates an existing initialized Core stack, not a fresh installation. Keep the existing .env.microservices and volumes. Do not use down -v. Local Compose defaults are unchanged.
+
+1. Configure DNS, Plesk TLS and Apache HTTPS reverse proxies: shop -> 127.0.0.1:5173, api -> 127.0.0.1:8100, auth -> 127.0.0.1:8081. Preserve Host, set X-Forwarded-Proto https and X-Forwarded-Port 443; exclude /.well-known/acme-challenge/. Restrict access to Keycloak administration as appropriate. Do not expose Docker infrastructure ports.
+2. Copy .env.production.example to .env.production and adapt the public URLs. Keep secrets in .env.microservices. The production overlay uses the same Compose project and volumes.
+3. Run bash scripts/platform-production-up.sh from the repository. This builds the frontends sequentially, renders the trusted Shop origin into the mounted theme, updates the existing realm, then recreates the Core services and workers. It intentionally does not deploy optional commerce services on a small VPS.
+4. Verify public HTTPS, realm discovery, anonymous API 401, browser login and admin role enforcement. Watch free -h, vmstat and docker stats.
+5. The frontend uses same-origin /api routes through Shop nginx. Symfony introspection remains on the private HTTP Docker network; OIDC_ALLOW_HTTP is retained for that transport. Public Keycloak uses TLS termination at Apache.
+6. Existing Certbot imports in Plesk need a deploy hook to refresh the Plesk certificate after renewal. Do not disable certificate validation.
+7. For future operations always use both Compose files and both env files. Local development continues to use the original file alone. Optional profiles need separate migrations and resource review; local demo scripts and fixtures are not production deployment tools.
+
+This configuration is not a full production security audit. Verify trusted proxy headers, admin access, backups, certificate renewal and absence of demo credentials before exposing real customer data.

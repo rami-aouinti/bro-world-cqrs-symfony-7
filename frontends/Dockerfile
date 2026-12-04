@@ -4,6 +4,8 @@ COPY package*.json ./
 RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 COPY . .
 ARG APP
+ARG VITE_KEYCLOAK_URL=http://localhost:8081
+ENV VITE_KEYCLOAK_URL=$VITE_KEYCLOAK_URL
 RUN npm run build -- --mode "$APP"
 FROM nginx:alpine
 ARG APP

@@ -49,7 +49,7 @@ const BillingAdmin=lazy(()=>import('./billing').then(m=>({default:m.BillingAdmin
 const Notifications=lazy(()=>import('./notifications').then(m=>({default:m.Notifications})));
 const Reporting=lazy(()=>import('./reporting').then(m=>({default:m.Reporting})));
 const Payments=lazy(()=>import('./payments').then(m=>({default:m.Payments})));
-const kc=new Keycloak({url:'http://localhost:8081',realm:'bro-world',clientId:'platform-web'});
+const kc=new Keycloak({url:(import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8081'),realm:'bro-world',clientId:'platform-web'});
 const call=async(path,opts={})=>{try{await kc.updateToken(30)}catch(error){resourceClient.clear();throw error}return api(path,{...opts,token:kc.token})};
 const catalog='/api/catalog/products', suppliers='/api/catalog/suppliers', profiles='/api/users/admin/profiles', stock='/api/inventory/products/';
 function useData(path){return useResource(call,path)}
@@ -141,7 +141,7 @@ function Users(){
  useEffect(()=>{const timer=setTimeout(()=>{setQuery(term.trim());setPage(1)},300);return()=>clearTimeout(timer)},[term]);
  const d=useData(profiles+'?'+new URLSearchParams({page:String(page),limit:String(limit),q:query,sort:sort.key+(sort.direction==='desc'?'_desc':'')}));
  useEffect(()=>{if(d.data){const last=Math.max(1,Math.min(Math.floor(10000/limit),Math.ceil(d.data.total/limit)));if(page>last)setPage(last)}},[d.data,page,limit]);
- return <><PageHeader eyebrow="IDENTITÉS" title="Utilisateurs" description="Consultez les profils applicatifs. Les comptes, rôles et mots de passe restent gérés dans Keycloak." actions={<a className="btn" href="http://localhost:8081/admin/master/console/#/bro-world/users" target="_blank" rel="noreferrer">{t('Ouvrir Keycloak ↗')}</a>}/>
+ return <><PageHeader eyebrow="IDENTITÉS" title="Utilisateurs" description="Consultez les profils applicatifs. Les comptes, rôles et mots de passe restent gérés dans Keycloak." actions={<a className="btn" href={(import.meta.env.VITE_KEYCLOAK_URL || "http://localhost:8081")+"/admin/master/console/#/bro-world/users"} target="_blank" rel="noreferrer">{t('Ouvrir Keycloak ↗')}</a>}/>
  <section className="card"><DataTable tableId="admin-users" caption="Utilisateurs" rows={d.data?.items||[]} rowKey={x=>x.id} loading={!d.data&&!d.error} error={d.error} onRefresh={d.refresh} page={page} total={d.data?.total||0} pageSize={limit} maxPage={Math.floor(10000/limit)} onPageChange={setPage} onPageSizeChange={n=>{setLimit(n);setPage(1)}} sort={sort} onSort={v=>{setSort(v);setPage(1)}} toolbar={<><label>{t('Recherche')}<input type="search" maxLength={100} value={term} onChange={e=>setTerm(e.target.value)}/></label><Button variant="secondary" onClick={()=>{setTerm('');setQuery('');setSort({key:'name',direction:'asc'});setPage(1)}}>{t('Réinitialiser')}</Button></>} columns={[
  {key:'display_name',title:'Nom',sortKey:'name',hideable:false,render:x=>x.display_name||x.email||'—'},
  {key:'email',title:'Email',sortKey:'email',render:x=>x.email||'—'}

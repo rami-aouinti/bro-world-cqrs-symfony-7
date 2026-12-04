@@ -33,7 +33,7 @@ services:
       DATABASE_NAME: user_db
       DATABASE_USER: user_app
       DATABASE_PASSWORD: ${USER_DB_PASSWORD:?set secret}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -89,7 +89,7 @@ services:
       DATABASE_NAME: blog_db
       DATABASE_USER: blog_app
       DATABASE_PASSWORD: ${BLOG_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -145,7 +145,7 @@ services:
       DATABASE_NAME: configuration_db
       DATABASE_USER: configuration_app
       DATABASE_PASSWORD: ${CONFIGURATION_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -201,7 +201,7 @@ services:
       DATABASE_NAME: billing_db
       DATABASE_USER: billing_app
       DATABASE_PASSWORD: ${BILLING_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -295,7 +295,7 @@ services:
       DATABASE_USER: reporting_app
       DATABASE_PASSWORD: ${REPORTING_DB_PASSWORD:-}
       MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -387,7 +387,7 @@ services:
       DATABASE_NAME: returns_db
       DATABASE_USER: returns_app
       DATABASE_PASSWORD: ${RETURNS_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -440,7 +440,7 @@ services:
       DATABASE_NAME: marketing_db
       DATABASE_USER: marketing_app
       DATABASE_PASSWORD: ${MARKETING_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -493,7 +493,7 @@ services:
       DATABASE_NAME: cart_db
       DATABASE_USER: cart_app
       DATABASE_PASSWORD: ${CART_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -546,7 +546,7 @@ services:
       DATABASE_NAME: support_db
       DATABASE_USER: support_app
       DATABASE_PASSWORD: ${SUPPORT_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -599,7 +599,7 @@ services:
       DATABASE_NAME: loyalty_db
       DATABASE_USER: loyalty_app
       DATABASE_PASSWORD: ${LOYALTY_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -652,7 +652,7 @@ services:
       DATABASE_NAME: recommendation_db
       DATABASE_USER: recommendation_app
       DATABASE_PASSWORD: ${RECOMMENDATION_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -705,7 +705,7 @@ services:
       DATABASE_NAME: fraud_db
       DATABASE_USER: fraud_app
       DATABASE_PASSWORD: ${FRAUD_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -758,7 +758,7 @@ services:
       DATABASE_NAME: procurement_db
       DATABASE_USER: procurement_app
       DATABASE_PASSWORD: ${PROCUREMENT_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -820,7 +820,7 @@ services:
       DATABASE_NAME: notification_db
       DATABASE_USER: notification_app
       DATABASE_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -881,7 +881,7 @@ services:
       MERCURE_PUBLISHER_JWT_KEY: ${NOTIFICATION_MERCURE_PUBLISHER_KEY:-}
       MERCURE_SUBSCRIBER_JWT_KEY: ${NOTIFICATION_MERCURE_SUBSCRIBER_KEY:-}
       MERCURE_EXTRA_DIRECTIVES: |
-        cors_origins http://localhost:5173
+        cors_origins ${SHOP_PUBLIC_ORIGIN:-http://localhost:5173}
     ports: ["127.0.0.1:3001:80"]
     volumes: [notification-mercure-data:/data, notification-mercure-config:/config]
     restart: unless-stopped
@@ -930,7 +930,7 @@ services:
       DATABASE_NAME: catalog_db
       DATABASE_USER: catalog_app
       DATABASE_PASSWORD: ${CATALOG_DB_PASSWORD:?set secret}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: catalog-api
@@ -1024,7 +1024,7 @@ services:
       DATABASE_NAME: inventory_db
       DATABASE_USER: inventory_app
       DATABASE_PASSWORD: ${INVENTORY_DB_PASSWORD:?set secret}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: inventory-api
@@ -1265,7 +1265,7 @@ services:
       DATABASE_NAME: order_db
       DATABASE_USER: order_app
       DATABASE_PASSWORD: ${ORDER_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -1356,7 +1356,7 @@ services:
       DATABASE_NAME: shipping_db
       DATABASE_USER: shipping_app
       DATABASE_PASSWORD: ${SHIPPING_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api
@@ -1453,7 +1453,7 @@ services:
       DATABASE_NAME: payment_db
       DATABASE_USER: payment_app
       DATABASE_PASSWORD: ${PAYMENT_DB_PASSWORD:-}
-      OIDC_ISSUER: http://localhost:8081/realms/bro-world
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
       OIDC_AUDIENCE: bro-world-api
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
       OIDC_CLIENT_ID: user-api

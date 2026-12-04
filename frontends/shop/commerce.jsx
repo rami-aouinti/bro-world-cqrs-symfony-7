@@ -81,7 +81,7 @@ function currentAccount(){
 function notifyAuth(){for(const listener of authListeners)listener(currentAccount())}
 function initializeAuth(){
  if(!init){
-  kc=new Keycloak({url:'http://localhost:8081',realm:'bro-world',clientId:'platform-web'});
+  kc=new Keycloak({url:(import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8081'),realm:'bro-world',clientId:'platform-web'});
   kc.onAuthSuccess=notifyAuth;kc.onAuthLogout=notifyAuth;kc.onAuthRefreshError=notifyAuth;
   init=kc.init({onLoad:'check-sso',pkceMethod:'S256',checkLoginIframe:false,silentCheckSsoRedirectUri:location.origin+'/silent-check-sso.html',silentCheckSsoFallback:false}).then(value=>{notifyAuth();return value}).catch(e=>{init=null;notifyAuth();throw e});
  }

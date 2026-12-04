@@ -5,7 +5,7 @@ import {useShopConfig} from '../shared/shop-config';
 import {createShopAuthFormUrl} from './commerce';
 import {readAuthCallback} from './auth-frame-model';
 
-const KEYCLOAK_ORIGIN='http://localhost:8081';
+const KEYCLOAK_ORIGIN=(import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8081');
 export function AuthModal({mode,onMode,onClose,auth}){
  const {t,locale}=useLocale(),settings=useShopConfig();
  const dialog=useRef(null),frame=useRef(null);
