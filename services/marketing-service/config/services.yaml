@@ -9,9 +9,13 @@ services:
             $eventStore: '@broadway.event_store.dbal'
     UI\Http\Rest\Controller\ServiceController:
         tags: ['controller.service_arguments']
-
     App\Marketing\Application\ChangeRecordHandler: ~
     App\Marketing\Application\ReadRecordsHandler: ~
     App\Marketing\Infrastructure\RecordRepository: ~
     UI\Http\Rest\Controller\BusinessController:
         tags: ['controller.service_arguments']
+    App\Shared\Infrastructure\Enterprise\OutboxRelay:
+        arguments:
+            $sender: '@messenger.transport.enterprise_events'
+            $service: 'marketing'
+    App\Shared\Infrastructure\Enterprise\OutboxCommand: ~

@@ -446,6 +446,7 @@ services:
       OIDC_CLIENT_ID: user-api
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-marketing: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -499,6 +500,7 @@ services:
       OIDC_CLIENT_ID: user-api
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-cart: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -552,6 +554,7 @@ services:
       OIDC_CLIENT_ID: user-api
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-support: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -605,6 +608,7 @@ services:
       OIDC_CLIENT_ID: user-api
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-loyalty: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -658,6 +662,7 @@ services:
       OIDC_CLIENT_ID: user-api
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-recommendation: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -711,6 +716,7 @@ services:
       OIDC_CLIENT_ID: user-api
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-fraud: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -764,6 +770,7 @@ services:
       OIDC_CLIENT_ID: user-api
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-procurement: {condition: service_healthy}
       keycloak: {condition: service_started}

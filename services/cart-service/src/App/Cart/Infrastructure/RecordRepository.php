@@ -33,6 +33,8 @@ final readonly class RecordRepository
                 $this->db->update('cart_records',['status'=>$status,'version'=>$version,'updated_at'=>gmdate('Y-m-d H:i:s')],['id'=>$id]);
             }
             $this->db->insert('cart_records_events',['record_id'=>$id,'version'=>$version,'status'=>$status,'actor_hash'=>hash('sha256',$command->actor),'payload'=>$payload,'created_at'=>gmdate('Y-m-d H:i:s')]);
+            $eventId=\Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL,'bro-world:enterprise:cart:'.$id.':'.$version)->toString();
+            $this->db->insert('enterprise_outbox',['event_id'=>$eventId,'record_id'=>$id,'version'=>$version,'status'=>$status,'created_at'=>gmdate('Y-m-d H:i:s'),'available_at'=>gmdate('Y-m-d H:i:s')]);
         });
     }
 
