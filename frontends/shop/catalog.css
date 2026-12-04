@@ -550,3 +550,10 @@
 .bw-selection-page .store-product{border-radius:14px;box-shadow:none}
 .bw-selection-page .store-product-photo{aspect-ratio:1;background:var(--surface2)}
 @media(max-width:600px){.bw-selection-page>.store-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bw-selection-toolbar-actions button{padding:7px 9px}}
+
+
+/* Recently viewed uses the same ProductCard and density as the catalogue. */
+.bw-recent-products .bw-recent-product-grid{padding:0;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+.bw-recent-products .store-product{border-radius:14px;box-shadow:none}
+.bw-recent-products .store-product-photo{aspect-ratio:1;background:var(--surface2)}
+@media(max-width:600px){.bw-recent-products .bw-recent-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
