@@ -10,3 +10,6 @@ Catalog and Marketing successful reads are cached for 30 seconds in Redis (no pe
 
 ## Scheduled and localized slides
 Optional active, starts_at and ends_at fields use UTC timestamps; start inclusive and end exclusive. Public reads filter published slides without a scheduler. Optional mobile_image uses the same catalog media allowlist. Translations support en/fr/de/ar title, subtitle and CTA with fallback. Existing JSON layouts remain compatible; no migration is required. Run php tests/scheduled-slides.php in source checkout. The shop refreshes homepage data every 15 seconds while visible.
+
+## Business sections
+Enable New arrivals in the draft and publish. Catalog ranks published products by their earliest retained outbox event (creation proxy; products without retained events are omitted). Marketing accepts optional description, internal catalog target and public catalog media URL on campaign creation; active public campaigns expose only display fields. Existing records remain compatible. No schema migration in this lot.

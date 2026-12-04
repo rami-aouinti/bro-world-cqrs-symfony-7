@@ -9,3 +9,5 @@
 @media(max-width:1000px){.bw-home-track{grid-auto-columns:calc((100% - 48px)/4)}}@media(max-width:760px){.bw-home-track{grid-auto-columns:calc((100% - 24px)/3);gap:12px}}@media(max-width:520px){.bw-home-track{grid-auto-columns:calc((100% - 10px)/2);gap:10px}.bw-home{gap:24px}.bw-home-arrows button{width:34px;height:34px}}
 
 .bw-home-hero-image{position:absolute;inset:0;z-index:-2}.bw-home-hero-image img{width:100%;height:100%;object-fit:cover}.bw-home-hero:has(.bw-home-hero-image):before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#102033dc,#10203344);z-index:-1}
+
+.bw-home-campaign-image{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:12px}

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Homepage\Domain;
 final class Layout {
- public const SECTIONS=['campaigns','featured','favorites','comparisons','recent'];
+ public const SECTIONS=['campaigns','featured','new_arrivals','favorites','comparisons','recent'];
  public static function validate(array $input):array {
   $slides=$input['slides']??null;$sections=$input['sections']??null;
   if(!is_array($slides)||!array_is_list($slides)||count($slides)>12||!is_array($sections)||!array_is_list($sections)||count($sections)>count(self::SECTIONS))throw new \InvalidArgumentException('Invalid layout');

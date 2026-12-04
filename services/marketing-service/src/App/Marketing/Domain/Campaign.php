@@ -15,6 +15,14 @@ final class Campaign
             'name' => self::label($input['name'] ?? null),
             'discount_basis_points' => self::integer($input['discount_basis_points'] ?? null,1,10000),
         ];
+        foreach (['description'=>500,'image'=>100,'target'=>500] as $key=>$limit) {
+            if (!array_key_exists($key,$input)) continue;
+            $value=$input[$key];
+            if (!is_string($value)||mb_strlen($value)>$limit) throw new \InvalidArgumentException('Invalid campaign '.$key);
+            if ($key==='image'&&$value!==''&&!preg_match('~^/api/catalog/public/media/[a-f0-9-]{36}$~iD',$value)) throw new \InvalidArgumentException('Invalid campaign image');
+            if ($key==='target'&&!preg_match('~^/catalog(?:\?[^\\r\\n]*)?$~D',$value)) throw new \InvalidArgumentException('Invalid campaign target');
+            $data[$key]=$value;
+        }
         return $data;
     }
 

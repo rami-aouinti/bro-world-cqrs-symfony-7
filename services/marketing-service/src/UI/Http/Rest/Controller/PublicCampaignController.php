@@ -14,7 +14,7 @@ final readonly class PublicCampaignController
         $items=[];
         foreach ($rows as $row) {
             $data=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
-            $items[]=['id'=>$row['id'],'name'=>$data['name']];
+            $items[]=['id'=>$row['id'],'name'=>$data['name'],'description'=>$data['description']??'','image'=>$data['image']??'','target'=>$data['target']??'/catalog'];
         }
         return new JsonResponse(['items'=>$items],200,['Cache-Control'=>'no-store']);
     }

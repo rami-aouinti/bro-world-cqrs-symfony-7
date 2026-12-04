@@ -64,6 +64,13 @@ final readonly class PublicCatalogController
         $batch=$this->batch->load(array_column($items,'id'),$now);
         return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now,$batch[$r['id']]),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string')),'facets'=>['categories'=>$categoryFacets,'brands'=>$brandFacets,'options'=>$optionFacets],'search_engine'=>$engine,'search_truncated'=>$truncated]);
     }
+    #[Route('/new-arrivals', methods:['GET'], priority:10)]
+    public function newArrivals(): JsonResponse
+    {
+        $ids=$this->db->fetchFirstColumn("SELECT p.id FROM catalog_products p JOIN (SELECT aggregate_id,MIN(created_at) AS first_seen FROM catalog_outbox GROUP BY aggregate_id) o ON o.aggregate_id=p.id WHERE p.status='published' ORDER BY o.first_seen DESC,p.id LIMIT 10");
+        return new JsonResponse(['items'=>$this->publicSummaries($ids,gmdate('Y-m-d H:i:s'))]);
+    }
+
     #[Route('/batch', methods: ['GET'], priority: 10)]
     public function batch(Request $request): JsonResponse
     {
