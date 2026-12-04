@@ -11,3 +11,20 @@
 .bw-home-hero-image{position:absolute;inset:0;z-index:-2}.bw-home-hero-image img{width:100%;height:100%;object-fit:cover}.bw-home-hero:has(.bw-home-hero-image):before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#102033dc,#10203344);z-index:-1}
 
 .bw-home-campaign-image{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:12px}
+
+/* Product carousel: title only and logical side navigation. */
+.bw-home-carousel-heading{margin:0 0 18px;padding:0;background:none;border:0}
+.bw-home-carousel-heading h2{margin:0;color:var(--ink);font-size:clamp(23px,2.4vw,36px);font-weight:750;line-height:1.2;letter-spacing:-.035em}
+.bw-home-carousel-shell{position:relative;min-width:0}
+.bw-home-carousel .bw-home-track{scrollbar-width:none;padding:4px 0 8px;overscroll-behavior-inline:contain}
+.bw-home-carousel .bw-home-track::-webkit-scrollbar{display:none}
+.bw-home-side-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;display:grid;place-items:center;width:clamp(42px,4vw,58px);height:clamp(42px,4vw,58px);padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:0 6px 22px #0003;transition:opacity .15s,background .15s,transform .15s}
+.bw-home-side-arrow svg{width:26px;height:26px;stroke-width:2}
+.bw-home-side-arrow--previous{inset-inline-start:-22px}
+.bw-home-side-arrow--next{inset-inline-end:-22px}
+.bw-home-side-arrow:not(:disabled):hover{background:var(--surface2);transform:translateY(-50%) scale(1.06)}
+.bw-home-side-arrow:disabled{opacity:.3;cursor:default}
+.bw-home-side-arrow:focus-visible,.bw-home-track:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:760px){.bw-home-side-arrow--previous{inset-inline-start:-8px}.bw-home-side-arrow--next{inset-inline-end:-8px}}
+@media(max-width:520px){.bw-home-side-arrow{width:34px;height:34px}.bw-home-side-arrow svg{width:20px;height:20px}.bw-home-carousel-heading{margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){.bw-home-side-arrow{transition:none}}
