@@ -7,3 +7,6 @@ Run php tests/layout.php in source checkout. Composer dependencies/lock inherite
 
 ## Public cache and publication events
 Catalog and Marketing successful reads are cached for 30 seconds in Redis (no personal data). Redis failure falls back to upstream. Publishing writes a RecordChanged event to enterprise_outbox in the same MySQL transaction as the layout update. The homepage-outbox worker relays events using the shared confirmed RabbitMQ publisher; delivery is at least once. Start the worker after migrations. Routing key: enterprise.homepage.record_changed.v1. Incoming consumers remain follow-up work. Layout reads are deliberately uncached for immediate publication visibility.
+
+## Scheduled and localized slides
+Optional active, starts_at and ends_at fields use UTC timestamps; start inclusive and end exclusive. Public reads filter published slides without a scheduler. Optional mobile_image uses the same catalog media allowlist. Translations support en/fr/de/ar title, subtitle and CTA with fallback. Existing JSON layouts remain compatible; no migration is required. Run php tests/scheduled-slides.php in source checkout. The shop refreshes homepage data every 15 seconds while visible.
