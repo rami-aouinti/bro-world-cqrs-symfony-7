@@ -1,0 +1,29 @@
+import React,{useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {Link} from 'react-router-dom';
+import {ChevronLeft,ChevronRight,ArrowRight} from 'lucide-react';
+import {api} from '../../shared/api';
+import {catalogPaths} from '../../shared/catalog-api';
+import {useLocale} from '../../shared/locale';
+import {useSelection} from '../selection';
+import {useHistory} from '../history';
+import {ProductCarousel} from './ProductCarousel';
+import {image} from '../catalog-product';
+import './home.css';
+const fallback=[{title:'Discover our collection',subtitle:'Find your next favorite product',target:'/catalog'}];
+const items=x=>Array.isArray(x?.items)?x.items:[];
+const safeTarget=value=>typeof value==='string'&&/^\/catalog(?:\?|$)/.test(value)?value:'/catalog';
+function Hero({slides}){
+ const {t}=useLocale(),[index,setIndex]=useState(0),rows=slides.length?slides:fallback,i=index%rows.length,s=rows[i],src=image(s.image);
+ return <section className="bw-home-hero" aria-label={t('Home')}>{src&&<img src={src} alt="" fetchPriority="high"/>}<div className="bw-home-hero-copy"><h1>{t(s.title)}</h1><p>{t(s.subtitle||'')}</p><Link className="btn" to={safeTarget(s.target)}>{t('Catalogue')} <ArrowRight size={18}/></Link></div>{rows.length>1&&<div className="bw-home-arrows"><button type="button" aria-label={t('Previous')} onClick={()=>setIndex((i+rows.length-1)%rows.length)}><ChevronLeft/></button><span>{i+1} / {rows.length}</span><button type="button" aria-label={t('Next')} onClick={()=>setIndex((i+1)%rows.length)}><ChevronRight/></button></div>}</section>
+}
+function useRelated(seeds){const ids=[...new Set(seeds)].slice(0,4);return useQuery({queryKey:['home-related',ids],enabled:ids.length>0,staleTime:60000,queryFn:async({signal})=>{const responses=await Promise.all(ids.map(id=>api('/api/recommendation/public/products/'+encodeURIComponent(id),{signal}).catch(()=>null)));const related=[...new Set(responses.flatMap(items))].filter(id=>typeof id==='string'&&!ids.includes(id)).slice(0,10);if(!related.length)return [];return items(await api('/api/catalog/public/products/batch?'+new URLSearchParams({ids:related.join(',')}),{signal}))}})}
+export function HomePage(){
+ const {t}=useLocale(),selection=useSelection(),history=useHistory();
+ const home=useQuery({queryKey:['homepage'],queryFn:({signal})=>api('/api/homepage/public',{signal}),staleTime:60000,retry:1});
+ const catalog=useQuery({queryKey:['home-fallback-catalog'],enabled:home.isError,queryFn:({signal})=>api(catalogPaths.products('',10),{signal})});
+ const favorites=useRelated(selection.favorites),comparisons=useRelated(selection.compare);
+ const recent=useQuery({queryKey:['home-recent',history.ids.slice(0,10)],enabled:history.ids.length>0,queryFn:async({signal})=>items(await api('/api/catalog/public/products/batch?'+new URLSearchParams({ids:history.ids.slice(0,10).join(',')}),{signal}))});
+ const data=home.data||{},campaigns=Array.isArray(data.campaigns)?data.campaigns:[],featured=Array.isArray(data.products)?data.products:items(catalog.data);
+ return <div className="bw-home"><Hero slides={Array.isArray(data.slides)?data.slides:[]}/>{campaigns.length>0&&<section className="bw-home-section"><h2>{t('campaigns.active')}</h2><div className="bw-home-campaigns">{campaigns.map(c=><article key={c.id}><h3>{c.name}</h3><Link to={safeTarget(c.target)}>{t('Catalogue')} <ArrowRight size={16}/></Link></article>)}</div></section>}{home.isPending&&<p role="status">{t('Chargement des produits')}</p>}<ProductCarousel title="Featured products" products={featured}/><ProductCarousel title="Inspired by your favorites" products={favorites.data}/><ProductCarousel title="Based on your comparisons" products={comparisons.data}/><ProductCarousel title="Récemment consultés" products={recent.data} viewAllUrl="/recent"/>{home.isError&&catalog.isError&&<p role="alert">{t('Une erreur est survenue.')} <button onClick={()=>home.refetch()}>{t('Réessayer')}</button></p>}</div>
+}

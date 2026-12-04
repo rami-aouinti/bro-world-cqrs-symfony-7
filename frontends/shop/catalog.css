@@ -557,3 +557,5 @@
 .bw-recent-products .store-product{border-radius:14px;box-shadow:none}
 .bw-recent-products .store-product-photo{aspect-ratio:1;background:var(--surface2)}
 @media(max-width:600px){.bw-recent-products .bw-recent-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+
+.bw-store-primary-nav{display:flex;align-items:center;gap:12px;white-space:nowrap;font-size:13px;font-weight:650}.bw-store-primary-nav a{color:inherit;opacity:.8;padding-block:6px;border-bottom:2px solid transparent}.bw-store-primary-nav a.active{opacity:1;border-bottom-color:currentColor}@media(max-width:850px){.bw-store-primary-nav{gap:8px;font-size:12px}.store-left{flex-wrap:wrap}}

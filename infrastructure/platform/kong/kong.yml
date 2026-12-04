@@ -1,6 +1,13 @@
 _format_version: "3.0"
 _transform: true
 services:
+  - name: homepage-service
+    url: http://homepage-service:8080
+    routes:
+      - name: homepage-public
+        paths: [/api/homepage/public]
+        strip_path: false
+
   - name: user-service
     url: http://user-service:8080
     connect_timeout: 3000
