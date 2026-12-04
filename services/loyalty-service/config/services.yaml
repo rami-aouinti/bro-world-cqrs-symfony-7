@@ -22,3 +22,6 @@ services:
     App\Shared\Infrastructure\Enterprise\BackfillCommand:
         arguments:
             $service: 'loyalty'
+    App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~
+    App\Loyalty\Infrastructure\PaymentMovementConsumer: ~
+    App\Loyalty\Infrastructure\PaymentSummaryCommand: ~

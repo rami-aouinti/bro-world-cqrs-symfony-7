@@ -11,3 +11,28 @@ framework:
                     queues:
                         enterprise_audit:
                             binding_keys: ['enterprise.#']
+            loyalty_payment_movements:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: loyalty_payment_failed
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 30000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: payment_events
+                        type: topic
+                    queues:
+                        loyalty_payment_movements:
+                            binding_keys: ['payment.captured.v1', 'payment.partially_refunded.v1', 'payment.refunded.v1']
+            loyalty_payment_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: loyalty_payment_failed
+                        type: fanout
+                    queues:
+                        loyalty_payment_failed: ~

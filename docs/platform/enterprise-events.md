@@ -46,3 +46,9 @@ bash scripts/platform-enterprise-backfill.sh --production
 ```
 
 Only after verifying the dry run and consumer health, run the backfill with `--apply`, publish pending events and resume the existing cron. Monitor queue backlog, failure queues and host memory. No production action is implicit in this documentation.
+
+## Loyalty payment eligibility projection
+
+Loyalty subscribes independently to capture, partial refund and refund events. The immutable movement and inbox fingerprint commit together; exact duplicates are ignored, conflicting event IDs fail. Refunds may arrive before capture; the diagnostic summary therefore shows signed net movements, separately per currency, and is not an authoritative customer points balance. The existing payment contract does not carry a customer identity. No points are granted or revoked until an authenticated order/customer association and explicit earning/reversal policy exist. Existing movements are not automatically replayed.
+
+After building loyalty-service, apply loyalty-migrate, recreate the API and declare `loyalty_payment_movements loyalty_payment_failed` with messenger:setup-transports before enabling new traffic. Start `loyalty-payment-consumer` using the production Compose configuration. Inspect `app:loyalty:payment-summary ORDER_UUID`. This adds one optional PHP worker; monitor host memory. No real payment operation is initiated by this projection.
