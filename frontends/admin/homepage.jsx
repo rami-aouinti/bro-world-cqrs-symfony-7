@@ -5,7 +5,7 @@ import {SortableContext,useSortable,verticalListSortingStrategy,sortableKeyboard
 import {CSS} from '@dnd-kit/utilities';
 import './homepage.css';
 import {GripVertical,ArrowUp,ArrowDown,Plus,Trash2,Save,Upload} from 'lucide-react';
-const all=['campaigns','featured','new_arrivals','favorites','comparisons','recent'];
+const all=['campaigns','featured','new_arrivals','best_sellers','favorites','comparisons','recent'];
 const blank={title:'',subtitle:'',image:'',target:'/catalog',mobile_image:''};
 let slideSequence=0;
 const newSlideId=()=>`slide-${++slideSequence}`;

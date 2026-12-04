@@ -1034,5 +1034,7 @@
   "notification.processing": "En cours",
   "notification.sent": "Envoyé",
   "notification.failed": "Échoué",
-  "notification.empty": "Aucun envoi sur cette page."
+  "notification.empty": "Aucun envoi sur cette page.",
+  "Best sellers": "Meilleures ventes",
+  "best_sellers": "Meilleures ventes"
 }

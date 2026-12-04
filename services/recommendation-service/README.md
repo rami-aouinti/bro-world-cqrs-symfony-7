@@ -44,3 +44,7 @@ Use versioned integration events, transactional outbox/inbox and idempotent cons
 ## Quality and operations
 
 Unit tests for event recording and invalid UUID. PHPStan level 1, PHP/YAML lint and Composer validation via shared QA script. Logs use shared Monolog configuration. Future business contract/integration tests, metrics, k6 workloads, alerts and dashboards must be added alongside real use cases. Runtime validation is required. Broadway dependencies are abandoned upstream; migration strategy should be tracked.
+
+## Best sellers
+
+`GET /api/recommendation/public/products/best-sellers` returns up to ten product IDs ranked by gross paid units, then paid-order count and product ID. Refunds do not reduce this gross-sales metric. The sales projection uses a separate transactional inbox identity so historical paid-order events can be replayed without incrementing co-purchase counts twice. Run the new migration before starting updated consumers; replay retained published order reporting events with `app:order:reporting:replay` (dry run by default, `--apply` to publish, paginate with `--after`). Do not truncate the inbox. Enable and publish the Best sellers section from Homepage Admin for existing saved layouts. Catalog hydration excludes unavailable IDs; no synthetic rankings are generated.

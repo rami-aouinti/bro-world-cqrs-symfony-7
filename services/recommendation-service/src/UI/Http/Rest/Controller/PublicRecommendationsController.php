@@ -8,6 +8,13 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class PublicRecommendationsController
 {
     public function __construct(private Connection $db) {}
+    #[Route('/recommendation/public/products/best-sellers',methods:['GET'], priority: 10)]
+    public function bestSellers(): JsonResponse
+    {
+        $ids=$this->db->fetchFirstColumn('SELECT product_id FROM recommendation_product_sales ORDER BY units_sold DESC,paid_orders DESC,product_id ASC LIMIT 10');
+        return new JsonResponse(['items'=>$ids],200,['Cache-Control'=>'no-store']);
+    }
+
     #[Route('/recommendation/public/products/{id}',methods:['GET'])]
     public function related(string $id): JsonResponse
     {

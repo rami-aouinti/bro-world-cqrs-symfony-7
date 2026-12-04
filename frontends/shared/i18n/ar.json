@@ -1094,5 +1094,7 @@
   "notification.processing": "قيد المعالجة",
   "notification.sent": "تم الإرسال",
   "notification.failed": "فشل",
-  "notification.empty": "لا توجد مهام إرسال في هذه الصفحة."
+  "notification.empty": "لا توجد مهام إرسال في هذه الصفحة.",
+  "Best sellers": "الأكثر مبيعًا",
+  "best_sellers": "الأكثر مبيعًا"
 }

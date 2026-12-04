@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Recommendation\Infrastructure;
 
 use App\Recommendation\Domain\CoPurchasePairs;
+use App\Recommendation\Domain\PaidProductUnits;
 use App\Shared\Contract\Reporting\CommerceReported;
 use App\Shared\Infrastructure\Enterprise\TransactionalInbox;
 use Doctrine\DBAL\Connection;
@@ -22,6 +23,7 @@ final readonly class PaidOrderConsumer
         }
         try {
             $pairs=CoPurchasePairs::fromLines($event->lines);
+            $units=PaidProductUnits::fromLines($event->lines);
         } catch (\InvalidArgumentException $e) {
             throw new UnrecoverableMessageHandlingException('Invalid paid order lines',0,$e);
         }
@@ -30,6 +32,13 @@ final readonly class PaidOrderConsumer
         $this->inbox->process($id,$fingerprint,function () use ($pairs): void {
             foreach ($pairs as [$a,$b]) {
                 $this->db->executeStatement('INSERT INTO recommendation_copurchase (product_id,related_product_id,paid_orders) VALUES (?,?,1) ON DUPLICATE KEY UPDATE paid_orders=paid_orders+1',[$a,$b]);
+            }
+        });
+        // Independent projection identity permits safe replay of historical orders.
+        $salesId=Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:recommendation:sales:'.strtolower($event->id))->toString();
+        $this->inbox->process($salesId,hash('sha256',json_encode($units,JSON_THROW_ON_ERROR)),function () use ($units): void {
+            foreach ($units as $product => $quantity) {
+                $this->db->executeStatement('INSERT INTO recommendation_product_sales (product_id,units_sold,paid_orders) VALUES (?,?,1) ON DUPLICATE KEY UPDATE units_sold=units_sold+?,paid_orders=paid_orders+1',[$product,$quantity,$quantity]);
             }
         });
     }

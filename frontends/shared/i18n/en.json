@@ -1034,5 +1034,7 @@
   "notification.processing": "Processing",
   "notification.sent": "Sent",
   "notification.failed": "Failed",
-  "notification.empty": "No delivery jobs on this page."
+  "notification.empty": "No delivery jobs on this page.",
+  "Best sellers": "Best sellers",
+  "best_sellers": "Best sellers"
 }

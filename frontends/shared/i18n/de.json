@@ -1034,5 +1034,7 @@
   "notification.processing": "In Bearbeitung",
   "notification.sent": "Gesendet",
   "notification.failed": "Fehlgeschlagen",
-  "notification.empty": "Keine Versandaufträge auf dieser Seite."
+  "notification.empty": "Keine Versandaufträge auf dieser Seite.",
+  "Best sellers": "Bestseller",
+  "best_sellers": "Bestseller"
 }
