@@ -10,3 +10,14 @@ framework:
                 middleware: ['App\Shared\Infrastructure\Bus\BusTimingMiddleware', handle_message]
             messenger.bus.event.async:
                 default_middleware: allow_no_handlers
+        transports:
+            procurement_receipts:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: procurement_events
+                        type: topic
+                    queues:
+                        inventory_procurement_receipts:
+                            binding_keys: ['procurement.goods_received.v1']

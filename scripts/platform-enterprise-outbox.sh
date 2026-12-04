@@ -13,4 +13,5 @@ failed=0
 for service in cart marketing procurement loyalty support fraud recommendation; do
     "${dc[@]}" --profile "$service" exec -T "$service-service" php bin/console app:enterprise:outbox --no-interaction || failed=1
 done
+"${dc[@]}" --profile procurement exec -T procurement-service php bin/console app:procurement:publish-receipts --no-interaction || failed=1
 exit "$failed"

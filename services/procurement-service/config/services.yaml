@@ -22,3 +22,9 @@ services:
     App\Shared\Infrastructure\Enterprise\BackfillCommand:
         arguments:
             $service: 'procurement'
+    App\Procurement\Application\ReceiveGoods: ~
+    UI\Http\Rest\Controller\ReceiptController:
+        tags: ['controller.service_arguments']
+    App\Procurement\Infrastructure\ReceiptRelayCommand:
+        arguments:
+            $sender: '@messenger.transport.procurement_receipts'

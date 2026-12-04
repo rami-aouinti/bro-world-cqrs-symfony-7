@@ -14,3 +14,4 @@ services:
         tags: ['controller.service_arguments']
     UI\Cli\Command\:
         resource: '../src/UI/Cli/Command/'
+    App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~

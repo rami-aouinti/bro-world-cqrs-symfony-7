@@ -1089,7 +1089,7 @@ services:
   inventory-worker:
     image: bro-world/inventory-service:local
     environment: *inventory-env
-    command: ["php", "bin/console", "messenger:consume", "inventory_catalog", "inventory_events", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
+    command: ["php", "bin/console", "messenger:consume", "inventory_catalog", "inventory_procurement_receipts", "inventory_events", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
     restart: unless-stopped
     stop_grace_period: 45s
   inventory-outbox:

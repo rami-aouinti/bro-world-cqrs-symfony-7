@@ -55,6 +55,21 @@ framework:
                     queues:
                         inventory_events:
                             binding_keys: ['App.Inventory.Domain.Event.#']
+            inventory_procurement_receipts:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 2000
+                    multiplier: 2
+                    max_delay: 60000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: procurement_events
+                        type: topic
+                    queues:
+                        inventory_procurement_receipts:
+                            binding_keys: ['procurement.goods_received.v1']
             failed:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 retry_strategy:

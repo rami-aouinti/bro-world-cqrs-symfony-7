@@ -29,6 +29,14 @@ final readonly class RecordRepository
                 if ($row===false) throw new \DomainException('Record not found');
                 if ($command->version!==(int)$row['version']) throw new \DomainException('Version conflict');
                 PurchaseOrder::transition($row['status'],$command->status);
+                if ($command->status==='received') {
+                    $expected=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR)['items'];
+                    foreach ($expected as $line) {
+                        $qty=(int)$this->db->fetchOne('SELECT COALESCE(SUM(quantity),0) FROM procurement_receipt_lines WHERE order_id=? AND product_id=?',[$id,$line['product_id']]);
+                        if ($qty!==$line['quantity']) throw new \DomainException('Record goods receipts before closing purchase order');
+                    }
+                }
+                if ($command->status==='cancelled' && (int)$this->db->fetchOne('SELECT COUNT(*) FROM procurement_receipts WHERE order_id=?',[$id])>0) throw new \DomainException('Cannot cancel an order with receipts');
                 $status=$command->status;$version=$command->version+1;$payload=$row['payload'];
                 $this->db->update('procurement_records',['status'=>$status,'version'=>$version,'updated_at'=>gmdate('Y-m-d H:i:s')],['id'=>$id]);
             }
