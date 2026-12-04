@@ -10,6 +10,16 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class SupplierController
 {
     public function __construct(private Connection $db) {}
+    #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
+    #[Route('/references', methods: ['GET'], priority: 30)]
+    public function references(Request $request): JsonResponse
+    {
+        $ids=explode(',',(string)$request->query->get('ids',''));
+        $headers=['Cache-Control'=>'private, no-store'];
+        if(count($ids)>100||array_filter($ids,static fn($id)=>!\Ramsey\Uuid\Uuid::isValid($id)))return new JsonResponse(['error'=>'Invalid reference IDs'],400,$headers);
+        $ids=array_values(array_unique(array_map('strtolower',$ids)));
+        return new JsonResponse(['items'=>$this->db->fetchAllAssociative('SELECT id,name FROM catalog_suppliers WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids)],200,$headers);
+    }
     #[Route('', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {

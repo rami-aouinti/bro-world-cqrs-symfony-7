@@ -2,6 +2,9 @@ import React, {useEffect, useState} from 'react';
 import {useLocale} from '../shared/locale';
 import {useSearchParams} from 'react-router-dom';
 import './reporting.css';
+import {ProductReference} from './References';
+import {formatDate,isTechnical} from './business-display.js';
+import {Package,Tags,Layers,Globe2} from 'lucide-react';
 import {metrics,readPreferences,savePreferences,toggleColumn,defaultPreferences} from './reporting-preferences.js';
 
 const base = '/api/reporting/admin/analytics';
@@ -22,6 +25,8 @@ export function Reporting({call}) {
     const [filters, setFilters] = useState(initialFilters);
     const [request, setRequest] = useState(filters);
     const [data, setData] = useState(null);
+    const [taxonomy,setTaxonomy]=useState({brands:{},categories:{}});
+    useEffect(()=>{let alive=true;Promise.allSettled(['brands','categories'].map(type=>call('/api/catalog/taxonomy/'+type))).then(results=>{if(alive)setTaxonomy(Object.fromEntries(results.map((result,i)=>[['brands','categories'][i],Object.fromEntries((result.status==='fulfilled'?result.value.items||[]:[]).map(row=>[row.id,row.name]))])))});return()=>{alive=false}},[call]);
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(true);
     const [downloading, setDownloading] = useState(false);
@@ -83,7 +88,7 @@ export function Reporting({call}) {
         if (!period) return null;
         const currencies = [...new Set(period.series.map(row => row.currency))];
         return <section className="card reporting-period">
-            <h2>{t(label)} <small>{period.from} → {period.to}</small></h2>
+            <h2>{t(label)} <small>{formatDate(period.from,locale,false)} → {formatDate(period.to,locale,false)}</small></h2>
             {!period.series.length && <p>{t('reporting.empty')}</p>}
             {currencies.map(currency => {
                 const rows = period.series.filter(row => row.currency === currency);
@@ -91,8 +96,8 @@ export function Reporting({call}) {
                 return <div key={currency}>
                     <h3>{currency}</h3>
                     <div className="reporting-chart" aria-label={t('reporting.' + metric)}>
-                        {rows.map(row => <div key={row.bucket} className="reporting-bar">
-                            <span>{row.bucket}</span>
+                        {rows.map(row => <div key={formatDate(row.bucket,locale,false)} className="reporting-bar">
+                            <span>{formatDate(row.bucket,locale,false)}</span>
                             <meter className={Number(row[metric]) < 0 ? 'reporting-negative' : undefined} min={0} max={max} value={Math.abs(Number(row[metric]) || 0)} aria-label={row.bucket + ' ' + display(row, metric)} />
                             <strong>{display(row, metric)}</strong>
                         </div>)}
@@ -101,16 +106,10 @@ export function Reporting({call}) {
             })}
             {!!period.series.length && <div className="reporting-table"><table>
                 <thead><tr><th scope="col">{t('reporting.period')}</th><th scope="col">{t('reporting.currency')}</th>{columns.map(field => <th key={field} scope="col">{t('reporting.' + field)}</th>)}</tr></thead>
-                <tbody>{period.series.map(row => <tr key={row.bucket + row.currency}><th scope="row">{row.bucket}</th><td>{row.currency}</td>{columns.map(field => <td key={field}>{display(row, field)}</td>)}</tr>)}</tbody>
+                <tbody>{period.series.map(row => <tr key={row.bucket + row.currency}><th scope="row">{formatDate(row.bucket,locale,false)}</th><td>{row.currency}</td>{columns.map(field => <td key={field}>{display(row, field)}</td>)}</tr>)}</tbody>
             </table></div>}
             <div className="reporting-rankings">
-                {['products', 'brands', 'categories', 'countries'].map(section => <div key={section}>
-                    <h3>{t('reporting.' + section)}</h3>
-                    {period[section].length === 0 ? <p>{t('reporting.empty')}</p> : <ul>{period[section].map(row => <li key={(row.id ?? row.country ?? '-') + row.currency}>
-                        <span>{row.id ?? row.country ?? t('reporting.unknown')} · {row.currency}</span>
-                        <strong>{row.units ?? row.paidOrders}</strong>
-                    </li>)}</ul>}
-                </div>)}
+                {['products','brands','categories','countries'].map(section=>{const Icon={products:Package,brands:Tags,categories:Layers,countries:Globe2}[section];const rows=period[section]||[];const maxima=new Map();for(const row of rows)maxima.set(row.currency,Math.max(maxima.get(row.currency)||1,Number(row.units??row.paidOrders)||0));return <article className="reporting-ranking" key={section}><h3><Icon size={19}/>{t('reporting.'+section)}</h3>{!rows.length?<p>{t('reporting.empty')}</p>:<ol>{rows.map((row,index)=>{const count=Number(row.units??row.paidOrders)||0;const name=section==='products'?<ProductReference call={call} id={row.id}/>:section==='countries'?(()=>{try{return new Intl.DisplayNames([locale],{type:'region'}).of(row.country)||t('reporting.unknown')}catch{return t('reporting.unknown')}})():taxonomy[section]?.[row.id]||(!isTechnical(row.name)&&row.name)||t('reference.unavailable');return <li key={(row.id??row.country??'-')+row.currency}><span className="reporting-rank">{index+1}</span><div className="reporting-rank-content"><div><strong>{name}</strong><small>{row.currency}</small></div><meter min={0} max={maxima.get(row.currency)} value={Math.max(0,count)} aria-label={t('enterprise.units')}/></div><strong className="reporting-rank-count">{new Intl.NumberFormat(locale).format(count)}</strong></li>})}</ol>}</article>})}
             </div>
         </section>;
     }

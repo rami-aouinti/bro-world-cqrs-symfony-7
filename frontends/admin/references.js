@@ -23,7 +23,7 @@ export function createReferenceLoader(call,limit=4){
  }
  return path=>{
   if(pending.has(path))return pending.get(path);
-  const match=path.match(/^\/api\/(catalog\/products|orders\/admin)\/([a-f0-9-]{36})$/i);
+  const match=path.match(/^\/api\/(catalog\/products|orders\/admin|users\/admin\/profiles|catalog\/suppliers)\/([a-f0-9-]{36})$/i);
   if(!match)return Promise.resolve().then(()=>call(path));
   const endpoint='/api/'+match[1]+'/references',id=match[2].toLowerCase();
   const promise=new Promise((resolve,reject)=>{if(!groups.has(endpoint))groups.set(endpoint,[]);groups.get(endpoint).push({path,id,resolve,reject})});
