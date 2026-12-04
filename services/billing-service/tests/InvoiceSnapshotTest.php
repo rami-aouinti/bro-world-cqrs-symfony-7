@@ -26,6 +26,27 @@ final class InvoiceSnapshotTest extends TestCase
         self::assertNotSame($first->fingerprint(), $different->fingerprint());
     }
 
+    public function testGrossInclusiveRoundingAndReplay(): void
+    {
+        $payload=$this->payload();
+        $payload['lines'][0]=['description'=>'Product','quantity'=>1,'net_minor'=>1003,'tax_basis_points'=>1900,'gross_minor'=>1193];
+        $payload['expected_gross_minor']=1193;
+        $first=InvoiceSnapshot::fromArray(self::ORDER,$payload);
+        self::assertSame(190,$first->data['tax_minor']);
+        self::assertSame(1193,$first->data['gross_minor']);
+        $payload['lines']=$first->data['lines'];
+        self::assertSame($first->fingerprint(),InvoiceSnapshot::fromArray(self::ORDER,$payload)->fingerprint());
+    }
+
+    public function testRejectsManipulatedGrossInclusiveTax(): void
+    {
+        $payload=$this->payload();
+        $payload['lines'][0]=['description'=>'Product','quantity'=>1,'net_minor'=>1002,'tax_basis_points'=>1900,'gross_minor'=>1193];
+        $payload['expected_gross_minor']=1193;
+        $this->expectException(InvalidArgumentException::class);
+        InvoiceSnapshot::fromArray(self::ORDER,$payload);
+    }
+
     public function testRejectsMismatchedGrossTotal(): void
     {
         $payload = $this->payload();

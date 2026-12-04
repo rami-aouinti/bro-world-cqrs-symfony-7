@@ -36,14 +36,32 @@ final readonly class InvoiceSnapshotPayload
             $quantity = self::integer($line, 'quantity', 1, 100000);
             $lineNet = self::integer($line, 'net_minor', 0, 1000000000);
             $rate = self::integer($line, 'tax_basis_points', 0, 10000);
-            $lineTax = intdiv($lineNet * $rate + 5000, 10000);
-            $normalized[] = [
+            $legacyTax = intdiv($lineNet * $rate + 5000, 10000);
+            $lineTax = $legacyTax;
+            // Gross-inclusive prices are authoritative when explicitly supplied.
+            // Legacy net-based snapshots retain their original calculation and fingerprint.
+            if (array_key_exists('gross_minor', $line)) {
+                $lineGross = self::integer($line, 'gross_minor', 0, 2000000000);
+                $lineTax = self::taxFromGross($lineGross, $rate);
+                if ($lineNet !== $lineGross - $lineTax) {
+                    throw new InvalidArgumentException('Invoice line net does not match gross-inclusive tax');
+                }
+                if (array_key_exists('tax_minor', $line) && $line['tax_minor'] !== $lineTax) {
+                    throw new InvalidArgumentException('Invoice line tax does not match gross-inclusive tax');
+                }
+            }
+            $normalizedLine = [
                 'description' => self::label($line['description'] ?? null, 'description', 200),
                 'quantity' => $quantity,
                 'net_minor' => $lineNet,
                 'tax_basis_points' => $rate,
                 'tax_minor' => $lineTax,
             ];
+            // Keep the explicit gross only where required for lossless replay.
+            if ($lineTax !== $legacyTax) {
+                $normalizedLine['gross_minor'] = $lineNet + $lineTax;
+            }
+            $normalized[] = $normalizedLine;
             $net += $lineNet;
             $tax += $lineTax;
         }
@@ -61,6 +79,15 @@ final readonly class InvoiceSnapshotPayload
             'tax_minor' => $tax,
             'gross_minor' => $net + $tax,
         ]);
+    }
+
+    public static function taxFromGross(int $gross, int $rate): int
+    {
+        if ($gross < 0 || $gross > 2000000000 || $rate < 0 || $rate > 10000) {
+            throw new InvalidArgumentException('Invalid gross-inclusive tax parameters');
+        }
+        $denominator = 10000 + $rate;
+        return intdiv($gross * $rate + intdiv($denominator, 2), $denominator);
     }
 
     /** @return array<string, string|null> */

@@ -29,12 +29,12 @@ final readonly class AutomaticInvoiceSnapshot
             $lineGross = intdiv($remainingGross * $base, $remainingBase);
             $remainingBase -= $base;
             $remainingGross -= $lineGross;
-            $net = intdiv($lineGross * 10000, 10000 + $rate);
-            while ($net + intdiv($net * $rate + 5000, 10000) < $lineGross) ++$net;
-            if ($net + intdiv($net * $rate + 5000, 10000) !== $lineGross) {
-                throw new \InvalidArgumentException('Invoice tax rounding requires manual review');
-            }
+            $tax = InvoiceSnapshotPayload::taxFromGross($lineGross, $rate);
+            $net = $lineGross - $tax;
             $lines[] = ['description'=>$item['name'],'quantity'=>$item['quantity'],'net_minor'=>$net,'tax_basis_points'=>$rate];
+            if ($tax !== intdiv($net * $rate + 5000, 10000)) {
+                $lines[array_key_last($lines)]['gross_minor'] = $lineGross;
+            }
         }
         $input = ['owner_hash'=>$owner,'currency'=>$currency,'expected_gross_minor'=>$gross,'seller'=>$policy['seller'],'buyer'=>$buyer,'lines'=>$lines];
         InvoiceSnapshotPayload::fromArray($id, $input);

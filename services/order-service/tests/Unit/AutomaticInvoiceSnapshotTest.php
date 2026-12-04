@@ -25,6 +25,21 @@ final class AutomaticInvoiceSnapshotTest extends TestCase
         }
     }
 
+    public function testPreviouslyUnrepresentableGrossAndDiscountAllocation(): void
+    {
+        $party=['name'=>'Example','address'=>'Example street 1','city'=>'Example city','postal_code'=>'12345','country'=>'DE'];
+        $builder=new AutomaticInvoiceSnapshot(json_encode(['seller'=>$party,'country'=>'DE','tax_basis_points'=>1900],JSON_THROW_ON_ERROR));
+        $id='12345678-1234-4234-8234-123456789abc';
+        $owner=str_repeat('a',64);
+        $single=$builder->build($id,$owner,'EUR',[['name'=>'Product','cents'=>1193,'quantity'=>1]],1193,$party);
+        self::assertSame(1003,$single['lines'][0]['net_minor']);
+        self::assertSame(1193,$single['lines'][0]['gross_minor']);
+        $snapshot=$builder->build($id,$owner,'EUR',[['name'=>'A','cents'=>1193,'quantity'=>2],['name'=>'B','cents'=>799,'quantity'=>1]],2999,$party);
+        $normalized=\App\Shared\Contract\Billing\InvoiceSnapshotPayload::fromArray($id,$snapshot)->data;
+        self::assertSame(2999,$normalized['gross_minor']);
+        self::assertSame(2999,$normalized['net_minor']+$normalized['tax_minor']);
+    }
+
     public function testUnsupportedCurrencyIsRejected(): void
     {
         $party=['name'=>'Example','address'=>'Example street 1','city'=>'Example city','postal_code'=>'12345','country'=>'DE'];
