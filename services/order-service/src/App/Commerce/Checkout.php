@@ -97,7 +97,7 @@ final readonly class Checkout {
    if($from===false||$from===$status)return;
    $this->db->update('shop_orders',['status'=>$status,'last_error'=>$error],['id'=>$id]);
    if($status==='paid'&&$from!=='paid'){
-    $order=$this->db->fetchAssociative('SELECT shipping,invoice_snapshot,items,cents,currency FROM shop_orders WHERE id=?',[$id]);
+    $order=$this->db->fetchAssociative('SELECT shipping,invoice_snapshot,items,cents,currency,owner_hash FROM shop_orders WHERE id=?',[$id]);
     if(!$order)throw new \RuntimeException('Paid order disappeared before publishing its integration event');
     $shipping=json_decode((string)$order['shipping'],true,32,JSON_THROW_ON_ERROR);
     $paidAt=gmdate('Y-m-d H:i:s.u');
@@ -110,6 +110,12 @@ final readonly class Checkout {
      $invoiceEventId=Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:order:'.$id.':ready-for-invoicing')->toString();
      $this->db->executeStatement('INSERT INTO order_integration_outbox(event_id,event_type,payload,created_at) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)',[$invoiceEventId,\App\Shared\Contract\Billing\OrderReadyForInvoicing::ROUTING_KEY,json_encode(['order_id'=>$id,'snapshot'=>json_decode($order['invoice_snapshot'],true,32,JSON_THROW_ON_ERROR)],JSON_THROW_ON_ERROR),$paidAt]);
     }
+    $this->db->insert('order_integration_outbox',[
+     'event_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:order:'.$id.':loyalty-linked')->toString(),
+     'event_type'=>\App\Shared\Contract\Commerce\OrderLoyaltyLinked::ROUTING_KEY,
+     'created_at'=>$paidAt,
+     'payload'=>json_encode(['order_id'=>$id,'owner_hash'=>$order['owner_hash'],'currency'=>$order['currency']],JSON_THROW_ON_ERROR),
+    ]);
     $country = strtoupper((string) ($shipping['country'] ?? ''));
     $lines = array_map(static fn (array $line): array => [
      'productId' => (string) $line['id'], 'units' => (int) $line['quantity'],

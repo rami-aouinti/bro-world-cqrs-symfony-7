@@ -22,6 +22,7 @@ final readonly class OrderIntegrationOutboxRelay
                 $type = (string) $row['event_type'];
                 $message = match ($type) {
                     'order.paid.v1' => new OrderPaid((string) $payload['order_id'], (array) $payload['shipping_address'], (string) $payload['paid_at']),
+                    \App\Shared\Contract\Commerce\OrderLoyaltyLinked::ROUTING_KEY => new \App\Shared\Contract\Commerce\OrderLoyaltyLinked($payload['order_id'],$payload['owner_hash'],$payload['currency']),
                     CommerceReported::ORDER => new CommerceReported(
                         $type, $payload['id'], $payload['occurred_at'], $payload['currency'],
                         $payload['amount_minor'], $payload['country'], $payload['lines'],

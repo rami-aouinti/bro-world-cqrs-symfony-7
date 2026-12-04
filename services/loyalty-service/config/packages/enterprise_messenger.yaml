@@ -36,3 +36,19 @@ framework:
                         type: fanout
                     queues:
                         loyalty_payment_failed: ~
+            loyalty_order_links:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: loyalty_payment_failed
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 30000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: order_events
+                        type: topic
+                    queues:
+                        loyalty_order_links:
+                            binding_keys: ['order.loyalty.linked.v1']

@@ -12,7 +12,7 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 #[AsMessageHandler(bus: 'messenger.bus.event.async', fromTransport: 'loyalty_payment_movements')]
 final readonly class PaymentMovementConsumer
 {
-    public function __construct(private Connection $db, private TransactionalInbox $inbox) {}
+    public function __construct(private Connection $db, private TransactionalInbox $inbox, private OrderPointsProjection $projection) {}
 
     public function __invoke(PaymentEvent $event): void
     {
@@ -32,7 +32,9 @@ final readonly class PaymentMovementConsumer
         ];
         $fingerprint=hash('sha256',json_encode($fact,JSON_THROW_ON_ERROR));
         $this->inbox->process($movement->eventId,$fingerprint,function () use ($fact): void {
+            $this->projection->lock($fact['order_id']);
             $this->db->insert('loyalty_payment_movements',$fact);
+            $this->projection->refresh($fact['order_id']);
         });
     }
 }

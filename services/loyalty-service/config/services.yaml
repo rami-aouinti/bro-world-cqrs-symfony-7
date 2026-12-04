@@ -25,3 +25,5 @@ services:
     App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~
     App\Loyalty\Infrastructure\PaymentMovementConsumer: ~
     App\Loyalty\Infrastructure\PaymentSummaryCommand: ~
+    App\Loyalty\Infrastructure\OrderPointsProjection: ~
+    App\Loyalty\Infrastructure\OrderLoyaltyConsumer: ~

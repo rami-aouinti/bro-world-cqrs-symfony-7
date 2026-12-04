@@ -631,7 +631,7 @@ services:
     image: bro-world/loyalty-service:local
     profiles: [enterprise-events]
     environment: *loyalty-env
-    command: ["php", "bin/console", "messenger:consume", "loyalty_payment_movements", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    command: ["php", "bin/console", "messenger:consume", "loyalty_payment_movements", "loyalty_order_links", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
     depends_on:
       loyalty-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
