@@ -1,17 +1,17 @@
 import {useEffect,useState} from 'react';
+import {useInfiniteQuery} from '@tanstack/react-query';
+import {nextCatalogPage,mergeCatalogPages} from './infinite-catalog-model.js';
 import {api} from '../shared/api';
 import {catalogPaths} from '../shared/catalog-api';
 import {useResource} from '../shared/use-resource';
 
 export function useCatalog(params){
- const products=useResource(api,catalogPaths.products(params));
+ const initialPage=Math.max(1,Math.min(500,Number(new URLSearchParams(params).get('page'))||1));
+ const products=useInfiniteQuery({queryKey:['store-infinite-catalog',params],initialPageParam:initialPage,queryFn:({pageParam,signal})=>{const p=new URLSearchParams(params);p.set('page',String(pageParam));return api(catalogPaths.products(p),{signal})},getNextPageParam:(last,pages,current)=>nextCatalogPage(last,current),staleTime:30000,gcTime:300000,retry:1});
  const categories=useResource(api,catalogPaths.categories());
  const brands=useResource(api,catalogPaths.brands());
- const [facets,setFacets]=useState({});
- useEffect(()=>{if(products.data)setFacets(products.data.facets||{})},[products.data]);
- return {data:products.data,error:products.error,refresh:products.refresh,facets,
-  taxonomy:categories.data?.items||[],brands:brands.data?.items||[],
-  taxonomyError:categories.error||brands.error};
+ const first=products.data?.pages[0];
+ return {data:first?{...first,items:mergeCatalogPages(products.data.pages)}:null,error:!first&&products.isError?(products.error?.message||'Erreur de chargement'):'',refresh:products.refetch,facets:first?.facets||{},taxonomy:categories.data?.items||[],brands:brands.data?.items||[],taxonomyError:categories.error||brands.error,hasNextPage:products.hasNextPage,fetchNextPage:products.fetchNextPage,isFetchingNextPage:products.isFetchingNextPage,isFetching:products.isFetching,nextError:products.isFetchNextPageError};
 }
 export function useProduct(id){
  return useResource(api,id?catalogPaths.product(id):null);

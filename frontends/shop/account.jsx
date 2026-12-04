@@ -1,3 +1,4 @@
+import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
 import {UserRound,MapPin,CreditCard,ReceiptText,Heart,Gift} from 'lucide-react';
 import {T,useLocale} from '../shared/locale';
 import {useEffect, useState} from 'react';
@@ -83,7 +84,7 @@ function ProfileDetails() {
 
   return <section className="account-panel">
     {error && <p className="error" role="alert">{t(error)}</p>}
-    {!details ? (!error && <p role="status"><T>{"Chargement…"}</T></p>) : <form onSubmit={save}>
+    {!details ? (!error && <StoreSkeleton kind="fields"/>) : <form onSubmit={save}>
       <fieldset disabled={busy || reading} className="account-form-fields">
         <div className="account-avatar-controls">
         {details.avatar && <img className="account-avatar" src={details.avatar} width="96" height="96" alt={t("Photo de profil")}/>}
@@ -146,7 +147,7 @@ function AccountEntries({kind}) {
 
   return <section className="account-panel">
     {!addresses && <p><T>{"Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé."}</T></p>}
-    {loading && <p role="status"><T>{"Chargement…"}</T></p>}
+    {loading && <StoreSkeleton kind={addresses?'addresses':'rows'}/>}
     {(error || loadError) && <p className="error" role="alert">{t(error || loadError)}</p>}
     <ul className="account-entries">{items.map(({id, ...item}) => <li key={id}>
       <strong>{item.label}</strong>
@@ -186,7 +187,7 @@ export function AccountPage() {
  const active=tabs.some(([id])=>id===requested)?requested:'information';
  const returnTo=params.get('return');
  const validReturn=returnTo==='/checkout'||/^\/orders\/[a-f0-9-]{36}$/.test(returnTo||'');
- return <Authenticated><section className="customer-account customer-page account-tab-layout" aria-label={t('Mon profil')}>
+ return <Authenticated skeleton="profile"><section className="customer-account customer-page account-tab-layout" aria-label={t('Mon profil')}>
   <nav className="account-navigation account-tabs" aria-label={t('account.navigation')}>
    {tabs.map(([id,label,Icon])=>{const next=new URLSearchParams(params);next.set('tab',id);return <Link key={id} to={{search:'?'+next.toString()}} aria-current={active===id?'page':undefined}><Icon size={18} aria-hidden="true"/><span>{t(label)}</span></Link>})}
   </nav>

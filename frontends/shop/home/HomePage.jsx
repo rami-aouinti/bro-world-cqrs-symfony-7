@@ -10,6 +10,7 @@ import {useHistory} from '../history';
 import {ProductCarousel} from './ProductCarousel';
 import {image} from '../catalog-product';
 import './home.css';
+import {StoreSkeleton,ProductGridSkeleton} from '../skeletons';
 const fallback=[{title:'Discover our collection',subtitle:'Find your next favorite product',target:'/catalog'}];
 const items=x=>Array.isArray(x?.items)?x.items:[];
 const safeTarget=value=>typeof value==='string'&&/^\/catalog(?:\?|$)/.test(value)?value:'/catalog';
@@ -24,7 +25,8 @@ export function HomePage(){
  const catalog=useQuery({queryKey:['home-fallback-catalog'],enabled:home.isError,queryFn:({signal})=>api(catalogPaths.products('',10),{signal})});
  const favorites=useRelated(selection.favorites),comparisons=useRelated(selection.compare);
  const recent=useQuery({queryKey:['home-recent',history.ids.slice(0,10)],enabled:history.ids.length>0,queryFn:async({signal})=>items(await api('/api/catalog/public/products/batch?'+new URLSearchParams({ids:history.ids.slice(0,10).join(',')}),{signal}))});
+ if(home.isPending)return <StoreSkeleton kind="home"/>;
  const data=home.data||{},campaigns=Array.isArray(data.campaigns)?data.campaigns:[],featured=Array.isArray(data.products)?data.products:items(catalog.data);
  const sections={campaigns:campaigns.length>0?<section className="bw-home-section"><h2>{t('campaigns.active')}</h2><div className="bw-home-campaigns">{campaigns.map(c=><article key={c.id}>{image(c.image)&&<img className="bw-home-campaign-image" src={image(c.image)} alt="" loading="lazy"/>}<h3>{c.name}</h3>{c.description&&<p>{c.description}</p>}<Link to={safeTarget(c.target)}>{t('Catalogue')} <ArrowRight size={16}/></Link></article>)}</div></section>:null,best_sellers:<ProductCarousel title="Best sellers" products={data.best_sellers}/>,new_arrivals:<ProductCarousel title="New arrivals" products={data.new_arrivals}/>,featured:<ProductCarousel title="Featured products" products={featured}/>,favorites:<ProductCarousel title="Inspired by your favorites" products={favorites.data}/>,comparisons:<ProductCarousel title="Based on your comparisons" products={comparisons.data}/>,recent:<ProductCarousel title="Récemment consultés" products={recent.data}/>};
- return <div className="bw-home"><Hero slides={Array.isArray(data.slides)?data.slides:[]}/>{home.isPending&&<p role="status">{t('Chargement des produits')}</p>}{(Array.isArray(data.sections)?data.sections:Object.keys(sections)).map(key=><React.Fragment key={key}>{sections[key]}</React.Fragment>)}{home.isError&&catalog.isError&&<p role="alert">{t('Une erreur est survenue.')} <button onClick={()=>home.refetch()}>{t('Réessayer')}</button></p>}</div>
+ return <div className="bw-home"><Hero slides={Array.isArray(data.slides)?data.slides:[]}/>{home.isError&&catalog.isPending&&<ProductGridSkeleton count={5}/>}{(Array.isArray(data.sections)?data.sections:Object.keys(sections)).map(key=><React.Fragment key={key}>{sections[key]}</React.Fragment>)}{home.isError&&catalog.isError&&<p role="alert">{t('Une erreur est survenue.')} <button onClick={()=>home.refetch()}>{t('Réessayer')}</button></p>}</div>
 }

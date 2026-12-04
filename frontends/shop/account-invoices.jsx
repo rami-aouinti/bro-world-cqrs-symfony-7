@@ -1,3 +1,4 @@
+import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
 import {useEffect, useState} from 'react';
 import {RefreshCw} from 'lucide-react';
 import {IconButton} from '../shared/components/IconButton';
@@ -80,7 +81,7 @@ export function AccountInvoices({embedded=false}) {
       <h2 id="account-invoices-title">{t('account.invoices')}</h2>
       <IconButton icon={RefreshCw} label={t('invoice.refresh')} loading={!page && !error} disabled={downloading !== null || emailing !== null} onClick={() => load(before)}/>
     </div>
-    {!page && !error && <p role="status">{t('Chargement…')}</p>}
+    {!page && !error && <StoreSkeleton kind="rows"/>}
     {error && <p className="error" role="alert">{t('invoice.loadError')}</p>}
     {downloadError && <p className="error" role="alert">{t(downloadError)}</p>}
     {page?.items.length === 0 && <p>{t('invoice.empty')}</p>}
