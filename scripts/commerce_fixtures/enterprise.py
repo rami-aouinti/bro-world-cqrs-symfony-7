@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from identity import API, local_client, local_key, request
+from business import seed_business
 
 PROBES = ("cart", "marketing", "procurement", "loyalty", "recommendation", "support", "fraud")
 PAGES = (
@@ -36,6 +37,8 @@ def seed(args, key):
     with local_client(key) as (master, credentials, operator):
         request("GET", API + "/configuration/admin/shop", token=operator)
         report["configuration_read"] = True
+        if args.business:
+            report["business"] = seed_business(args.business, master, operator)
         for service in PROBES:
             request("GET", f"http://{service}-service:8080/health/ready")
             for number in range(1, args.probes + 1):
@@ -85,13 +88,16 @@ def main():
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--probes", type=int, default=5)
     parser.add_argument("--notifications", type=int, default=0)
+    parser.add_argument("--business", type=int, default=0, help="Business records per service, using existing fixture customers")
     args = parser.parse_args()
+    if not 0 <= args.business <= 20:
+        parser.error("Use 0–20 business records per service.")
     if not 1 <= args.probes <= 30 or not 0 <= args.notifications <= 20:
         parser.error("Use 1–30 probes and 0–20 notifications.")
     if not args.apply:
         print(json.dumps({"mode": "dry-run", "probes": {s: args.probes for s in PROBES},
                           "pages": [page_payload(i, p)["slug"] for i, p in enumerate(PAGES)],
-                          "notifications": args.notifications, "configuration": "read-only"}, indent=2))
+                          "notifications": args.notifications, "business_per_service": args.business, "configuration": "read-only"}, indent=2))
         return
     if args.notifications and os.environ.get("ENTERPRISE_MAILPIT_CONFIRMED") != "1":
         raise RuntimeError("Notifications require confirmed Mailpit SMTP.")
