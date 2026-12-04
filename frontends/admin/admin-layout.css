@@ -97,3 +97,19 @@
 .admin-shell .bw-admin-navigation .bw-nav-children{gap:1px;margin-block:0 3px}
 .admin-shell .bw-admin-navigation .bw-nav-children a{min-height:32px;padding:5px 8px}
 .admin-shell .bw-admin-navigation .bw-nav-search{margin-block-end:5px}
+
+/* Stable independent navigation and document scrolling; no layout shift on short routes. */
+@media(min-width:1001px){
+ html:has(.admin-shell){scrollbar-gutter:stable}
+ .admin-shell{min-height:100dvh}
+ .admin-shell .bw-admin-header{height:64px;box-sizing:border-box;position:sticky;top:0;z-index:40}
+ .admin-shell main{grid-template-columns:230px minmax(0,1fr);width:100%;box-sizing:border-box;min-height:calc(100dvh - 64px);align-items:start}
+ .admin-shell main>.bw-admin-navigation{position:sticky;top:80px;height:calc(100dvh - 104px);max-height:calc(100dvh - 104px);box-sizing:border-box;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;overscroll-behavior:contain;align-content:start;align-self:start;grid-auto-rows:max-content}
+}
+.admin-shell .admin-content .card>.ui-page-header:first-child{margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid var(--line);align-items:center}
+.admin-shell .admin-content .card>.ui-page-header:first-child h1{font-size:clamp(20px,2vw,27px);margin:0}
+.admin-shell .admin-content .card>.ui-page-header:first-child .ui-page-header__description{margin:6px 0 0}
+.admin-shell .admin-content .card>.ui-page-header:first-child .ui-page-header__eyebrow{margin:0 0 5px}
+.admin-shell .admin-content>.card:first-child{margin-block-start:0}
+.admin-shell .bw-payment-table-card>.commerce-toolbar{margin-block:0 16px}
+@media(max-width:600px){.admin-shell .admin-content .card>.ui-page-header:first-child{align-items:flex-start;gap:12px}.admin-shell .admin-content .card>.ui-page-header:first-child .ui-page-header__actions{justify-content:flex-start}}

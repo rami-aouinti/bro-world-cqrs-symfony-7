@@ -17,9 +17,11 @@ export function Reviews({call}){
    setNotice(next==='approved'?'Avis approuvé':'Avis rejeté');d.refresh();
   }catch(e){setError(e.message)}finally{setBusy(false)}
  };
- return <><PageHeader title="Modération des avis"/>
+ return <>
  {error&&<p role="alert" className="error">{t(error)}</p>}{notice&&<p role="status" className="notice">{t(notice)}</p>}
- <section className="card"><DataTable tableId="admin-reviews" caption="Modération des avis" rows={d.data?.items||[]} rowKey={r=>r.id} loading={!d.data&&!d.error} error={d.error} onRefresh={busy?undefined:d.refresh} page={page} total={d.data?.total||0} pageSize={d.data?.limit||20} onPageChange={n=>{if(!busy)setPage(n)}} toolbar={<label>{t('Statut')}<select disabled={busy} value={status} onChange={e=>{setStatus(e.target.value);setPage(1);setError('');setNotice('')}}>{[['pending','En attente'],['approved','Approuvés'],['rejected','Rejetés'],['withdrawn','Retirés']].map(([v,n])=><option key={v} value={v}>{t(n)}</option>)}</select></label>} columns={[
+ <section className="card">
+<PageHeader title="Modération des avis"/>
+<DataTable tableId="admin-reviews" caption="Modération des avis" rows={d.data?.items||[]} rowKey={r=>r.id} loading={!d.data&&!d.error} error={d.error} onRefresh={busy?undefined:d.refresh} page={page} total={d.data?.total||0} pageSize={d.data?.limit||20} onPageChange={n=>{if(!busy)setPage(n)}} toolbar={<label>{t('Statut')}<select disabled={busy} value={status} onChange={e=>{setStatus(e.target.value);setPage(1);setError('');setNotice('')}}>{[['pending','En attente'],['approved','Approuvés'],['rejected','Rejetés'],['withdrawn','Retirés']].map(([v,n])=><option key={v} value={v}>{t(n)}</option>)}</select></label>} columns={[
  {key:'product',title:'Produit',hideable:false,render:r=><ProductReference call={call} id={r.product_id} name={r.product_name}/>},
  {key:'display_name',title:'Client'},
  {key:'rating',title:'Note',render:r=>r.rating+'/5'},

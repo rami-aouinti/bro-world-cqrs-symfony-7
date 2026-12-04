@@ -1,3 +1,4 @@
+import {PageHeader} from '../shared/ui';
 import React,{useEffect,useState} from 'react';
 import {useLocale} from '../shared/locale';
 import {notificationRows,notificationDate,notificationPage,PAGE_SIZE} from './notification-jobs.js';
@@ -12,8 +13,7 @@ export function Notifications({call}){
   }).catch(error=>{if(!controller.signal.aborted)setState({loading:false,rows:[],error})});
   return()=>controller.abort();
  },[call,page,revision]);
- return <section><h1>{t('notification.title')}</h1><p>{t('notification.scope')}</p>
- <div className="row"><button type="button" className="secondary" disabled={state.loading} onClick={()=>setRevision(x=>x+1)}>{t('Actualiser')}</button></div>
+ return <section className="card"><PageHeader title="notification.title" description="notification.scope" actions={<button type="button" className="secondary" disabled={state.loading} onClick={()=>setRevision(x=>x+1)}>{t('Actualiser')}</button>}/>
  {state.loading&&<p role="status">{t('Chargement…')}</p>}
  {state.error&&<p role="alert" className="error">{t(state.error.message)}{state.error.correlationId&&<small> · {state.error.correlationId}</small>}</p>}
  {!state.loading&&!state.error&&<><div className="tablewrap"><table><thead><tr>{['notification.id','notification.channel','Statut','Tentatives','notification.created','notification.completed'].map(key=><th key={key} scope="col">{t(key)}</th>)}</tr></thead><tbody>{state.rows.map(row=><tr key={row.id}><td><code>{row.id}</code></td><td>{t('notification.'+row.channel)}</td><td>{t('notification.'+row.status)}</td><td>{row.attempts}</td><td>{notificationDate(row.created_at,locale)}</td><td>{notificationDate(row.completed_at,locale)}</td></tr>)}</tbody></table></div>{!state.rows.length&&<p>{t('notification.empty')}</p>}</>}

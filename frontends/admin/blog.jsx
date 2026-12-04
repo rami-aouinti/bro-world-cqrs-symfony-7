@@ -140,7 +140,7 @@ export function BlogAdmin({call}) {
 
   const action = (name, message) => mutate(pagePath(record.id) + '/' + name, 'PUT', {version: record.version}, message);
   return <>
-    <PageHeader title="Blog & CMS" description="Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop." actions={<Button disabled={busy} onClick={()=>{setError('');open(null)}}><Plus size={16}/>{t('Nouvelle page')}</Button>}/>
+    
     {!form && error && <p className="error" role="alert">{t(error)}</p>}
     {notice && <p className="notice" role="status">{t(notice)}</p>}
     <Modal open={!!form} onClose={closeEditor} wide title={record?'Modifier la page':'Nouvelle page'}>{form && <>
@@ -184,7 +184,7 @@ export function BlogAdmin({call}) {
       </section>}
     </>}</Modal>
     <section className="card">
-      <h2><T>{"Pages"}</T></h2>
+<PageHeader title="Blog & CMS" description="Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop." actions={<Button disabled={busy} onClick={()=>{setError('');open(null)}}><Plus size={16}/>{t('Nouvelle page')}</Button>}/>
       <form className="row" onSubmit={event => {event.preventDefault(); setError(''); setPage(1); setSearch(criteria.trim()); setRevision(value => value + 1);}}>
         <label><T>{"Titre ou slug"}</T><input type="search" maxLength={120} value={criteria} onChange={event => setCriteria(event.target.value)}/></label>
         <label><T>{"Statut"}</T><select value={status} onChange={event => {setError(''); setPage(1); setStatus(event.target.value);}}>
