@@ -1056,5 +1056,19 @@
   "enterprise.created": "Créé le",
   "enterprise.updated": "Dernière modification",
   "enterprise.unitPrice": "Prix unitaire",
-  "chart.total": "Total"
+  "chart.total": "Total",
+  "homepage.chooseFile": "Choisir un fichier",
+  "homepage.uploadImage": "Importer l’image",
+  "homepage.readFailed": "Impossible de lire ou importer l’image",
+  "homepage.desktopImage": "Image ordinateur",
+  "homepage.mobileImage": "Image mobile",
+  "homepage.sectionHint": "Glissez les sections pour modifier leur ordre sur la boutique.",
+  "homepage.availableSections": "Sections disponibles",
+  "homepage.section.campaigns": "Campagnes",
+  "homepage.section.featured": "Produits vedettes",
+  "homepage.section.new_arrivals": "Nouveautés",
+  "homepage.section.best_sellers": "Meilleures ventes",
+  "homepage.section.favorites": "Inspiré des favoris",
+  "homepage.section.comparisons": "Basé sur les comparaisons",
+  "homepage.section.recent": "Récemment consultés"
 }

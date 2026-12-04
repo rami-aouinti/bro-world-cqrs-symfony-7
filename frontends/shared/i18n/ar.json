@@ -1116,5 +1116,19 @@
   "enterprise.created": "تاريخ الإنشاء",
   "enterprise.updated": "آخر تحديث",
   "enterprise.unitPrice": "سعر الوحدة",
-  "chart.total": "الإجمالي"
+  "chart.total": "الإجمالي",
+  "homepage.chooseFile": "اختيار ملف",
+  "homepage.uploadImage": "رفع الصورة",
+  "homepage.readFailed": "تعذّر قراءة الصورة أو رفعها",
+  "homepage.desktopImage": "صورة سطح المكتب",
+  "homepage.mobileImage": "صورة الهاتف",
+  "homepage.sectionHint": "اسحب الأقسام لتغيير ترتيبها في المتجر.",
+  "homepage.availableSections": "الأقسام المتاحة",
+  "homepage.section.campaigns": "الحملات",
+  "homepage.section.featured": "المنتجات المميزة",
+  "homepage.section.new_arrivals": "وصل حديثًا",
+  "homepage.section.best_sellers": "الأكثر مبيعًا",
+  "homepage.section.favorites": "مستوحى من المفضلة",
+  "homepage.section.comparisons": "بناءً على المقارنات",
+  "homepage.section.recent": "شوهد مؤخرًا"
 }

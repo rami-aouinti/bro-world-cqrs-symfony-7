@@ -5,7 +5,10 @@ use App\Catalog\Application\Media\ManageMedia;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request,Response};
 use Symfony\Component\Routing\Attribute\Route;
 final readonly class MediaController {
- public function __construct(private ManageMedia $media,private \App\Catalog\Application\Media\ProcessMedia $processing){}
+ public function __construct(private ManageMedia $media,private \App\Catalog\Application\Media\ProcessMedia $processing,private \App\Catalog\Application\Media\BannerMedia $banners){}
+ #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
+ #[Route('/catalog/media/banners',methods:['POST'],priority:30)]
+ public function uploadBanner(Request $r):JsonResponse{return new JsonResponse($this->banners->upload($r->toArray()),201,['Cache-Control'=>'private, no-store']);}
  #[Route('/catalog/media/stats',methods:['GET'],priority:20)]
  public function stats():JsonResponse{return new JsonResponse($this->processing->statistics());}
  #[Route('/catalog/media/{product}',methods:['GET'])]
@@ -17,7 +20,7 @@ final readonly class MediaController {
  #[Route('/catalog/media/{product}/{id}',methods:['DELETE'])]
  public function delete(string $product,string $id):JsonResponse{$this->media->remove($product,$id);return new JsonResponse(null,204);}
  #[Route('/catalog/public/media/{id}',methods:['GET'])]
- public function publicFile(string $id,Request $r):Response{return $this->response($this->media->file($id,null,$r->query->get('size')));}
+ public function publicFile(string $id,Request $r):Response{return $this->response($this->media->file($id,null,$r->query->get('size'))??$this->banners->file($id));}
  #[Route('/catalog/media/{product}/{id}/retry',methods:['POST'])]
  public function retry(string $product,string $id):JsonResponse{$this->processing->retry($product,$id);return new JsonResponse(null,204);}
  #[Route('/catalog/media/{product}/{id}/file',methods:['GET'])]

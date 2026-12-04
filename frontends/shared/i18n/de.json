@@ -1056,5 +1056,19 @@
   "enterprise.created": "Erstellt",
   "enterprise.updated": "Zuletzt aktualisiert",
   "enterprise.unitPrice": "Stückpreis",
-  "chart.total": "Gesamt"
+  "chart.total": "Gesamt",
+  "homepage.chooseFile": "Datei auswählen",
+  "homepage.uploadImage": "Bild hochladen",
+  "homepage.readFailed": "Bild konnte nicht gelesen oder hochgeladen werden",
+  "homepage.desktopImage": "Desktop-Bild",
+  "homepage.mobileImage": "Mobilbild",
+  "homepage.sectionHint": "Abschnitte verschieben, um die Reihenfolge im Shop zu ändern.",
+  "homepage.availableSections": "Verfügbare Abschnitte",
+  "homepage.section.campaigns": "Kampagnen",
+  "homepage.section.featured": "Empfohlene Produkte",
+  "homepage.section.new_arrivals": "Neuheiten",
+  "homepage.section.best_sellers": "Bestseller",
+  "homepage.section.favorites": "Inspiriert von Favoriten",
+  "homepage.section.comparisons": "Basierend auf Vergleichen",
+  "homepage.section.recent": "Zuletzt angesehen"
 }

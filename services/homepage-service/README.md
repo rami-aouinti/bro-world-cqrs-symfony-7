@@ -13,3 +13,7 @@ Optional active, starts_at and ends_at fields use UTC timestamps; start inclusiv
 
 ## Business sections
 Enable New arrivals in the draft and publish. Catalog ranks published products by their earliest retained outbox event (creation proxy; products without retained events are omitted). Marketing accepts optional description, internal catalog target and public catalog media URL on campaign creation; active public campaigns expose only display fields. Existing records remain compatible. No schema migration in this lot.
+
+## Banner image imports
+
+The Homepage Admin supports desktop and mobile file uploads through `POST /api/catalog/media/banners` (platform admin only). Catalog stores the original in the existing S3 bucket under `banners/`, with independent metadata; no product association is needed. JPEG/PNG/WebP, 750000 bytes, maximum 4096 pixels per side and 12 megapixels. Uploaded URLs use the existing public media route and are public as soon as uploaded; use only public marketing assets. Removing a URL from a draft does not delete the object because another layout may still reference it. Automatic orphan cleanup and a global asset library are not included. Run the Catalog migration before deploying the new Admin.

@@ -1056,5 +1056,19 @@
   "enterprise.created": "Created",
   "enterprise.updated": "Last updated",
   "enterprise.unitPrice": "Unit price",
-  "chart.total": "Total"
+  "chart.total": "Total",
+  "homepage.chooseFile": "Choose file",
+  "homepage.uploadImage": "Upload image",
+  "homepage.readFailed": "Unable to read or upload image",
+  "homepage.desktopImage": "Desktop image",
+  "homepage.mobileImage": "Mobile image",
+  "homepage.sectionHint": "Drag sections to change their order on the storefront.",
+  "homepage.availableSections": "Available sections",
+  "homepage.section.campaigns": "Campaigns",
+  "homepage.section.featured": "Featured products",
+  "homepage.section.new_arrivals": "New arrivals",
+  "homepage.section.best_sellers": "Best sellers",
+  "homepage.section.favorites": "Inspired by favorites",
+  "homepage.section.comparisons": "Based on comparisons",
+  "homepage.section.recent": "Recently viewed"
 }
