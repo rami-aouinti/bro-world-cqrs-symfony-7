@@ -248,3 +248,22 @@ input,textarea,select{border:1px solid var(--line);border-radius:9px;padding:11p
 .bw-pagination svg{width:17px;height:17px;flex:none}
 [dir=rtl] .bw-pagination svg{transform:scaleX(-1)}
 @media(max-width:420px){.bw-pagination{gap:4px}.bw-pagination button,.admin-shell .admin-content .bw-pagination button{min-width:34px;height:36px;padding:5px}}
+
+/* Status widgets respond to their own width, not the viewport. */
+.bw-status-chart{container-type:inline-size;min-width:0;margin:0}
+.bw-status-chart--embedded{padding:0;border:0;background:transparent;box-shadow:none}
+.bw-status-chart-header p{margin:0 0 1rem;font-size:.85rem}
+.bw-status-chart-body{display:grid;grid-template-columns:1fr;gap:1rem;align-items:center;min-width:0}
+.bw-donut{width:min(100%,156px);max-width:156px;margin:0 auto}
+.bw-donut strong{font-size:clamp(20px,7cqi,30px);font-variant-numeric:tabular-nums}
+.bw-donut small{font-size:.72rem;color:var(--muted)}
+.bw-chart-legend{list-style:none;padding:0;margin:0;min-width:0;gap:0}
+.bw-chart-legend>li{display:grid;grid-template-columns:9px minmax(0,1fr) max-content minmax(3.2rem,max-content);gap:.5rem;align-items:center;min-width:0;padding:.6rem 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.bw-chart-legend>li:last-child{border-bottom:0}
+.bw-chart-legend .bw-chart-dot{width:9px;height:9px}
+.bw-chart-label{overflow-wrap:anywhere;min-width:0}
+.bw-chart-legend strong,.bw-chart-legend small{font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
+.bw-chart-legend small{color:var(--muted)}
+@container (min-width:450px){.bw-status-chart-body{grid-template-columns:minmax(0,156px) minmax(0,1fr);gap:1.25rem}}
+.bw-workspace-widget .bw-widget-head h2{min-width:0;overflow-wrap:anywhere}
+.bw-workspace-widget .bw-widget-head button{flex-shrink:0}

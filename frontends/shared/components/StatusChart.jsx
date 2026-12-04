@@ -1,9 +1,14 @@
+import React,{useId} from 'react';
 import {useLocale} from '../locale';
-import React from 'react';
-import {StatusBadge,EmptyState} from '../ui';
-const colors=['#2563eb','#0d9488','#d97706','#dc2626','#9333ea','#64748b'];
-export function StatusChart({rows,title='Répartition des statuts',description='Données de la page actuelle'}){const {t}=useLocale();
- const counts=Object.entries(rows.reduce((acc,row)=>{const s=String(row.status||'unknown');acc[s]=(acc[s]||0)+1;return acc},Object.create(null))).sort((a,b)=>b[1]-a[1]);
- let offset=0;
- return <section className="card bw-status-chart"><div><h2>{t(title)}</h2><p className="muted">{t(description)}</p></div>{!rows.length?<EmptyState title="Aucune donnée"/>:<div className="bw-status-chart-body"><div className="bw-donut"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="none" stroke="var(--line)" strokeWidth="15"/>{counts.map(([status,n],i)=>{const length=n/rows.length*100,start=offset;offset+=length;return <circle key={status} cx="60" cy="60" r="44" pathLength="100" fill="none" stroke={colors[i%colors.length]} strokeWidth="15" strokeDasharray={length+' '+(100-length)} strokeDashoffset={-start} transform="rotate(-90 60 60)"/>})}</svg><div><small>{t('chart.transactions',{count:rows.length})}</small></div></div><div className="bw-chart-legend">{counts.map(([status,n],i)=><div key={status}><span className="bw-chart-dot" style={{background:colors[i%colors.length]}}/><StatusBadge status={status}/><strong>{n}</strong><small>{Math.round(n/rows.length*100)} %</small></div>)}</div></div>}</section>;
+import {EmptyState} from '../ui';
+import {statusSegments} from './status-chart-model.js';
+const labels={paid:'Payé',cancelled:'Annulé',pending:'En attente',failed:'Échoué',active:'Actif',unknown:'Unknown'};
+export function StatusChart({rows=[],title='Répartition des statuts',description='Données de la page actuelle',embedded=false}){
+ const {t,locale}=useLocale(),id=useId(),segments=statusSegments(rows);
+ const number=new Intl.NumberFormat(locale),percent=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1});
+ return <section className={'bw-status-chart'+(embedded?' bw-status-chart--embedded':' card')} aria-labelledby={id}>
+ <header className="bw-status-chart-header">{!embedded&&<h2 id={id}>{t(title)}</h2>}{embedded&&<span className="bw-sr-only" id={id}>{t(title)}</span>}<p className="muted">{t(description)}</p></header>
+ {!rows.length?<EmptyState title="Aucune donnée"/>:<div className="bw-status-chart-body">
+ <div className="bw-donut"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--line)" strokeWidth="12"/>{segments.map(s=><circle key={s.status} cx="60" cy="60" r="48" pathLength="100" fill="none" stroke={s.color} strokeWidth="12" strokeDasharray={s.percent+' '+(100-s.percent)} strokeDashoffset={-s.offset} transform="rotate(-90 60 60)"/>)}</svg><div><strong>{number.format(rows.length)}</strong><small>{t('chart.total')}</small></div></div>
+ <ul className="bw-chart-legend">{segments.map(s=><li key={s.status}><span className="bw-chart-dot" style={{background:s.color}} aria-hidden="true"/><span className="bw-chart-label">{t(labels[s.status]||s.status)}</span><strong>{number.format(s.count)}</strong><small>{percent.format(s.percent/100)}</small></li>)}</ul></div>}</section>;
 }

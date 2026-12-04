@@ -1055,5 +1055,6 @@
   "enterprise.score": "Score",
   "enterprise.created": "Created",
   "enterprise.updated": "Last updated",
-  "enterprise.unitPrice": "Unit price"
+  "enterprise.unitPrice": "Unit price",
+  "chart.total": "Total"
 }

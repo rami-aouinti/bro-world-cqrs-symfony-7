@@ -1055,5 +1055,6 @@
   "enterprise.score": "Bewertung",
   "enterprise.created": "Erstellt",
   "enterprise.updated": "Zuletzt aktualisiert",
-  "enterprise.unitPrice": "Stückpreis"
+  "enterprise.unitPrice": "Stückpreis",
+  "chart.total": "Gesamt"
 }

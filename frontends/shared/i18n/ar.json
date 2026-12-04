@@ -1115,5 +1115,6 @@
   "enterprise.score": "الدرجة",
   "enterprise.created": "تاريخ الإنشاء",
   "enterprise.updated": "آخر تحديث",
-  "enterprise.unitPrice": "سعر الوحدة"
+  "enterprise.unitPrice": "سعر الوحدة",
+  "chart.total": "الإجمالي"
 }

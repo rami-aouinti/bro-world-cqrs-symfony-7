@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {statusSegments} from '../shared/components/status-chart-model.js';
+test('semantic colors do not change with frequency',()=>{const a=statusSegments([{status:'paid'},{status:'cancelled'},{status:'cancelled'}]);const b=statusSegments([{status:'paid'},{status:'paid'},{status:'cancelled'}]);assert.equal(a.find(x=>x.status==='paid').color,b.find(x=>x.status==='paid').color);assert.equal(a[0].offset,0);assert.ok(Math.abs(a.reduce((n,x)=>n+x.percent,0)-100)<1e-8)});
+test('empty data',()=>assert.deepEqual(statusSegments([]),[]));
