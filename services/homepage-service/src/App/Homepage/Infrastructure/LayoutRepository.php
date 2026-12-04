@@ -13,6 +13,10 @@ final readonly class LayoutRepository {
   return $this->db->executeStatement('UPDATE homepage_layout SET draft=?,version=version+1 WHERE id=1 AND version=?',[json_encode($layout,JSON_THROW_ON_ERROR),$version])===1;
  }
  public function publish(int $version):bool {
-  return $this->db->executeStatement('UPDATE homepage_layout SET published=draft,published_at=UTC_TIMESTAMP(),version=version+1 WHERE id=1 AND version=?',[$version])===1;
+  return $this->db->transactional(function()use($version):bool {
+   if($this->db->executeStatement('UPDATE homepage_layout SET published=draft,published_at=UTC_TIMESTAMP(),version=version+1 WHERE id=1 AND version=?',[$version])!==1)return false;
+   $this->db->insert('enterprise_outbox',['event_id'=>\Ramsey\Uuid\Uuid::uuid4()->toString(),'record_id'=>'00000000-0000-4000-8000-000000000001','version'=>$version+1,'status'=>'published','created_at'=>gmdate('Y-m-d H:i:s'),'available_at'=>gmdate('Y-m-d H:i:s')]);
+   return true;
+  });
  }
 }

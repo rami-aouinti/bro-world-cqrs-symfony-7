@@ -1,0 +1,13 @@
+framework:
+    messenger:
+        transports:
+            enterprise_events:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: enterprise_events
+                        type: topic
+                    queues:
+                        enterprise_audit:
+                            binding_keys: ['enterprise.#']

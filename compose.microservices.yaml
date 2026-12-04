@@ -41,6 +41,8 @@ services:
       OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
       OIDC_ALLOW_HTTP: "1"
       KONG_INTERNAL_URL: http://kong:8000
+      REDIS_DSN: redis://redis:6379
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
     depends_on:
       mysql-homepage: {condition: service_healthy}
       keycloak: {condition: service_started}
@@ -49,6 +51,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+    restart: unless-stopped
+  homepage-outbox:
+    profiles: [homepage]
+    image: bro-world/homepage-service:local
+    environment: *homepage-env
+    depends_on:
+      homepage-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    command: ["sh","-c","while true; do php bin/console app:enterprise:outbox --no-interaction; sleep 5; done"]
     restart: unless-stopped
   homepage-migrate:
     profiles: [homepage-maintenance]

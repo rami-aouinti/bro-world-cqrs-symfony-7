@@ -4,3 +4,6 @@ Symfony 7.4 CQRS composition, MySQL draft/published layout and optimistic versio
 Set HOMEPAGE_DB_ROOT_PASSWORD, HOMEPAGE_DB_PASSWORD, HOMEPAGE_APP_SECRET in .env.microservices. Build homepage-service, start mysql-homepage, run homepage-migrate, then start homepage-service and reload Kong. Admin > Content & system > Homepage: edit slides and reorder sections, save draft, publish. Image accepts existing catalog media paths.
 
 Run php tests/layout.php in source checkout. Composer dependencies/lock inherited unchanged from platform marketing template for reproducibility. Redis, RabbitMQ consumers/outbox, translated slide fields, scheduling and drag-and-drop still pending. No claim of production validation until build, migration and integration tests pass.
+
+## Public cache and publication events
+Catalog and Marketing successful reads are cached for 30 seconds in Redis (no personal data). Redis failure falls back to upstream. Publishing writes a RecordChanged event to enterprise_outbox in the same MySQL transaction as the layout update. The homepage-outbox worker relays events using the shared confirmed RabbitMQ publisher; delivery is at least once. Start the worker after migrations. Routing key: enterprise.homepage.record_changed.v1. Incoming consumers remain follow-up work. Layout reads are deliberately uncached for immediate publication visibility.

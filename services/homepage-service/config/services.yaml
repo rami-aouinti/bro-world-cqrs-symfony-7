@@ -10,3 +10,11 @@ services:
     App\Homepage\Application\PublishLayoutHandler: ~
     UI\Http\Rest\Controller\HomepageController:
         tags: ['controller.service_arguments']
+    App\Shared\Infrastructure\Enterprise\OutboxRelay:
+        arguments:
+            $sender: '@messenger.transport.enterprise_events'
+            $service: homepage
+    App\Shared\Infrastructure\Enterprise\OutboxCommand: ~
+    App\Homepage\Infrastructure\PublicCache:
+        arguments:
+            $dsn: '%env(REDIS_DSN)%'
