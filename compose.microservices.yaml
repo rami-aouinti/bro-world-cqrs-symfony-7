@@ -4,19 +4,59 @@ x-build: &build
   dockerfile: infrastructure/platform/Dockerfile
   target: runtime
 services:
+  mysql-homepage:
+    profiles: [homepage]
+    image: mysql:8.0.33
+    environment:
+      MYSQL_ROOT_PASSWORD: ${HOMEPAGE_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: homepage_db
+      MYSQL_USER: homepage_app
+      MYSQL_PASSWORD: ${HOMEPAGE_DB_PASSWORD:-}
+    volumes: [mysql-homepage-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
   homepage-service:
+    profiles: [homepage]
     image: bro-world/homepage-service:local
     build:
-      context: ./services/homepage-service
-    restart: unless-stopped
-    environment:
+      <<: *build
+      args: {SERVICE: homepage}
+    environment: &homepage-env
+      SERVICE_NAME: homepage-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${HOMEPAGE_APP_SECRET:-}
+      DATABASE_HOST: mysql-homepage
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: homepage_db
+      DATABASE_USER: homepage_app
+      DATABASE_PASSWORD: ${HOMEPAGE_DB_PASSWORD:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
       KONG_INTERNAL_URL: http://kong:8000
+    depends_on:
+      mysql-homepage: {condition: service_healthy}
+      keycloak: {condition: service_started}
     healthcheck:
-      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health') === false ? 1 : 0);"]
-      interval: 15s
-      timeout: 3s
-      retries: 5
-
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  homepage-migrate:
+    profiles: [homepage-maintenance]
+    image: bro-world/homepage-service:local
+    environment: *homepage-env
+    depends_on:
+      mysql-homepage: {condition: service_healthy}
+    command: ["php","bin/console","doctrine:migrations:migrate","--no-interaction"]
   mysql-user:
     image: mysql:8.0.33
     command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
@@ -1584,6 +1624,7 @@ services:
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
 volumes:
+  mysql-homepage-data:
   mysql-billing-data:
   mysql-reporting-data:
   reporting-exports:

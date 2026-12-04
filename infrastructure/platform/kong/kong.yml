@@ -5,7 +5,7 @@ services:
     url: http://homepage-service:8080
     routes:
       - name: homepage-public
-        paths: [/api/homepage/public]
+        paths: [/api/homepage/public, /api/homepage/admin]
         strip_path: false
 
   - name: user-service
