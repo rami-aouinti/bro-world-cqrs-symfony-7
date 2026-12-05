@@ -1637,6 +1637,7 @@ services:
       - |
         while true; do
           php bin/console app:gift-card:reconcile --limit=25 --no-interaction || echo "Gift card reconciliation failed; retry scheduled"
+          php bin/console app:order:mixed-payment:reconcile --limit=10 --no-interaction || echo "Mixed payment reconciliation requires retry or review"
           sleep 60
         done
     depends_on:
