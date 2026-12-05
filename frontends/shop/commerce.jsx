@@ -9,6 +9,7 @@ import {T} from '../shared/locale';
 import React,{createContext,useContext,useState,useEffect,useRef} from 'react';
 import {Link,useNavigate,useParams,useLocation} from 'react-router-dom';
 import {Drawer} from '../shared/components/Drawer';
+import {motion,useReducedMotion} from 'motion/react';
 import './smart-storefront.css';
 import Keycloak from 'keycloak-js';
 import {api,money} from '../shared/api';
@@ -121,9 +122,11 @@ function SmartCartDrawer({onClose}){
  </>}
  </Drawer>;
 }
-export function AddToCart({product}){
+export function AddToCart({product,sticky=false}){
  const {t}=useLocale(),{cart,add,editable,sync}=useContext(CartContext);
- const [requested,setRequested]=useState(1);
+ const [requested,setRequested]=useState(1),[offscreen,setOffscreen]=useState(false);
+ const controls=useRef(null),reduced=useReducedMotion();
+ useEffect(()=>{if(!sticky||!controls.current||typeof IntersectionObserver==='undefined')return;const observer=new IntersectionObserver(([entry])=>setOffscreen(!entry.isIntersecting&&entry.boundingClientRect.bottom<entry.rootBounds?.top+1),{threshold:0});observer.observe(controls.current);return()=>observer.disconnect()},[sticky,product.id]);
  const exists=cart.find(x=>x.id===product.id);
  const incompatible=cart.some(x=>x.currency!==product.currency);
  const remaining=99-(exists?.quantity||0);
@@ -131,8 +134,9 @@ export function AddToCart({product}){
  const disabled=!editable||incompatible||full;
  const count=Math.max(1,Math.min(remaining,requested));
  const change=value=>{if(Number.isFinite(value))setRequested(Math.max(1,Math.min(remaining,Math.trunc(value))))};
+ const submit=()=>{if(!disabled){add(product,count);setRequested(1)}};
  return <div className="product-cart-box">
-  <div className="product-cart-controls">
+  <div className="product-cart-controls" ref={controls}>
    <div className="product-cart-quantity">
     <span className="product-cart-label">{t('Quantité')}</span>
     <div className="customer-quantity">
@@ -141,7 +145,7 @@ export function AddToCart({product}){
      <button type="button" className="secondary" disabled={disabled||count>=remaining} aria-label={t('Quantité')+' +'} onClick={()=>change(count+1)}><Plus size={16} aria-hidden="true"/></button>
     </div>
    </div>
-   <button type="button" className="product-cart-add" disabled={disabled} onClick={()=>{add(product,count);setRequested(1)}}><ShoppingBag size={19} aria-hidden="true"/>{t(exists?'Ajouter encore':'Ajouter au panier')}</button>
+   <motion.button type="button" className="product-cart-add" disabled={disabled} onClick={submit} whileTap={reduced||disabled?undefined:{scale:.97}}><ShoppingBag size={19} aria-hidden="true"/>{t(exists?'Ajouter encore':'Ajouter au panier')}</motion.button>
    {cart.length>0&&<Link className="btn secondary product-cart-link" to="/cart"><ShoppingBag size={17} aria-hidden="true"/><T>{"Voir mon panier →"}</T></Link>}
   </div>
   <div className="product-cart-meta" aria-live="polite">
@@ -149,6 +153,7 @@ export function AddToCart({product}){
    {incompatible?<small>{t('Une seule devise par commande.')}</small>:full?<small>{t('Limite du panier atteinte.')}</small>:<span>{t('Total')} <strong>{money({...product,cents:Number(product.cents)*count})}</strong></span>}
    {exists&&<small>{t('Panier')} · {t('cart.items',{count:exists.quantity})}</small>}
   </div>
+  {sticky&&offscreen&&!disabled&&<motion.div className="bw-sticky-purchase" initial={reduced?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.18}}><div className="bw-sticky-purchase-info"><strong>{money({...product,cents:Number(product.cents)*count})}</strong><small>{t('Quantité')} · {count}</small></div><motion.button type="button" className="product-cart-add" whileTap={reduced?undefined:{scale:.97}} onClick={submit}><ShoppingBag size={18} aria-hidden="true"/>{t('Ajouter au panier')}</motion.button></motion.div>}
  </div>
 }
 function total(cart){return {cents:cart.reduce((n,x)=>n+Number(x.cents)*x.quantity,0),currency:cart[0]?.currency||'EUR'}}

@@ -1,5 +1,5 @@
 import {useLocale} from '../shared/locale';
-import React,{useState,useId} from 'react';
+import React,{useState,useId,useEffect,useRef} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Search,ArrowUpRight,LoaderCircle} from 'lucide-react';
 import {useSuggestions} from './catalog-hooks';
@@ -7,15 +7,17 @@ import {useSuggestions} from './catalog-hooks';
 export function SearchSuggestions({value,onChange}){
  const {t}=useLocale(),navigate=useNavigate(),id=useId();
  const [open,setOpen]=useState(false),[active,setActive]=useState(-1);
- const {items,status}=useSuggestions(value,open);
+ const {items,status,retry}=useSuggestions(value,open);
+ const list=useRef(null);
  const expanded=open&&items.length>0;
  const index=active>=0&&active<items.length?active:-1;
+ useEffect(()=>{if(index>=0)list.current?.children[index]?.scrollIntoView({block:'nearest'})},[index,items.length]);
  const choose=p=>{setOpen(false);setActive(-1);navigate(p.canonical_path||'/products/'+encodeURIComponent(p.id))};
  const close=()=>{setOpen(false);setActive(-1)};
  function keyDown(e){
   if(e.key==='Escape'){e.preventDefault();close();return}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-   if(!open){setOpen(true);return}
+   if(!open){e.preventDefault();setOpen(true);return}
    if(!items.length)return;
    e.preventDefault();
    const direction=e.key==='ArrowDown'?1:-1;
@@ -25,12 +27,12 @@ export function SearchSuggestions({value,onChange}){
   }
  }
  return <div className="search-autocomplete" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))close()}}>
-  <input type="search" role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={id} aria-activedescendant={expanded&&index>=0?id+'-'+index:undefined} aria-label={t('search')} placeholder={t('search')+'…'} value={value} onFocus={()=>setOpen(true)} onChange={e=>{setActive(-1);setOpen(true);onChange(e.target.value)}} onKeyDown={keyDown} autoComplete="off"/>
+  <input type="search" role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={open&&status!=='idle'?id:undefined} aria-activedescendant={expanded&&index>=0?id+'-'+index:undefined} aria-label={t('search')} placeholder={t('search')+'…'} value={value} onFocus={()=>setOpen(true)} onChange={e=>{setActive(-1);setOpen(true);onChange(e.target.value)}} onKeyDown={keyDown} autoComplete="off"/>
   {open&&status!=='idle'&&<div className="search-suggestions">
    {status==='loading'&&<div className="suggestion-message" role="status"><LoaderCircle size={16}/>{t('Chargement des produits')}</div>}
    {status==='ready'&&!items.length&&<div className="suggestion-message" role="status">{t('Aucun produit trouvé')}</div>}
-   {status==='error'&&<div className="suggestion-message" role="status">{t('Réessayer')}</div>}
-   <div id={id} role="listbox" aria-label={t('Suggestions de produits')}>
+   {status==='error'&&<div className="suggestion-message" role="status"><button type="button" className="secondary" onMouseDown={e=>e.preventDefault()} onClick={retry}>{t('Réessayer')}</button></div>}
+   <div ref={list} id={id} role="listbox" aria-label={t('Suggestions de produits')}>
     {items.map((p,i)=><div id={id+'-'+i} key={p.id} role="option" aria-selected={index===i} className="suggestion-option" onPointerDown={e=>e.preventDefault()} onClick={()=>choose(p)} onMouseEnter={()=>setActive(i)}><Search size={16} aria-hidden="true"/><span><strong>{p.name}</strong>{p.sku&&<small>{p.sku}</small>}</span><ArrowUpRight size={14} aria-hidden="true"/></div>)}
    </div>
   </div>}

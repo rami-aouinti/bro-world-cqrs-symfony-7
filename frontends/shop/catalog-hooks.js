@@ -18,7 +18,7 @@ export function useProduct(id){
 }
 export function useSuggestions(value,enabled){
  const query=value.trim();
- const [result,setResult]=useState({query:'',items:[],status:'idle'});
+ const [result,setResult]=useState({query:'',items:[],status:'idle'}),[revision,setRevision]=useState(0);
  useEffect(()=>{
   if(!enabled||query.length<2)return;
   const controller=new AbortController();
@@ -29,8 +29,9 @@ export function useSuggestions(value,enabled){
     .catch(()=>{if(!controller.signal.aborted)setResult({query,items:[],status:'error'})});
   },250);
   return()=>{clearTimeout(timer);controller.abort()};
- },[query,enabled]);
- return enabled&&query.length>=2?(result.query===query?result:{query,items:[],status:'loading'}):{items:[],status:'idle'};
+ },[query,enabled,revision]);
+ const current=enabled&&query.length>=2?(result.query===query?result:{query,items:[],status:'loading'}):{items:[],status:'idle'};
+ return {...current,retry:()=>setRevision(v=>v+1)};
 }
 export function useCatalogView(){
  const [view,setView]=useState(()=>{try{return localStorage.getItem('bro-world-catalog-view')==='list'?'list':'grid'}catch{return 'grid'}});

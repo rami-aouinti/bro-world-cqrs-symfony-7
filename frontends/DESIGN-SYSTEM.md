@@ -36,3 +36,7 @@ Shared JSON dirty tracking and beforeunload protection are integrated into Campa
 ## Lot 6 — Smart Storefront
 
 ProductCard has an explicit Quick view action outside the main product link. It mounts the existing product query only on demand, reuses validated product media and the real AddToCart component, and sends bundles/variants to the full product page. Header CartLink now opens the shared Drawer, using the same CommerceProvider state, quantity limits, sync error handling and authenticated quote flow as the full cart. The full cart and checkout remain accessible; guest totals are local estimates. No new service, storage model, or dependency. Verify guest/authenticated carts, mixed currency handling, quantity limits, route changes, mobile/RTL, and keyboard focus in browser tests.
+
+## Lot 7 — mobile purchase and search feedback
+
+Product detail enables a mobile sticky purchase action when the primary purchase controls have scrolled above the viewport. Both controls share quantity, disabled state and the existing cart mutation. Quick View does not mount sticky controls. Motion provides reduced-motion-aware entry and press feedback. Search autocomplete scrolls to the selected result and exposes a retry action on API failure. No dependency or backend change. Verify mobile safe areas, cart restrictions, overlay interaction, search errors and keyboard scrolling in browser tests.
