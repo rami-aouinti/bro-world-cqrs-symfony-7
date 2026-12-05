@@ -1,3 +1,4 @@
+import {Pencil as TableActionPencil} from 'lucide-react';
 import {DataTable} from '../shared/components/DataTable';
 import {useResource} from '../shared/use-resource';
 import {Modal} from '../shared/components/Modal';
@@ -23,5 +24,5 @@ return <><PageHeader title="Coupons & codes promotionnels" actions={<Button onCl
 {key:'active',title:'Statut',render:r=>t(Number(r.active)?'Actif':'Inactif'),exportValue:r=>t(Number(r.active)?'Actif':'Inactif')},
 {key:'uses',title:'Utilisations max.',render:r=>r.claimed+' / '+r.max_uses,exportValue:r=>r.claimed+' / '+r.max_uses},
 {key:'ends_at',title:'Fin UTC',sortKey:'ends',exportValue:r=>r.ends_at},
-{key:'actions',title:'Actions',hideable:false,render:r=><Button variant="secondary" disabled={busy} onClick={()=>{setError('');setOpen(true);setForm({...r,active:!!Number(r.active),starts_at:r.starts_at.replace(' ','T').slice(0,16),ends_at:r.ends_at.replace(' ','T').slice(0,16),eligible_products:r.eligible_products.join(', ')})}}>{t('Modifier')}</Button>}
+{key:'actions',title:'Actions',hideable:false,render:r=><Button variant="secondary" disabled={busy} onClick={()=>{setError('');setOpen(true);setForm({...r,active:!!Number(r.active),starts_at:r.starts_at.replace(' ','T').slice(0,16),ends_at:r.ends_at.replace(' ','T').slice(0,16),eligible_products:r.eligible_products.join(', ')})}} title={t("Modifier")} aria-label={t("Modifier")} className="bw-admin-action"><TableActionPencil size={17} aria-hidden="true"/></Button>}
 ]}/></section></>}

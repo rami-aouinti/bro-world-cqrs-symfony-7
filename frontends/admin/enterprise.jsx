@@ -1,3 +1,4 @@
+import {Eye as TableActionEye,Pencil as TableActionPencil,Copy as TableActionCopy,ChartNoAxesCombined as TableActionChartNoAxesCombined} from 'lucide-react';
 import React,{useEffect,useState} from 'react';
 import {useParams} from 'react-router-dom';
 import {useLocale} from '../shared/locale';
@@ -57,7 +58,7 @@ function EnterprisePage({service,call}){
   {key:'status',title:t('Statut'),render:r=><StatusBadge status={r.status}/>},
   {key:'created_at',title:t('enterprise.created'),render:r=>formatDate(r.created_at,locale)},
   {key:'updated_at',title:t('enterprise.updated'),render:r=>formatDate(r.updated_at,locale)},
-  {key:'action',title:t('Actions'),render:r=><div className="row"><Button variant="secondary" disabled={busy} onClick={()=>{setSelected(r);setNext('');setError('')}}>{t('Details')}</Button>{service==='marketing'&&['draft','active','paused'].includes(r.status)&&<Button variant="secondary" onClick={()=>setEditor(r)}><Pencil size={15}/>{t('Modifier')}</Button>}{service==='marketing'&&<Button variant="secondary" onClick={()=>setEditor({data:{...r.data,name:r.data.name+' — Copy',starts_at:null,ends_at:null}})}><Copy size={15}/>{t('Duplicate')}</Button>}{service==='marketing'&&<Button variant="secondary" onClick={()=>setAnalytics(r)}><ChartNoAxesCombined size={15}/>{t('Analytics')}</Button>}</div>}
+  {key:'action',title:t('Actions'),render:r=><div className="row"><Button variant="secondary" disabled={busy} onClick={()=>{setSelected(r);setNext('');setError('')}} title={t("Details")} aria-label={t("Details")} className="bw-admin-action"><TableActionEye size={17} aria-hidden="true"/></Button>{service==='marketing'&&['draft','active','paused'].includes(r.status)&&<Button variant="secondary" onClick={()=>setEditor(r)} title={t("Modifier")} aria-label={t("Modifier")} className="bw-admin-action"><TableActionPencil size={17} aria-hidden="true"/></Button>}{service==='marketing'&&<Button variant="secondary" onClick={()=>setEditor({data:{...r.data,name:r.data.name+' — Copy',starts_at:null,ends_at:null}})} title={t("Duplicate")} aria-label={t("Duplicate")} className="bw-admin-action"><TableActionCopy size={17} aria-hidden="true"/></Button>}{service==='marketing'&&<Button variant="secondary" onClick={()=>setAnalytics(r)} title={t("Analytics")} aria-label={t("Analytics")} className="bw-admin-action"><TableActionChartNoAxesCombined size={17} aria-hidden="true"/></Button>}</div>}
  ];
  return <>
  <section className="card">
