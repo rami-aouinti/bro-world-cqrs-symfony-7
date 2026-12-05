@@ -8,7 +8,8 @@ import {Bold,Italic,Strikethrough,Heading2,Heading3,List,ListOrdered,Quote,Undo2
 import {decodeRich,encodeRich,legacyHtml} from '../rich-content';
 import {sanitizeRich} from './RichContent';
 const EditorialImage=Node.create({name:'editorialImage',group:'block',atom:true,draggable:true,addAttributes(){return {src:{default:null},alt:{default:''}}},parseHTML(){return [{tag:'img[src]'}]},renderHTML({HTMLAttributes}){return ['img',mergeAttributes(HTMLAttributes,{loading:'lazy',decoding:'async'})]}});
-const extensions=[StarterKit.configure({heading:{levels:[2,3]},link:{openOnClick:false,autolink:false,linkOnPaste:false},underline:false}),EditorialImage];
+const EditorialProducts=Node.create({name:'editorialProducts',group:'block',atom:true,draggable:true,addAttributes(){return {ids:{default:'',parseHTML:el=>el.getAttribute('data-bw-products'),renderHTML:a=>({'data-bw-products':a.ids})},layout:{default:'grid',parseHTML:el=>el.getAttribute('data-bw-layout')==='carousel'?'carousel':'grid',renderHTML:a=>({'data-bw-layout':a.layout})}}},parseHTML(){return [{tag:'div[data-bw-products]'}]},renderHTML({node,HTMLAttributes}){return ['div',HTMLAttributes,'Product selection ('+String(node.attrs.ids).split(',').filter(Boolean).length+')']}});
+const extensions=[StarterKit.configure({heading:{levels:[2,3]},link:{openOnClick:false,autolink:false,linkOnPaste:false},underline:false}),EditorialImage,EditorialProducts];
 export function RichEditor({value,onChange,disabled=false,maxLength=20000}){
  const {t}=useLocale();
  const initial=()=>sanitizeRich(decodeRich(value)??legacyHtml(value));
