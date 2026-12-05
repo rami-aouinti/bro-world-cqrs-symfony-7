@@ -21,6 +21,18 @@ final readonly class NewsletterDelivery {
   try{$raw=curl_exec($c);$token=is_string($raw)?(json_decode($raw,true)['access_token']??null):null;}finally{curl_close($c);}
   if(!is_string($token))throw new \RuntimeException('Machine authentication unavailable');return $token;
  }
+ /** Operator-configured test mailbox only; never selects campaign recipients. */
+ public function testEmail(string $id,array $input):array {
+  $id=\App\Marketing\Domain\Campaign::uuid($id);
+  $recipient=$input['recipient']??null;
+  $allowed=trim((string)getenv('MARKETING_NEWSLETTER_TEST_RECIPIENT'));
+  if($allowed===''||!is_string($recipient)||!filter_var($recipient,FILTER_VALIDATE_EMAIL)||strcasecmp($recipient,$allowed)!==0)throw new \InvalidArgumentException('Test recipient not permitted');
+  $template=\App\Marketing\Domain\Campaign::uuid($input['template_id']??null);
+  $row=$this->db->fetchAssociative('SELECT subject,body FROM newsletter_templates WHERE id=?',[$template]);
+  if(!$row)throw new \InvalidArgumentException('Template not found');
+  $subject='[TEST] '.mb_substr($row['subject'],0,173);
+  return $this->request('http://notification-service:8080/api/notifications/'.$id,'PUT',['channel'=>'email','recipient'=>$allowed,'subject'=>$subject,'body'=>"TEST ONLY — no campaign or subscription created.\n\n".$row['body']],['Content-Type: application/json','Authorization: Bearer '.$this->token()]);
+ }
  public static function delay(int $attempt):int{return min(3600,30*(2**max(0,min(7,$attempt-1))));}
  public function run():array {
   $counts=['prepared'=>0,'processed'=>0];

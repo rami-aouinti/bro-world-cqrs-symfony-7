@@ -19,6 +19,20 @@ final readonly class NewsletterAudience
    $this->db->update('newsletter_mail_plans',['status'=>'approved'],['id'=>$id]);
   });
  }
+ /** Change only plans whose audience has not begun preparation. Reschedule requires fresh approval. */
+ public function scheduleAction(string $id, mixed $date, bool $now):void {
+  $id=Campaign::uuid($id);
+  if($now && getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')throw new \DomainException('Delivery disabled');
+  $scheduled=$now?null:\App\Marketing\Domain\NewsletterTemplate::schedule($date);
+  $this->db->transactional(function()use($id,$scheduled,$now):void{
+   $plan=$this->db->fetchAssociative('SELECT status,scheduled_at FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
+   if(!$plan)throw new \InvalidArgumentException('Unknown plan');
+   if(!in_array($plan['status'],['draft','approved'],true)||$this->db->fetchOne('SELECT 1 FROM newsletter_deliveries WHERE plan_id=? LIMIT 1',[$id]))throw new \DomainException('Audience already started');
+   if($now&&$plan['status']==='approved'&&$plan['scheduled_at']<=gmdate('Y-m-d H:i:s'))return;
+   if(!$now&&$scheduled<=gmdate('Y-m-d H:i:s'))throw new \DomainException('Schedule expired');
+   $this->db->update('newsletter_mail_plans',['scheduled_at'=>$now?gmdate('Y-m-d H:i:s'):$scheduled,'status'=>$now?'approved':'draft'],['id'=>$id]);
+  });
+ }
  /** Bounded, resumable preparation. Never sends messages. */
  public function prepare(string $id,int $limit=100):int {
   $id=Campaign::uuid($id);
