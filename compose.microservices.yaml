@@ -1374,6 +1374,7 @@ services:
       args: {SERVICE: order}
     environment: &order-env
       ORDER_FRAUD_GATE_ENABLED: ${ORDER_FRAUD_GATE_ENABLED:-0}
+      ORDER_CAMPAIGN_PRICING_ENABLED: ${ORDER_CAMPAIGN_PRICING_ENABLED:-0}
       ORDER_INVOICE_POLICY_JSON: ${ORDER_INVOICE_POLICY_JSON:-}
       SERVICE_NAME: order-service
       APP_ENV: prod
