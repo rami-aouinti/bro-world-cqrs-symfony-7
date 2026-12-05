@@ -14,7 +14,7 @@ final readonly class ConnectorController
     {
         $items = [];
         foreach ($this->registry->all() as $id => $definition) {
-            $items[] = ['id'=>$id, ...$definition, 'status'=>in_array($id,['shopware','sylius','akeneo'],true)?'available':'planned','implemented_capabilities'=>in_array($id,['shopware','sylius','akeneo'],true)?($id==='shopware'?['products.read','products.delta']:['products.read']):[]];
+            $items[] = ['id'=>$id, ...$definition, 'status'=>in_array($id,['shopware','sylius','akeneo','odoo','sap'],true)?'available':'planned','implemented_capabilities'=>in_array($id,['shopware','sylius','akeneo','odoo','sap'],true)?($id==='shopware'?['products.read','products.delta']:['products.read']):[]];
         }
         return new JsonResponse(['items'=>$items],200,['Cache-Control'=>'no-store']);
     }

@@ -5,12 +5,16 @@ use App\Integration\Infrastructure\Security\EndpointPolicy;
 final readonly class ExternalJsonClient
 {
     public function __construct(private EndpointPolicy $policy){}
-    public function request(string $endpoint,string $path,?array $body=null,?string $token=null):array
+    public function request(string $endpoint,string $path,?array $body=null,?string $token=null,?string $database=null):array
     {
         $origin=$this->policy->normalize($endpoint);
         $pin=$this->policy->resolve($origin);
-        if(!str_starts_with($path,'/api/')||str_contains($path,"\r")||str_contains($path,"\n"))throw new \InvalidArgumentException('Invalid API path');
+        if(!str_starts_with($path,'/api/')&&!str_starts_with($path,'/json/2/')&&!str_starts_with($path,'/sap/opu/odata/sap/API_PRODUCT_SRV/')||str_contains($path,"\r")||str_contains($path,"\n"))throw new \InvalidArgumentException('Invalid API path');
         $headers=['Accept: application/json'];
+        if($database!==null){
+            if(!preg_match('/^[A-Za-z0-9_.-]{1,128}$/D',$database))throw new \InvalidArgumentException('Invalid database name');
+            $headers[]='X-Odoo-Database: '.$database;
+        }
         if($token!==null){
             if(!preg_match('/^[A-Za-z0-9._~+\/-]+=*$/D',$token))throw new \InvalidArgumentException('Invalid bearer token');
             $headers[]='Authorization: Bearer '.$token;

@@ -63,3 +63,5 @@ services:
     UI\Console\ScheduleCommand: ~
     UI\Http\Rest\Controller\ScheduleController:
         tags: ['controller.service_arguments']
+    UI\Http\Rest\Controller\CredentialController:
+        tags: ['controller.service_arguments']
