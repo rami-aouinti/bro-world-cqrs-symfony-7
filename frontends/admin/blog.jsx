@@ -1,14 +1,14 @@
 import {Modal} from '../shared/components/Modal';
 import {Button} from '../shared/ui';
-import {Plus, Pencil, Save, Eye, Monitor, Tablet, Smartphone, Type, AlignLeft, Quote, List, Minus, Code, LayoutTemplate, Settings2, X, Globe, Archive, History, ExternalLink, Search, EyeOff} from 'lucide-react';
+import {Plus, Pencil, Save, Eye, Monitor, Tablet, Smartphone, Type, AlignLeft, Quote, List, Minus, Code, LayoutTemplate, Settings2, X, Globe, Archive, History, ExternalLink, Search, EyeOff, Image, Images, MousePointerClick, ShoppingBag} from 'lucide-react';
 import {DataTable} from '../shared/components/DataTable';
 import {useLocale} from '../shared/locale';
 import {T} from '../shared/locale';
 import {ActionBar} from '../shared/components/ActionBar';
 import {RichEditor} from '../shared/components/RichEditor';
-import {RichContent} from '../shared/components/RichContent';
+import {RichContent,safeContentUrl} from '../shared/components/RichContent';
 import {useEffect, useState} from 'react';
-import {decodeRich, encodeRich, legacyHtml} from '../shared/rich-content';
+import {decodeRich, encodeRich, legacyHtml, escapeText} from '../shared/rich-content';
 import {EmptyState, LoadingState, PageHeader} from '../shared/ui';
 import './blog.css';
 
@@ -34,7 +34,7 @@ const studioTemplates = [
 ];
 function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
  const {t}=useLocale();
- const [device,setDevice]=useState('desktop'),[mode,setMode]=useState('edit'),[localError,setLocalError]=useState('');
+ const [device,setDevice]=useState('desktop'),[mode,setMode]=useState('edit'),[localError,setLocalError]=useState(''),[visual,setVisual]=useState(null),[visualForm,setVisualForm]=useState({});
  const locked=busy||!!record?.archived;
  const update=(key,value)=>setForm(current=>({...current,[key]:value}));
  const html=decodeRich(form.description)??legacyHtml(form.description);
@@ -44,6 +44,29 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
    if(next.length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}
    setLocalError('');update('description',next);setMode('edit');
  }
+ function openVisual(type){setVisual(type);setVisualForm({title:'',url:'',alt:'',gallery:'',label:'',href:''});setLocalError('')}
+ function addVisual(){
+   const f=visualForm,esc=escapeText;
+   const image=(url,alt)=>'<img src="'+esc(url)+'" alt="'+esc(alt)+'">';
+   const link=(href,label)=>'<p><a href="'+esc(href)+'">'+esc(label)+'</a></p>';
+   let fragment='';
+   if(visual==='Gallery'){
+     const urls=f.gallery.split('\n').map(v=>v.trim()).filter(Boolean);
+     if(!urls.length||urls.length>8||urls.some(v=>!safeContentUrl(v,true))||!f.alt.trim()){setLocalError('Use 1–8 HTTPS image URLs and alternative text.');return}
+     fragment=urls.map((url,i)=>image(url,f.alt+' '+(i+1))).join('');
+   }else if(visual==='CTA'||visual==='Product link'){
+     if(!safeContentUrl(f.href)||!f.label.trim()){setLocalError('Enter a valid link and label.');return}
+     fragment=link(f.href,f.label);
+   }else{
+     if(!safeContentUrl(f.url,true)||!f.alt.trim()){setLocalError('Enter an HTTPS image URL and alternative text.');return}
+     if(visual==='Hero'&&!f.title.trim()){setLocalError('Enter a heading.');return}
+     fragment=(visual==='Hero'?'<h2>'+esc(f.title)+'</h2>':'')+image(f.url,f.alt);
+     if(visual==='Hero'&&(f.href||f.label)){if(!safeContentUrl(f.href)||!f.label.trim()){setLocalError('Enter a valid link and label.');return}fragment+=link(f.href,f.label)}
+   }
+   if(encodeRich((form.description?html:'')+fragment).length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}
+   insert(fragment);setVisual(null);
+ }
+ const visualField=(key,label,multi=false)=><label>{t(label)}{multi?<textarea rows={4} value={visualForm[key]||''} onChange={e=>setVisualForm(v=>({...v,[key]:e.target.value}))}/>:<input value={visualForm[key]||''} onChange={e=>setVisualForm(v=>({...v,[key]:e.target.value}))}/>}</label>;
  return <form className="bw-content-studio" onSubmit={onSave}>
    <header className="bw-studio-toolbar">
      <div className="bw-studio-title"><small>CONTENT STUDIO</small><strong>{form.title||t('Nouvelle page')}</strong><span className="bw-studio-state">{t(changed?'Modifications non enregistrées':record?.published?'En ligne':'Brouillon')}</span></div>
@@ -57,7 +80,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
      <aside className="bw-studio-panel bw-studio-library">
        <h3>{t('Content blocks')}</h3><p>{t('Add a block to the end of your content.')}</p>
        <div className="bw-studio-blocks">{studioBlocks.map(([label,Icon,fragment])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>insert(fragment)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div>
-       <h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
+       <h3>{t('Visual blocks')}</h3><div className="bw-studio-blocks">{[['Image',Image],['Hero',LayoutTemplate],['Gallery',Images],['CTA',MousePointerClick],['Product link',ShoppingBag]].map(([label,Icon])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>openVisual(label)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div><h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
        {studioTemplates.map(([label,fragment])=><button type="button" className="secondary bw-studio-template" key={label} disabled={locked} onClick={()=>{if(!form.description||window.confirm(t('Replace the current content?')))insert(fragment,true)}}>{t(label)}</button>)}
        {localError&&<p role="alert" className="error">{t(localError)}</p>}
      </aside>
@@ -71,7 +94,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
      </section>
      <aside className="bw-studio-panel bw-studio-settings">
        <h3><Settings2 size={16}/> {t('Settings')}</h3>
-       <fieldset disabled={locked}>
+       <fieldset disabled={locked}>{visual&&<div className="bw-studio-visual-config"><div className="bw-studio-canvas-bar"><strong>{t(visual)}</strong><Button variant="secondary" className="bw-admin-action" title={t("Fermer")} aria-label={t("Fermer")} onClick={()=>setVisual(null)}><X size={16}/></Button></div>{visual==="Hero"&&visualField("title","Titre")}{visual==="Gallery"?visualField("gallery","Image URLs (one per line)",true):["Image","Hero"].includes(visual)?visualField("url","Image URL"):null}{["Image","Hero","Gallery"].includes(visual)&&visualField("alt","Texte alternatif")}{["Hero","CTA","Product link"].includes(visual)&&<>{visualField("label","Link label")}{visualField("href","Link URL")}</>}{localError&&<p role="alert" className="error">{t(localError)}</p>}<Button onClick={addVisual}>{t("Add block")}</Button></div>}
          <label>Slug<input required readOnly={record?.slug_locked} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={e=>update('slug',e.target.value)}/></label>
          {record?.slug_locked&&<p className="muted">{t('L’adresse publique est conservée après la première publication.')}</p>}
          <label>{t('Catégorie')}<select value={form.category} onChange={e=>update('category',e.target.value)}>{Object.entries(categories).map(([id,name])=><option key={id} value={id}>{t(name)}</option>)}</select></label>
