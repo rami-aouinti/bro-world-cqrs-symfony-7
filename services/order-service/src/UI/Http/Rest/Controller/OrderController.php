@@ -12,6 +12,13 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final readonly class OrderController {
  public function __construct(private Checkout $checkout,private Connection $db,private ShipmentTrackingProviderRegistry $trackingProviders){}
  private function owner(TokenUser $u):string{return hash('sha256',$u->issuer."\n".$u->subject);}
+ #[Route('/orders/quote',methods:['POST'])]
+ public function quote(Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
+  $headers=['Cache-Control'=>'private, no-store'];
+  try{return new JsonResponse($this->checkout->quote($this->owner($u),$r->toArray()),200,$headers);}
+  catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e){return new JsonResponse(['error'=>'Cart or coupon is not eligible'],400,$headers);}
+  catch(\RuntimeException|\Doctrine\DBAL\Exception){return new JsonResponse(['error'=>'Pricing temporarily unavailable'],503,$headers);}
+ }
  #[Route('/orders/{id}',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['PUT'])]
  public function create(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
   try {

@@ -11,3 +11,7 @@ Opt in per campaign with automatic_discount, currency and minimum_cents. Product
 ## Redemption management
 
 Fixed amount campaigns, optional maximum discount, global budget and use limits are supported. Zero means unlimited. Campaign targets are ORed, a fixed discount cannot exceed the eligible subtotal, and the order retains at least one minor unit. All campaign candidates are locked in UUID order and checked within the order creation transaction. An exhausted candidate is skipped in favor of the next eligible one. Pending and paid orders consume quota; cancellation releases quota while retaining the original pricing snapshot. Budgets are in the configured campaign currency; editing currency after use should be avoided. Limits are lifetime per campaign ID, not per version. Apply both order migrations before deployment. No live cart quote or automated budget reset yet.
+
+## Live checkout quote
+
+Authenticated POST /api/orders/quote accepts only item IDs, quantities and an optional coupon. The same catalog and campaign candidate calculation is used by quote and create; preview does not reserve stock, write claims or lock campaign quotas. Results are advisory and revalidated on creation. Guest carts retain local estimates until authentication. The frontend debounces requests and ignores stale responses. No quote persistence or price guarantee is provided.
