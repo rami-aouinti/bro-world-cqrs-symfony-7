@@ -15,7 +15,15 @@ use Symfony\Component\Security\Http\Attribute\{CurrentUser,IsGranted};
 final readonly class GiftCardPurchaseController
 {
     private const HEADERS = ['Cache-Control'=>'private, no-store'];
-    public function __construct(private GiftCardPurchase $purchases, private DigitalPaymentOrchestrator $payments) {}
+    public function __construct(private GiftCardPurchase $purchases, private DigitalPaymentOrchestrator $payments, private \App\Commerce\StripeGiftCardProvider $stripe) {}
+
+    #[Route('/availability', methods:['GET'], priority:20)]
+    public function availability(): JsonResponse
+    {
+        $enabled=getenv('GIFT_CARD_PURCHASE_ENABLED')==='1' && $this->stripe->enabled()
+            && preg_match('/^[a-f0-9]{64}$/D',getenv('GIFT_CARD_CODE_KEY')?:'')===1;
+        return new JsonResponse(['enabled'=>$enabled],200,self::HEADERS);
+    }
 
     #[Route('/{id}', methods:['PUT'])]
     public function create(string $id, Request $request, #[CurrentUser] TokenUser $user): JsonResponse
