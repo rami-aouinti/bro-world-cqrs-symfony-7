@@ -65,6 +65,17 @@ final readonly class OrderController {
  public function pay(string $id,Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
   try{$data=$r->toArray();if(!is_string($data['choice']??null)||!in_array($data['choice'],['approve','decline'],true)||($data['provider']??'fake')!=='fake')return new JsonResponse(['error'=>'Invalid simulation choice or provider'],400);$row=$this->checkout->advance($id,$this->owner($u),$data['choice']);return $row?new JsonResponse($row):new JsonResponse(['error'=>'Order not found'],404);}catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException){return new JsonResponse(['error'=>'Invalid checkout request or conflicting attempt'],400);}catch(\RuntimeException $e){return new JsonResponse(['error'=>'Checkout interrupted. Retry this order.'],503);}
  }
+ #[Route('/orders/{id}/payment/{action}',requirements:['id'=>'[0-9a-fA-F-]{36}','action'=>'start|refresh'],methods:['POST'])]
+ public function mixedPayment(string $id,string $action,#[CurrentUser] TokenUser $u):JsonResponse{
+  $headers=['Cache-Control'=>'private, no-store'];
+  if(getenv('ORDER_MIXED_PAYMENT_ENABLED')!=='1'||getenv('ORDER_REAL_STRIPE_ENABLED')!=='1')return new JsonResponse(['error'=>'Mixed payments unavailable'],503,$headers);
+  try{
+   $row=$this->checkout->advanceMixed($id,$this->owner($u),$action==='start');
+   return $row?new JsonResponse($row,200,$headers):new JsonResponse(['error'=>'Order not found'],404,$headers);
+  }catch(\InvalidArgumentException){return new JsonResponse(['error'=>'Invalid payment request'],400,$headers);}
+  catch(\DomainException){return new JsonResponse(['error'=>'Payment requires review or cannot proceed'],409,$headers);}
+  catch(\RuntimeException|\Doctrine\DBAL\Exception){return new JsonResponse(['error'=>'Payment interrupted; retry the same order'],503,$headers);}
+ }
  #[Route('/orders',methods:['GET'])]
  public function list(#[CurrentUser] TokenUser $u):JsonResponse{return new JsonResponse(['items'=>$this->db->fetchAllAssociative('SELECT id,status,cents,currency,created_at FROM shop_orders WHERE owner_hash=? ORDER BY created_at DESC LIMIT 100',[$this->owner($u)])]);}
  #[Route('/orders/admin',methods:['GET'],priority:10)]
