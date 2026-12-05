@@ -15,6 +15,7 @@ final class JobPolicyTest extends TestCase
         self::assertSame('connection.probe',JobPolicy::operation('connection.probe'));
         self::assertSame('products.preview',JobPolicy::operation('products.preview'));
         self::assertSame('products.stage',JobPolicy::operation('products.stage'));
+        self::assertSame('products.delta',JobPolicy::operation('products.delta'));
         $this->expectException(\InvalidArgumentException::class);
         JobPolicy::operation('products.import');
     }

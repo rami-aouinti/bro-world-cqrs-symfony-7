@@ -12,7 +12,7 @@ final readonly class ProductImportRequests
         $cents=$data['cents']??null;$currency=$data['currency']??null;$description=$data['description']??null;
         if(!is_int($cents)||$cents<=0||$cents>100000000000||!in_array($currency,['EUR','USD','GBP'],true)||!is_string($description)||trim($description)===''||strlen($description)>4000)throw new \InvalidArgumentException('Explicit price, currency and description required');
         return $this->db->transactional(function()use($jobId,$externalId,$cents,$currency,$description):array{
-            $row=$this->db->fetchAssociative("SELECT j.connection_id,s.payload FROM integration_jobs j JOIN integration_staged_products s ON s.job_id=j.id JOIN integration_checkpoints k ON k.job_id=j.id WHERE j.id=? AND s.external_id=? AND j.operation='products.stage' AND j.status='succeeded' AND k.completed=1 FOR UPDATE",[$jobId,$externalId]);
+            $row=$this->db->fetchAssociative("SELECT j.connection_id,s.payload FROM integration_jobs j JOIN integration_staged_products s ON s.job_id=j.id JOIN integration_checkpoints k ON k.job_id=j.id WHERE j.id=? AND s.external_id=? AND j.operation IN ('products.stage','products.delta') AND j.status='succeeded' AND k.completed=1 FOR UPDATE",[$jobId,$externalId]);
             if(!$row)throw new \InvalidArgumentException('Completed staged product required');
             $this->db->fetchOne('SELECT id FROM integration_connections WHERE id=? FOR UPDATE',[$row['connection_id']]);
             $product=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);

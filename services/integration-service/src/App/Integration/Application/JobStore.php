@@ -18,15 +18,26 @@ final readonly class JobStore
                 if ($old['operation']!==$operation) throw new \DomainException('Idempotency key conflict');
                 return $this->get($old['id']);
             }
+            $window=null;
+            if($operation==='products.delta'){
+                if(!$db->fetchOne('SELECT id FROM integration_connections WHERE id=? AND enabled=1',[$connection]))throw new \InvalidArgumentException('Enable connection before delta sync');
+                if($db->fetchOne("SELECT id FROM integration_jobs WHERE connection_id=? AND operation IN ('products.stage','products.delta') AND status IN ('queued','running') LIMIT 1",[$connection]))throw new \DomainException('Synchronization already active');
+                $baseline=$db->fetchOne("SELECT MAX(CASE WHEN j.operation='products.delta' THEN j.delta_until ELSE j.created_at END) FROM integration_jobs j JOIN integration_checkpoints k ON k.job_id=j.id WHERE j.connection_id=? AND j.operation IN ('products.stage','products.delta') AND j.status='succeeded' AND k.completed=1 AND k.invalid_count=0",[$connection]);
+                if(!$baseline)throw new \InvalidArgumentException('Successful full staging baseline required');
+                $from=(new \DateTimeImmutable($baseline,new \DateTimeZone('UTC')))->modify('-5 minutes');
+                $until=new \DateTimeImmutable('now',new \DateTimeZone('UTC'));
+                $window=[$from->format('Y-m-d H:i:s.u'),$until->format('Y-m-d H:i:s.u')];
+            }
             $id=Uuid::uuid4()->toString();
             $db->executeStatement("INSERT INTO integration_jobs (id,connection_id,operation,status,created_at,idempotency_key,available_at,attempts) VALUES (?,?,?,'queued',UTC_TIMESTAMP(6),?,UTC_TIMESTAMP(6),0)",[$id,$connection,$operation,$key]);
+            if($window!==null)$db->update('integration_jobs',['delta_from'=>$window[0],'delta_until'=>$window[1]],['id'=>$id]);
             $this->events->record($id);
             return $this->get($id);
         });
     }
     public function get(string $id): ?array
     {
-        $row=$this->db->fetchAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error,result_json FROM integration_jobs WHERE id=?',[$id]);
+        $row=$this->db->fetchAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error,result_json,delta_from,delta_until FROM integration_jobs WHERE id=?',[$id]);
         if (!$row) return null;
         $row['result']=$row['result_json']===null?null:json_decode($row['result_json'],true,512,JSON_THROW_ON_ERROR);
         unset($row['result_json']);
@@ -34,7 +45,7 @@ final readonly class JobStore
     }
     public function list(): array
     {
-        return $this->db->fetchAllAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error FROM integration_jobs ORDER BY created_at DESC LIMIT 200');
+        return $this->db->fetchAllAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error,delta_from,delta_until FROM integration_jobs ORDER BY created_at DESC LIMIT 200');
     }
     public function claim(): ?array
     {
@@ -44,7 +55,7 @@ final readonly class JobStore
                 $db->executeStatement("UPDATE integration_jobs SET status='failed',finished_at=UTC_TIMESTAMP(6),lease_token=NULL,lease_until=NULL,last_error='Worker lease expired' WHERE id=?",[$id]);
                 $this->events->record($id);
             }
-            $row=$db->fetchAssociative("SELECT id,connection_id,operation,attempts FROM integration_jobs WHERE attempts<? AND ((status='queued' AND available_at<=UTC_TIMESTAMP(6)) OR (status='running' AND lease_until<UTC_TIMESTAMP(6))) ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED",[JobPolicy::MAX_ATTEMPTS]);
+            $row=$db->fetchAssociative("SELECT id,connection_id,operation,attempts,delta_from,delta_until FROM integration_jobs WHERE attempts<? AND ((status='queued' AND available_at<=UTC_TIMESTAMP(6)) OR (status='running' AND lease_until<UTC_TIMESTAMP(6))) ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED",[JobPolicy::MAX_ATTEMPTS]);
             if (!$row) return null;
             $token=Uuid::uuid4()->toString();
             $db->executeStatement("UPDATE integration_jobs SET status='running',attempts=attempts+1,lease_token=?,lease_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 120 SECOND) WHERE id=?",[$token,$row['id']]);

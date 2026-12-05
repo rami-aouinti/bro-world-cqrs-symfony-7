@@ -4,5 +4,5 @@ namespace App\Integration\Domain\Connector;
 interface ProductReader
 {
     /** @return list<array> */
-    public function products(string $endpoint,array $credentials,int $page,int $limit): array;
+    public function products(string $endpoint,array $credentials,int $page,int $limit,?array $window=null): array;
 }

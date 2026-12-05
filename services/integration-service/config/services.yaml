@@ -49,3 +49,10 @@ services:
         tags: ['controller.service_arguments']
     UI\Http\Rest\Controller\ReconciliationController:
         tags: ['controller.service_arguments']
+    App\Integration\Application\SyncPolicyStore: ~
+    UI\Http\Rest\Controller\SyncPolicyController:
+        tags: ['controller.service_arguments']
+    UI\Http\Rest\Controller\ConnectionSettingsController:
+        tags: ['controller.service_arguments']
+    UI\Http\Rest\Controller\IntegrationOverviewController:
+        tags: ['controller.service_arguments']

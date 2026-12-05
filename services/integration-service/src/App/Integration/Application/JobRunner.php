@@ -14,7 +14,7 @@ final readonly class JobRunner
             if ($job['operation']==='products.preview') {
                 $result=$this->preview->collect($job['connection_id']);
                 $success=true;
-            } elseif ($job['operation']==='products.stage') {
+            } elseif (in_array($job['operation'],['products.stage','products.delta'],true)) {
                 $result=$this->staging->collect($job);
                 $success=true;
             } else {

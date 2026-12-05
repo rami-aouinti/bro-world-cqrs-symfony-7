@@ -12,13 +12,19 @@ final readonly class CatalogStaging
     public function collect(array $job): array
     {
         $id=$job['connection_id'];
-        $row=$this->db->fetchAssociative('SELECT connector,endpoint,credentials_ciphertext FROM integration_connections WHERE id=?',[$id]);
+        $row=$this->db->fetchAssociative('SELECT connector,endpoint,credentials_ciphertext,enabled FROM integration_connections WHERE id=?',[$id]);
         if(!$row||$row['connector']!=='shopware'||!$row['credentials_ciphertext'])throw new \RuntimeException('Connection unavailable');
         $credentials=$this->vault->decrypt($row['credentials_ciphertext'],$id.'|'.$row['connector'].'|'.$row['endpoint']);
+        $window=null;
+        if($job['operation']==='products.delta'){
+            if(!(bool)$row['enabled']||!$job['delta_from']||!$job['delta_until'])throw new \RuntimeException('Delta connection or window unavailable');
+            $format=static fn(string $date)=>(new \DateTimeImmutable($date,new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.u\Z');
+            $window=['from'=>$format($job['delta_from']),'until'=>$format($job['delta_until'])];
+        }
         $checkpoint=$this->store->checkpoint($job['id']);
         if((bool)$checkpoint['completed'])return $this->store->summary($job['id']);
         for($page=(int)$checkpoint['next_page'];$page<=self::MAX_PAGES;$page++){
-            $rows=$this->reader->products($row['endpoint'],$credentials,$page,self::PAGE_SIZE);
+            $rows=$this->reader->products($row['endpoint'],$credentials,$page,self::PAGE_SIZE,$window);
             $items=[];$invalid=0;
             foreach($rows as $product){
                 try{if(!is_array($product))throw new \InvalidArgumentException('Invalid row');$items[]=$this->mapper->map($product);}
