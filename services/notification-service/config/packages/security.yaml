@@ -10,10 +10,15 @@ security:
             access_token:
                 token_handler: BroWorld\Core\Security\KeycloakTokenHandler
     access_control:
-        - { path: '^/health/', roles: PUBLIC_ACCESS }
-        - { path: '^/api/internal/notification/metrics$', roles: PUBLIC_ACCESS, methods: [GET] }
-        - { path: '^/api/notifications/[0-9a-fA-F-]{36}
-        - { path: '^/', roles: ROLE_NO_ACCESS }
-, roles: [ROLE_NEWSLETTER_NOTIFY, ROLE_PLATFORM_ADMIN], methods: [GET, PUT] }
-        - { path: '^/api/notifications', roles: ROLE_PLATFORM_ADMIN }
-        - { path: '^/', roles: ROLE_NO_ACCESS }
+        - path: '^/health/'
+          roles: PUBLIC_ACCESS
+        - path: '^/api/internal/notification/metrics$'
+          roles: PUBLIC_ACCESS
+          methods: [GET]
+        - path: '^/api/notifications/[0-9a-fA-F-]{36}$'
+          roles: [ROLE_NEWSLETTER_NOTIFY, ROLE_PLATFORM_ADMIN]
+          methods: [GET, PUT]
+        - path: '^/api/notifications'
+          roles: ROLE_PLATFORM_ADMIN
+        - path: '^/'
+          roles: ROLE_NO_ACCESS
