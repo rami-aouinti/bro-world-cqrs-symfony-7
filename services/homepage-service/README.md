@@ -17,3 +17,7 @@ Enable New arrivals in the draft and publish. Catalog ranks published products b
 ## Banner image imports
 
 The Homepage Admin supports desktop and mobile file uploads through `POST /api/catalog/media/banners` (platform admin only). Catalog stores the original in the existing S3 bucket under `banners/`, with independent metadata; no product association is needed. JPEG/PNG/WebP, 750000 bytes, maximum 4096 pixels per side and 12 megapixels. Uploaded URLs use the existing public media route and are public as soon as uploaded; use only public marketing assets. Removing a URL from a draft does not delete the object because another layout may still reference it. Automatic orphan cleanup and a global asset library are not included. Run the Catalog migration before deploying the new Admin.
+
+## Banner media library
+
+`GET /api/catalog/media/banners?page=1&limit=24` lists ready banner assets for platform administrators, newest first. The Homepage Builder can reuse an existing banner on desktop or mobile. Source images up to 20 MiB may be prepared locally with optional 16:9 or 4:5 crop, zoom and position; the existing 750000 byte server cap remains authoritative. Upload feedback is indeterminate, not a byte percentage. Assets remain public on upload. Do not delete ready assets without authoritative cross-service reference tracking (drafts, published layouts and campaigns). No automatic deletion is enabled.
