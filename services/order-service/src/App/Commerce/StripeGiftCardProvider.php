@@ -87,6 +87,33 @@ final class StripeGiftCardProvider
         return ['paid'=>$paid,'expired'=>($session['status']??null)==='expired','reversed'=>$reversed];
     }
 
+    /** Internal primitive: caller must persist the operation and retry deadline before calling. */
+    public function refundOrder(string $reference,string $orderId,int $captured,int $refund,string $operationId):array
+    {
+        if(!$this->enabled()||getenv('ORDER_EXTERNAL_REFUND_ENABLED')!=='1'||!preg_match('/^cs_live_[a-zA-Z0-9_]+$/D',$reference)||!\Ramsey\Uuid\Uuid::isValid($orderId)||!\Ramsey\Uuid\Uuid::isValid($operationId)||$refund<1||$refund>$captured)throw new \DomainException('External refund unavailable');
+        $session=$this->request('/checkout/sessions/'.rawurlencode($reference));
+        $this->assertBinding($session,$orderId,$captured);
+        if($session['id']!==$reference||($session['status']??null)!=='complete'||($session['payment_status']??null)!=='paid')throw new \DomainException('Refund payment mismatch');
+        $intent=$session['payment_intent']??null;
+        if(!is_string($intent)||!preg_match('/^pi_[a-zA-Z0-9]+$/D',$intent))throw new \DomainException('Payment intent unavailable');
+        $payment=$this->request('/payment_intents/'.rawurlencode($intent).'?expand%5B%5D=latest_charge');
+        $charge=$payment['latest_charge']??null;
+        if(($payment['id']??null)!==$intent||($payment['livemode']??null)!==true||($payment['status']??null)!=='succeeded'||($payment['amount_received']??null)!==$captured||($payment['currency']??null)!=='eur'||!is_array($charge)||($charge['payment_intent']??null)!==$intent||($charge['amount_captured']??null)!==$captured||($charge['currency']??null)!=='eur'||($charge['livemode']??null)!==true||($charge['disputed']??null)!==false||($charge['captured']??null)!==true)throw new \DomainException('Refund capture mismatch');
+        $id=$charge['id']??null;
+        if(!is_string($id)||!preg_match('/^ch_[a-zA-Z0-9]+$/D',$id))throw new \DomainException('Invalid charge');
+        $result=$this->request('/refunds',['charge'=>$id,'amount'=>$refund,'metadata'=>['order_id'=>$orderId,'operation_id'=>$operationId]],'shop-refund-'.$operationId);
+        return $this->assertRefund($result,$id,$refund,$operationId,$orderId);
+    }
+
+    private function assertRefund(array $result,string $charge,int $refund,string $operationId,string $orderId):array
+    {
+        $id=$result['id']??null;
+        if(!is_string($id)||!preg_match('/^re_[a-zA-Z0-9]+$/D',$id)||($result['charge']??null)!==$charge||($result['amount']??null)!==$refund||($result['currency']??null)!=='eur'||($result['metadata']['operation_id']??null)!==$operationId||($result['metadata']['order_id']??null)!==$orderId)throw new \DomainException('Refund binding mismatch');
+        $status=$result['status']??null;
+        if(!in_array($status,['succeeded','pending','requires_action','failed','canceled'],true))throw new \RuntimeException('Unknown refund status');
+        return ['reference'=>$id,'status'=>$status,'refunded_cents'=>$status==='succeeded'?$refund:0];
+    }
+
     public function assertBinding(array $session,string $purchaseId,int $cents): void
     {
         if (($session['livemode']??null)!==true || ($session['mode']??null)!=='payment'
