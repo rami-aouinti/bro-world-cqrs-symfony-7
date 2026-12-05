@@ -67,3 +67,6 @@ Set independent 64-hex secrets MARKETING_NEWSLETTER_CLIENT_SECRET and NOTIFICATI
 
 ## Welcome automation
 Opt-in MARKETING_AUTOMATION_ENABLED=1. Admin selects a saved template and delay (1–10080 minutes), then explicitly enables the rule. Only newly confirmed subscribers of matching locale after activation are eligible. One run per rule/subscriber, transactional targeted plan, consent rechecked by normal delivery worker. Disabling cancels active plans; in-flight SMTP cannot be recalled. No historical replay, abandoned-cart linkage, A/B or revenue attribution yet. Apply migration first.
+
+## Newsletter audience segments
+Manual plans snapshot all/recent/established audience selection; recent means confirmed within 30 days of scheduled UTC, established means earlier. Existing plans default to all. Language and current consent remain mandatory. Automation plans stay targeted to their original subscription generation. No customer purchase or cart inference is made from email addresses.

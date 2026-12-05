@@ -25,7 +25,7 @@ final readonly class NewsletterAudience
   if($now && getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')throw new \DomainException('Delivery disabled');
   $scheduled=$now?null:\App\Marketing\Domain\NewsletterTemplate::schedule($date);
   $this->db->transactional(function()use($id,$scheduled,$now):void{
-   $plan=$this->db->fetchAssociative('SELECT status,scheduled_at FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
+   $plan=$this->db->fetchAssociative('SELECT status,scheduled_at,payload FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
    if(!$plan)throw new \InvalidArgumentException('Unknown plan');
    if(isset(json_decode($plan['payload'],true,32,JSON_THROW_ON_ERROR)['automation_subscription_id'])||!in_array($plan['status'],['draft','approved'],true)||$this->db->fetchOne('SELECT 1 FROM newsletter_deliveries WHERE plan_id=? LIMIT 1',[$id]))throw new \DomainException('Audience already started');
    if($now&&$plan['status']==='approved'&&$plan['scheduled_at']<=gmdate('Y-m-d H:i:s'))return;
@@ -41,7 +41,9 @@ final readonly class NewsletterAudience
    $plan=$this->db->fetchAssociative('SELECT * FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
    if(!$plan||$plan['status']!=='approved'||$plan['scheduled_at']>gmdate('Y-m-d H:i:s'))return 0;
    $payload=json_decode($plan['payload'],true,32,JSON_THROW_ON_ERROR);
-   $rows=$this->db->fetchAllAssociative("SELECT s.id,s.token_nonce FROM newsletter_subscriptions s WHERE s.status='confirmed' AND s.locale=? AND s.token_nonce IS NOT NULL AND s.confirmed_at<=? AND NOT EXISTS (SELECT 1 FROM newsletter_deliveries d WHERE d.plan_id=? AND d.subscription_id=s.id) ORDER BY s.id LIMIT ".$limit,[$payload['locale'],$plan['scheduled_at'],$id]);
+   [$condition,$params]=\App\Marketing\Domain\NewsletterSegment::condition($payload['segment']??'all',$plan['scheduled_at']);
+   $rows=[];
+   if(!isset($payload['automation_subscription_id']))$rows=$this->db->fetchAllAssociative("SELECT s.id,s.token_nonce FROM newsletter_subscriptions s WHERE s.status='confirmed' AND s.locale=? AND s.token_nonce IS NOT NULL AND s.confirmed_at<=? AND NOT EXISTS (SELECT 1 FROM newsletter_deliveries d WHERE d.plan_id=? AND d.subscription_id=s.id)".$condition." ORDER BY s.id LIMIT ".$limit,array_merge([$payload['locale'],$plan['scheduled_at'],$id],$params));
    if(isset($payload['automation_subscription_id'])){
     // A targeted plan must never fall back to the full mailing list.
     $rows=$this->db->fetchAllAssociative("SELECT s.id,s.token_nonce FROM newsletter_subscriptions s WHERE s.id=? AND s.token_nonce=? AND s.status='confirmed' AND s.locale=? AND s.confirmed_at<=? AND NOT EXISTS (SELECT 1 FROM newsletter_deliveries d WHERE d.plan_id=? AND d.subscription_id=s.id)",[$payload['automation_subscription_id'],$payload['automation_nonce'],$payload['locale'],$plan['scheduled_at'],$id]);

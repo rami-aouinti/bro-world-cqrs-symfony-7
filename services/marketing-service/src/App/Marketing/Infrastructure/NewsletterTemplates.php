@@ -25,13 +25,13 @@ final readonly class NewsletterTemplates {
   return ['items'=>$rows];
  }
  public function plan(string $id,array $input):array{
-  $id=Campaign::uuid($id);$template=Campaign::uuid($input['template_id']??null);$scheduled=NewsletterTemplate::schedule($input['scheduled_at']??null);
-  return $this->db->transactional(function()use($id,$template,$scheduled):array{
+  $id=Campaign::uuid($id);$template=Campaign::uuid($input['template_id']??null);$scheduled=NewsletterTemplate::schedule($input['scheduled_at']??null);$segment=\App\Marketing\Domain\NewsletterSegment::validate($input['segment']??'all');
+  return $this->db->transactional(function()use($id,$template,$scheduled,$segment):array{
    $row=$this->db->fetchAssociative('SELECT * FROM newsletter_templates WHERE id=? FOR UPDATE',[$template]);
    if(!$row)throw new \InvalidArgumentException('Template not found');
    $old=$this->db->fetchAssociative('SELECT * FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
-   if($old){if($old['template_id']!==$template||$old['scheduled_at']!==$scheduled)throw new \DomainException('Plan conflict');return $old;}
-   $payload=array_intersect_key($row,array_flip(['name','locale','subject','body']));$payload['blocks']=json_decode($row['blocks']??'[]',true,32,JSON_THROW_ON_ERROR);
+   if($old){$previous=json_decode($old['payload'],true,32,JSON_THROW_ON_ERROR);if(isset($previous['automation_subscription_id'])||($previous['segment']??'all')!==$segment||$old['template_id']!==$template||$old['scheduled_at']!==$scheduled)throw new \DomainException('Plan conflict');return $old;}
+   $payload=array_intersect_key($row,array_flip(['name','locale','subject','body']));$payload['blocks']=json_decode($row['blocks']??'[]',true,32,JSON_THROW_ON_ERROR);$payload['segment']=$segment;
    $fields=['id'=>$id,'template_id'=>$template,'template_version'=>(int)$row['version'],'payload'=>json_encode($payload,JSON_THROW_ON_ERROR),'scheduled_at'=>$scheduled,'status'=>'draft','created_at'=>gmdate('Y-m-d H:i:s')];
    $this->db->insert('newsletter_mail_plans',$fields);
    return $fields;
