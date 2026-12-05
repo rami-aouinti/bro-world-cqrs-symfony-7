@@ -85,10 +85,11 @@ export function CommerceProvider({children}){
   if(old.length>=10)return old;
   return [...old,{id:p.id,name:p.name,cents:Number(p.cents),currency:p.currency,thumbnail:p.thumbnail,quantity:count}];
  });};
+ const addLook=products=>{if(!editable)return;setCart(old=>{const unique=[...new Map(products.map(p=>[p.id,p])).values()];if(!unique.length||unique.some(p=>!p.id||p.bundle||p.variants?.items?.length||!p.currency||!Number.isFinite(Number(p.cents))||Number(p.cents)<0))return old;const currency=old[0]?.currency||unique[0].currency;if(unique.some(p=>p.currency!==currency)||old.some(p=>p.currency!==currency)||old.length+unique.filter(p=>!old.some(x=>x.id===p.id)).length>10||unique.some(p=>old.some(x=>x.id===p.id&&x.quantity>=99)))return old;const next=old.map(x=>unique.some(p=>p.id===x.id)?{...x,quantity:x.quantity+1}:x);return [...next,...unique.filter(p=>!old.some(x=>x.id===p.id)).map(p=>({id:p.id,name:p.name,cents:Number(p.cents),currency:p.currency,thumbnail:p.thumbnail,quantity:1}))]})};
  const quantity=(id,q)=>editable&&setCart(old=>old.map(x=>x.id===id?{...x,quantity:Math.max(1,Math.min(99,q||1))}:x));
  const remove=id=>editable&&setCart(old=>old.filter(x=>x.id!==id));
  const clearPurchased=items=>setCart(old=>old.map(x=>({...x,quantity:x.quantity-(items.find(y=>y.id===x.id)?.quantity||0)})).filter(x=>x.quantity>0));
- return <CartContext.Provider value={{cart:sync.account===auth.account?cart:[],add,quantity,remove,clearPurchased,editable,sync,retry}}>{children}</CartContext.Provider>;
+ return <CartContext.Provider value={{cart:sync.account===auth.account?cart:[],add,addLook,quantity,remove,clearPurchased,editable,sync,retry}}>{children}</CartContext.Provider>;
 }
 export function CartLink(){
  const {t}=useLocale(),{cart}=useContext(CartContext);
@@ -123,6 +124,13 @@ function SmartCartDrawer({onClose}){
  </article>)}</div>}
  </>}
  </Drawer>;
+}
+export function AddLookToCart({products,ready=true}){
+ const {t}=useLocale(),{cart,addLook,editable}=useContext(CartContext);
+ const unique=[...new Map(products.map(p=>[p.id,p])).values()];
+ const currency=cart[0]?.currency||unique[0]?.currency;
+ const blocked=!ready||!editable||!unique.length||unique.some(p=>!p.id||p.bundle||p.variants?.items?.length||!p.currency||p.currency!==currency||!Number.isFinite(Number(p.cents))||Number(p.cents)<0)||cart.some(p=>p.currency!==currency)||cart.length+unique.filter(p=>!cart.some(x=>x.id===p.id)).length>10||unique.some(p=>cart.some(x=>x.id===p.id&&x.quantity>=99));
+ return <div className="row"><button type="button" disabled={blocked} onClick={()=>addLook(unique)}><ShoppingBag size={18} aria-hidden="true"/> {t('Ajouter au panier')} ({unique.length})</button>{cart.length>0&&<Link className="btn secondary" to="/cart">{t('Panier')}</Link>}{ready&&blocked&&<small role="status">{t('Choisir une variante')} / {t('Panier')}</small>}</div>
 }
 export function AddToCart({product,sticky=false}){
  const {t}=useLocale(),{cart,add,editable,sync}=useContext(CartContext);
