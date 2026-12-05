@@ -50,7 +50,8 @@ final readonly class NewsletterAudience
    }
    $now=gmdate('Y-m-d H:i:s');
    foreach($rows as $row){
-    $this->db->insert('newsletter_deliveries',['id'=>Uuid::uuid4()->toString(),'plan_id'=>$id,'subscription_id'=>$row['id'],'consent_nonce'=>$row['token_nonce'],'status'=>'prepared','attempts'=>0,'next_attempt_at'=>$now,'created_at'=>$now]);
+    $variant=isset($payload['experiment'])?\App\Marketing\Domain\NewsletterExperiment::variant($id,$row['id'],$payload['experiment']['weight_b']):'A';
+    $this->db->insert('newsletter_deliveries',['variant'=>$variant,'id'=>Uuid::uuid4()->toString(),'plan_id'=>$id,'subscription_id'=>$row['id'],'consent_nonce'=>$row['token_nonce'],'status'=>'prepared','attempts'=>0,'next_attempt_at'=>$now,'created_at'=>$now]);
    }
    if(count($rows)<$limit)$this->db->update('newsletter_mail_plans',['status'=>'prepared'],['id'=>$id]);
    return count($rows);
@@ -58,7 +59,7 @@ final readonly class NewsletterAudience
  }
  public function summary(string $id):array {
   $id=Campaign::uuid($id);
-  return ['items'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM newsletter_deliveries WHERE plan_id=? GROUP BY status',[$id])];
+  return ['items'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM newsletter_deliveries WHERE plan_id=? GROUP BY status',[$id]),'variants'=>$this->db->fetchAllAssociative('SELECT variant,status,COUNT(*) AS total FROM newsletter_deliveries WHERE plan_id=? GROUP BY variant,status ORDER BY variant,status',[$id])];
  }
  public function cancel(string $id):void {
   $id=Campaign::uuid($id);

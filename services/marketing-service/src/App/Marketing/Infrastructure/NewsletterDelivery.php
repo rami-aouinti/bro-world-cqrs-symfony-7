@@ -56,7 +56,7 @@ final readonly class NewsletterDelivery {
      try{
       if($row['status']==='prepared'){
        if(!$this->eligible($id,$row['email'])){$this->db->update('newsletter_deliveries',['status'=>'cancelled'],['id'=>$id,'status'=>'prepared']);continue;}
-       $p=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
+       $p=\App\Marketing\Domain\NewsletterExperiment::payload(json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR),$row['variant']);
        $link=$origin.'/#newsletter-unsubscribe='.NewsletterToken::issue($row['subscription_id'],$row['consent_nonce'],'unsubscribe',$secret);
        $label=match($p['locale']){'de'=>'Abmelden','fr'=>'Se désinscrire','ar'=>'إلغاء الاشتراك',default=>'Unsubscribe'};
        $payload=['channel'=>'email','recipient'=>$row['email'],'subject'=>$p['subject'],'body'=>$p['body']."\n\n".$label.': '.$link,'newsletter_delivery_id'=>$id];

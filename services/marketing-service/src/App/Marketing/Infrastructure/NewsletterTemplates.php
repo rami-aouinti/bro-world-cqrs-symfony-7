@@ -26,12 +26,21 @@ final readonly class NewsletterTemplates {
  }
  public function plan(string $id,array $input):array{
   $id=Campaign::uuid($id);$template=Campaign::uuid($input['template_id']??null);$scheduled=NewsletterTemplate::schedule($input['scheduled_at']??null);$segment=\App\Marketing\Domain\NewsletterSegment::validate($input['segment']??'all');
-  return $this->db->transactional(function()use($id,$template,$scheduled,$segment):array{
+  $alternate=isset($input['variant_b_template_id'])?Campaign::uuid($input['variant_b_template_id']):null;
+  $weight=$alternate===null?null:\App\Marketing\Domain\NewsletterExperiment::weight($input['variant_b_percent']??50);
+  if($alternate===$template||($alternate===null&&isset($input['variant_b_percent'])))throw new \InvalidArgumentException('Invalid experiment');
+  return $this->db->transactional(function()use($id,$template,$scheduled,$segment,$alternate,$weight):array{
    $row=$this->db->fetchAssociative('SELECT * FROM newsletter_templates WHERE id=? FOR UPDATE',[$template]);
    if(!$row)throw new \InvalidArgumentException('Template not found');
    $old=$this->db->fetchAssociative('SELECT * FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
-   if($old){$previous=json_decode($old['payload'],true,32,JSON_THROW_ON_ERROR);if(isset($previous['automation_subscription_id'])||($previous['segment']??'all')!==$segment||$old['template_id']!==$template||$old['scheduled_at']!==$scheduled)throw new \DomainException('Plan conflict');return $old;}
+   if($old){$previous=json_decode($old['payload'],true,32,JSON_THROW_ON_ERROR);if(isset($previous['automation_subscription_id'])||($previous['segment']??'all')!==$segment||($previous['experiment']['variant_b_id']??null)!==$alternate||($previous['experiment']['weight_b']??null)!==$weight||$old['template_id']!==$template||$old['scheduled_at']!==$scheduled)throw new \DomainException('Plan conflict');return $old;}
    $payload=array_intersect_key($row,array_flip(['name','locale','subject','body']));$payload['blocks']=json_decode($row['blocks']??'[]',true,32,JSON_THROW_ON_ERROR);$payload['segment']=$segment;
+   if($alternate!==null){
+    $b=$this->db->fetchAssociative('SELECT * FROM newsletter_templates WHERE id=?',[$alternate]);
+    if(!$b||$b['locale']!==$row['locale'])throw new \InvalidArgumentException('Variant B must have the same language');
+    $snapshot=array_intersect_key($b,array_flip(['name','locale','subject','body']));$snapshot['blocks']=json_decode($b['blocks']??'[]',true,32,JSON_THROW_ON_ERROR);
+    $payload['experiment']=['variant_b_id'=>$alternate,'variant_b_version'=>(int)$b['version'],'weight_b'=>$weight,'variant_b'=>$snapshot];
+   }
    $fields=['id'=>$id,'template_id'=>$template,'template_version'=>(int)$row['version'],'payload'=>json_encode($payload,JSON_THROW_ON_ERROR),'scheduled_at'=>$scheduled,'status'=>'draft','created_at'=>gmdate('Y-m-d H:i:s')];
    $this->db->insert('newsletter_mail_plans',$fields);
    return $fields;
