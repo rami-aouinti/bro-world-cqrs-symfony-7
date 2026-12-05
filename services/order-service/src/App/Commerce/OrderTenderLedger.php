@@ -16,9 +16,9 @@ final readonly class OrderTenderLedger
     }
 
     /** Internal only: record mixed allocation before any external payment. */
-    public function recordMixed(string $orderId,int $gross,int $gift,string $currency):void
+    public function recordMixed(string $orderId,int $gross,int $gift,string $currency,string $provider='stripe'):void
     {
-        $a=OrderTenderAllocation::allocate($gross,$gift,$currency,'stripe');
+        $a=OrderTenderAllocation::allocate($gross,$gift,$currency,$provider);
         if($gift<1||$a['external_cents']<50)throw new \InvalidArgumentException('Invalid mixed tender');
         $now=gmdate('Y-m-d H:i:s');
         $this->db->insert('order_tender_allocations',['order_id'=>$orderId,...$a,'status'=>'pending','created_at'=>$now,'updated_at'=>$now]);
