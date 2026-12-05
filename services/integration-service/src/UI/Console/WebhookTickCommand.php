@@ -10,5 +10,5 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class WebhookTickCommand extends Command
 {
     public function __construct(private readonly WebhookStore $store){parent::__construct();}
-    protected function execute(InputInterface $input,OutputInterface $output):int{$output->writeln('Webhook jobs: '.$this->store->tick());return self::SUCCESS;}
+    protected function execute(InputInterface $input,OutputInterface $output):int{$output->writeln('Webhook jobs: '.$this->store->tick());$output->writeln('Expired receipts: '.$this->store->purge());return self::SUCCESS;}
 }

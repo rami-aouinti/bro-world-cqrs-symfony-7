@@ -86,3 +86,6 @@ services:
     App\Integration\Infrastructure\Connector\PimcoreAssetReader: ~
     UI\Http\Rest\Controller\PimcoreAssetController:
         tags: ['controller.service_arguments']
+
+    UI\Http\Rest\Controller\IntegrationMetricsController:
+        tags: ['controller.service_arguments']

@@ -69,6 +69,11 @@ final readonly class WebhookStore
         }
         return $count;
     }
+    public function purge(int $days=90):int
+    {
+        if($days<7||$days>3650)throw new \InvalidArgumentException('Invalid retention');
+        return $this->db->executeStatement("DELETE FROM integration_webhook_receipts WHERE status='queued' AND received_at < DATE_SUB(UTC_TIMESTAMP(),INTERVAL $days DAY) AND job_id IN (SELECT id FROM integration_jobs WHERE status IN ('succeeded','failed') AND finished_at < DATE_SUB(UTC_TIMESTAMP(),INTERVAL $days DAY)) ORDER BY received_at LIMIT 1000");
+    }
     public function receipts(string $id,int $page):array
     {
         $this->settings($id);$offset=(max(1,min(100000,$page))-1)*50;

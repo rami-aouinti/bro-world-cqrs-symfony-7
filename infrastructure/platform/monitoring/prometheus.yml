@@ -10,3 +10,8 @@ scrape_configs:
     metrics_path: /api/internal/notification/metrics
     static_configs:
       - targets: ['notification-service:8080']
+
+  - job_name: integration
+    metrics_path: /api/internal/integration/metrics
+    static_configs:
+      - targets: ['integration-service:8080']
