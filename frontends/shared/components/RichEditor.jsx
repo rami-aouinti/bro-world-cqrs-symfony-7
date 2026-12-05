@@ -3,10 +3,12 @@ import {useLocale} from '../locale';
 import React,{useEffect,useRef,useState} from 'react';
 import {useEditor,EditorContent,useEditorState} from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import {Node,mergeAttributes} from '@tiptap/core';
 import {Bold,Italic,Strikethrough,Heading2,Heading3,List,ListOrdered,Quote,Undo2,Redo2,Minus,Code} from 'lucide-react';
 import {decodeRich,encodeRich,legacyHtml} from '../rich-content';
 import {sanitizeRich} from './RichContent';
-const extensions=[StarterKit.configure({heading:{levels:[2,3]},link:false,underline:false})];
+const EditorialImage=Node.create({name:'editorialImage',group:'block',atom:true,draggable:true,addAttributes(){return {src:{default:null},alt:{default:''}}},parseHTML(){return [{tag:'img[src]'}]},renderHTML({HTMLAttributes}){return ['img',mergeAttributes(HTMLAttributes,{loading:'lazy',decoding:'async'})]}});
+const extensions=[StarterKit.configure({heading:{levels:[2,3]},link:{openOnClick:false,autolink:false,linkOnPaste:false},underline:false}),EditorialImage];
 export function RichEditor({value,onChange,disabled=false,maxLength=20000}){
  const {t}=useLocale();
  const initial=()=>sanitizeRich(decodeRich(value)??legacyHtml(value));
