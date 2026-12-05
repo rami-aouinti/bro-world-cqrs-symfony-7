@@ -34,6 +34,7 @@ final readonly class Checkout {
      try{$gift=(new GiftCardReservation($this->db))->reserve($id,$owner,$giftCode,$total,$currency);}
      catch(\DomainException){throw new \InvalidArgumentException('Gift card unavailable');}
      if($gift['reserved_cents']!==$total)throw new \InvalidArgumentException('Gift card must cover the full order');
+     (new OrderTenderLedger($this->db))->recordGiftOnly($id,$total,$currency);
     }
     if($campaign!==null)$this->db->insert('order_campaign_claims',['order_id'=>$id,'campaign_id'=>$campaign['campaign_id'],'campaign_version'=>$campaign['campaign_version'],'campaign_name'=>$campaign['campaign_name'],'owner_hash'=>$owner,'discount_cents'=>$campaign['discount_cents']]);
     foreach($stock as $productId=>$quantity)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$productId,'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$productId)->toString(),'quantity'=>$quantity,'status'=>'new']);
@@ -142,7 +143,7 @@ final readonly class Checkout {
  }
  private function release(string $id,string $owner,string $token):array{
   foreach($this->db->fetchAllAssociative("SELECT * FROM order_steps WHERE order_id=? AND status='reserved'",[$id]) as $s){$this->http->call($this->url($s).'/release','POST',null,$token);$this->step($s,'released');}
-  $this->db->transactional(function()use($id){$this->coupons->release($id);(new CampaignRedemptions($this->db))->release($id);(new GiftCardReservation($this->db))->release($id);$from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);$this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);if($from!==false&&$from!=='cancelled')$this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>'cancelled','actor_type'=>'system','actor_id'=>null,'reason'=>'Checkout compensation completed','created_at'=>gmdate('Y-m-d H:i:s')]);});return $this->read($id,$owner);
+  $this->db->transactional(function()use($id){$this->coupons->release($id);(new CampaignRedemptions($this->db))->release($id);(new GiftCardReservation($this->db))->release($id);(new OrderTenderLedger($this->db))->finalize($id,'released');$from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);$this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);if($from!==false&&$from!=='cancelled')$this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>'cancelled','actor_type'=>'system','actor_id'=>null,'reason'=>'Checkout compensation completed','created_at'=>gmdate('Y-m-d H:i:s')]);});return $this->read($id,$owner);
  }
  private function url(array $s):string{return 'http://inventory-service:8080/api/inventory/products/'.$s['product_id'].'/reservations/'.$s['reservation_id'];}
  private function step(array $s,string $status):void{$this->db->update('order_steps',['status'=>$status],['order_id'=>$s['order_id'],'product_id'=>$s['product_id']]);}
@@ -153,6 +154,7 @@ final readonly class Checkout {
    $this->db->update('shop_orders',['status'=>$status,'last_error'=>$error],['id'=>$id]);
    if($status==='paid'&&$from!=='paid'){
     (new GiftCardReservation($this->db))->confirm($id);
+    (new OrderTenderLedger($this->db))->finalize($id,'settled');
     $order=$this->db->fetchAssociative('SELECT shipping,invoice_snapshot,items,cents,currency,owner_hash,created_at FROM shop_orders WHERE id=?',[$id]);
     if(!$order)throw new \RuntimeException('Paid order disappeared before publishing its integration event');
     $shipping=json_decode((string)$order['shipping'],true,32,JSON_THROW_ON_ERROR);
@@ -279,7 +281,7 @@ final readonly class Checkout {
    $this->db->transactional(function()use($id,$actorId,$reason):void{
     $current=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);
     if($current!=='pending')throw new \DomainException('Order status changed; reload before retrying');
-    $this->coupons->release($id);(new CampaignRedemptions($this->db))->release($id);(new GiftCardReservation($this->db))->release($id);
+    $this->coupons->release($id);(new CampaignRedemptions($this->db))->release($id);(new GiftCardReservation($this->db))->release($id);(new OrderTenderLedger($this->db))->finalize($id,'released');
     $this->db->update('shop_orders',['status'=>'cancelled','last_error'=>null],['id'=>$id]);
     $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>'pending','to_status'=>'cancelled','actor_type'=>'admin','actor_id'=>$actorId,'reason'=>$reason,'created_at'=>gmdate('Y-m-d H:i:s')]);
    });
