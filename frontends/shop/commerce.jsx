@@ -19,6 +19,18 @@ const readCart=()=>{try{const v=JSON.parse(localStorage.getItem(CART)||'[]');ret
 export function CommerceProvider({children}){
  const [cart,setCart]=useState(readCart);
  useEffect(()=>{try{localStorage.setItem(CART,JSON.stringify(cart))}catch{}},[cart]);
+ const auth=useShopAuth();
+ const syncState=useRef(null);
+ // Do not upload a pre-login local cart or another account's cart automatically.
+ useEffect(()=>{syncState.current=null;if(!auth.ready||!auth.account)return;let alive=true;const c=new AbortController();const account=auth.account;
+  callForAccount(account,'/api/cart/me',{signal:c.signal}).then(row=>{if(alive)syncState.current={account,version:row.version,baseline:JSON.stringify(cart.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id))),pending:Promise.resolve()}}).catch(()=>{});
+  return()=>{alive=false;c.abort();syncState.current=null};
+ },[auth.ready,auth.account]);
+ useEffect(()=>{const s=syncState.current;if(!s||s.account!==auth.account)return;
+  const items=cart.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id));const key=JSON.stringify(items);if(s.baseline===key)return;
+  const timer=setTimeout(()=>{s.pending=s.pending.then(async()=>{if(syncState.current!==s)return;try{const row=await callForAccount(s.account,'/api/cart/me',{method:'PUT',body:{items,version:s.version}});s.version=row.version;s.baseline=key}catch{if(syncState.current===s)syncState.current=null}})},350);return()=>clearTimeout(timer);
+ },[cart,auth.account]);
+
  const add=(p,count=1)=>setCart(old=>{
   if(!Number.isInteger(count)||count<1||count>99||old.some(x=>x.currency!==p.currency))return old;
   const exists=old.find(x=>x.id===p.id);

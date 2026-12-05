@@ -24,3 +24,7 @@ services:
             $service: 'cart'
     App\Shared\Infrastructure\Enterprise\TransactionalInbox: ~
     App\Shared\Infrastructure\Enterprise\AuditConsumer: ~
+
+    App\Cart\Infrastructure\CustomerCart: ~
+    UI\Http\Rest\Controller\CustomerCartController:
+        tags: ['controller.service_arguments']

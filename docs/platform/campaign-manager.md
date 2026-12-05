@@ -70,3 +70,6 @@ Opt-in MARKETING_AUTOMATION_ENABLED=1. Admin selects a saved template and delay 
 
 ## Newsletter audience segments
 Manual plans snapshot all/recent/established audience selection; recent means confirmed within 30 days of scheduled UTC, established means earlier. Existing plans default to all. Language and current consent remain mandatory. Automation plans stay targeted to their original subscription generation. No customer purchase or cart inference is made from email addresses.
+
+## Customer cart persistence foundation
+Cart Service exposes authenticated GET/PUT /api/cart/me, scoped to SHA256 issuer + subject (same owner scheme as Order). It stores only canonical product UUIDs and quantities, with optimistic version checks and no client prices or email. Shop mirrors subsequent cart changes after authenticated initialization; pre-login cart import, cross-device restoration, conflict recovery and server-side conversion reconciliation are not yet implemented. Admin GET /api/cart/admin/inactive-snapshots?minutes=60 shows anonymous inactivity candidates, not verified abandoned carts. No email is sent from these candidates. A future recovery workflow requires explicit purpose-specific consent, trusted identity mapping, server-side order reconciliation and final checks. Apply cart migration and rebuild cart-service/shop.
