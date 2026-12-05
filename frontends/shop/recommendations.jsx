@@ -2,6 +2,7 @@ import {T} from '../shared/locale';
 import React,{useEffect,useState} from 'react';
 import {catalogPaths} from '../shared/catalog-api';
 import {api} from '../shared/api';
+import {ProductSectionSkeleton} from './skeletons';
 import {ProductCard} from './catalog-product';
 export function Recommendations({product}){
  const [remote,setRemote]=useState({id:null,items:[]});
@@ -15,6 +16,7 @@ export function Recommendations({product}){
    }).catch(()=>{if(!controller.signal.aborted)setRemote({id,items:[]})});
   return()=>controller.abort();
  },[product.id]);
+ if(remote.id!==product.id&&!(product.suggestions?.length))return <ProductSectionSkeleton title="Vous aimerez peut-être aussi"/>;
  const bought=remote.id===product.id&&remote.items.length>0;
  const rows=bought?remote.items:product.suggestions??[];
  if(!rows.length)return null;
