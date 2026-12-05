@@ -98,10 +98,10 @@ final readonly class OrderController {
   $headers=['Cache-Control'=>'private, no-store'];
   if(count($ids)>100||array_filter($ids,static fn($id)=>!Uuid::isValid($id)))return new JsonResponse(['error'=>'Invalid reference IDs'],400,$headers);
   $ids=array_values(array_unique(array_map('strtolower',$ids)));
-  $rows=$this->db->fetchAllAssociative("SELECT id,shipping FROM shop_orders WHERE id IN (".implode(',',array_fill(0,count($ids),'?')).")",$ids);
+  $rows=$this->db->fetchAllAssociative("SELECT id,shipping,owner_hash FROM shop_orders WHERE id IN (".implode(',',array_fill(0,count($ids),'?')).")",$ids);
   $items=array_map(static function(array $row):array{
    $shipping=json_decode($row['shipping'],true,512,JSON_THROW_ON_ERROR);
-   return ['id'=>$row['id'],'customer_name'=>is_string($shipping['name']??null)?$shipping['name']:null];
+   return ['id'=>$row['id'],'owner_hash'=>$row['owner_hash'],'customer_name'=>is_string($shipping['name']??null)?$shipping['name']:null];
   },$rows);
   return new JsonResponse(['items'=>$items],200,$headers);
  }

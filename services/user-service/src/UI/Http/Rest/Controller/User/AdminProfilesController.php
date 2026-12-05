@@ -17,6 +17,25 @@ final readonly class AdminProfilesController
         $ids=array_values(array_unique(array_map('strtolower',$ids)));
         return new JsonResponse(['items'=>$this->db->fetchAllAssociative('SELECT id,display_name FROM user_profiles WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids)],200,$headers);
     }
+    #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
+    #[Route('/users/admin/profiles/by-owner', methods: ['GET'], priority: 30)]
+    public function byOwner(Request $request): JsonResponse
+    {
+        $owner=(string)$request->query->get('owner','');
+        $headers=['Cache-Control'=>'private, no-store'];
+        if(!preg_match('/^[a-f0-9]{64}$/D',$owner))return new JsonResponse(['error'=>'Invalid owner reference'],400,$headers);
+        $row=$this->db->fetchAssociative('SELECT id,display_name FROM user_profiles WHERE SHA2(CONCAT(issuer,CHAR(10),subject),256)=? LIMIT 1',[$owner]);
+        return $row?new JsonResponse($row,200,$headers):new JsonResponse(['error'=>'Profile not found'],404,$headers);
+    }
+    #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
+    #[Route('/users/admin/profiles/{id}', requirements: ['id'=>'[a-fA-F0-9-]{36}'], methods: ['GET'])]
+    public function detail(string $id): JsonResponse
+    {
+        $headers=['Cache-Control'=>'private, no-store'];
+        if(!\Ramsey\Uuid\Uuid::isValid($id))return new JsonResponse(['error'=>'Invalid profile ID'],400,$headers);
+        $row=$this->db->fetchAssociative('SELECT id,display_name,email,version FROM user_profiles WHERE id=?',[strtolower($id)]);
+        return $row?new JsonResponse($row,200,$headers):new JsonResponse(['error'=>'Profile not found'],404,$headers);
+    }
     #[Route('/users/admin/profiles',methods:['GET'])]
     public function list(Request $request): JsonResponse
     {
