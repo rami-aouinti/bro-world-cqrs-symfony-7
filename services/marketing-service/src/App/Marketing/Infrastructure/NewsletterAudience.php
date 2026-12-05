@@ -12,7 +12,7 @@ final readonly class NewsletterAudience
  public function approve(string $id):void {
   $id=Campaign::uuid($id);
   $this->db->transactional(function()use($id):void{
-   $plan=$this->db->fetchAssociative('SELECT status,scheduled_at FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
+   $plan=$this->db->fetchAssociative('SELECT status,scheduled_at,payload FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
    if(!$plan)throw new \InvalidArgumentException('Unknown plan');
    if($plan['status']==='approved')return;
    if($plan['status']!=='draft'||$plan['scheduled_at']<=gmdate('Y-m-d H:i:s'))throw new \DomainException('Plan cannot be approved');
@@ -27,7 +27,7 @@ final readonly class NewsletterAudience
   $this->db->transactional(function()use($id,$scheduled,$now):void{
    $plan=$this->db->fetchAssociative('SELECT status,scheduled_at FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
    if(!$plan)throw new \InvalidArgumentException('Unknown plan');
-   if(!in_array($plan['status'],['draft','approved'],true)||$this->db->fetchOne('SELECT 1 FROM newsletter_deliveries WHERE plan_id=? LIMIT 1',[$id]))throw new \DomainException('Audience already started');
+   if(isset(json_decode($plan['payload'],true,32,JSON_THROW_ON_ERROR)['automation_subscription_id'])||!in_array($plan['status'],['draft','approved'],true)||$this->db->fetchOne('SELECT 1 FROM newsletter_deliveries WHERE plan_id=? LIMIT 1',[$id]))throw new \DomainException('Audience already started');
    if($now&&$plan['status']==='approved'&&$plan['scheduled_at']<=gmdate('Y-m-d H:i:s'))return;
    if(!$now&&$scheduled<=gmdate('Y-m-d H:i:s'))throw new \DomainException('Schedule expired');
    $this->db->update('newsletter_mail_plans',['scheduled_at'=>$now?gmdate('Y-m-d H:i:s'):$scheduled,'status'=>$now?'approved':'draft'],['id'=>$id]);

@@ -8,7 +8,7 @@ final readonly class NewsletterDelivery {
  public function __construct(private Connection $db,private NewsletterAudience $audience,private NewsletterAutomation $automation){}
  public function eligible(string $id,string $recipient):bool {
   if(getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')throw new \RuntimeException('Delivery disabled');
-  return (bool)$this->db->fetchOne("SELECT 1 FROM newsletter_deliveries d JOIN newsletter_mail_plans p ON p.id=d.plan_id JOIN newsletter_subscriptions s ON s.id=d.subscription_id WHERE d.id=? AND d.status IN ('prepared','queued','handoff_unknown') AND p.status='prepared' AND s.status='confirmed' AND s.token_nonce=d.consent_nonce AND s.email=? AND s.locale=JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.locale'))",[$id,$recipient]);
+  return (bool)$this->db->fetchOne("SELECT 1 FROM newsletter_deliveries d JOIN newsletter_mail_plans p ON p.id=d.plan_id JOIN newsletter_subscriptions s ON s.id=d.subscription_id WHERE d.id=? AND d.status IN ('prepared','queued','handoff_unknown') AND p.status='prepared' AND s.status='confirmed' AND s.token_nonce=d.consent_nonce AND (JSON_EXTRACT(p.payload,'$.automation_subscription_id') IS NULL OR (JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.automation_subscription_id'))=s.id AND JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.automation_nonce'))=s.token_nonce)) AND s.email=? AND s.locale=JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.locale'))",[$id,$recipient]);
  }
  private function request(string $url,string $method,array $body,array $headers):array {
   $c=curl_init($url);$opts=[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>8,CURLOPT_FOLLOWLOCATION=>false];

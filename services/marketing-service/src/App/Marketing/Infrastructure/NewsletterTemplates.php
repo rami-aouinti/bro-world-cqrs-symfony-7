@@ -21,7 +21,7 @@ final readonly class NewsletterTemplates {
  }
  public function plans():array{
   $rows=$this->db->fetchAllAssociative('SELECT * FROM newsletter_mail_plans ORDER BY scheduled_at DESC,id LIMIT 100');
-  foreach($rows as &$row)$row['payload']=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
+  foreach($rows as &$row){$row['payload']=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);$row['automated']=isset($row['payload']['automation_subscription_id']);unset($row['payload']['automation_subscription_id'],$row['payload']['automation_nonce']);}
   return ['items'=>$rows];
  }
  public function plan(string $id,array $input):array{

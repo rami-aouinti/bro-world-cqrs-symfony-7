@@ -22,7 +22,10 @@ final readonly class NewsletterAutomation {
    if(!$r)throw new \InvalidArgumentException('Unknown automation');
    if((bool)$r['enabled']===$enabled)return;
    $this->db->update('newsletter_automations',['enabled'=>(int)$enabled,'activated_at'=>$enabled?gmdate('Y-m-d H:i:s'):null],['id'=>$id]);
-   if(!$enabled)$this->db->executeStatement("UPDATE newsletter_mail_plans p JOIN newsletter_automation_runs r ON r.plan_id=p.id SET p.status='cancelled' WHERE r.automation_id=? AND p.status IN ('draft','approved','prepared')",[$id]);
+   if(!$enabled){
+    $this->db->executeStatement("UPDATE newsletter_mail_plans p JOIN newsletter_automation_runs r ON r.plan_id=p.id SET p.status='cancelled' WHERE r.automation_id=? AND p.status IN ('draft','approved','prepared')",[$id]);
+    $this->db->executeStatement("UPDATE newsletter_deliveries d JOIN newsletter_automation_runs r ON r.plan_id=d.plan_id SET d.status='cancelled' WHERE r.automation_id=? AND d.status='prepared'",[$id]);
+   }
   });
  }
  public function tick():void{
