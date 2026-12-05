@@ -74,6 +74,31 @@ final class PayPalGiftCardProvider
         $reversed=in_array($capture['status']??null,['REFUNDED','PARTIALLY_REFUNDED','DECLINED','FAILED'],true);
         return ['paid'=>!$reversed&&($capture['status']??null)==='COMPLETED'&&($capture['final_capture']??null)===true,'expired'=>false,'reversed'=>$reversed];
     }
+    /** Caller persists immutable allocation and bounds the unbound retry window. */
+    public function refundOrder(string $reference,string $orderId,int $captured,int $refund,string $operationId,?string $refundReference=null):array
+    {
+        if(getenv('ORDER_EXTERNAL_REFUND_ENABLED')!=='1'||!\Ramsey\Uuid\Uuid::isValid($operationId)||$refund<1||$refund>$captured)throw new \DomainException('External refund unavailable');
+        $order=$this->read($reference,$orderId,$captured);
+        $captures=$order['purchase_units'][0]['payments']['captures']??[];
+        if(($order['status']??null)!=='COMPLETED'||count($captures)!==1)throw new \DomainException('Capture unavailable');
+        $id=$captures[0]['id']??null;
+        if(!is_string($id)||!preg_match('/^[A-Z0-9]{10,40}$/D',$id))throw new \DomainException('Invalid capture reference');
+        $capture=$this->request('/v2/payments/captures/'.$id);
+        if(($capture['id']??null)!==$id||($capture['amount']['currency_code']??null)!=='EUR'||($capture['amount']['value']??null)!==$this->amount($captured)||($capture['supplementary_data']['related_ids']['order_id']??null)!==$reference||!in_array($capture['status']??null,['COMPLETED','PARTIALLY_REFUNDED','REFUNDED'],true))throw new \DomainException('Capture binding mismatch');
+        if($refundReference===null){
+            $result=$this->request('/v2/payments/captures/'.$id.'/refund','POST',['amount'=>['currency_code'=>'EUR','value'=>$this->amount($refund)],'invoice_id'=>$operationId],$this->requestId($operationId,'order-refund'));
+            $refundReference=$result['id']??null;
+        }
+        if(!is_string($refundReference)||!preg_match('/^[A-Z0-9]{10,40}$/D',$refundReference))throw new \DomainException('Refund reference unavailable');
+        $result=$this->request('/v2/payments/refunds/'.$refundReference);
+        $bound=false;
+        foreach($result['links']??[] as $link){
+            if(($link['rel']??null)==='up'&&($link['href']??null)===self::BASE.'/v2/payments/captures/'.$id)$bound=true;
+        }
+        if(!$bound||($result['id']??null)!==$refundReference||($result['invoice_id']??null)!==$operationId||($result['amount']['currency_code']??null)!=='EUR'||($result['amount']['value']??null)!==$this->amount($refund))throw new \DomainException('Refund binding mismatch');
+        $status=match($result['status']??null){'COMPLETED'=>'succeeded','PENDING'=>'pending','CANCELLED'=>'canceled','FAILED'=>'failed',default=>throw new \DomainException('Unknown refund status')};
+        return ['reference'=>$refundReference,'status'=>$status,'refunded_cents'=>$status==='succeeded'?$refund:0];
+    }
     private function read(string $reference,string $purchaseId,int $cents):array
     {
         $this->assertEnabled();
