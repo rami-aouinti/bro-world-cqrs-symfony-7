@@ -38,6 +38,14 @@ final class PimcoreProductReaderTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         PimcoreProductReader::schema(['schema'=>'{"sku":"id } mutation {"}']);
     }
+    public function testDeltaQuery(): void
+    {
+        $query=PimcoreProductReader::query([],1,25,['from'=>'2026-01-01T00:00:00Z','until'=>'2026-01-02T00:00:00Z']);
+        self::assertStringContainsString('modificationDate',$query);
+        self::assertStringContainsString('$gte',$query);
+        self::assertStringContainsString('$lt',$query);
+        self::assertStringContainsString('1767225600',$query);
+    }
     public function testEmptyPage(): void
     {
         self::assertSame([],PimcoreProductReader::normalize(['data'=>['getProductListing'=>['edges'=>[]]]],25));

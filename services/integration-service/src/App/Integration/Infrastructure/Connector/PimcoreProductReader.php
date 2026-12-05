@@ -27,7 +27,7 @@ final readonly class PimcoreProductReader
         return $schema+$defaults;
     }
 
-    public static function query(array $credentials,int $page,int $limit): string
+    public static function query(array $credentials,int $page,int $limit,?array $window=null): string
     {
         $schema=self::schema($credentials);
         $fields=['id'];
@@ -35,17 +35,25 @@ final readonly class PimcoreProductReader
             if($alias==='listing')continue;
             $fields[]=$alias.': '.$field;
         }
-        return '{ '.$schema['listing'].'(first: '.$limit.', after: '.(($page-1)*$limit).', sortBy: "id", sortOrder: "ASC") { edges { node { '.implode(' ',$fields).' } } } }';
+        $filter='';
+        if($window!==null){
+            $from=new \DateTimeImmutable($window['from']);
+            $until=new \DateTimeImmutable($window['until']);
+            if($from >= $until)throw new \InvalidArgumentException('Invalid delta window');
+            $json=json_encode(['modificationDate'=>['$gte'=>$from->getTimestamp(),'$lt'=>$until->getTimestamp()]],JSON_THROW_ON_ERROR);
+            $filter=', filter: '.json_encode($json,JSON_THROW_ON_ERROR);
+        }
+        return '{ '.$schema['listing'].'(first: '.$limit.', after: '.(($page-1)*$limit).', sortBy: "id", sortOrder: "ASC"'.$filter.') { edges { node { '.implode(' ',$fields).' } } } }';
     }
 
-    public function products(string $endpoint, array $credentials, int $page, int $limit): array
+    public function products(string $endpoint, array $credentials, int $page, int $limit,?array $window=null): array
     {
         self::validateCredentials($credentials);
         if ($page < 1 || $page > 1000 || $limit < 1 || $limit > 50) {
             throw new \InvalidArgumentException('Invalid page');
         }
         $path = '/pimcore-graphql-webservices/'.$credentials['configuration'].'?apikey='.rawurlencode($credentials['api_key']);
-        $query = self::query($credentials,$page,$limit);
+        $query = self::query($credentials,$page,$limit,$window);
         return self::normalize($this->http->request($endpoint, $path, ['query'=>$query]), $limit,self::schema($credentials)['listing']);
     }
 

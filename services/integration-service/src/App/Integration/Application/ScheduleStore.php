@@ -13,7 +13,7 @@ final readonly class ScheduleStore
         if(!Uuid::isValid($id)||!in_array($operation,['products.stage','products.delta'],true)||!is_int($minutes)||$minutes<15||$minutes>10080||!is_bool($enabled))throw new \InvalidArgumentException('Invalid schedule');
         return $this->db->transactional(function()use($id,$operation,$minutes,$enabled):array{
             $row=$this->db->fetchAssociative('SELECT connector,enabled FROM integration_connections WHERE id=? FOR UPDATE',[$id]);
-            if(!$row||($enabled&&!(bool)$row['enabled'])||($operation==='products.delta'&&$row['connector']!=='shopware'))throw new \InvalidArgumentException('Connection unavailable or operation unsupported');
+            if(!$row||($enabled&&!(bool)$row['enabled'])||($operation==='products.delta'&&!in_array($row['connector'],['shopware','pimcore'],true)))throw new \InvalidArgumentException('Connection unavailable or operation unsupported');
             $this->db->executeStatement("INSERT INTO integration_schedules (connection_id,operation,interval_minutes,enabled,next_run_at) VALUES (?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL $minutes MINUTE)) ON DUPLICATE KEY UPDATE operation=VALUES(operation),interval_minutes=VALUES(interval_minutes),enabled=VALUES(enabled),next_run_at=VALUES(next_run_at),last_error=NULL",[$id,$operation,$minutes,(int)$enabled]);
             return $this->db->fetchAssociative('SELECT * FROM integration_schedules WHERE connection_id=?',[$id]);
         });

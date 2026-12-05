@@ -8,8 +8,8 @@ final readonly class ConnectorProductReader
     public function products(string $type,string $endpoint,array $credentials,int $page,int $limit,?array $window=null):array
     {
         if($type==='shopware')return $this->shopware->products($endpoint,$credentials,$page,$limit,$window);
+        if($type==='pimcore')return $this->pimcore->products($endpoint,$credentials,$page,$limit,$window);
         if($window!==null)throw new \InvalidArgumentException('Delta not supported for connector');
-        if($type==='pimcore')return $this->pimcore->products($endpoint,$credentials,$page,$limit);
         return $this->additional->products($type,$endpoint,$credentials,$page,$limit);
     }
 }
