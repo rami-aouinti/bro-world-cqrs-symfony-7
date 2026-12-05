@@ -7,7 +7,7 @@ use Ramsey\Uuid\Uuid;
 
 final readonly class DigitalPaymentOrchestrator
 {
-    public function __construct(private Connection $db, private StripeGiftCardProvider $stripe) {}
+    public function __construct(private Connection $db, private StripeGiftCardProvider $stripe, private PayPalGiftCardProvider $paypal) {}
 
     private function locked(string $id,string $owner,callable $work): array
     {
@@ -26,8 +26,19 @@ final readonly class DigitalPaymentOrchestrator
 
     private function enabled(): void
     {
-        if (getenv('GIFT_CARD_PURCHASE_ENABLED')!=='1' || !$this->stripe->enabled()) throw new \DomainException('Gift card payment unavailable');
+        if (getenv('GIFT_CARD_PURCHASE_ENABLED')!=='1') throw new \DomainException('Gift card payment unavailable');
         $this->key();
+    }
+
+    public function providers(): array
+    {
+        if (getenv('GIFT_CARD_PURCHASE_ENABLED')!=='1' || !preg_match('/^[a-f0-9]{64}$/D',getenv('GIFT_CARD_CODE_KEY')?:'')) return [];
+        return array_values(array_filter(['stripe','paypal'],fn(string $name):bool=>$this->provider($name)->enabled()));
+    }
+
+    private function provider(string $name): StripeGiftCardProvider|PayPalGiftCardProvider
+    {
+        return match($name){'stripe'=>$this->stripe,'paypal'=>$this->paypal,default=>throw new \InvalidArgumentException('Unsupported payment provider')};
     }
 
     private function key(): string
@@ -42,23 +53,30 @@ final readonly class DigitalPaymentOrchestrator
         return hash_hmac('sha256','gift-card:v1:'.$id,$this->key());
     }
 
-    public function start(string $id,string $owner): array
+    public function start(string $id,string $owner,?string $provider=null): array
     {
         $this->enabled();
-        return $this->locked($id,$owner,function(array $purchase):array {
+        return $this->locked($id,$owner,function(array $purchase)use($provider):array {
             $id=$purchase['id'];
             if ($purchase['status']!=='pending_payment') throw new \DomainException('Purchase not payable');
             $old=$this->db->fetchAssociative('SELECT provider,provider_reference FROM gift_card_payment_sessions WHERE purchase_id=?',[$id]);
             if ($old) {
-                if ($old['provider']!=='stripe') throw new \DomainException('Provider mismatch');
-                return $this->stripe->resume($old['provider_reference'],$id,(int)$purchase['amount_cents']);
+                if ($provider!==null && $old['provider']!==$provider) throw new \DomainException('Provider mismatch');
+                return $this->provider($old['provider'])->resume($old['provider_reference'],$id,(int)$purchase['amount_cents'])+['provider'=>$old['provider']];
             }
-            // Stripe may retain idempotency keys for only 24 hours. Never blindly
-            // retry an unbound remote creation after that window.
-            if (strtotime($purchase['created_at'].' UTC') < time()-20*3600) throw new \DomainException('Purchase requires reconciliation');
-            $session=$this->stripe->start($id,(int)$purchase['amount_cents']);
-            $this->db->insert('gift_card_payment_sessions',['purchase_id'=>$id,'provider'=>'stripe','provider_reference'=>$session['reference'],'created_at'=>gmdate('Y-m-d H:i:s')]);
-            return ['url'=>$session['url'],'status'=>'pending_payment'];
+            // Persist provider selection before the external call. A crash or
+            // ambiguous timeout cannot allow the purchase to switch providers.
+            $selected=$purchase['payment_provider']??$provider??'stripe';
+            if ($provider!==null && $selected!==$provider) throw new \DomainException('Provider mismatch');
+            $adapter=$this->provider($selected);
+            if (!$adapter->enabled()) throw new \DomainException('Provider unavailable');
+            $this->db->update('gift_card_purchases',['payment_provider'=>$selected],['id'=>$id]);
+            // PayPal's default order idempotency retention is shorter than Stripe's.
+            if (strtotime($purchase['created_at'].' UTC') < time()-5*3600) throw new \DomainException('Purchase requires reconciliation');
+            $session=$adapter->start($id,(int)$purchase['amount_cents']);
+            $this->db->insert('gift_card_payment_sessions',['purchase_id'=>$id,'provider'=>$selected,'provider_reference'=>$session['reference'],'created_at'=>gmdate('Y-m-d H:i:s')]);
+            unset($session['reference']);
+            return $session+['status'=>'pending_payment','provider'=>$selected];
         });
     }
 
@@ -69,8 +87,8 @@ final readonly class DigitalPaymentOrchestrator
             $id=$purchase['id'];
             if (!in_array($purchase['status'],['activated','pending_payment'],true)) return ['status'=>$purchase['status']];
             $session=$this->db->fetchAssociative('SELECT provider,provider_reference FROM gift_card_payment_sessions WHERE purchase_id=?',[$id]);
-            if (!$session || $session['provider']!=='stripe') throw new \DomainException('No payment session');
-            $payment=$this->stripe->status($session['provider_reference'],$id,(int)$purchase['amount_cents']);
+            if (!$session) throw new \DomainException('No payment session');
+            $payment=$this->provider($session['provider'])->status($session['provider_reference'],$id,(int)$purchase['amount_cents']);
             if ($payment['reversed']) {
                 return $this->db->transactional(function()use($id):array {
                     $card=$this->db->fetchAssociative('SELECT id,balance_cents FROM gift_cards WHERE purchase_id=? FOR UPDATE',[$id]);
