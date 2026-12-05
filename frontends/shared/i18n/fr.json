@@ -1070,5 +1070,14 @@
   "homepage.section.best_sellers": "Meilleures ventes",
   "homepage.section.favorites": "Inspiré des favoris",
   "homepage.section.comparisons": "Basé sur les comparaisons",
-  "homepage.section.recent": "Récemment consultés"
+  "homepage.section.recent": "Récemment consultés",
+  "invoice.subtitle": "Téléchargez et gérez vos documents de facturation.",
+  "invoice.viewOrders": "Voir mes commandes",
+  "invoice.ready": "PDF disponible",
+  "profile.changePhoto": "Changer la photo",
+  "profile.photoHint": "JPEG, PNG ou WebP · 500 Kio maximum. Enregistrez votre profil pour appliquer les modifications.",
+  "loyalty.points": "Points",
+  "loyalty.historySubtitle": "Suivez vos gains et ajustements de points.",
+  "loyalty.earned": "Points gagnés",
+  "loyalty.adjustment": "Ajustement des points"
 }
