@@ -149,6 +149,62 @@ final readonly class Checkout {
    $this->status($id,'paid');return $this->read($id,$owner);
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
  }
+ /**
+  * Internal mixed checkout saga. Keep public creation disabled until recovery/refunds
+  * and inventory reservation lifetime are validated end-to-end.
+  */
+ public function advanceMixed(string $id,string $owner,bool $start):array{
+  if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
+  $id=strtolower($id);
+  if(!$this->db->fetchOne('SELECT GET_LOCK(?,0)',['checkout:'.$id]))throw new \RuntimeException('Checkout already running; retry');
+  try{
+   $order=$this->db->fetchAssociative('SELECT * FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);
+   if(!$order)return [];
+   $tender=$this->db->fetchAssociative('SELECT * FROM order_tender_allocations WHERE order_id=?',[$id]);
+   if(!$tender||$tender['provider']!=='stripe'||(int)$tender['external_cents']<50||$tender['currency']!==$order['currency']||(int)$tender['gross_cents']!==(int)$order['cents'])throw new \DomainException('Mixed tender required');
+   if(in_array($order['status'],['paid','cancelled'],true))return $this->read($id,$owner);
+   if(getenv('ORDER_REAL_STRIPE_ENABLED')!=='1'||getenv('ORDER_MIXED_PAYMENT_ENABLED')!=='1')throw new \DomainException('Mixed payment unavailable');
+   $token=$this->http->machineToken();
+   if($order['status']==='compensating')return $this->release($id,$owner,$token);
+   if(!in_array($order['status'],['pending','reserved','authorized'],true))throw new \DomainException('Unexpected checkout state');
+   if($order['status']==='pending'){
+    if(!$start)throw new \DomainException('Start checkout first');
+    if($this->risk->enabled()&&!(int)$this->db->fetchOne("SELECT COUNT(*) FROM order_steps WHERE order_id=? AND status<>'new'",[$id])){
+     $risk=$this->risk->assess($id,(int)$order['cents'],$order['currency'],$token);
+     if($risk==='manual_review')throw new \RuntimeException('Checkout requires manual review');
+     if($risk==='rejected'){$this->status($id,'compensating','Checkout declined');return $this->release($id,$owner,$token);}
+    }
+    foreach($this->db->fetchAllAssociative('SELECT * FROM order_steps WHERE order_id=? ORDER BY product_id',[$id]) as $s){
+     if($s['status']==='reserved')continue;
+     if($s['status']!=='new')throw new \DomainException('Unexpected stock state');
+     try{$this->http->call($this->url($s),'PUT',['quantity'=>(int)$s['quantity']],$token);$this->step($s,'reserved');}
+     catch(\RuntimeException $e){if($e->getMessage()==='Dependency HTTP 409'){$this->status($id,'compensating','Insufficient stock');return $this->release($id,$owner,$token);}throw $e;}
+    }
+    $this->status($id,'reserved');
+    $order['status']='reserved';
+   }
+   if($order['status']==='reserved'){
+    if($start){
+     $session=$this->external->start($id,$owner);
+     if(isset($session['url']))return $this->read($id,$owner)+['external_payment'=>$session];
+    }
+    $verified=$this->external->verify($id,$owner);
+    if($verified['status']==='expired'){$this->status($id,'compensating','External payment expired');return $this->release($id,$owner,$token);}
+    if($verified['status']!=='captured')return $this->read($id,$owner)+['external_payment'=>$verified];
+    OrderTenderAllocation::assertSettled(['gross_cents'=>(int)$tender['gross_cents'],'gift_cents'=>(int)$tender['gift_cents'],'currency'=>$tender['currency'],'provider'=>$tender['provider']],(int)$tender['gift_cents'],$verified['captured_cents'],$verified['currency'],$verified['provider']);
+    $this->status($id,'authorized');
+   }
+   // A captured payment is never released by the unpaid compensation path.
+   // Inventory confirmation retries reuse the original reservation identifiers.
+   foreach($this->db->fetchAllAssociative('SELECT * FROM order_steps WHERE order_id=? ORDER BY product_id',[$id]) as $s){
+    if($s['status']==='confirmed')continue;
+    if($s['status']!=='reserved')throw new \DomainException('Stock requires manual review');
+    $this->http->call($this->url($s).'/confirm','POST',null,$token);$this->step($s,'confirmed');
+   }
+   $this->status($id,'paid');
+   return $this->read($id,$owner);
+  }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['checkout:'.$id]);}
+ }
  private function release(string $id,string $owner,string $token):array{
   foreach($this->db->fetchAllAssociative("SELECT * FROM order_steps WHERE order_id=? AND status='reserved'",[$id]) as $s){$this->http->call($this->url($s).'/release','POST',null,$token);$this->step($s,'released');}
   $this->db->transactional(function()use($id){$this->coupons->release($id);(new CampaignRedemptions($this->db))->release($id);(new GiftCardReservation($this->db))->release($id);(new OrderTenderLedger($this->db))->finalize($id,'released');$from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);$this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);if($from!==false&&$from!=='cancelled')$this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>'cancelled','actor_type'=>'system','actor_id'=>null,'reason'=>'Checkout compensation completed','created_at'=>gmdate('Y-m-d H:i:s')]);});return $this->read($id,$owner);
