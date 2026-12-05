@@ -1,0 +1,107 @@
+<?php
+declare(strict_types=1);
+namespace App\Commerce;
+
+/** Live endpoint only. No sandbox credentials or simulated captures. */
+final class PayPalGiftCardProvider
+{
+    private const BASE='https://api-m.paypal.com';
+    public function enabled():bool
+    {
+        return getenv('GIFT_CARD_PAYPAL_ENABLED')==='1'
+            && (getenv('GIFT_CARD_PAYPAL_CLIENT_ID')?:'')!==''
+            && (getenv('GIFT_CARD_PAYPAL_SECRET')?:'')!==''
+            && (getenv('GIFT_CARD_PAYPAL_MERCHANT_ID')?:'')!==''
+            && preg_match('~^https://[a-zA-Z0-9.-]+(?::[0-9]+)?$~D',$this->origin())===1;
+    }
+    private function origin():string{return rtrim(getenv('GIFT_CARD_SHOP_ORIGIN')?:'','/');}
+    private function amount(int $cents):string{return sprintf('%d.%02d',intdiv($cents,100),$cents%100);}
+    private function assertEnabled():void{if(!$this->enabled())throw new \DomainException('PayPal unavailable');}
+
+    public function start(string $purchaseId,int $cents):array
+    {
+        $this->assertEnabled();
+        if(!\Ramsey\Uuid\Uuid::isValid($purchaseId)||!in_array($cents,GiftCardLedger::AMOUNTS,true))throw new \InvalidArgumentException('Invalid gift card purchase');
+        $order=$this->request('/v2/checkout/orders','POST',[
+            'intent'=>'CAPTURE',
+            'purchase_units'=>[['reference_id'=>$purchaseId,'custom_id'=>$purchaseId,'amount'=>['currency_code'=>'EUR','value'=>$this->amount($cents)]]],
+            'payment_source'=>['paypal'=>['experience_context'=>['shipping_preference'=>'NO_SHIPPING','user_action'=>'PAY_NOW','return_url'=>$this->origin().'/gift-cards?purchase='.$purchaseId,'cancel_url'=>$this->origin().'/gift-cards?purchase='.$purchaseId.'&cancelled=1']]],
+        ],$this->requestId($purchaseId,'create'));
+        if(!is_string($order['id']??null))throw new \RuntimeException('PayPal order missing');
+        // Fetch the canonical representation, not the abbreviated create response.
+        return $this->resume($order['id'],$purchaseId,$cents)+['reference'=>$order['id']];
+    }
+    public function resume(string $reference,string $purchaseId,int $cents):array
+    {
+        $order=$this->read($reference,$purchaseId,$cents);
+        if(in_array($order['status']??null,['APPROVED','COMPLETED'],true))return ['status'=>'payment_completed'];
+        if(($order['status']??null)==='VOIDED')return ['status'=>'payment_expired'];
+        foreach($order['links']??[] as $link){
+            $url=$link['href']??null;
+            if(in_array($link['rel']??null,['approve','payer-action'],true)&&is_string($url)){
+                $p=parse_url($url);
+                if(($p['scheme']??null)==='https'&&($p['host']??null)==='www.paypal.com'&&!isset($p['user'],$p['pass'])&&!isset($p['port']))return ['url'=>$url,'status'=>'pending_payment'];
+            }
+        }
+        throw new \RuntimeException('PayPal approval URL unavailable');
+    }
+    /** Capture only an approved canonical order; retry with a stable request ID. */
+    public function status(string $reference,string $purchaseId,int $cents):array
+    {
+        $order=$this->read($reference,$purchaseId,$cents);
+        if(($order['status']??null)==='APPROVED'){
+            $this->request('/v2/checkout/orders/'.$reference.'/capture','POST',new \stdClass(),$this->requestId($purchaseId,'capture'));
+            $order=$this->read($reference,$purchaseId,$cents);
+        }
+        $captures=$order['purchase_units'][0]['payments']['captures']??[];
+        if(($order['status']??null)!=='COMPLETED'||count($captures)!==1)return ['paid'=>false,'expired'=>($order['status']??null)==='VOIDED','reversed'=>false];
+        $id=$captures[0]['id']??null;
+        if(!is_string($id)||!preg_match('/^[A-Z0-9]{10,40}$/D',$id))throw new \DomainException('Invalid PayPal capture reference');
+        $capture=$this->request('/v2/payments/captures/'.$id);
+        if(($capture['id']??null)!==$id||($capture['amount']['currency_code']??null)!=='EUR'||($capture['amount']['value']??null)!==$this->amount($cents)
+            ||($capture['supplementary_data']['related_ids']['order_id']??null)!==$reference)throw new \DomainException('PayPal capture binding mismatch');
+        $reversed=in_array($capture['status']??null,['REFUNDED','PARTIALLY_REFUNDED','DECLINED','FAILED'],true);
+        return ['paid'=>!$reversed&&($capture['status']??null)==='COMPLETED'&&($capture['final_capture']??null)===true,'expired'=>false,'reversed'=>$reversed];
+    }
+    private function read(string $reference,string $purchaseId,int $cents):array
+    {
+        $this->assertEnabled();
+        if(!preg_match('/^[A-Z0-9]{10,40}$/D',$reference))throw new \InvalidArgumentException('Invalid PayPal reference');
+        $order=$this->request('/v2/checkout/orders/'.$reference);
+        $this->assertBinding($order,$reference,$purchaseId,$cents);
+        return $order;
+    }
+    public function assertBinding(array $order,string $reference,string $purchaseId,int $cents):void
+    {
+        $units=$order['purchase_units']??[];
+        $unit=$units[0]??[];
+        if(($order['id']??null)!==$reference||($order['intent']??null)!=='CAPTURE'||count($units)!==1
+            ||($unit['reference_id']??null)!==$purchaseId||($unit['custom_id']??null)!==$purchaseId
+            ||($unit['amount']['currency_code']??null)!=='EUR'||($unit['amount']['value']??null)!==$this->amount($cents)
+            ||($unit['payee']['merchant_id']??null)!==getenv('GIFT_CARD_PAYPAL_MERCHANT_ID'))throw new \DomainException('PayPal order binding mismatch');
+    }
+    private function requestId(string $id,string $operation):string
+    {
+        return \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL,'gift-card:paypal:'.$id.':'.$operation)->toString();
+    }
+    private function request(string $path,string $method='GET',array|\stdClass|null $body=null,?string $key=null):array
+    {
+        $token=$this->http('/v1/oauth2/token','POST',['Content-Type: application/x-www-form-urlencoded'],'grant_type=client_credentials',true);
+        if(!is_string($token['access_token']??null)||$token['access_token']==='')throw new \RuntimeException('PayPal authentication failed');
+        $headers=['Authorization: Bearer '.$token['access_token'],'Content-Type: application/json','Accept: application/json','Prefer: return=representation'];
+        if($key!==null)$headers[]='PayPal-Request-Id: '.$key;
+        return $this->http($path,$method,$headers,$body===null?null:json_encode($body,JSON_THROW_ON_ERROR));
+    }
+    private function http(string $path,string $method,array $headers,?string $body,bool $basic=false):array
+    {
+        $curl=curl_init(self::BASE.$path);
+        curl_setopt_array($curl,[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>15,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS]);
+        if($basic)curl_setopt($curl,CURLOPT_USERPWD,getenv('GIFT_CARD_PAYPAL_CLIENT_ID').':'.getenv('GIFT_CARD_PAYPAL_SECRET'));
+        if($body!==null)curl_setopt($curl,CURLOPT_POSTFIELDS,$body);
+        $raw=curl_exec($curl);$status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);curl_close($curl);
+        if(!is_string($raw)||$status<200||$status>=300)throw new \RuntimeException('PayPal provider unavailable');
+        $data=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+        if(!is_array($data))throw new \RuntimeException('Invalid PayPal response');
+        return $data;
+    }
+}
