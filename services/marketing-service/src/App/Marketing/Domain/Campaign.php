@@ -15,15 +15,29 @@ final class Campaign
             'name' => self::label($input['name'] ?? null),
             'discount_basis_points' => self::integer($input['discount_basis_points'] ?? null,1,10000),
         ];
-        foreach (['description'=>500,'image'=>100,'target'=>500] as $key=>$limit) {
+        foreach (['description'=>500,'image'=>100,'mobile_image'=>100,'target'=>500] as $key=>$limit) {
             if (!array_key_exists($key,$input)) continue;
             $value=$input[$key];
             if (!is_string($value)||mb_strlen($value)>$limit) throw new \InvalidArgumentException('Invalid campaign '.$key);
-            if ($key==='image'&&$value!==''&&!preg_match('~^/api/catalog/public/media/[a-f0-9-]{36}$~iD',$value)) throw new \InvalidArgumentException('Invalid campaign image');
+            if (in_array($key,['image','mobile_image'],true)&&$value!==''&&!preg_match('~^/api/catalog/public/media/[a-f0-9-]{36}$~iD',$value)) throw new \InvalidArgumentException('Invalid campaign image');
             if ($key==='target'&&!preg_match('~^/catalog(?:\?[^\\r\\n]*)?$~D',$value)) throw new \InvalidArgumentException('Invalid campaign target');
             $data[$key]=$value;
         }
+        foreach (['starts_at','ends_at'] as $key) {
+            $value=$input[$key]??null;
+            if ($value===null||$value==='') continue;
+            if (!is_string($value)||!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D',$value)) throw new \InvalidArgumentException('Invalid campaign date');
+            $date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z',$value,new \DateTimeZone('UTC'));
+            if (!$date||$date->format('Y-m-d\TH:i:s\Z')!==$value) throw new \InvalidArgumentException('Invalid campaign date');
+            $data[$key]=$value;
+        }
+        if (isset($data['starts_at'],$data['ends_at'])&&$data['starts_at'] >= $data['ends_at']) throw new \InvalidArgumentException('Campaign end must follow start');
         return $data;
+    }
+
+    public static function visible(array $data,string $now): bool
+    {
+        return (!isset($data['starts_at'])||$data['starts_at']<=$now)&&(!isset($data['ends_at'])||$data['ends_at']>$now);
     }
 
     public static function transition(string $from, string $to): void

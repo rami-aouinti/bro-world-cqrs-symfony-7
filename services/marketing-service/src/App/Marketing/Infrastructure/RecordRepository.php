@@ -18,6 +18,13 @@ final readonly class RecordRepository
             if ($command->status===null) {
                 $data=Campaign::validate($command->input);
                 $payload=json_encode($data,JSON_THROW_ON_ERROR);
+                if ($command->version!==null) {
+                    if ($row===false||$command->version!==(int)$row['version']) throw new \DomainException('Version conflict');
+                    if (!in_array($row['status'],['draft','active','paused'],true)) throw new \DomainException('Campaign is read-only');
+                    if ($this->decode($row)['data']==$data) return;
+                    $status=$row['status'];$version=$command->version+1;
+                    $this->db->update('marketing_records',['payload'=>$payload,'version'=>$version,'updated_at'=>gmdate('Y-m-d H:i:s')],['id'=>$id]);
+                } else {
                 if ($row!==false) {
                     if ($this->decode($row)['data']!=$data) throw new \DomainException('Record ID conflict');
                     return;
@@ -25,6 +32,7 @@ final readonly class RecordRepository
                 $status=Campaign::INITIAL;
                 $version=1;
                 $this->db->insert('marketing_records',['id'=>$id,'status'=>$status,'version'=>$version,'payload'=>$payload,'created_at'=>gmdate('Y-m-d H:i:s'),'updated_at'=>gmdate('Y-m-d H:i:s')]);
+                }
             } else {
                 if ($row===false) throw new \DomainException('Record not found');
                 if ($command->version!==(int)$row['version']) throw new \DomainException('Version conflict');

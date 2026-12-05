@@ -33,6 +33,16 @@ final readonly class BusinessController
             return $this->queries->ask(new ReadRecords($id));
         });
     }
+    #[Route('/marketing/admin/campaigns/{id}',methods:['PATCH'])]
+    public function edit(string $id,Request $request,#[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->response(function() use ($id,$request,$user) {
+            $data=$request->toArray();
+            if (!is_int($data['version']??null)||!is_array($data['data']??null)) throw new \InvalidArgumentException('Version and campaign data required');
+            $this->commands->handle(new ChangeRecord($id,$user->subject,$data['data'],$data['version']));
+            return $this->queries->ask(new ReadRecords($id));
+        });
+    }
     #[Route('/marketing/admin/campaigns/{id}/status',methods:['PATCH'])]
     public function transition(string $id,Request $request,#[CurrentUser] TokenUser $user): JsonResponse
     {
