@@ -131,3 +131,21 @@
 .bw-order-modal .commerce-detail__summary strong{font-variant-numeric:tabular-nums}
 @media(max-width:850px){.bw-orders-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.bw-orders-filters{grid-template-columns:minmax(0,1fr)}.admin-shell .bw-modal.bw-order-modal{width:calc(100vw - 16px);max-width:calc(100vw - 16px)}}
+
+/* Management tables: compact, consistent, theme-aware actions. */
+.admin-shell .bw-data-table{border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
+.admin-shell .bw-dt-toolbar,.admin-shell .bw-dt-footer{padding:12px 14px;gap:12px}
+.admin-shell .bw-dt-scroll{border-block:1px solid var(--line);border-radius:0;margin:0}
+.admin-shell .bw-dt-scroll th{background:var(--surface2);font-size:12px;font-weight:650;letter-spacing:.015em}
+.admin-shell .bw-dt-scroll td{padding:10px 12px;vertical-align:middle;font-size:13px}
+.admin-shell .bw-dt-scroll tbody tr:hover{background:var(--surface2)}
+.admin-shell .bw-dt-scroll [data-action-cell]{text-align:end;white-space:nowrap}
+.admin-shell .bw-dt-scroll [data-action-cell] .bw-catalog-row-actions{justify-content:flex-end;gap:6px;flex-wrap:nowrap}
+.admin-shell .bw-admin-action{display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;width:36px;min-width:36px;height:36px;min-height:36px;padding:0!important;margin:0;border-radius:8px;line-height:1;flex-shrink:0;vertical-align:middle;box-shadow:none}
+.admin-shell .bw-admin-action:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.admin-shell .bw-admin-action[data-danger=true]{color:#dc2626}
+.admin-shell .bw-admin-action svg{flex:none;pointer-events:none}
+.admin-shell .bw-user-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.admin-shell .bw-user-avatar{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);color:var(--ink);font-weight:650;font-size:12px}
+.admin-shell .bw-user-identity strong{overflow-wrap:anywhere;font-weight:650}
+@media(max-width:600px){.admin-shell .bw-admin-action{width:44px;min-width:44px;height:44px;min-height:44px}.admin-shell .bw-dt-toolbar,.admin-shell .bw-dt-footer{padding:10px}}
