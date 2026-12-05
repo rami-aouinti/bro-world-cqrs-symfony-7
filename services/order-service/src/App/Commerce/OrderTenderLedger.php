@@ -15,6 +15,15 @@ final readonly class OrderTenderLedger
         $this->db->insert('order_tender_allocations',['order_id'=>$orderId,...$a,'status'=>'pending','created_at'=>$now,'updated_at'=>$now]);
     }
 
+    /** Internal only: record mixed allocation before any external payment. */
+    public function recordMixed(string $orderId,int $gross,int $gift,string $currency):void
+    {
+        $a=OrderTenderAllocation::allocate($gross,$gift,$currency,'stripe');
+        if($gift<1||$a['external_cents']<50)throw new \InvalidArgumentException('Invalid mixed tender');
+        $now=gmdate('Y-m-d H:i:s');
+        $this->db->insert('order_tender_allocations',['order_id'=>$orderId,...$a,'status'=>'pending','created_at'=>$now,'updated_at'=>$now]);
+    }
+
     /** Caller commits order status, reservation and tender state together. */
     public function finalize(string $orderId,string $target):void
     {
@@ -24,9 +33,16 @@ final readonly class OrderTenderLedger
         if(!$row&&!$reservation)return;
         if(!$row||!$reservation)throw new \DomainException('Tender ledger missing');
         if($row['status']===$target)return;
-        if($row['status']!=='pending'||(int)$row['external_cents']!==0||$row['provider']!==null)throw new \DomainException('Unsupported tender transition');
+        if($row['status']!=='pending')throw new \DomainException('Unsupported tender transition');
         if($reservation['status']!==($target==='settled'?'confirmed':'released'))throw new \DomainException('Reservation state mismatch');
-        OrderTenderAllocation::assertSettled(['gross_cents'=>(int)$row['gross_cents'],'gift_cents'=>(int)$row['gift_cents'],'currency'=>$row['currency'],'provider'=>null],(int)$reservation['reserved_cents'],0,$reservation['currency'],null);
+        $external=(int)$row['external_cents'];
+        $provider=$row['provider'];
+        if($external>0){
+            $session=$this->db->fetchAssociative('SELECT provider,status,verified_at FROM order_external_payment_sessions WHERE order_id=? FOR UPDATE',[$orderId]);
+            if($target==='settled'&&(!$session||$session['provider']!==$provider||$session['status']!=='captured'||$session['verified_at']===null))throw new \DomainException('Verified capture missing');
+            if($target==='released'&&$session&&($session['provider']!==$provider||$session['status']!=='expired'||$session['verified_at']===null))throw new \DomainException('External payment requires review before release');
+        }
+        OrderTenderAllocation::assertSettled(['gross_cents'=>(int)$row['gross_cents'],'gift_cents'=>(int)$row['gift_cents'],'currency'=>$row['currency'],'provider'=>$provider],(int)$reservation['reserved_cents'],$external,$reservation['currency'],$provider);
         $this->db->update('order_tender_allocations',['status'=>$target,'updated_at'=>gmdate('Y-m-d H:i:s')],['order_id'=>$orderId]);
     }
 }
