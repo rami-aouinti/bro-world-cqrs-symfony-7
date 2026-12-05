@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller;
 
 use App\Commerce\GiftCardPurchase;
+use App\Commerce\DigitalPaymentOrchestrator;
 use BroWorld\Core\Security\TokenUser;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request};
 use Symfony\Component\HttpFoundation\Exception\JsonException;
@@ -14,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\{CurrentUser,IsGranted};
 final readonly class GiftCardPurchaseController
 {
     private const HEADERS = ['Cache-Control'=>'private, no-store'];
-    public function __construct(private GiftCardPurchase $purchases) {}
+    public function __construct(private GiftCardPurchase $purchases, private DigitalPaymentOrchestrator $payments) {}
 
     #[Route('/{id}', methods:['PUT'])]
     public function create(string $id, Request $request, #[CurrentUser] TokenUser $user): JsonResponse
@@ -43,6 +44,33 @@ final readonly class GiftCardPurchaseController
             return new JsonResponse(['error'=>'Invalid purchase ID'],400,self::HEADERS);
         } catch (\Doctrine\DBAL\Exception) {
             return new JsonResponse(['error'=>'Purchase storage unavailable'],503,self::HEADERS);
+        }
+    }
+
+    #[Route('/{id}/payment/start', methods:['POST'])]
+    public function start(string $id, #[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->paymentResponse(fn()=>$this->payments->start($id,$this->owner($user)));
+    }
+
+    #[Route('/{id}/payment/refresh', methods:['POST'])]
+    public function refresh(string $id, #[CurrentUser] TokenUser $user): JsonResponse
+    {
+        return $this->paymentResponse(fn()=>$this->payments->refresh($id,$this->owner($user)));
+    }
+
+    private function paymentResponse(callable $action): JsonResponse
+    {
+        try {
+            return new JsonResponse($action(),200,self::HEADERS);
+        } catch (\InvalidArgumentException) {
+            return new JsonResponse(['error'=>'Invalid purchase ID'],400,self::HEADERS);
+        } catch (\OutOfBoundsException) {
+            return new JsonResponse(['error'=>'Purchase not found'],404,self::HEADERS);
+        } catch (\DomainException) {
+            return new JsonResponse(['error'=>'Payment unavailable or conflicting'],409,self::HEADERS);
+        } catch (\RuntimeException|\Doctrine\DBAL\Exception|\JsonException) {
+            return new JsonResponse(['error'=>'Payment temporarily unavailable; retry the same purchase'],503,self::HEADERS);
         }
     }
 
