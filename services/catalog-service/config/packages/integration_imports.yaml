@@ -15,4 +15,4 @@ framework:
                         type: topic
                     queues:
                         catalog_integration_imports:
-                            binding_keys: ['enterprise.integration.product_import_requested.v1']
+                            binding_keys: ['enterprise.integration.product_import_requested.v1', 'enterprise.integration.price_change_requested.v1']

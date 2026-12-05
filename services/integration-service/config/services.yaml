@@ -72,3 +72,7 @@ services:
     UI\Console\WebhookTickCommand: ~
     UI\Http\Rest\Controller\WebhookController:
         tags: ['controller.service_arguments']
+    App\Integration\Application\PriceSyncRequestStore: ~
+    App\Integration\Application\PriceSyncResultConsumer: ~
+    UI\Http\Rest\Controller\PriceSyncController:
+        tags: ['controller.service_arguments']
