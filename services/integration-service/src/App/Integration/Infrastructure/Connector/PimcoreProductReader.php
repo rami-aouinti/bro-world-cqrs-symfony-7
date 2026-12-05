@@ -20,7 +20,7 @@ final readonly class PimcoreProductReader
         $schema=$raw===''?[]:json_decode($raw,true);
         if(!is_array($schema)||array_is_list($schema)&&$schema!==[])throw new \InvalidArgumentException('Invalid Pimcore schema');
         $defaults=['listing'=>'getProductListing','sku'=>'sku','name'=>'name'];
-        $allowed=[...array_keys($defaults),'stock','active','updatedAt','description','categories','images','attributes','variants'];
+        $allowed=[...array_keys($defaults),'stock','active','updatedAt','description','categories','images','attributes','variants','priceCents','currency','parentId'];
         foreach($schema as $key=>$value){
             if(!in_array($key,$allowed,true)||!is_string($value)||!preg_match('/^[A-Za-z][A-Za-z0-9_]{0,127}$/D',$value))throw new \InvalidArgumentException('Invalid Pimcore schema field');
         }
@@ -67,7 +67,7 @@ final readonly class PimcoreProductReader
             if (!is_array($node)) return [];
             $id = $node['id'] ?? null;
             if ((!is_int($id) && !is_string($id)) || !preg_match('/^[1-9][0-9]*$/D', (string)$id)) return [];
-            return ['id'=>AdditionalProductReaders::externalId('pimcore',(string)$id), 'productNumber'=>$node['sku']??null, 'name'=>$node['name']??null,'stock'=>$node['stock']??null,'active'=>$node['active']??null,'updatedAt'=>$node['updatedAt']??null,'pimcore_metadata'=>array_intersect_key($node,array_flip(['description','categories','images','attributes','variants']))];
+            return ['id'=>AdditionalProductReaders::externalId('pimcore',(string)$id), 'productNumber'=>$node['sku']??null, 'name'=>$node['name']??null,'stock'=>$node['stock']??null,'active'=>$node['active']??null,'updatedAt'=>$node['updatedAt']??null,'external_price'=>['cents'=>$node['priceCents']??null,'currency'=>$node['currency']??null],'pimcore_metadata'=>array_intersect_key($node,array_flip(['description','categories','images','attributes','variants','parentId']))];
         }, $rows);
     }
 }

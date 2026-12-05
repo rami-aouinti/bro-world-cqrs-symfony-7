@@ -16,6 +16,8 @@ final class ProductMapper
             if(strlen($json)>32768)throw new \InvalidArgumentException('Pimcore metadata exceeds limit');
             $mapped['pimcore_metadata']=$metadata;
         }
+        $price=$row['external_price']??null;
+        if(is_array($price)&&is_int($price['cents']??null)&&$price['cents']>0&&$price['cents']<=100000000000&&in_array($price['currency']??null,['EUR','USD','GBP'],true))$mapped['external_price']=['cents'=>$price['cents'],'currency'=>$price['currency']];
         return $mapped;
     }
 }
