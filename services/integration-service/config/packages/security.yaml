@@ -10,9 +10,12 @@ security:
             access_token:
                 token_handler: BroWorld\Core\Security\KeycloakTokenHandler
     access_control:
-        - { path: '^/health/', roles: PUBLIC_ACCESS }
-        - { path: '^/api/integration/webhooks/[a-fA-F0-9-]{36}(?:/|$)', roles: ROLE_PLATFORM_ADMIN }
-        - { path: '^/', roles: ROLE_NO_ACCESS }
-, roles: PUBLIC_ACCESS, methods: [POST] }
-        - { path: '^/api/integration/admin(?:/|$)', roles: ROLE_PLATFORM_ADMIN }
-        - { path: '^/', roles: ROLE_NO_ACCESS }
+        - path: '^/health/'
+          roles: PUBLIC_ACCESS
+        - path: '^/api/integration/webhooks/[a-fA-F0-9-]{36}$'
+          roles: PUBLIC_ACCESS
+          methods: [POST]
+        - path: '^/api/integration/admin(?:/|$)'
+          roles: ROLE_PLATFORM_ADMIN
+        - path: '^/'
+          roles: ROLE_NO_ACCESS
