@@ -19,7 +19,7 @@ final class Campaign
             if (!array_key_exists($key,$input)) continue;
             $value=$input[$key];
             if (!is_string($value)||mb_strlen($value)>$limit) throw new \InvalidArgumentException('Invalid campaign '.$key);
-            if (in_array($key,['image','mobile_image'],true)&&$value!==''&&!preg_match('~^/api/catalog/public/media/[a-f0-9-]{36}$~iD',$value)) throw new \InvalidArgumentException('Invalid campaign image');
+            if (in_array($key,['image','mobile_image'],true)&&$value!==''&&!preg_match('~^/api/(?:catalog|blog)/public/media/[a-f0-9-]{36}$~iD',$value)) throw new \InvalidArgumentException('Invalid campaign image');
             if ($key==='target'&&!preg_match('~^/catalog(?:\?[^\\r\\n]*)?$~D',$value)) throw new \InvalidArgumentException('Invalid campaign target');
             $data[$key]=$value;
         }
