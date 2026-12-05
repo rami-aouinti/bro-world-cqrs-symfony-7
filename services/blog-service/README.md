@@ -62,3 +62,7 @@ projection seulement.
 ```bash
 php services/blog-service/tests/editorial-page.php
 ```
+
+## Editorial review API
+
+Optional review transitions use PUT /api/blog/admin/pages/{id}/review, /approve and /reject with a JSON body containing the current integer version. A pending or rejected review cannot be directly published. Saving a new draft resets the review; legacy direct publication remains supported for compatibility. All routes currently require platform.admin; distinct reviewer roles and mandatory review are not enabled. GET /api/blog/admin/pages/{id}/history/{revision} returns an individual snapshot for comparison. Admin list exposes editorial_state and supports review, approved and rejected filters. No migration is required because the existing event type column is VARCHAR(32).

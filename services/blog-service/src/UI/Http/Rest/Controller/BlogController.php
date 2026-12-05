@@ -93,19 +93,28 @@ final readonly class BlogController
         }, $id === null ? 201 : 200);
     }
 
-    #[Route('/blog/admin/pages/{id}/{action}', requirements: ['action' => 'draft|publish|unpublish'], methods: ['PUT'])]
+    #[Route('/blog/admin/pages/{id}/{action}', requirements: ['action' => 'draft|publish|unpublish|review|approve|reject'], methods: ['PUT'])]
     public function transition(string $id, string $action, Request $request, #[CurrentUser] TokenUser $user): Response
     {
         return $this->respond(function () use ($id, $action, $request, $user) {
             $input = PageInput::fromArray($request->toArray(), false, $action === 'draft');
             $type = match ($action) {
                 'draft' => PageEventType::DraftSaved,
+                'review' => PageEventType::ReviewRequested,
+                'approve' => PageEventType::ReviewApproved,
+                'reject' => PageEventType::ReviewRejected,
                 'publish' => PageEventType::Published,
                 'unpublish' => PageEventType::Unpublished,
             };
 
             return ($this->change)(new ChangePage($id, $input->version, $type, $user->subject, $input->content));
         });
+    }
+
+    #[Route('/blog/admin/pages/{id}/history/{revision}', requirements: ['revision' => '\\d+'], methods: ['GET'])]
+    public function revision(string $id, int $revision): Response
+    {
+        return $this->respond(fn () => $this->queries->revision($id, $revision) ?? throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException('Revision not found.'));
     }
 
     #[Route('/blog/admin/pages/{id}/history/{revision}/restore', requirements: ['revision' => '\\d+'], methods: ['POST'])]

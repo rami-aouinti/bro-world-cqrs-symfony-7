@@ -69,6 +69,9 @@ final readonly class BlogQueries
             'published' => 'p.published=1',
             'draft' => 'p.published=0 AND p.archived=0',
             'archived' => 'p.archived=1',
+            'review' => "e.type='review_requested'",
+            'approved' => "e.type='review_approved'",
+            'rejected' => "e.type='review_rejected'",
             default => throw new \InvalidArgumentException('Statut inconnu.'),
         };
         if ($filter !== null) {
@@ -90,10 +93,21 @@ final readonly class BlogQueries
                 'published' => (int) $row['published'], 'archived' => (int) $row['archived'],
                 'slug_locked' => (bool) $row['slug_locked'],
                 'published_slug' => $row['published'] ? $row['public_slug'] : null,
+                'editorial_state' => $row['type'],
                 'has_draft' => !$row['archived'] && $row['type'] !== 'published',
             ] + json_decode($row['snapshot'], true, flags: JSON_THROW_ON_ERROR), $rows),
             'total' => (int) $this->db->fetchOne('SELECT COUNT(*)'.$from, $parameters), 'page' => $page, 'limit' => $limit,
         ];
+    }
+
+    public function revision(string $id, int $version): ?array
+    {
+        $row = $this->db->fetchAssociative('SELECT version,type,actor,recorded_at,restored_from,snapshot FROM blog_page_events WHERE page_id=? AND version=?', [$id, $version]);
+        if (!$row) {
+            return null;
+        }
+        $row['snapshot'] = json_decode($row['snapshot'], true, flags: JSON_THROW_ON_ERROR);
+        return $row;
     }
 
     public function history(string $id, int $before): array

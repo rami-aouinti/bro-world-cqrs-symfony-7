@@ -57,4 +57,14 @@ foreach ($events as $event) {
 check($replayed->live === $editor->live && $replayed->latest === $editor->latest, 'Replay differs from live state');
 rejects(InvalidArgumentException::class, fn () => PageContent::fromArray(array_replace($base, ['position' => -1])));
 rejects(InvalidArgumentException::class, fn () => PageContent::fromArray(array_replace($base, ['category' => 'invalid'])));
+$workflow = new EditorialPage();
+$workflow->change(0, PageEventType::DraftSaved, 'editor', $content);
+$workflow->change(1, PageEventType::ReviewRequested, 'editor');
+rejects(DomainException::class, fn () => $workflow->change(2, PageEventType::Published, 'admin'));
+$workflow->change(2, PageEventType::ReviewRejected, 'reviewer');
+rejects(DomainException::class, fn () => $workflow->change(3, PageEventType::Published, 'admin'));
+$workflow->change(3, PageEventType::ReviewRequested, 'editor');
+$workflow->change(4, PageEventType::ReviewApproved, 'reviewer');
+$workflow->change(5, PageEventType::Published, 'admin');
+check($workflow->live?->content === $content, 'Approved content was not published');
 echo "Blog editorial page checks passed.\n";

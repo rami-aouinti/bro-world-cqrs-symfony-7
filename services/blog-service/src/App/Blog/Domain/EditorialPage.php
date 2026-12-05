@@ -21,7 +21,7 @@ final class EditorialPage
             PageEventType::Unpublished => $this->live = null,
             PageEventType::Archived => [$this->live = null, $this->archived = true],
             PageEventType::DraftRestored => $this->archived = false,
-            PageEventType::DraftSaved => null,
+            PageEventType::DraftSaved, PageEventType::ReviewRequested, PageEventType::ReviewApproved, PageEventType::ReviewRejected => null,
         };
     }
 
@@ -33,6 +33,19 @@ final class EditorialPage
         }
         if ($this->archived && $type !== PageEventType::DraftRestored) {
             throw new \DomainException('Restaurez un brouillon avant de modifier cette page archivée.');
+        }
+        $previous = $this->latest?->type;
+        if ($type === PageEventType::ReviewRequested && !in_array($previous, [PageEventType::DraftSaved, PageEventType::DraftRestored, PageEventType::ReviewRejected], true)) {
+            throw new \DomainException('Only a draft can be submitted for review.');
+        }
+        if (in_array($type, [PageEventType::ReviewApproved, PageEventType::ReviewRejected], true) && $previous !== PageEventType::ReviewRequested) {
+            throw new \DomainException('No pending review.');
+        }
+        if ($type === PageEventType::Published && in_array($previous, [PageEventType::ReviewRequested, PageEventType::ReviewRejected], true)) {
+            throw new \DomainException('Review must be approved before publishing.');
+        }
+        if (in_array($type, [PageEventType::ReviewRequested, PageEventType::ReviewApproved, PageEventType::ReviewRejected], true) && $content !== null) {
+            throw new \InvalidArgumentException('Review transitions cannot modify content.');
         }
         $content ??= $this->latest?->content ?? throw new \InvalidArgumentException('Contenu requis.');
         if ($this->publicSlug !== null && $content->slug->value !== $this->publicSlug) {
