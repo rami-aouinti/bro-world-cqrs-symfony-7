@@ -8,7 +8,7 @@ use Ramsey\Uuid\Uuid;
 /** Internal workflow; not exposed until refund integration tests pass. */
 final readonly class MixedRefundOrchestrator
 {
-    public function __construct(private Connection $db,private MixedRefundLedger $ledger,private StripeGiftCardProvider $stripe){}
+    public function __construct(private Connection $db,private MixedRefundLedger $ledger,private StripeGiftCardProvider $stripe,private PayPalGiftCardProvider $paypal){}
     public function refund(string $orderId,string $operationId,int $cents):array
     {
         if(getenv('ORDER_EXTERNAL_REFUND_ENABLED')!=='1')throw new \DomainException('External refunds disabled');
@@ -20,26 +20,28 @@ final readonly class MixedRefundOrchestrator
             $row=$this->ledger->reserve($orderId,$operationId,$cents);
             if($row['status']==='completed')return $this->result($row);
             if($row['status']==='review')throw new \DomainException('Refund requires manual review');
+            $provider=$row['provider'];
+            $adapter=match($provider){'stripe'=>$this->stripe,'paypal'=>$this->paypal,default=>throw new \DomainException('Unsupported refund provider')};
             $external=(int)$row['external_cents'];
             if($external>0&&$row['status']!=='external_confirmed'){
-                $session=$this->db->fetchAssociative('SELECT s.provider_reference,t.external_cents FROM order_external_payment_sessions s JOIN order_tender_allocations t ON t.order_id=s.order_id WHERE s.order_id=?',[$orderId]);
-                if(!$session||!$session['provider_reference'])throw new \DomainException('Payment evidence unavailable');
+                $session=$this->db->fetchAssociative('SELECT s.provider_reference,s.provider,t.external_cents FROM order_external_payment_sessions s JOIN order_tender_allocations t ON t.order_id=s.order_id WHERE s.order_id=?',[$orderId]);
+                if(!$session||!$session['provider_reference']||$session['provider']!==$provider)throw new \DomainException('Payment evidence unavailable');
                 $reference=$row['provider_reference']??null;
-                // Stripe idempotency keys have a limited retention period. Never
+                // Provider idempotency keys have a limited retention period. Never
                 // repeat an unbound POST beyond our conservative retry horizon.
-                if($reference===null&&strtotime($row['created_at'].' UTC')<time()-20*3600){
+                if($reference===null&&strtotime($row['created_at'].' UTC')<time()-($provider==='paypal'?5:20)*3600){
                     $this->save($operationId,['status'=>'review']);
                     throw new \DomainException('Unbound refund requires manual reconciliation');
                 }
                 $this->save($operationId,['status'=>'external_pending']);
-                $result=$this->stripe->refundOrder($session['provider_reference'],$orderId,(int)$session['external_cents'],$external,$operationId,$reference);
+                $result=$adapter->refundOrder($session['provider_reference'],$orderId,(int)$session['external_cents'],$external,$operationId,$reference);
+                if($result['status']==='succeeded'&&$result['refunded_cents']!==$external)throw new \DomainException('External refund amount mismatch');
                 $this->save($operationId,['provider_reference'=>$result['reference'],'status'=>match($result['status']){
                     'succeeded'=>'external_confirmed','pending','requires_action'=>'external_pending',default=>'review'
                 }]);
                 if($result['status']!=='succeeded'){
                     return ['order_id'=>$orderId,'operation_id'=>$operationId,'status'=>'pending_review','provider_status'=>$result['status']];
                 }
-                if($result['refunded_cents']!==$external)throw new \DomainException('External refund amount mismatch');
             }
             return $this->complete($orderId,$operationId);
         }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',[$lock]);}
