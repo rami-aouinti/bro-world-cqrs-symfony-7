@@ -5,11 +5,12 @@ use App\Shared\Contract\Reporting\CommerceReported;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class Checkout {
- public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments,private Billing\AutomaticInvoiceSnapshot $invoiceSnapshots,private CheckoutRiskGateway $risk){}
+ public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments,private Billing\AutomaticInvoiceSnapshot $invoiceSnapshots,private CheckoutRiskGateway $risk,private OrderExternalPayment $external){}
  public function create(string $id,string $owner,array $data,?string $verifiedEmail=null):array {
   if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
   $giftCode=$data['gift_card_code']??'';
-  if(!is_string($giftCode)||($giftCode!==''&&getenv('GIFT_CARD_FULL_SETTLEMENT_ENABLED')!=='1'))throw new \InvalidArgumentException('Gift card settlement unavailable');
+  $mixed=($data['payment_provider']??null)==='stripe'&&getenv('ORDER_REAL_STRIPE_ENABLED')==='1'&&getenv('ORDER_MIXED_PAYMENT_ENABLED')==='1'&&false /* activation gate: mixed saga not yet released */;
+  if(!is_string($giftCode)||($giftCode!==''&&getenv('GIFT_CARD_FULL_SETTLEMENT_ENABLED')!=='1'&&!$mixed))throw new \InvalidArgumentException('Gift card settlement unavailable');
   $items=$data['items']??null;$shipping=$data['shipping']??null;
   if(!is_array($items)||count($items)<1||count($items)>10||!is_array($shipping))throw new \InvalidArgumentException('Invalid cart');
   $clean=[];foreach(['name','address','city','postalCode','country'] as $k){$v=$shipping[$k]??null;if(!is_string($v)||trim($v)===''||mb_strlen($v)>200)throw new \InvalidArgumentException('Invalid shipping address');$clean[$k]=trim($v);}
@@ -18,12 +19,13 @@ final readonly class Checkout {
   if($billing!==null&&!is_array($billing))throw new \InvalidArgumentException('Invalid billing address');
   $coupon=Coupons::code($data['coupon']??'');ksort($quantities);$hash=hash('sha256',json_encode($billing!==null?[$quantities,$clean,$coupon,$billing]:($coupon===''?[$quantities,$clean]:[$quantities,$clean,$coupon]),JSON_THROW_ON_ERROR));
   if($giftCode!=='')$hash=hash('sha256',$hash.':gift:'.hash('sha256',$giftCode));
+  if($mixed)$hash=hash('sha256',$hash.':stripe-mixed');
   if(!$this->db->fetchOne('SELECT GET_LOCK(?,5)',['checkout:'.$id]))throw new \RuntimeException('Checkout busy');
   try {
    $old=$this->db->fetchAssociative('SELECT owner_hash,request_hash FROM shop_orders WHERE id=?',[$id]);
    if($old){if($old['owner_hash']!==$owner||$old['request_hash']!==$hash)throw new \InvalidArgumentException('Order ID conflict');return $this->read($id,$owner);}
    [$lines,$total,$currency,$stock,$campaigns]=$this->price($quantities,$coupon,$owner);
-   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail,$campaigns,$giftCode){
+   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail,$campaigns,$giftCode,$mixed){
     $campaign=(new CampaignRedemptions($this->db))->choose($campaigns,$owner);
     $discount=$this->coupons->claim($coupon,$id,$owner,$currency,$lines,$total);$total-=$discount+($campaign['discount_cents']??0);
     $snapshot=$this->invoiceSnapshots->enabled()&&$billing!==null?$this->invoiceSnapshots->build($id,$owner,$currency,$lines,$total,$billing):null;
@@ -33,8 +35,13 @@ final readonly class Checkout {
      if($total<1)throw new \InvalidArgumentException('Gift card settlement unavailable');
      try{$gift=(new GiftCardReservation($this->db))->reserve($id,$owner,$giftCode,$total,$currency);}
      catch(\DomainException){throw new \InvalidArgumentException('Gift card unavailable');}
-     if($gift['reserved_cents']!==$total)throw new \InvalidArgumentException('Gift card must cover the full order');
-     (new OrderTenderLedger($this->db))->recordGiftOnly($id,$total,$currency);
+     if($gift['reserved_cents']!==$total){
+      if(!$mixed||$total-$gift['reserved_cents']<50)throw new \InvalidArgumentException('Mixed payment unavailable');
+      (new OrderTenderLedger($this->db))->recordMixed($id,$total,$gift['reserved_cents'],$currency);
+     }else{
+      if(getenv('GIFT_CARD_FULL_SETTLEMENT_ENABLED')!=='1')throw new \InvalidArgumentException('Gift-only settlement unavailable');
+      (new OrderTenderLedger($this->db))->recordGiftOnly($id,$total,$currency);
+     }
     }
     if($campaign!==null)$this->db->insert('order_campaign_claims',['order_id'=>$id,'campaign_id'=>$campaign['campaign_id'],'campaign_version'=>$campaign['campaign_version'],'campaign_name'=>$campaign['campaign_name'],'owner_hash'=>$owner,'discount_cents'=>$campaign['discount_cents']]);
     foreach($stock as $productId=>$quantity)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$productId,'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$productId)->toString(),'quantity'=>$quantity,'status'=>'new']);
@@ -105,7 +112,7 @@ final readonly class Checkout {
   $row['pricing']=$this->db->fetchAssociative('SELECT code AS coupon,discount_cents FROM order_coupon_claims WHERE order_id=?',[$id])?:null;
   if($row['pricing']===null)$row['pricing']=$this->db->fetchAssociative('SELECT campaign_id,campaign_version,campaign_name,discount_cents FROM order_campaign_claims WHERE order_id=?',[$id])?:null;
   $gift=$this->db->fetchAssociative('SELECT reserved_cents,currency,status FROM gift_card_reservations WHERE order_id=?',[$id]);
-  if($gift)$row['gift_card']=['applied_cents'=>(int)$gift['reserved_cents'],'currency'=>$gift['currency'],'status'=>$gift['status'],'payable_cents'=>0];
+  if($gift)$row['gift_card']=['applied_cents'=>(int)$gift['reserved_cents'],'currency'=>$gift['currency'],'status'=>$gift['status'],'payable_cents'=>(int)$row['cents']-(int)$gift['reserved_cents']];
   $row['items']=json_decode($row['items'],true,512,JSON_THROW_ON_ERROR);$row['shipping']=json_decode($row['shipping'],true,512,JSON_THROW_ON_ERROR);return $row;
  }
  public function advance(string $id,string $owner,string $choice):array {
@@ -115,6 +122,7 @@ final readonly class Checkout {
    $order=$this->db->fetchAssociative('SELECT * FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);if(!$order)return [];
    if(in_array($order['status'],['paid','cancelled'],true))return $this->read($id,$owner);
    $gift=$this->db->fetchAssociative('SELECT reserved_cents,currency,status FROM gift_card_reservations WHERE order_id=?',[$id]);
+   if($gift&&(int)$gift['reserved_cents']<(int)$order['cents'])throw new \InvalidArgumentException('Use real payment checkout');
    if($gift&&($gift['status']!=='reserved'||(int)$gift['reserved_cents']!==(int)$order['cents']||$gift['currency']!==$order['currency']))throw new \RuntimeException('Gift card reservation inconsistent');
    if($order['payment_choice']!==null&&$order['payment_choice']!==$choice)throw new \InvalidArgumentException('Payment attempt already chosen');
    $this->db->update('shop_orders',['payment_choice'=>$choice],['id'=>$id]);
