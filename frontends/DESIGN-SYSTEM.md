@@ -56,3 +56,7 @@ Checkout step transitions use Motion and reduced-motion preferences, focus the n
 ## Lot 11 — customer profile
 
 Invoices use an authenticated PDF fetch and transient blob URL for inline browser preview, with download fallback and URL cleanup. Saved addresses and demo cards use responsive cards, shared modal editing and deletion confirmation. Profile and entry forms track unsaved changes; browser unload is guarded, but profile tab SPA navigation remains unblocked. Browser PDF support and CSP must be verified. No new dependencies or backend changes.
+
+## Lot 12 — authenticated status refresh
+
+Order status refreshes every 15 seconds only during an already initiated, nonterminal payment flow, never while a payment mutation is running. Pending invoice PDFs refresh every 20 seconds while the invoice page is visible, excluding active preview/download/email actions. Shared visible refresh hook stops on hidden tabs and aborts in-flight requests on cleanup. Read-only existing authenticated API endpoints are used. Mercure currently publishes private notification topics but does not expose a customer subscription-token endpoint or order-status event stream; this lot does not claim Mercure integration. A later backend contract must authorize exact customer topics and publish order/invoice invalidations. Verify route changes, slow requests, payment recovery and background tabs in browser tests.

@@ -1162,5 +1162,6 @@
   "Preview invoice": "معاينة الفاتورة",
   "If the PDF is not displayed, use the download button.": "إذا لم يظهر ملف PDF، استخدم زر التنزيل.",
   "No saved entries": "لا توجد عناصر محفوظة",
-  "Delete this saved entry?": "هل تريد حذف هذا العنصر المحفوظ؟"
+  "Delete this saved entry?": "هل تريد حذف هذا العنصر المحفوظ؟",
+  "Status refreshes automatically while this page is visible.": "يتم تحديث الحالة تلقائيًا ما دامت هذه الصفحة مرئية."
 }

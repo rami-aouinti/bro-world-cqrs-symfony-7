@@ -11,6 +11,7 @@ import {Link,useNavigate,useParams,useLocation} from 'react-router-dom';
 import {Drawer} from '../shared/components/Drawer';
 import {motion,useReducedMotion} from 'motion/react';
 import {OrderProgress} from './OrderProgress';
+import {useVisibleRefresh} from '../shared/hooks/useVisibleRefresh';
 import './smart-storefront.css';
 import Keycloak from 'keycloak-js';
 import {api,money} from '../shared/api';
@@ -241,11 +242,14 @@ function CheckoutForm(){const {t}=useLocale();const reduced=useReducedMotion();c
 export function Checkout(){return <Authenticated skeleton="checkout"><CheckoutForm/></Authenticated>}
 const statusLabels={pending:'En attente',reserved:'Stock réservé',authorized:'Paiement autorisé',compensating:'Annulation en cours',paid:'Confirmée',cancelled:'Annulée',declined:'Refusé'};
 function OrderView(){const {t}=useLocale();const reduced=useReducedMotion();const cards=useAccountEntries('cards');const brandAssets=useBrandAssets();const [cardId,setCardId]=useState('');const {id}=useParams(),{clearPurchased}=useContext(CartContext);const [order,setOrder]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[choice,setChoice]=useState('approve'),[locked,setLocked]=useState(false);const key='bro-world-payment-'+id;const lock=useRef(false);
- const refresh=async()=>{try{const next=await call('/api/orders/'+encodeURIComponent(id));setOrder(next);if(next.payment_choice){setChoice(next.payment_choice);setLocked(true)}setError('')}catch(e){setError(e.message)}};
- useEffect(()=>{setOrder(null);setError('');setCardId('');const saved=sessionStorage.getItem(key);setChoice(saved||'approve');setLocked(!!saved);refresh()},[id]);
+ const refreshSequence=useRef(0);
+ const refresh=async(signal,quiet=false)=>{const sequence=++refreshSequence.current;try{const next=await call('/api/orders/'+encodeURIComponent(id),{signal});if(signal?.aborted||sequence!==refreshSequence.current||lock.current)return;setOrder(next);if(next.payment_choice){setChoice(next.payment_choice);setLocked(true)}if(!quiet)setError('')}catch(e){if(!quiet&&!signal?.aborted&&sequence===refreshSequence.current)setError(e.message)}};
+ const watching=Boolean(order?.id===id&&!busy&&locked&&['pending','reserved','authorized','compensating'].includes(order.status));
+ useVisibleRefresh(watching,signal=>refresh(signal,true),15000);
+ useEffect(()=>{setOrder(null);setError('');setCardId('');const saved=sessionStorage.getItem(key);setChoice(saved||'approve');setLocked(!!saved);const controller=new AbortController();refresh(controller.signal);return()=>{controller.abort();refreshSequence.current++}},[id]);
  const selectedCard=cards.items.find(card=>card.id===cardId);
- const pay=async()=>{if(lock.current)return;const paymentChoice=locked?choice:(selectedCard?.scenario||choice);setChoice(paymentChoice);lock.current=true;setBusy(true);setError('');try{sessionStorage.setItem(key,paymentChoice);setLocked(true);const result=await call('/api/orders/'+id+'/checkout',{method:'POST',body:{choice:paymentChoice}});setOrder(result);if(result.status==='paid'){clearPurchased(result.items);sessionStorage.removeItem(key)}else if(result.status==='cancelled')sessionStorage.removeItem(key)}catch(e){setError(e.message)}finally{setBusy(false);lock.current=false}};
- if(!order)return <>{error?<p className="error">{t(error)}</p>:<StoreSkeleton kind="order"/>}<button onClick={refresh}><T>{"Actualiser"}</T></button></>;
+ const pay=async()=>{if(lock.current)return;refreshSequence.current++;const paymentChoice=locked?choice:(selectedCard?.scenario||choice);setChoice(paymentChoice);lock.current=true;setBusy(true);setError('');try{sessionStorage.setItem(key,paymentChoice);setLocked(true);const result=await call('/api/orders/'+id+'/checkout',{method:'POST',body:{choice:paymentChoice}});setOrder(result);if(result.status==='paid'){clearPurchased(result.items);sessionStorage.removeItem(key)}else if(result.status==='cancelled')sessionStorage.removeItem(key)}catch(e){setError(e.message)}finally{setBusy(false);lock.current=false}};
+ if(!order)return <>{error?<p className="error">{t(error)}</p>:<StoreSkeleton kind="order"/>}<button onClick={()=>refresh()}><T>{"Actualiser"}</T></button></>;
  const finished=['paid','cancelled'].includes(order.status), paid=order.status==='paid';
  const heading=t(paid?'order.confirmedTitle':finished?'Commande annulée':'Paiement');
  return <section className="customer-page customer-payment bw-order-page" aria-label={heading}>
@@ -265,6 +269,7 @@ function OrderView(){const {t}=useLocale();const reduced=useReducedMotion();cons
       {cards.loading?<p role="status">{t("Chargement des cartes…")}</p>:cards.error?<p className="error" role="alert">{t(cards.error)}</p>:<select aria-label={t("Carte de démonstration")} value={cardId} disabled={busy} onChange={e=>setCardId(e.target.value)}><option value="">{t("Choisir une carte")}</option>{cards.items.map(card=><option key={card.id} value={card.id}>{card.label}</option>)}</select>}</div></>}
      </>}
     <OrderProgress status={order.status}/>
+    {watching&&<p className="bw-auto-refresh-note"><RefreshCw size={14} aria-hidden="true"/>{t('Status refreshes automatically while this page is visible.')}</p>}
     {order.last_error&&<p className="notice">{order.last_error}</p>}
     {error&&<p className="error" role="alert">{t(error)} — {t('order.resume')}</p>}
     <div className="bw-order-address"><MapPin size={21} aria-hidden="true"/><div><h2>{t("Livraison")}</h2><address><strong>{order.shipping.name}</strong><span>{order.shipping.address}</span><span>{order.shipping.postalCode} {order.shipping.city}</span><span>{order.shipping.country}</span></address></div></div>

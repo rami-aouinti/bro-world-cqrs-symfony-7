@@ -1102,5 +1102,6 @@
   "Preview invoice": "Aperçu de la facture",
   "If the PDF is not displayed, use the download button.": "Si le PDF ne s’affiche pas, utilisez le bouton de téléchargement.",
   "No saved entries": "Aucune entrée enregistrée",
-  "Delete this saved entry?": "Supprimer cette entrée enregistrée ?"
+  "Delete this saved entry?": "Supprimer cette entrée enregistrée ?",
+  "Status refreshes automatically while this page is visible.": "Le statut s’actualise automatiquement tant que cette page est visible."
 }

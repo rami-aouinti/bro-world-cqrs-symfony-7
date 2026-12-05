@@ -8,6 +8,7 @@ import {Link} from 'react-router-dom';
 import {useLocale} from '../shared/locale';
 import {call} from './commerce';
 import {Modal} from '../shared/components/Modal';
+import {useVisibleRefresh} from '../shared/hooks/useVisibleRefresh';
 
 const endpoint = '/api/billing/invoices';
 
@@ -37,6 +38,13 @@ export function AccountInvoices({embedded=false}) {
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
   }, [before, revision]);
+
+  const watching=Boolean(page?.items.some(invoice=>!invoice.documentReady)&&!error&&!preview&&downloading===null&&emailing===null);
+  useVisibleRefresh(watching,async signal=>{
+    const path=before?endpoint+'?'+new URLSearchParams({before}):endpoint;
+    const data=await call(path,{signal});
+    if(!signal.aborted)setPage(data);
+  },20000);
 
   function load(cursor) {
     setPage(null);
@@ -84,6 +92,7 @@ export function AccountInvoices({embedded=false}) {
       <div className="bw-account-heading"><span className="bw-account-symbol"><ReceiptText size={24}/></span><div><h2 id="account-invoices-title">{t('account.invoices')}</h2><p>{t('invoice.subtitle')}</p></div></div>
       <IconButton icon={RefreshCw} label={t('invoice.refresh')} loading={!page && !error} disabled={downloading !== null || emailing !== null} onClick={() => load(before)}/>
     </div>
+    {watching&&<p className="bw-auto-refresh-note"><RefreshCw size={14} aria-hidden="true"/>{t('Status refreshes automatically while this page is visible.')}</p>}
     {!page && !error && <StoreSkeleton kind="rows"/>}
     {error && <p className="error" role="alert">{t('invoice.loadError')}</p>}
     {downloadError && <p className="error" role="alert">{t(downloadError)}</p>}
