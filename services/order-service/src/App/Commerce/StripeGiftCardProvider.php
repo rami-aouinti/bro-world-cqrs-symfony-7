@@ -35,6 +35,18 @@ final class StripeGiftCardProvider
         return ['reference'=>$session['id'],'url'=>$session['url']];
     }
 
+    public function resume(string $reference,string $purchaseId,int $cents): array
+    {
+        if (!$this->enabled() || !preg_match('/^cs_live_[a-zA-Z0-9_]+$/D',$reference)) throw new \DomainException('Gift card payment unavailable');
+        $session=$this->request('/checkout/sessions/'.rawurlencode($reference));
+        $this->assertBinding($session,$purchaseId,$cents);
+        if ($session['id']!==$reference) throw new \DomainException('Payment reference mismatch');
+        if (($session['status']??null)==='complete') return ['status'=>'payment_completed'];
+        if (($session['status']??null)!=='open') return ['status'=>'payment_expired'];
+        if (!is_string($session['url']??null)||!str_starts_with($session['url'],'https://checkout.stripe.com/')) throw new \RuntimeException('Invalid checkout URL');
+        return ['url'=>$session['url'],'status'=>'pending_payment'];
+    }
+
     public function status(string $reference,string $purchaseId,int $cents): array
     {
         if (!$this->enabled() || !preg_match('/^cs_live_[a-zA-Z0-9_]+$/D',$reference)) throw new \DomainException('Gift card payment unavailable');
