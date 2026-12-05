@@ -18,40 +18,65 @@ const CART='bro-world-cart-v1';
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem(CART)||'[]');return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&Number.isInteger(x.quantity)&&x.quantity>0&&x.quantity<=99&&['EUR','USD','GBP'].includes(x.currency)).slice(0,10):[]}catch{return []}};
 export function CommerceProvider({children}){
  const [cart,setCart]=useState(readCart);
- useEffect(()=>{try{localStorage.setItem(CART,JSON.stringify(cart))}catch{}},[cart]);
  const auth=useShopAuth();
+ const [sync,setSync]=useState({phase:'loading',account:null}),[revision,setRevision]=useState(0);
  const syncState=useRef(null);
- // Do not upload a pre-login local cart or another account's cart automatically.
- useEffect(()=>{syncState.current=null;if(!auth.ready||!auth.account)return;let alive=true;const c=new AbortController();const account=auth.account;
-  callForAccount(account,'/api/cart/me',{signal:c.signal}).then(row=>{if(alive)syncState.current={account,version:row.version,baseline:JSON.stringify(cart.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id))),pending:Promise.resolve()}}).catch(()=>{});
+ const retry=()=>setRevision(v=>v+1);
+ useEffect(()=>{if(auth.ready&&!auth.account&&sync.phase==='guest')try{localStorage.setItem(CART,JSON.stringify(cart))}catch{}},[cart,auth.ready,auth.account,sync.phase]);
+ useEffect(()=>{
+  syncState.current=null;
+  if(!auth.ready)return;
+  if(!auth.account){setCart(readCart());setSync({phase:'guest',account:null});return}
+  let alive=true;const c=new AbortController(),account=auth.account;
+  setSync({phase:'loading',account});setCart([]);
+  (async()=>{
+   try{
+    const row=await callForAccount(account,'/api/cart/me',{signal:c.signal});
+    const products=await Promise.all(row.items.map(async item=>{
+     const product=await api('/api/catalog/public/products/'+encodeURIComponent(item.id),{signal:c.signal});
+     if(!product||product.id!==item.id||!['EUR','USD','GBP'].includes(product.currency)||!Number.isFinite(Number(product.cents)))throw new Error('Cart product unavailable');
+     return {id:item.id,quantity:item.quantity,name:product.name,cents:Number(product.cents),currency:product.currency,thumbnail:product.thumbnail};
+    }));
+    if(!alive)return;
+    const baseline=JSON.stringify(row.items.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id)));
+    syncState.current={account,version:row.version,baseline,pending:Promise.resolve(),blocked:false};
+    setCart(products);setSync({phase:'ready',account});
+   }catch(e){if(alive)setSync({phase:'error',account,message:e.message})}
+  })();
   return()=>{alive=false;c.abort();syncState.current=null};
- },[auth.ready,auth.account]);
- useEffect(()=>{const s=syncState.current;if(!s||s.account!==auth.account)return;
-  const items=cart.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id));const key=JSON.stringify(items);if(s.baseline===key)return;
-  const timer=setTimeout(()=>{s.pending=s.pending.then(async()=>{if(syncState.current!==s)return;try{const row=await callForAccount(s.account,'/api/cart/me',{method:'PUT',body:{items,version:s.version}});s.version=row.version;s.baseline=key}catch{if(syncState.current===s)syncState.current=null}})},350);return()=>clearTimeout(timer);
- },[cart,auth.account]);
-
- const add=(p,count=1)=>setCart(old=>{
+ },[auth.ready,auth.account,revision]);
+ useEffect(()=>{
+  const state=syncState.current;if(!state||state.blocked||state.account!==auth.account||sync.phase!=='ready')return;
+  const items=cart.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id)),key=JSON.stringify(items);
+  const timer=setTimeout(()=>{state.pending=state.pending.then(async()=>{
+   if(syncState.current!==state||state.blocked||state.baseline===key)return;
+   try{const row=await callForAccount(state.account,'/api/cart/me',{method:'PUT',body:{items,version:state.version}});if(syncState.current===state){state.version=row.version;state.baseline=key}}
+   catch(e){if(syncState.current===state){state.blocked=true;setSync({phase:e.status===409?'conflict':'error',account:state.account,message:e.message})}}
+  })},350);
+  return()=>clearTimeout(timer);
+ },[cart,auth.account,sync.phase]);
+ const editable=auth.ready&&sync.account===auth.account&&['guest','ready'].includes(sync.phase);
+ const add=(p,count=1)=>{if(!editable)return;setCart(old=>{
   if(!Number.isInteger(count)||count<1||count>99||old.some(x=>x.currency!==p.currency))return old;
   const exists=old.find(x=>x.id===p.id);
   if(exists)return exists.quantity+count>99?old:old.map(x=>x.id===p.id?{...x,quantity:x.quantity+count}:x);
   if(old.length>=10)return old;
   return [...old,{id:p.id,name:p.name,cents:Number(p.cents),currency:p.currency,thumbnail:p.thumbnail,quantity:count}];
- });
- const quantity=(id,q)=>setCart(old=>old.map(x=>x.id===id?{...x,quantity:Math.max(1,Math.min(99,q||1))}:x));
- const remove=id=>setCart(old=>old.filter(x=>x.id!==id));
+ });};
+ const quantity=(id,q)=>editable&&setCart(old=>old.map(x=>x.id===id?{...x,quantity:Math.max(1,Math.min(99,q||1))}:x));
+ const remove=id=>editable&&setCart(old=>old.filter(x=>x.id!==id));
  const clearPurchased=items=>setCart(old=>old.map(x=>({...x,quantity:x.quantity-(items.find(y=>y.id===x.id)?.quantity||0)})).filter(x=>x.quantity>0));
- return <CartContext.Provider value={{cart,add,quantity,remove,clearPurchased}}>{children}</CartContext.Provider>;
+ return <CartContext.Provider value={{cart:sync.account===auth.account?cart:[],add,quantity,remove,clearPurchased,editable,sync,retry}}>{children}</CartContext.Provider>;
 }
 export function CartLink(){const {t}=useLocale();const {cart}=useContext(CartContext);const count=cart.reduce((n,x)=>n+x.quantity,0);return <Link className="store-icon cart-icon" to="/cart" aria-label={t('Panier')+' ('+t('cart.items',{count})+')'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg>{count>0&&<span className="cart-count">{count}</span>}</Link>}
 export function AddToCart({product}){
- const {t}=useLocale(),{cart,add}=useContext(CartContext);
+ const {t}=useLocale(),{cart,add,editable}=useContext(CartContext);
  const [requested,setRequested]=useState(1);
  const exists=cart.find(x=>x.id===product.id);
  const incompatible=cart.some(x=>x.currency!==product.currency);
  const remaining=99-(exists?.quantity||0);
  const full=(!exists&&cart.length>=10)||remaining<=0;
- const disabled=incompatible||full;
+ const disabled=!editable||incompatible||full;
  const count=Math.max(1,Math.min(remaining,requested));
  const change=value=>{if(Number.isFinite(value))setRequested(Math.max(1,Math.min(remaining,Math.trunc(value))))};
  return <div className="product-cart-box">
@@ -90,7 +115,8 @@ function CartThumbnail({item}){
  return <div className="customer-cart-photo">{safe&&!failed?<img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<Package aria-hidden="true"/>}</div>
 }
 export function Cart(){
- const {t}=useLocale();const {cart,quantity,remove}=useContext(CartContext);const auth=useShopAuth();const quote=useCartQuote(cart,'',auth.ready&&auth.authenticated);
+ const {t}=useLocale();const {cart,quantity,remove,editable,sync,retry}=useContext(CartContext);const auth=useShopAuth();const quote=useCartQuote(cart,'',auth.ready&&auth.authenticated);
+ if(!editable)return <section className="customer-page customer-cart"><div className="card"><p role="status">{t(sync.phase==='conflict'?'Cart changed on another device. Reload the server cart.':sync.phase==='error'?'Cart synchronization unavailable. Reload the server cart.':'Loading cart…')}</p>{['conflict','error'].includes(sync.phase)&&<button type="button" onClick={retry}>{t('Reload server cart')}</button>}</div></section>;
  return <section className="customer-page customer-cart" aria-label={t("Mon panier")}>
  {!cart.length?<div className="card customer-empty"><ShoppingBag aria-hidden="true"/><h2><T>{"Votre panier est vide."}</T></h2><Link className="btn" to="/catalog"><T>{"Découvrir le catalogue"}</T></Link></div>:<div className="commerce-layout customer-cart-layout"><section className="customer-cart-list" aria-label={t("Panier")}>{cart.map(x=><article className="card customer-cart-item" key={x.id}><Link to={'/products/'+x.id} aria-label={x.name}><CartThumbnail key={x.thumbnail} item={x}/></Link><div className="customer-cart-info"><Link to={'/products/'+x.id}><h2>{x.name}</h2></Link><p className="muted">{money(x)} / {t('unité')}</p><div className="customer-cart-actions"><div className="customer-quantity"><button type="button" className="secondary" disabled={x.quantity<=1} aria-label={t("Quantité")+' −'} onClick={()=>quantity(x.id,x.quantity-1)}><Minus size={16}/></button><input type="number" aria-label={t("Quantité")+' — '+x.name} min="1" max="99" step="1" value={x.quantity} onChange={e=>quantity(x.id,Math.trunc(Number(e.target.value)))}/><button type="button" className="secondary" disabled={x.quantity>=99} aria-label={t("Quantité")+' +'} onClick={()=>quantity(x.id,x.quantity+1)}><Plus size={16}/></button></div><button type="button" className="secondary customer-remove" onClick={()=>remove(x.id)}><Trash2 size={16}/><T>{"Supprimer"}</T></button></div></div><strong className="customer-cart-price">{money({...x,cents:Number(x.cents)*x.quantity})}</strong></article>)}</section><aside className="customer-cart-summary"><QuotedSummary items={cart} quote={quote}/><CartCampaigns/><Link className="btn checkout-btn" to="/checkout"><T>{"Passer à la caisse →"}</T></Link><p className="muted"><T>{"Prix définitifs vérifiés par le serveur avant paiement."}</T></p></aside></div>}
  </section>
