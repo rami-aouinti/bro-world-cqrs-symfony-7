@@ -49,7 +49,7 @@ final readonly class GiftCardPurchase
     public function read(string $id,string $owner): array
     {
         if (!Uuid::isValid($id)) throw new \InvalidArgumentException('Invalid purchase ID');
-        $row = $this->db->fetchAssociative('SELECT id,amount_cents,currency,status,created_at FROM gift_card_purchases WHERE id=? AND owner_hash=?',[strtolower($id),$owner]);
+        $row = $this->db->fetchAssociative('SELECT id,amount_cents,currency,status,created_at,payment_provider FROM gift_card_purchases WHERE id=? AND owner_hash=?',[strtolower($id),$owner]);
         if (!$row) return [];
         $row['amount_cents'] = (int)$row['amount_cents'];
         return $row;
