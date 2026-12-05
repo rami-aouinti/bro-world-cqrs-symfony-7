@@ -1,9 +1,12 @@
 import {useEffect,useState} from 'react';
 import {api} from '../shared/api';
-import {T} from '../shared/locale';
+import {useLocale} from '../shared/locale';
+import {Tag,Info} from 'lucide-react';
+import {CampaignCard} from './home/CampaignCard';
+import './account-experience.css';
 
 export function CartCampaigns(){
- const [items,setItems]=useState([]);
+ const {t}=useLocale(),[items,setItems]=useState([]);
  useEffect(()=>{
   const controller=new AbortController();
   api('/api/marketing/public/campaigns',{signal:controller.signal})
@@ -12,5 +15,5 @@ export function CartCampaigns(){
   return()=>controller.abort();
  },[]);
  if(!items.length)return null;
- return <section className="card"><h2><T>{"campaigns.active"}</T></h2><ul>{items.map(item=><li key={item.id}>{item.name}</li>)}</ul><p className="muted"><T>{"campaigns.checkoutRules"}</T></p></section>;
+ return <section className="card bw-cart-campaigns"><div className="bw-cart-campaign-heading"><span className="bw-account-symbol"><Tag size={20}/></span><h2>{t('campaigns.active')}</h2><span className="bw-campaign-count">{items.length}</span></div><div className="bw-cart-campaign-list">{items.map(item=><CampaignCard key={item.id} campaign={item}/>)}</div><p className="bw-cart-campaign-note"><Info size={16}/><span>{t('campaigns.checkoutRules')}</span></p></section>;
 }
