@@ -20,7 +20,7 @@ final readonly class JobStore
             }
             $window=null;
             if($operation==='products.delta'){
-                if(!$db->fetchOne('SELECT id FROM integration_connections WHERE id=? AND enabled=1',[$connection]))throw new \InvalidArgumentException('Enable connection before delta sync');
+                if(!$db->fetchOne('SELECT id FROM integration_connections WHERE id=? AND enabled=1 AND connector=\'shopware\'',[$connection]))throw new \InvalidArgumentException('Enable connection before delta sync');
                 if($db->fetchOne("SELECT id FROM integration_jobs WHERE connection_id=? AND operation IN ('products.stage','products.delta') AND status IN ('queued','running') LIMIT 1",[$connection]))throw new \DomainException('Synchronization already active');
                 $baseline=$db->fetchOne("SELECT MAX(CASE WHEN j.operation='products.delta' THEN j.delta_until ELSE j.created_at END) FROM integration_jobs j JOIN integration_checkpoints k ON k.job_id=j.id WHERE j.connection_id=? AND j.operation IN ('products.stage','products.delta') AND j.status='succeeded' AND k.completed=1 AND k.invalid_count=0",[$connection]);
                 if(!$baseline)throw new \InvalidArgumentException('Successful full staging baseline required');

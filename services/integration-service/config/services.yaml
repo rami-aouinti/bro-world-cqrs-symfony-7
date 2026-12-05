@@ -56,3 +56,10 @@ services:
         tags: ['controller.service_arguments']
     UI\Http\Rest\Controller\IntegrationOverviewController:
         tags: ['controller.service_arguments']
+    App\Integration\Infrastructure\Connector\ExternalJsonClient: ~
+    App\Integration\Infrastructure\Connector\AdditionalProductReaders: ~
+    App\Integration\Application\ConnectorProductReader: ~
+    App\Integration\Application\ScheduleStore: ~
+    UI\Console\ScheduleCommand: ~
+    UI\Http\Rest\Controller\ScheduleController:
+        tags: ['controller.service_arguments']

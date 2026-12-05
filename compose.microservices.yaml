@@ -974,6 +974,14 @@ services:
       integration-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
+  integration-scheduler:
+    profiles: [integration]
+    image: bro-world/integration-service:local
+    environment: *integration-env
+    command: ["sh", "-ec", "while true; do php bin/console integration:schedules:tick --no-interaction; sleep 60; done"]
+    depends_on:
+      integration-service: {condition: service_healthy}
+    restart: unless-stopped
   integration-migrate:
     image: bro-world/integration-service:local
     profiles: [integration-maintenance]
