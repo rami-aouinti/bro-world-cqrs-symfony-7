@@ -69,14 +69,20 @@ final readonly class MixedRefundOrchestrator
                 $this->db->update('gift_cards',['balance_cents'=>$balance,'status'=>'active'],['id'=>$card['id']]);
                 $this->db->insert('gift_card_operations',['id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'mixed-gift-refund:'.$operationId)->toString(),'card_id'=>$card['id'],'kind'=>'refund','cents'=>$gift,'balance_after'=>$balance,'created_at'=>gmdate('Y-m-d H:i:s')]);
             }
-            $this->save($operationId,['status'=>'completed']);
-            $row['status']='completed';
+            $version=1+(int)$this->db->fetchOne('SELECT COALESCE(MAX(version),0) FROM order_mixed_refunds WHERE order_id=?',[$orderId]);
+            $this->save($operationId,['status'=>'completed','version'=>$version]);
+            $row['status']='completed';$row['version']=$version;
             return $this->result($row);
         });
     }
 
     private function result(array $row):array
     {
-        return ['order_id'=>$row['order_id'],'operation_id'=>$row['operation_id'],'status'=>$row['status'],'refunded_cents'=>(int)$row['requested_cents'],'external_cents'=>(int)$row['external_cents'],'gift_cents'=>(int)$row['gift_cents'],'currency'=>$row['currency']];
+        $version=(int)($row['version']??0);
+        if($version<1)throw new \DomainException('Refund confirmation requires reconciliation');
+        $total=(int)$this->db->fetchOne("SELECT COALESCE(SUM(requested_cents),0) FROM order_mixed_refunds WHERE order_id=? AND status='completed' AND version<=?",[$row['order_id'],$version]);
+        $gross=(int)$this->db->fetchOne('SELECT gross_cents FROM order_tender_allocations WHERE order_id=?',[$row['order_id']]);
+        if($total<(int)$row['requested_cents']||$total>$gross)throw new \DomainException('Refund totals inconsistent');
+        return ['order_id'=>$row['order_id'],'operation_id'=>$row['operation_id'],'status'=>$total===$gross?'refunded':'partially_refunded','refunded_cents'=>$total,'operation_cents'=>(int)$row['requested_cents'],'external_cents'=>(int)$row['external_cents'],'gift_cents'=>(int)$row['gift_cents'],'currency'=>$row['currency'],'version'=>$version];
     }
 }
