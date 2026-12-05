@@ -1103,5 +1103,21 @@
   "If the PDF is not displayed, use the download button.": "Wenn die PDF nicht angezeigt wird, nutzen Sie die Download-Schaltfläche.",
   "No saved entries": "Keine gespeicherten Einträge",
   "Delete this saved entry?": "Diesen gespeicherten Eintrag löschen?",
-  "Status refreshes automatically while this page is visible.": "Der Status wird automatisch aktualisiert, solange diese Seite sichtbar ist."
+  "Status refreshes automatically while this page is visible.": "Der Status wird automatisch aktualisiert, solange diese Seite sichtbar ist.",
+  "Gift Cards": "Geschenkgutscheine",
+  "Personalize a gift for someone special.": "Gestalten Sie ein Geschenk für einen besonderen Menschen.",
+  "Choose amount": "Betrag auswählen",
+  "Choose design": "Design auswählen",
+  "Sender": "Absender",
+  "Recipient": "Empfänger",
+  "Personal message": "Persönliche Nachricht",
+  "Classic": "Klassisch",
+  "Premium": "Premium",
+  "Birthday": "Geburtstag",
+  "Christmas": "Weihnachten",
+  "Gift card purchases are not available yet.": "Geschenkgutscheine können noch nicht gekauft werden.",
+  "Apply your discount code at checkout.": "Lösen Sie Ihren Rabattcode an der Kasse ein.",
+  "Sale": "Sale",
+  "Brands": "Marken",
+  "Add to cart": "In den Warenkorb"
 }
