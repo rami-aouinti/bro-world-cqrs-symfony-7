@@ -1,0 +1,3 @@
+# Section properties
+
+In Arrange blocks, open the settings icon of a section. Choose gap, padding, background, border, alignment, device visibility and a compatible column ratio. All properties use allowlisted tokens, preserved by Tiptap and the sanitized storefront renderer. Existing sections default to their previous presentation. Mobile-only and desktop-only content is still delivered in HTML; visibility is presentation, not authorization. Undo/redo in the organizer includes property changes. Column count changes, nested drag and drop and persistent templates are not part of this lot. Rebuild admin and shop; no migration. Test with node --test tests/cms-section-properties.test.js in frontends.
