@@ -1130,5 +1130,14 @@
   "homepage.section.best_sellers": "الأكثر مبيعًا",
   "homepage.section.favorites": "مستوحى من المفضلة",
   "homepage.section.comparisons": "بناءً على المقارنات",
-  "homepage.section.recent": "شوهد مؤخرًا"
+  "homepage.section.recent": "شوهد مؤخرًا",
+  "invoice.subtitle": "نزّل مستندات الفوترة وأدرها.",
+  "invoice.viewOrders": "عرض طلباتي",
+  "invoice.ready": "ملف PDF متاح",
+  "profile.changePhoto": "تغيير الصورة",
+  "profile.photoHint": "JPEG أو PNG أو WebP · حتى 500 كيلوبايت. احفظ ملفك الشخصي لتطبيق التغييرات.",
+  "loyalty.points": "نقاط",
+  "loyalty.historySubtitle": "تابع النقاط المكتسبة والتعديلات.",
+  "loyalty.earned": "النقاط المكتسبة",
+  "loyalty.adjustment": "تعديل النقاط"
 }
