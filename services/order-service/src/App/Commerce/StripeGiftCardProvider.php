@@ -88,7 +88,7 @@ final class StripeGiftCardProvider
     }
 
     /** Internal primitive: caller must persist the operation and retry deadline before calling. */
-    public function refundOrder(string $reference,string $orderId,int $captured,int $refund,string $operationId):array
+    public function refundOrder(string $reference,string $orderId,int $captured,int $refund,string $operationId,?string $refundReference=null):array
     {
         if(!$this->enabled()||getenv('ORDER_EXTERNAL_REFUND_ENABLED')!=='1'||!preg_match('/^cs_live_[a-zA-Z0-9_]+$/D',$reference)||!\Ramsey\Uuid\Uuid::isValid($orderId)||!\Ramsey\Uuid\Uuid::isValid($operationId)||$refund<1||$refund>$captured)throw new \DomainException('External refund unavailable');
         $session=$this->request('/checkout/sessions/'.rawurlencode($reference));
@@ -101,6 +101,12 @@ final class StripeGiftCardProvider
         if(($payment['id']??null)!==$intent||($payment['livemode']??null)!==true||($payment['status']??null)!=='succeeded'||($payment['amount_received']??null)!==$captured||($payment['currency']??null)!=='eur'||!is_array($charge)||($charge['payment_intent']??null)!==$intent||($charge['amount_captured']??null)!==$captured||($charge['currency']??null)!=='eur'||($charge['livemode']??null)!==true||($charge['disputed']??null)!==false||($charge['captured']??null)!==true)throw new \DomainException('Refund capture mismatch');
         $id=$charge['id']??null;
         if(!is_string($id)||!preg_match('/^ch_[a-zA-Z0-9]+$/D',$id))throw new \DomainException('Invalid charge');
+        if($refundReference!==null){
+            if(!preg_match('/^re_[a-zA-Z0-9]+$/D',$refundReference))throw new \DomainException('Invalid refund reference');
+            $result=$this->request('/refunds/'.rawurlencode($refundReference));
+            if(($result['id']??null)!==$refundReference)throw new \DomainException('Refund reference mismatch');
+            return $this->assertRefund($result,$id,$refund,$operationId,$orderId);
+        }
         $result=$this->request('/refunds',['charge'=>$id,'amount'=>$refund,'metadata'=>['order_id'=>$orderId,'operation_id'=>$operationId]],'shop-refund-'.$operationId);
         return $this->assertRefund($result,$id,$refund,$operationId,$orderId);
     }
