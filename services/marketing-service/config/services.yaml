@@ -44,3 +44,8 @@ services:
     UI\Cli\Command\NewsletterPrepareCommand: ~
     UI\Http\Rest\Controller\NewsletterAudienceController:
         tags: ['controller.service_arguments']
+
+    App\Marketing\Infrastructure\NewsletterDelivery: ~
+    UI\Cli\Command\NewsletterDeliveryCommand: ~
+    UI\Http\Rest\Controller\NewsletterDeliveryController:
+        tags: ['controller.service_arguments']

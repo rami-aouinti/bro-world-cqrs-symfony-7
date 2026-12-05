@@ -26,9 +26,9 @@ final readonly class Queue {
    $this->db->executeStatement("UPDATE notifications SET status='processing',attempts=attempts+1,lease_token=?,lease_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 90 SECOND) WHERE id=?",[$token,$row['id']]);$this->event($row['id'],'processing');$row['lease_token']=$token;$row['attempts']=(int)$row['attempts']+1;return $row;
   });
  }
- public function finish(array $job,bool $success):void{
-  $this->db->transactional(function()use($job,$success){
-   $status=$success?'sent':($job['attempts']>=5?'failed':'queued');
+ public function finish(array $job,bool $success,bool $cancelled=false):void{
+  $this->db->transactional(function()use($job,$success,$cancelled){
+   $status=$cancelled?'failed':($success?'sent':($job['attempts']>=5?'failed':'queued'));
    $terminal=$status!=='queued';$delay=min(300,10*(2**($job['attempts']-1)));
    $sql="UPDATE notifications SET status=?,lease_token=NULL,lease_until=NULL,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL ".$delay." SECOND)".($terminal?',completed_at=UTC_TIMESTAMP(6),payload=JSON_OBJECT()':'')." WHERE id=? AND lease_token=? AND status='processing'";
    if($this->db->executeStatement($sql,[$status,$job['id'],$job['lease_token']]))$this->event($job['id'],$status==='queued'?'retry_scheduled':$status);

@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+namespace App\Marketing\Infrastructure;
+use App\Marketing\Domain\NewsletterToken;
+use Doctrine\DBAL\Connection;
+
+final readonly class NewsletterDelivery {
+ public function __construct(private Connection $db,private NewsletterAudience $audience){}
+ public function eligible(string $id,string $recipient):bool {
+  if(getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')throw new \RuntimeException('Delivery disabled');
+  return (bool)$this->db->fetchOne("SELECT 1 FROM newsletter_deliveries d JOIN newsletter_mail_plans p ON p.id=d.plan_id JOIN newsletter_subscriptions s ON s.id=d.subscription_id WHERE d.id=? AND d.status IN ('prepared','queued') AND p.status='prepared' AND s.status='confirmed' AND s.token_nonce=d.consent_nonce AND s.email=? AND s.locale=JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.locale'))",[$id,$recipient]);
+ }
+ private function request(string $url,string $method,array $body,array $headers):array {
+  $c=curl_init($url);$opts=[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>8,CURLOPT_FOLLOWLOCATION=>false];
+  if($method!=='GET')$opts[CURLOPT_POSTFIELDS]=json_encode($body,JSON_THROW_ON_ERROR);
+  curl_setopt_array($c,$opts);
+  try{$raw=curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);if(!is_string($raw)||$status<200||$status>=300)throw new \RuntimeException('Notification request failed');return json_decode($raw,true,32,JSON_THROW_ON_ERROR);}finally{curl_close($c);}
+ }
+ private function token():string {
+  $c=curl_init('http://keycloak:8080/realms/bro-world/protocol/openid-connect/token');curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query(['grant_type'=>'client_credentials','client_id'=>'platform-cli','client_secret'=>getenv('PLATFORM_CLI_SECRET')]),CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>8]);
+  try{$raw=curl_exec($c);$token=is_string($raw)?(json_decode($raw,true)['access_token']??null):null;}finally{curl_close($c);}
+  if(!is_string($token))throw new \RuntimeException('Machine authentication unavailable');return $token;
+ }
+ public static function delay(int $attempt):int{return min(3600,30*2**max(0,min(7,$attempt-1)));}
+ public function run():array {
+  $counts=['prepared'=>0,'processed'=>0];
+  if(getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')return $counts;
+  $secret=(string)getenv('MARKETING_NEWSLETTER_TOKEN_SECRET');$origin=rtrim((string)getenv('MARKETING_NEWSLETTER_ORIGIN'),'/');
+  if(strlen($secret)<32||!preg_match('~^https://[a-zA-Z0-9.-]+(?::[0-9]+)?$~D',$origin))throw new \RuntimeException('Newsletter configuration missing');
+  if(!$this->db->fetchOne("SELECT GET_LOCK('newsletter-delivery',0)"))return $counts;
+  try{
+   foreach($this->db->fetchFirstColumn("SELECT id FROM newsletter_mail_plans WHERE status='approved' AND scheduled_at<=UTC_TIMESTAMP() ORDER BY scheduled_at LIMIT 5") as $id)$counts['prepared']+=$this->audience->prepare($id);
+   $rows=$this->db->fetchAllAssociative("SELECT d.*,s.email,p.payload FROM newsletter_deliveries d JOIN newsletter_subscriptions s ON s.id=d.subscription_id JOIN newsletter_mail_plans p ON p.id=d.plan_id WHERE d.next_attempt_at<=UTC_TIMESTAMP() AND ((d.status='prepared' AND p.status='prepared') OR d.status='queued') ORDER BY d.next_attempt_at,d.id LIMIT 20");
+   if($rows){
+    $headers=['Content-Type: application/json','Authorization: Bearer '.$this->token()];
+    foreach($rows as $row){
+     $id=$row['id'];$url='http://notification-service:8080/api/notifications/'.$id;
+     try{
+      if($row['status']==='prepared'){
+       if(!$this->eligible($id,$row['email'])){$this->db->update('newsletter_deliveries',['status'=>'cancelled'],['id'=>$id,'status'=>'prepared']);continue;}
+       $p=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
+       $link=$origin.'/#newsletter-unsubscribe='.NewsletterToken::issue($row['subscription_id'],$row['consent_nonce'],'unsubscribe',$secret);
+       $label=match($p['locale']){'de'=>'Abmelden','fr'=>'Se désinscrire','ar'=>'إلغاء الاشتراك',default=>'Unsubscribe'};
+       $r=$this->request($url,'PUT',['channel'=>'email','recipient'=>$row['email'],'subject'=>$p['subject'],'body'=>$p['body']."\n\n".$label.': '.$link,'newsletter_delivery_id'=>$id],$headers);
+      }else{$r=$this->request($url,'GET',[],$headers);}
+      $status=match($r['status']??null){'sent'=>'sent','failed'=>'failed','cancelled'=>'cancelled','queued','processing'=>'queued',default=>throw new \RuntimeException('Unknown notification status')};
+      $this->db->update('newsletter_deliveries',['status'=>$status,'attempts'=>0,'next_attempt_at'=>gmdate('Y-m-d H:i:s',time()+60)],['id'=>$id,'status'=>$row['status']]);
+     }catch(\Throwable){
+      $attempt=(int)$row['attempts']+1;
+      // Ambiguous handoff remains reconcilable; do not report an unverified SMTP failure.
+      $status=$row['status']==='prepared'&&$attempt>=5?'handoff_unknown':$row['status'];
+      $this->db->update('newsletter_deliveries',['status'=>$status,'attempts'=>$attempt,'next_attempt_at'=>gmdate('Y-m-d H:i:s',time()+self::delay($attempt))],['id'=>$id,'status'=>$row['status']]);
+     }
+     $counts['processed']++;
+    }
+   }
+   $this->db->executeStatement("UPDATE newsletter_mail_plans p SET status='completed' WHERE p.status='prepared' AND NOT EXISTS (SELECT 1 FROM newsletter_deliveries d WHERE d.plan_id=p.id AND d.status IN ('prepared','queued','handoff_unknown'))");
+   return $counts;
+  }finally{$this->db->fetchOne("SELECT RELEASE_LOCK('newsletter-delivery')");}
+ }
+}

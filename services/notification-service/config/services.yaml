@@ -21,6 +21,7 @@ services:
             $url: '%env(NOTIFICATION_MERCURE_URL)%'
             $secret: '%env(NOTIFICATION_MERCURE_PUBLISHER_KEY)%'
     App\Notification\Infrastructure\Worker: ~
+    App\Notification\Infrastructure\NewsletterConsentCheck: ~
     App\Notification\Infrastructure\ConsumeCommand: ~
     UI\Http\Rest\Controller\NotificationController:
         tags: ['controller.service_arguments']
