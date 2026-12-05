@@ -1,0 +1,7 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\Integration\Application\ConnectorRegistry: ~
+    UI\Http\Rest\Controller\ConnectorController:
+        tags: ['controller.service_arguments']

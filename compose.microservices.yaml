@@ -888,6 +888,61 @@ services:
     depends_on:
       mysql-fraud: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
+  mysql-integration:
+    profiles: [integration]
+    image: mysql:8.0.33
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${INTEGRATION_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: integration_db
+      MYSQL_USER: integration_app
+      MYSQL_PASSWORD: ${INTEGRATION_DB_PASSWORD:-}
+    volumes: [mysql-integration-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  integration-service:
+    profiles: [integration]
+    image: bro-world/integration-service:local
+    build:
+      <<: *build
+      args: {SERVICE: integration}
+    environment: &integration-env
+      COMMERCE_INTERNAL_SECRET: ${COMMERCE_INTERNAL_SECRET:-}
+      SERVICE_NAME: integration-service
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${INTEGRATION_APP_SECRET:-}
+      DATABASE_HOST: mysql-integration
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: integration_db
+      DATABASE_USER: integration_app
+      DATABASE_PASSWORD: ${INTEGRATION_DB_PASSWORD:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8081/realms/bro-world}
+      OIDC_AUDIENCE: bro-world-api
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/bro-world/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: user-api
+      OIDC_CLIENT_SECRET: ${USER_OIDC_SECRET:?set secret}
+      OIDC_ALLOW_HTTP: "1"
+      MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
+    depends_on:
+      mysql-integration: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  integration-migrate:
+    image: bro-world/integration-service:local
+    profiles: [integration-maintenance]
+    environment: *integration-env
+    depends_on:
+      mysql-integration: {condition: service_healthy}
+    command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction"]
   mysql-procurement:
     profiles: [procurement]
     image: mysql:8.0.33
@@ -1693,6 +1748,7 @@ services:
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
 volumes:
+  mysql-integration-data:
   mysql-homepage-data:
   mysql-billing-data:
   mysql-reporting-data:

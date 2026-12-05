@@ -224,6 +224,16 @@ services:
         paths: [/api/procurement]
         methods: [GET, PUT, PATCH]
         strip_path: false
+  - name: integration-service
+    url: http://integration-service:8080
+    connect_timeout: 3000
+    read_timeout: 10000
+    retries: 0
+    routes:
+      - name: integration-api
+        paths: [/api/integration]
+        methods: [GET]
+        strip_path: false
 plugins:
   - name: correlation-id
     config:
