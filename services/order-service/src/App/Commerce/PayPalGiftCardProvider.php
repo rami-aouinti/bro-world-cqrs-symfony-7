@@ -22,11 +22,22 @@ final class PayPalGiftCardProvider
     {
         $this->assertEnabled();
         if(!\Ramsey\Uuid\Uuid::isValid($purchaseId)||!in_array($cents,GiftCardLedger::AMOUNTS,true))throw new \InvalidArgumentException('Invalid gift card purchase');
+        return $this->create($purchaseId,$cents,false);
+    }
+    public function startOrder(string $orderId,int $cents):array
+    {
+        $this->assertEnabled();
+        if(getenv('ORDER_REAL_PAYPAL_ENABLED')!=='1'||!\Ramsey\Uuid\Uuid::isValid($orderId)||$cents<1||$cents>99999999)throw new \DomainException('Real PayPal order unavailable');
+        return $this->create($orderId,$cents,true);
+    }
+    private function create(string $purchaseId,int $cents,bool $physical):array
+    {
+        $return=$physical?'/orders/'.$purchaseId:'/gift-cards?purchase='.$purchaseId;
         $order=$this->request('/v2/checkout/orders','POST',[
             'intent'=>'CAPTURE',
             'purchase_units'=>[['reference_id'=>$purchaseId,'custom_id'=>$purchaseId,'amount'=>['currency_code'=>'EUR','value'=>$this->amount($cents)]]],
-            'payment_source'=>['paypal'=>['experience_context'=>['shipping_preference'=>'NO_SHIPPING','user_action'=>'PAY_NOW','return_url'=>$this->origin().'/gift-cards?purchase='.$purchaseId,'cancel_url'=>$this->origin().'/gift-cards?purchase='.$purchaseId.'&cancelled=1']]],
-        ],$this->requestId($purchaseId,'create'));
+            'payment_source'=>['paypal'=>['experience_context'=>['shipping_preference'=>'NO_SHIPPING','user_action'=>'PAY_NOW','return_url'=>$this->origin().$return,'cancel_url'=>$this->origin().$return.($physical?'?':'&').'cancelled=1']]],
+        ],$this->requestId($purchaseId,$physical?'order-create':'create'));
         if(!is_string($order['id']??null))throw new \RuntimeException('PayPal order missing');
         // Fetch the canonical representation, not the abbreviated create response.
         return $this->resume($order['id'],$purchaseId,$cents)+['reference'=>$order['id']];
@@ -40,7 +51,7 @@ final class PayPalGiftCardProvider
             $url=$link['href']??null;
             if(in_array($link['rel']??null,['approve','payer-action'],true)&&is_string($url)){
                 $p=parse_url($url);
-                if(($p['scheme']??null)==='https'&&($p['host']??null)==='www.paypal.com'&&!isset($p['user'],$p['pass'])&&!isset($p['port']))return ['url'=>$url,'status'=>'pending_payment'];
+                if(($p['scheme']??null)==='https'&&($p['host']??null)==='www.paypal.com'&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['port']))return ['url'=>$url,'status'=>'pending_payment'];
             }
         }
         throw new \RuntimeException('PayPal approval URL unavailable');
