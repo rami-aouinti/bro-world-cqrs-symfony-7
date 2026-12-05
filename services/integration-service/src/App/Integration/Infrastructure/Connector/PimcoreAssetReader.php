@@ -17,7 +17,7 @@ final readonly class PimcoreAssetReader
         $path=self::path($origin,$value);
         $pin=$this->policy->resolve($origin);
         $data='';$curl=curl_init($origin.$path);
-        curl_setopt_array($curl,[CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>10,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_RESOLVE=>[$pin],CURLOPT_PROXY=>'',CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$data):int{if(strlen($data)+strlen($chunk)>750000)return 0;$data.=$chunk;return strlen($chunk);}]);
+        curl_setopt_array($curl,[CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>10,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>$this->policy->protocol($origin),CURLOPT_RESOLVE=>[$pin],CURLOPT_PROXY=>'',CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$data):int{if(strlen($data)+strlen($chunk)>750000)return 0;$data.=$chunk;return strlen($chunk);}]);
         try{
             if(curl_exec($curl)===false||curl_getinfo($curl,CURLINFO_RESPONSE_CODE)!==200)throw new \RuntimeException('Pimcore asset retrieval failed');
             $info=@getimagesizefromstring($data);$mime=(new \finfo(FILEINFO_MIME_TYPE))->buffer($data);

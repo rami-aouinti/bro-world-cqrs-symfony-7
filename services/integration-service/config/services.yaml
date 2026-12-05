@@ -11,6 +11,7 @@ services:
     App\Integration\Infrastructure\Security\EndpointPolicy:
         arguments:
             $allowedHosts: '%env(INTEGRATION_ALLOWED_HOSTS)%'
+            $sandboxToken: '%env(default::SANDBOX_TOKEN)%'
     App\Integration\Infrastructure\Connector\ShopwareConnectionTester: ~
     App\Integration\Application\ConnectionManager: ~
     UI\Http\Rest\Controller\ConnectionController:
@@ -94,3 +95,7 @@ services:
         arguments:
             $token: '%env(default::SANDBOX_TOKEN)%'
         tags: ['controller.service_arguments']
+
+    UI\Console\SandboxSeedCommand:
+        arguments:
+            $token: '%env(default::SANDBOX_TOKEN)%'

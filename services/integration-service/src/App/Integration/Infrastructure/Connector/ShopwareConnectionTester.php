@@ -19,7 +19,7 @@ final readonly class ShopwareConnectionTester implements ConnectionTester
             CURLOPT_POSTFIELDS=>json_encode(['grant_type'=>'client_credentials','client_id'=>$credentials['client_id'],'client_secret'=>$credentials['client_secret']],JSON_THROW_ON_ERROR),
             CURLOPT_HTTPHEADER=>['Content-Type: application/json','Accept: application/json'],
             CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>7,CURLOPT_FOLLOWLOCATION=>false,
-            CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_RESOLVE=>[$pin],CURLOPT_PROXY=>'',
+            CURLOPT_PROTOCOLS=>$this->policy->protocol($endpoint),CURLOPT_RESOLVE=>[$pin],CURLOPT_PROXY=>'',
             CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
             CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk) use (&$body): int {
                 if (strlen($body)+strlen($chunk)>65536) return 0;

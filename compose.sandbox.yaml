@@ -3,6 +3,10 @@ services:
     environment:
       SANDBOX_TOKEN: ${SANDBOX_TOKEN:-}
     networks: [default, sandbox-private]
+  integration-worker:
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN:-}
+    networks: [default, sandbox-private]
   integration-sandbox-service:
     profiles: [sandbox]
     networks: [sandbox-private]
