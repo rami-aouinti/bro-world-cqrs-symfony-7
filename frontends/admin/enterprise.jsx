@@ -7,8 +7,9 @@ import {ProductReference,EntityReference,TechnicalReference} from './References'
 import {formatDate,formatMinor,isTechnical} from './business-display.js';
 import './enterprise.css';
 import {CampaignEditor} from './campaign-editor';
+import {CampaignCalendar} from './campaign-calendar';
 import {CampaignAnalytics} from './campaign-analytics';
-import {Plus,Pencil,Copy,ChartNoAxesCombined} from 'lucide-react';
+import {Plus,Pencil,Copy,ChartNoAxesCombined,CalendarDays} from 'lucide-react';
 import {modules,transitions,endpoint} from './enterprise-model.js';
 
 export function EnterpriseAdmin({call}){
@@ -19,7 +20,7 @@ function EnterprisePage({service,call}){
  const {t,locale}=useLocale();
  const [page,setPage]=useState(1),[revision,setRevision]=useState(0),[state,setState]=useState({loading:true,data:null,error:''});
  const [selected,setSelected]=useState(null),[next,setNext]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const [editor,setEditor]=useState(null),[analytics,setAnalytics]=useState(null);
+ const [editor,setEditor]=useState(null),[analytics,setAnalytics]=useState(null),[calendar,setCalendar]=useState(false);
  const path=endpoint(service);
  useEffect(()=>{
   const controller=new AbortController();
@@ -56,8 +57,9 @@ function EnterprisePage({service,call}){
  ];
  return <>
  <section className="card">
-<PageHeader eyebrow="ENTERPRISE" title={t(modules[service].label)} description={t('Administrative records and status workflows')} actions={service==='marketing'?<Button onClick={()=>setEditor({})}><Plus size={16}/>{t('Add Campaign')}</Button>:undefined}/>
+<PageHeader eyebrow="ENTERPRISE" title={t(modules[service].label)} description={t('Administrative records and status workflows')} actions={service==='marketing'?<><Button variant="secondary" onClick={()=>setCalendar(true)}><CalendarDays size={16}/>{t('Campaign calendar')}</Button><Button onClick={()=>setEditor({})}><Plus size={16}/>{t('Add Campaign')}</Button></>:undefined}/>
 <DataTable tableId={'enterprise-v2-'+service} caption={modules[service].label} columns={cols} rows={state.data?.items||[]} rowKey={r=>r.id} loading={state.loading} error={state.error} onRefresh={()=>setRevision(v=>v+1)} page={page} total={state.data?.total||0} pageSize={50} onPageChange={setPage}/></section>
+ {calendar&&<CampaignCalendar call={call} onClose={()=>setCalendar(false)} onSelect={row=>{setCalendar(false);setSelected(row);setNext('');setError('');if(['draft','active','paused'].includes(row.status))setEditor(row)}}/>}
  {analytics&&<CampaignAnalytics key={analytics.id} call={call} campaign={analytics} onClose={()=>setAnalytics(null)}/>}
  {editor&&<CampaignEditor call={call} record={editor} onClose={()=>setEditor(null)} onSaved={row=>{setEditor(null);setSelected(current=>current?.id===row.id?row:current);setRevision(v=>v+1)}}/>}
  {selected&&<section className="card"><div className="bw-enterprise-detail"><h2>{t('Details')}</h2><p><StatusBadge status={selected.status}/></p><dl className="bw-enterprise-fields">{Object.entries(selected.data||{}).filter(([k])=>k!=='items').map(([k,v])=><React.Fragment key={k}><dt>{t(({customer_id:'enterprise.customer',supplier_id:'enterprise.supplier',product_id:'enterprise.product',related_product_id:'enterprise.relatedProduct',order_id:'enterprise.order',discount_basis_points:'enterprise.discount'})[k]||'enterprise.'+k,{defaultValue:k.replaceAll('_',' ')})}</dt><dd>{value(k,v,selected.data)}</dd></React.Fragment>)}<dt>{t('enterprise.created')}</dt><dd>{formatDate(selected.created_at,locale)}</dd><dt>{t('enterprise.updated')}</dt><dd>{formatDate(selected.updated_at,locale)}</dd></dl>{Array.isArray(selected.data?.items)&&<div className="tablewrap"><table><thead><tr><th>{t('enterprise.product')}</th><th>{t('enterprise.units')}</th>{service==='procurement'&&<th>{t('enterprise.unitPrice')}</th>}</tr></thead><tbody>{selected.data.items.map((line,i)=><tr key={i}><td>{ref('product',line.product_id)}</td><td>{number.format(line.quantity)}</td>{service==='procurement'&&<td>{formatMinor(line.unit_minor,selected.data.currency,locale)}</td>}</tr>)}</tbody></table></div>}<TechnicalReference id={selected.id}/></div>

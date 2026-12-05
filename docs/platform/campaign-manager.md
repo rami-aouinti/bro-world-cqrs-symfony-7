@@ -23,3 +23,7 @@ Admin Enterprise > Campaigns > Analytics. GET /api/orders/admin/campaigns/{id}/a
 ## Campaign traffic metrics
 
 Anonymous daily counters in Marketing Service. POST /api/marketing/public/campaigns/{id}/events accepts only impression or click. Impression means at least half the card intersects the viewport for one second with visible document, once per mounted card. No cookie, visitor ID or persistent browser identifier is used; GPC/DNT signals suppress collection. The admin-only metrics endpoint supports 7/30/90 UTC days. Counts are approximate, repeat visits and bots may inflate them; no individual conversion attribution. Public endpoint abuse protection and retention policy still require production review. Apply marketing migration and reload Kong routing before deployment.
+
+## Calendar and customer segments
+
+Campaign calendar uses the existing calendar design and a month-scoped administrator API. Scheduled campaigns span every intersecting UTC day; end is exclusive. Overlap is informational, not an actual promotion conflict. Unscheduled campaigns remain in the campaign table. The customer segment is all, new (no paid order), or returning (at least one paid order), computed from the authenticated owner's order history in Order Service, never a browser assertion. Segment affects automatic discounts only, not public banners. A concurrent payment may change eligibility between quote and order; this is evaluated from current paid history at pricing time, not a first-order reservation. Use per-customer limit for one-use campaigns. No new migration.

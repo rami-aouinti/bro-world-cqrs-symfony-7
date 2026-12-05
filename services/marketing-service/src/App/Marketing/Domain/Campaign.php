@@ -72,6 +72,10 @@ final class Campaign
             $data['currency']=$input['currency'];
         }
         if ((($data['automatic_discount']??false)||$kind==='fixed')&&!isset($data['currency'])) throw new \InvalidArgumentException('Automatic campaign requires currency');
+        if (array_key_exists('customer_segment',$input)) {
+            if (!in_array($input['customer_segment'],['all','new','returning'],true)) throw new \InvalidArgumentException('Invalid customer segment');
+            $data['customer_segment']=$input['customer_segment'];
+        }
         return $data;
     }
 

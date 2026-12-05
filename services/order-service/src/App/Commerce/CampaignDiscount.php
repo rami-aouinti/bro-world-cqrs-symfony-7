@@ -5,17 +5,19 @@ namespace App\Commerce;
 final class CampaignDiscount
 {
     /** Select one rule by priority, then saving, then stable ID. Target dimensions are ORed. */
-    public static function select(array $rules,array $lines,string $currency,int $total,string $now): ?array
+    public static function select(array $rules,array $lines,string $currency,int $total,string $now,?bool $hasPaidOrder=null): ?array
     {
-        return self::candidates($rules,$lines,$currency,$total,$now)[0]??null;
+        return self::candidates($rules,$lines,$currency,$total,$now,$hasPaidOrder)[0]??null;
     }
 
-    public static function candidates(array $rules,array $lines,string $currency,int $total,string $now): array
+    public static function candidates(array $rules,array $lines,string $currency,int $total,string $now,?bool $hasPaidOrder=null): array
     {
         $candidates=[];
         foreach ($rules as $rule) {
             if (!is_array($rule)||!is_string($rule['id']??null)||!is_int($rule['version']??null)||!is_string($rule['name']??null)||($rule['currency']??null)!==$currency||($rule['minimum_cents']??0)>$total) continue;
             if (($rule['starts_at']??null)!==null&&$rule['starts_at']>$now||($rule['ends_at']??null)!==null&&$rule['ends_at']<=$now) continue;
+            $segment=$rule['customer_segment']??'all';
+            if (!in_array($segment,['all','new','returning'],true)||($segment==='new'&&$hasPaidOrder!==false)||($segment==='returning'&&$hasPaidOrder!==true)) continue;
             $bps=$rule['discount_basis_points']??null;
             $kind=$rule['discount_kind']??'percent';
             $fixed=$rule['fixed_minor']??0;

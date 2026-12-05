@@ -15,6 +15,14 @@ final class CampaignDiscountTest extends TestCase
         $line=[['id'=>'1','cents'=>500,'quantity'=>1]];
         self::assertSame(300,CampaignDiscount::select([$rule],$line,'EUR',500,'2026-12-05T00:00:00Z')['discount_cents']);
     }
+    public function testCustomerSegments():void {
+        $rule=['id'=>'a','version'=>1,'name'=>'Winter','currency'=>'EUR','discount_basis_points'=>2000,'customer_segment'=>'new'];
+        $lines=[['id'=>'1','cents'=>1000,'quantity'=>1]];
+        self::assertNotNull(CampaignDiscount::select([$rule],$lines,'EUR',1000,'2026-12-05T00:00:00Z',false));
+        self::assertNull(CampaignDiscount::select([$rule],$lines,'EUR',1000,'2026-12-05T00:00:00Z',true));
+        self::assertNull(CampaignDiscount::select([$rule],$lines,'EUR',1000,'2026-12-05T00:00:00Z'));
+        self::assertNotNull(CampaignDiscount::select([array_replace($rule,['customer_segment'=>'returning'])],$lines,'EUR',1000,'2026-12-05T00:00:00Z',true));
+    }
     public function testPriorityAndExpiry():void {
         $rule=['id'=>'a','version'=>1,'name'=>'Winter','currency'=>'EUR','discount_basis_points'=>2000];
         $line=[['id'=>'1','cents'=>1000,'quantity'=>1]];

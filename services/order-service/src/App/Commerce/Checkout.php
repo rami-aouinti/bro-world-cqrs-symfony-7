@@ -19,7 +19,7 @@ final readonly class Checkout {
   try {
    $old=$this->db->fetchAssociative('SELECT owner_hash,request_hash FROM shop_orders WHERE id=?',[$id]);
    if($old){if($old['owner_hash']!==$owner||$old['request_hash']!==$hash)throw new \InvalidArgumentException('Order ID conflict');return $this->read($id,$owner);}
-   [$lines,$total,$currency,$stock,$campaigns]=$this->price($quantities,$coupon);
+   [$lines,$total,$currency,$stock,$campaigns]=$this->price($quantities,$coupon,$owner);
    $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail,$campaigns){
     $campaign=(new CampaignRedemptions($this->db))->choose($campaigns,$owner);
     $discount=$this->coupons->claim($coupon,$id,$owner,$currency,$lines,$total);$total-=$discount+($campaign['discount_cents']??0);
@@ -38,7 +38,7 @@ final readonly class Checkout {
   $quantities=[];foreach($items as $item){$p=$item['id']??'';$q=$item['quantity']??null;if(!is_string($p)||!Uuid::isValid($p)||!is_int($q)||$q<1||$q>99||isset($quantities[$p]))throw new \InvalidArgumentException('Invalid cart line');$quantities[$p]=$q;}
   ksort($quantities);return $quantities;
  }
- private function price(array $quantities,string $coupon):array {
+ private function price(array $quantities,string $coupon,string $owner):array {
    $lines=[];$total=0;$currency=null;$stock=[];
    foreach($quantities as $p=>$q){
     $product=$this->http->call('http://catalog-service:8080/api/catalog/public/products/'.$p);$c=(int)$product['cents'];$cur=$product['currency'];
@@ -68,13 +68,14 @@ final readonly class Checkout {
    if($coupon===''&&getenv('ORDER_CAMPAIGN_PRICING_ENABLED')==='1'){
     $rules=$this->http->call('http://marketing-service:8080/api/marketing/public/campaigns?mode=pricing');
     if(!is_array($rules['items']??null))throw new \RuntimeException('Campaign pricing unavailable');
-    $campaigns=CampaignDiscount::candidates($rules['items'],$lines,$currency,$total,gmdate('Y-m-d\TH:i:s\Z'));
+    $hasPaidOrder=(bool)$this->db->fetchOne("SELECT 1 FROM shop_orders WHERE owner_hash=? AND status='paid' LIMIT 1",[$owner]);
+    $campaigns=CampaignDiscount::candidates($rules['items'],$lines,$currency,$total,gmdate('Y-m-d\TH:i:s\Z'),$hasPaidOrder);
    }
   return [$lines,$total,$currency,$stock,$campaigns];
  }
  public function quote(string $owner,array $data):array {
   $coupon=Coupons::code($data['coupon']??'');
-  [$lines,$subtotal,$currency,$stock,$campaigns]=$this->price($this->quantities($data['items']??null),$coupon);
+  [$lines,$subtotal,$currency,$stock,$campaigns]=$this->price($this->quantities($data['items']??null),$coupon,$owner);
   $campaign=(new CampaignRedemptions($this->db))->choose($campaigns,$owner,false);
   $discount=$this->coupons->preview($coupon,$owner,$currency,$lines,$subtotal);
   $pricing=$campaign===null?($coupon===''?null:['coupon'=>$coupon,'discount_cents'=>$discount]):array_intersect_key($campaign,array_flip(['campaign_id','campaign_version','campaign_name','discount_cents','eligible_product_ids']));
