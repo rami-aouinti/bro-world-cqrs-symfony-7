@@ -42,6 +42,10 @@ final readonly class NewsletterAudience
    if(!$plan||$plan['status']!=='approved'||$plan['scheduled_at']>gmdate('Y-m-d H:i:s'))return 0;
    $payload=json_decode($plan['payload'],true,32,JSON_THROW_ON_ERROR);
    $rows=$this->db->fetchAllAssociative("SELECT s.id,s.token_nonce FROM newsletter_subscriptions s WHERE s.status='confirmed' AND s.locale=? AND s.token_nonce IS NOT NULL AND s.confirmed_at<=? AND NOT EXISTS (SELECT 1 FROM newsletter_deliveries d WHERE d.plan_id=? AND d.subscription_id=s.id) ORDER BY s.id LIMIT ".$limit,[$payload['locale'],$plan['scheduled_at'],$id]);
+   if(isset($payload['automation_subscription_id'])){
+    // A targeted plan must never fall back to the full mailing list.
+    $rows=$this->db->fetchAllAssociative("SELECT s.id,s.token_nonce FROM newsletter_subscriptions s WHERE s.id=? AND s.token_nonce=? AND s.status='confirmed' AND s.locale=? AND s.confirmed_at<=? AND NOT EXISTS (SELECT 1 FROM newsletter_deliveries d WHERE d.plan_id=? AND d.subscription_id=s.id)",[$payload['automation_subscription_id'],$payload['automation_nonce'],$payload['locale'],$plan['scheduled_at'],$id]);
+   }
    $now=gmdate('Y-m-d H:i:s');
    foreach($rows as $row){
     $this->db->insert('newsletter_deliveries',['id'=>Uuid::uuid4()->toString(),'plan_id'=>$id,'subscription_id'=>$row['id'],'consent_nonce'=>$row['token_nonce'],'status'=>'prepared','attempts'=>0,'next_attempt_at'=>$now,'created_at'=>$now]);
