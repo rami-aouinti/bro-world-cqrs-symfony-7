@@ -31,3 +31,12 @@ export function CmsMediaLibrary({call,onSelect,disabled=false,standalone=false})
 }
 
 export function MediaAdmin({call}){return <section className="card bw-media-admin"><PageHeader title="Media Library" description="Manage reusable editorial images, metadata and folders."/><CmsMediaLibrary call={call} standalone/></section>}
+
+export function SharedMediaPicker({call,onSelect,value,disabled=false}){
+ const {t}=useLocale(),[open,setOpen]=useState(false);
+ return <div className="bw-shared-media-picker">
+ {value&&<img className="bw-shared-media-preview" src={value} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
+ <Button type="button" variant="secondary" disabled={disabled} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><ImageIcon size={16} aria-hidden="true"/> {t('Media library')}</Button>
+ {open&&<div className="bw-shared-media-panel"><CmsMediaLibrary call={call} disabled={disabled} onSelect={item=>{onSelect(item);setOpen(false)}}/></div>}
+ </div>;
+}

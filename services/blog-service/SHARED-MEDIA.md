@@ -1,0 +1,3 @@
+# Shared CMS media integration
+
+Homepage sliders and campaign editor already support selecting original CMS media URLs. The newsletter editor now supports the same library and converts the selected original URL into an absolute HTTPS URL for email clients. The editor uses the current HTTPS storefront origin; local HTTP environments must use a manually entered public HTTPS image URL. The selected asset's alternative text is used if the block has no text. Catalog product media continues to own its image processing and storage lifecycle; catalog reuse and cross-service usage tracking are not implemented in this change. Do not delete shared CMS assets while references may exist. Run node --test tests/shared-media-model.test.js from frontends.
