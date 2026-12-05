@@ -14,10 +14,11 @@ final class WorkflowGraph{
     'newsletter_confirmed','cart_inactive','purchase_paid'=>[],
     'wait'=>self::wait($cfg),
     'send_email'=>self::email($cfg),
+    'locale_branch'=>self::branch($cfg),
     default=>throw new \InvalidArgumentException('Unsupported node type'),
    };
    if(in_array($type,['newsletter_confirmed','cart_inactive','purchase_paid'],true))$triggers[]=$id;
-   if($type==='send_email')$actions++;
+   if(in_array($type,['send_email','locale_branch'],true))$actions++;
    $map[$id]=$type;$clean[]=['id'=>$id,'type'=>$type,'config'=>$config,'x'=>$x,'y'=>$y];
   }
   if(count($triggers)!==1||$actions<1)throw new \InvalidArgumentException('Exactly one trigger and at least one action required');
@@ -32,6 +33,11 @@ final class WorkflowGraph{
   while($id!==null){if(isset($visited[$id]))throw new \InvalidArgumentException('Cycle detected');$visited[$id]=true;$id=$next[$id]??null;}
   if(count($visited)!==count($map))throw new \InvalidArgumentException('All nodes must connect to trigger');
   return ['nodes'=>$clean,'edges'=>$links];
+ }
+ public static function branch(array $c):array{
+  $locale=$c['locale']??null;$yes=$c['yes_template_id']??null;$no=$c['no_template_id']??null;
+  if(!in_array($locale,['en','de','fr','ar'],true)||!is_string($yes)||!\Ramsey\Uuid\Uuid::isValid($yes)||($no!==null&&(!is_string($no)||!\Ramsey\Uuid\Uuid::isValid($no))))throw new \InvalidArgumentException('Invalid locale condition');
+  return ['locale'=>$locale,'yes_template_id'=>$yes,'no_template_id'=>$no];
  }
  private static function wait(array $c):array{$n=$c['minutes']??null;if(!is_int($n)||$n<1||$n>10080)throw new \InvalidArgumentException('Wait must be 1–10080 minutes');return ['minutes'=>$n];}
  private static function email(array $c):array{$id=$c['template_id']??null;if(!is_string($id)||!\Ramsey\Uuid\Uuid::isValid($id))throw new \InvalidArgumentException('Email template required');return ['template_id'=>$id];}

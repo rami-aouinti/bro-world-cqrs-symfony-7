@@ -17,9 +17,11 @@ final readonly class WorkflowExecution{
    if($enabled){
     if(!self::enabled()||getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')throw new \DomainException('Workflow delivery disabled');
     $compiled=WelcomeWorkflow::compile(json_decode($w['graph'],true,32,JSON_THROW_ON_ERROR));
-    $t=$this->db->fetchAssociative('SELECT * FROM newsletter_templates WHERE id=?',[$compiled['template_id']]);
-    if(!$t)throw new \InvalidArgumentException('Template not found');
-    $snapshot=$compiled+['template_version'=>(int)$t['version'],'payload'=>array_intersect_key($t,array_flip(['name','locale','subject','body']))+['blocks'=>json_decode($t['blocks']??'[]',true,32,JSON_THROW_ON_ERROR)]];
+    if(isset($compiled['branch'])){
+     $b=$compiled['branch'];$yes=$this->snapshot($b['yes_template_id']);$no=$b['no_template_id']===null?null:$this->snapshot($b['no_template_id']);
+     if($yes['payload']['locale']!==$b['locale']||($no!==null&&$no['payload']['locale']===$b['locale']))throw new \InvalidArgumentException('Branch templates must match their respective subscriber languages');
+     $snapshot=$compiled+['variants'=>array_values(array_filter([$yes,$no]))];
+    }else{$snapshot=$compiled+$this->snapshot($compiled['template_id']);}
    }
    $this->db->executeStatement('UPDATE marketing_workflows SET enabled=?,activated_at='.($enabled?'UTC_TIMESTAMP(6)':'NULL').',activation_payload=?,version=version+1,updated_at=UTC_TIMESTAMP(6) WHERE id=?',[(int)$enabled,$snapshot===null?null:json_encode($snapshot,JSON_THROW_ON_ERROR),$id]);
    if(!$enabled){
@@ -27,6 +29,11 @@ final readonly class WorkflowExecution{
     $this->db->executeStatement("UPDATE newsletter_deliveries d JOIN marketing_workflow_runs r ON r.plan_id=d.plan_id SET d.status='cancelled' WHERE r.workflow_id=? AND d.status='prepared'",[$id]);
    }
   });
+ }
+ private function snapshot(string $id):array{
+  $t=$this->db->fetchAssociative('SELECT * FROM newsletter_templates WHERE id=?',[$id]);
+  if(!$t)throw new \InvalidArgumentException('Template not found');
+  return ['template_id'=>$id,'template_version'=>(int)$t['version'],'payload'=>array_intersect_key($t,array_flip(['name','locale','subject','body']))+['blocks'=>json_decode($t['blocks']??'[]',true,32,JSON_THROW_ON_ERROR)]];
  }
  public function tick():void{
   if(!self::enabled())return;
@@ -36,11 +43,13 @@ final readonly class WorkflowExecution{
     if(!$w||!(bool)$w['enabled'])return;
     $s=json_decode($w['activation_payload'],true,32,JSON_THROW_ON_ERROR);
     $cutoff=gmdate('Y-m-d H:i:s',time()-60*$s['delay_minutes']);
-    $rows=$this->db->fetchAllAssociative("SELECT id,token_nonce FROM newsletter_subscriptions s WHERE s.status='confirmed' AND s.locale=? AND s.token_nonce IS NOT NULL AND s.confirmed_at>? AND s.confirmed_at<=? AND NOT EXISTS (SELECT 1 FROM marketing_workflow_runs r WHERE r.workflow_id=? AND r.subscription_id=s.id) ORDER BY s.confirmed_at,s.id LIMIT 20",[$s['payload']['locale'],$w['activated_at'],$cutoff,$id]);
+    foreach($s['variants']??[$s] as $variant){
+    $rows=$this->db->fetchAllAssociative("SELECT id,token_nonce FROM newsletter_subscriptions s WHERE s.status='confirmed' AND s.locale=? AND s.token_nonce IS NOT NULL AND s.confirmed_at>? AND s.confirmed_at<=? AND NOT EXISTS (SELECT 1 FROM marketing_workflow_runs r WHERE r.workflow_id=? AND r.subscription_id=s.id) ORDER BY s.confirmed_at,s.id LIMIT 20",[$variant['payload']['locale'],$w['activated_at'],$cutoff,$id]);
     foreach($rows as $sub){
-     $plan=Uuid::uuid4()->toString();$now=gmdate('Y-m-d H:i:s');$payload=$s['payload']+['automation_subscription_id'=>$sub['id'],'automation_nonce'=>$sub['token_nonce'],'workflow_id'=>$id,'workflow_version'=>(int)$w['version']];
-     $this->db->insert('newsletter_mail_plans',['id'=>$plan,'template_id'=>$s['template_id'],'template_version'=>$s['template_version'],'payload'=>json_encode($payload,JSON_THROW_ON_ERROR),'scheduled_at'=>$now,'status'=>'approved','created_at'=>$now]);
+     $plan=Uuid::uuid4()->toString();$now=gmdate('Y-m-d H:i:s');$payload=$variant['payload']+['automation_subscription_id'=>$sub['id'],'automation_nonce'=>$sub['token_nonce'],'workflow_id'=>$id,'workflow_version'=>(int)$w['version']];
+     $this->db->insert('newsletter_mail_plans',['id'=>$plan,'template_id'=>$variant['template_id'],'template_version'=>$variant['template_version'],'payload'=>json_encode($payload,JSON_THROW_ON_ERROR),'scheduled_at'=>$now,'status'=>'approved','created_at'=>$now]);
      $this->db->insert('marketing_workflow_runs',['workflow_id'=>$id,'workflow_version'=>(int)$w['version'],'subscription_id'=>$sub['id'],'plan_id'=>$plan,'created_at'=>$now]);
+    }
     }
    });
   }

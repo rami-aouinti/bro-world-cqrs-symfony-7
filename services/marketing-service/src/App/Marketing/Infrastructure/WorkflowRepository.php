@@ -13,6 +13,7 @@ final readonly class WorkflowRepository{
   if(!Uuid::isValid($id)||!is_string($name)||trim($name)===''||mb_strlen($name)>120||!is_int($version)||$version<0||!is_array($input['graph']??null))throw new \InvalidArgumentException('Invalid workflow');
   $graph=WorkflowGraph::validate($input['graph']);
   foreach($graph['nodes'] as $node)if($node['type']==='send_email'&&!$this->db->fetchOne('SELECT 1 FROM newsletter_templates WHERE id=?',[$node['config']['template_id']]))throw new \InvalidArgumentException('Template not found');
+  foreach($graph['nodes'] as $node)if($node['type']==='locale_branch')foreach([$node['config']['yes_template_id'],$node['config']['no_template_id']] as $template)if($template!==null&&!$this->db->fetchOne('SELECT 1 FROM newsletter_templates WHERE id=?',[$template]))throw new \InvalidArgumentException('Template not found');
   return $this->db->transactional(function()use($id,$name,$version,$graph):array{
    $r=$this->db->fetchAssociative('SELECT * FROM marketing_workflows WHERE id=? FOR UPDATE',[$id]);
    if($r&&(bool)$r['enabled'])throw new \DomainException('Disable workflow before editing');
