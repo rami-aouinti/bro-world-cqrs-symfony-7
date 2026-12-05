@@ -28,7 +28,7 @@ final class NewsletterBlocks {
   $parts=[];foreach(self::validate($blocks) as $b){if($b['type']!=='divider')$parts[]=$b['text'].(isset($b['url'])?' '.$b['url']:'');}
   return implode("\n\n",$parts);
  }
- public static function render(array $blocks,string $locale,string $footer=''):string {
+ public static function render(array $blocks,string $locale,string $footer='',string $unsubscribeUrl=''):string {
   $e=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
   $html='<html><body style="margin:0;background:#f3f4f6"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="100%" style="max-width:600px;background:#ffffff;color:#172033;font-family:Arial,sans-serif" cellpadding="24" dir="'.($locale==='ar'?'rtl':'ltr').'">';
   foreach(self::validate($blocks) as $b){
@@ -42,6 +42,11 @@ final class NewsletterBlocks {
    };$html.='<tr><td>'.$content.'</td></tr>';
   }
   if($footer!=='')$html.='<tr><td style="font-size:12px">'.nl2br($e($footer)).'</td></tr>';
+  if($unsubscribeUrl!==''){
+   if(!filter_var($unsubscribeUrl,FILTER_VALIDATE_URL)||parse_url($unsubscribeUrl,PHP_URL_SCHEME)!=='https')throw new \InvalidArgumentException('Invalid unsubscribe URL');
+   $label=match($locale){'de'=>'Abmelden','fr'=>'Se désinscrire','ar'=>'إلغاء الاشتراك',default=>'Unsubscribe'};
+   $html.='<tr><td style="font-size:12px"><a href="'.$e($unsubscribeUrl).'">'.$e($label).'</a></td></tr>';
+  }
   return $html.'</table></td></tr></table></body></html>';
  }
 }

@@ -28,10 +28,13 @@ final readonly class NewsletterDelivery {
   $allowed=trim((string)getenv('MARKETING_NEWSLETTER_TEST_RECIPIENT'));
   if($allowed===''||!is_string($recipient)||!filter_var($recipient,FILTER_VALIDATE_EMAIL)||strcasecmp($recipient,$allowed)!==0)throw new \InvalidArgumentException('Test recipient not permitted');
   $template=\App\Marketing\Domain\Campaign::uuid($input['template_id']??null);
-  $row=$this->db->fetchAssociative('SELECT subject,body FROM newsletter_templates WHERE id=?',[$template]);
+  $row=$this->db->fetchAssociative('SELECT subject,body,blocks,locale FROM newsletter_templates WHERE id=?',[$template]);
   if(!$row)throw new \InvalidArgumentException('Template not found');
   $subject='[TEST] '.mb_substr($row['subject'],0,173);
-  return $this->request('http://notification-service:8080/api/notifications/'.$id,'PUT',['channel'=>'email','recipient'=>$allowed,'subject'=>$subject,'body'=>"TEST ONLY — no campaign or subscription created.\n\n".$row['body']],['Content-Type: application/json','Authorization: Bearer '.$this->token()]);
+  $payload=['channel'=>'email','recipient'=>$allowed,'subject'=>$subject,'body'=>"TEST ONLY — no campaign or subscription created.\n\n".$row['body']];
+  $blocks=json_decode($row['blocks']??'[]',true,32,JSON_THROW_ON_ERROR);
+  if($blocks)$payload['html']=\App\Marketing\Domain\NewsletterBlocks::render($blocks,$row['locale'],'TEST ONLY — no campaign or subscription created.');
+  return $this->request('http://notification-service:8080/api/notifications/'.$id,'PUT',$payload,['Content-Type: application/json','Authorization: Bearer '.$this->token()]);
  }
  public static function delay(int $attempt):int{return min(3600,30*(2**max(0,min(7,$attempt-1))));}
  public function run():array {
@@ -53,7 +56,13 @@ final readonly class NewsletterDelivery {
        $p=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
        $link=$origin.'/#newsletter-unsubscribe='.NewsletterToken::issue($row['subscription_id'],$row['consent_nonce'],'unsubscribe',$secret);
        $label=match($p['locale']){'de'=>'Abmelden','fr'=>'Se désinscrire','ar'=>'إلغاء الاشتراك',default=>'Unsubscribe'};
-       $r=$this->request($url,'PUT',['channel'=>'email','recipient'=>$row['email'],'subject'=>$p['subject'],'body'=>$p['body']."\n\n".$label.': '.$link,'newsletter_delivery_id'=>$id],$headers);
+       $payload=['channel'=>'email','recipient'=>$row['email'],'subject'=>$p['subject'],'body'=>$p['body']."\n\n".$label.': '.$link,'newsletter_delivery_id'=>$id];
+       // Existing attempted handoffs retain their original format across deployment.
+       if(!empty($p['blocks'])&&((int)$row['attempts']===0||$this->db->fetchOne('SELECT 1 FROM newsletter_html_handoffs WHERE delivery_id=?',[$id]))){
+        $this->db->executeStatement('INSERT IGNORE INTO newsletter_html_handoffs(delivery_id) VALUES(?)',[$id]);
+        $payload['html']=\App\Marketing\Domain\NewsletterBlocks::render($p['blocks'],$p['locale'],'',$link);
+       }
+       $r=$this->request($url,'PUT',$payload,$headers);
       }else{$r=$this->request($url,'GET',[],$headers);}
       $status=match($r['status']??null){'sent'=>'sent','failed'=>'failed','cancelled'=>'cancelled','queued','processing'=>'queued',default=>throw new \RuntimeException('Unknown notification status')};
       $this->db->update('newsletter_deliveries',['status'=>$status,'attempts'=>0,'next_attempt_at'=>gmdate('Y-m-d H:i:s',time()+60)],['id'=>$id,'status'=>$row['status']]);
