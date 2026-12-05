@@ -8,7 +8,7 @@ final readonly class NewsletterDelivery {
  public function __construct(private Connection $db,private NewsletterAudience $audience){}
  public function eligible(string $id,string $recipient):bool {
   if(getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')throw new \RuntimeException('Delivery disabled');
-  return (bool)$this->db->fetchOne("SELECT 1 FROM newsletter_deliveries d JOIN newsletter_mail_plans p ON p.id=d.plan_id JOIN newsletter_subscriptions s ON s.id=d.subscription_id WHERE d.id=? AND d.status IN ('prepared','queued') AND p.status='prepared' AND s.status='confirmed' AND s.token_nonce=d.consent_nonce AND s.email=? AND s.locale=JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.locale'))",[$id,$recipient]);
+  return (bool)$this->db->fetchOne("SELECT 1 FROM newsletter_deliveries d JOIN newsletter_mail_plans p ON p.id=d.plan_id JOIN newsletter_subscriptions s ON s.id=d.subscription_id WHERE d.id=? AND d.status IN ('prepared','queued','handoff_unknown') AND p.status='prepared' AND s.status='confirmed' AND s.token_nonce=d.consent_nonce AND s.email=? AND s.locale=JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.locale'))",[$id,$recipient]);
  }
  private function request(string $url,string $method,array $body,array $headers):array {
   $c=curl_init($url);$opts=[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>8,CURLOPT_FOLLOWLOCATION=>false];
@@ -21,7 +21,7 @@ final readonly class NewsletterDelivery {
   try{$raw=curl_exec($c);$token=is_string($raw)?(json_decode($raw,true)['access_token']??null):null;}finally{curl_close($c);}
   if(!is_string($token))throw new \RuntimeException('Machine authentication unavailable');return $token;
  }
- public static function delay(int $attempt):int{return min(3600,30*2**max(0,min(7,$attempt-1)));}
+ public static function delay(int $attempt):int{return min(3600,30*(2**max(0,min(7,$attempt-1))));}
  public function run():array {
   $counts=['prepared'=>0,'processed'=>0];
   if(getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')return $counts;
@@ -30,7 +30,7 @@ final readonly class NewsletterDelivery {
   if(!$this->db->fetchOne("SELECT GET_LOCK('newsletter-delivery',0)"))return $counts;
   try{
    foreach($this->db->fetchFirstColumn("SELECT id FROM newsletter_mail_plans WHERE status='approved' AND scheduled_at<=UTC_TIMESTAMP() ORDER BY scheduled_at LIMIT 5") as $id)$counts['prepared']+=$this->audience->prepare($id);
-   $rows=$this->db->fetchAllAssociative("SELECT d.*,s.email,p.payload FROM newsletter_deliveries d JOIN newsletter_subscriptions s ON s.id=d.subscription_id JOIN newsletter_mail_plans p ON p.id=d.plan_id WHERE d.next_attempt_at<=UTC_TIMESTAMP() AND ((d.status='prepared' AND p.status='prepared') OR d.status='queued') ORDER BY d.next_attempt_at,d.id LIMIT 20");
+   $rows=$this->db->fetchAllAssociative("SELECT d.*,s.email,p.payload FROM newsletter_deliveries d JOIN newsletter_subscriptions s ON s.id=d.subscription_id JOIN newsletter_mail_plans p ON p.id=d.plan_id WHERE d.next_attempt_at<=UTC_TIMESTAMP() AND ((d.status='prepared' AND p.status='prepared') OR d.status IN ('queued','handoff_unknown')) ORDER BY d.next_attempt_at,d.id LIMIT 20");
    if($rows){
     $headers=['Content-Type: application/json','Authorization: Bearer '.$this->token()];
     foreach($rows as $row){

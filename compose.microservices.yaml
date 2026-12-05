@@ -496,6 +496,7 @@ services:
       <<: *build
       args: {SERVICE: marketing}
     environment: &marketing-env
+      MARKETING_NEWSLETTER_DELIVERY_ENABLED: ${MARKETING_NEWSLETTER_DELIVERY_ENABLED:-0}
       MARKETING_NEWSLETTER_SIGNUP_ENABLED: ${MARKETING_NEWSLETTER_SIGNUP_ENABLED:-0}
       MARKETING_NEWSLETTER_TOKEN_SECRET: ${MARKETING_NEWSLETTER_TOKEN_SECRET:-}
       MARKETING_NEWSLETTER_ORIGIN: ${MARKETING_NEWSLETTER_ORIGIN:-}
@@ -531,6 +532,15 @@ services:
     environment: *marketing-env
     entrypoint: ["/bin/sh", "-ec"]
     command: ["while true; do php bin/console app:newsletter:relay --no-interaction || true; sleep 30; done"]
+    depends_on:
+      marketing-service: {condition: service_healthy}
+    restart: unless-stopped
+  marketing-newsletter-delivery:
+    image: bro-world/marketing-service:local
+    profiles: [marketing]
+    environment: *marketing-env
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["while true; do php bin/console app:newsletter:deliver --no-interaction || echo 'Newsletter delivery cycle failed' >&2; sleep 30; done"]
     depends_on:
       marketing-service: {condition: service_healthy}
     restart: unless-stopped
@@ -933,6 +943,8 @@ services:
       <<: *build
       args: {SERVICE: notification}
     environment: &notification-env
+      NOTIFICATION_NEWSLETTER_DELIVERY_ENABLED: ${NOTIFICATION_NEWSLETTER_DELIVERY_ENABLED:-0}
+      PLATFORM_CLI_SECRET: ${PLATFORM_CLI_SECRET:?set secret}
       NOTIFICATION_INVOICE_S3_ENDPOINT: ${BILLING_S3_ENDPOINT:-http://rustfs:9000}
       NOTIFICATION_INVOICE_S3_BUCKET: ${BILLING_S3_BUCKET:-billing-invoices}
       NOTIFICATION_INVOICE_S3_REGION: ${BILLING_S3_REGION:-us-east-1}
