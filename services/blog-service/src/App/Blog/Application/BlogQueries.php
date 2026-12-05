@@ -19,6 +19,28 @@ final readonly class BlogQueries
         return $this->db->fetchAssociative('SELECT slug,category,title,description FROM blog_pages WHERE slug=? AND published=1', [$slug]) ?: null;
     }
 
+    public function recordEditorialInteraction(string $slug, string $event): void
+    {
+        $column = match ($event) {
+            'view' => 'views',
+            'hotspot_click' => 'hotspot_clicks',
+            default => throw new \InvalidArgumentException('Invalid editorial event.'),
+        };
+        $this->db->executeStatement(
+            "INSERT INTO cms_editorial_metrics(page_id,day,$column) SELECT id,UTC_DATE(),1 FROM blog_pages WHERE slug=? AND published=1 ON DUPLICATE KEY UPDATE $column=cms_editorial_metrics.$column+1",
+            [$slug],
+        );
+    }
+
+    public function editorialMetrics(int $days): array
+    {
+        $start = (new \DateTimeImmutable('today', new \DateTimeZone('UTC')))->modify('-'.($days-1).' days')->format('Y-m-d');
+        return $this->db->fetchAllAssociative(
+            'SELECT p.id,p.title,p.slug,SUM(m.views) AS views,SUM(m.hotspot_clicks) AS hotspot_clicks FROM cms_editorial_metrics m JOIN blog_pages p ON p.id=m.page_id WHERE m.day>=? GROUP BY p.id,p.title,p.slug ORDER BY views DESC,p.id LIMIT 100',
+            [$start],
+        );
+    }
+
     public function adminPages(int $page, string $search, string $status): array
     {
         $conditions = [];
