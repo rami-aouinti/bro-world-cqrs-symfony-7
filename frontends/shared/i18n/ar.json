@@ -1163,5 +1163,21 @@
   "If the PDF is not displayed, use the download button.": "إذا لم يظهر ملف PDF، استخدم زر التنزيل.",
   "No saved entries": "لا توجد عناصر محفوظة",
   "Delete this saved entry?": "هل تريد حذف هذا العنصر المحفوظ؟",
-  "Status refreshes automatically while this page is visible.": "يتم تحديث الحالة تلقائيًا ما دامت هذه الصفحة مرئية."
+  "Status refreshes automatically while this page is visible.": "يتم تحديث الحالة تلقائيًا ما دامت هذه الصفحة مرئية.",
+  "Gift Cards": "بطاقات الهدايا",
+  "Personalize a gift for someone special.": "خصص هدية لشخص مميز.",
+  "Choose amount": "اختر المبلغ",
+  "Choose design": "اختر التصميم",
+  "Sender": "المرسل",
+  "Recipient": "المستلم",
+  "Personal message": "رسالة شخصية",
+  "Classic": "كلاسيكي",
+  "Premium": "فاخر",
+  "Birthday": "عيد ميلاد",
+  "Christmas": "عيد الميلاد",
+  "Gift card purchases are not available yet.": "شراء بطاقات الهدايا غير متاح بعد.",
+  "Apply your discount code at checkout.": "استخدم رمز الخصم عند الدفع.",
+  "Sale": "التخفيضات",
+  "Brands": "العلامات التجارية",
+  "Add to cart": "أضف إلى السلة"
 }
