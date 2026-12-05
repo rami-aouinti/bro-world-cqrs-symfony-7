@@ -1103,5 +1103,21 @@
   "If the PDF is not displayed, use the download button.": "If the PDF is not displayed, use the download button.",
   "No saved entries": "No saved entries",
   "Delete this saved entry?": "Delete this saved entry?",
-  "Status refreshes automatically while this page is visible.": "Status refreshes automatically while this page is visible."
+  "Status refreshes automatically while this page is visible.": "Status refreshes automatically while this page is visible.",
+  "Gift Cards": "Gift Cards",
+  "Personalize a gift for someone special.": "Personalize a gift for someone special.",
+  "Choose amount": "Choose amount",
+  "Choose design": "Choose design",
+  "Sender": "Sender",
+  "Recipient": "Recipient",
+  "Personal message": "Personal message",
+  "Classic": "Classic",
+  "Premium": "Premium",
+  "Birthday": "Birthday",
+  "Christmas": "Christmas",
+  "Gift card purchases are not available yet.": "Gift card purchases are not available yet.",
+  "Apply your discount code at checkout.": "Apply your discount code at checkout.",
+  "Sale": "Sale",
+  "Brands": "Brands",
+  "Add to cart": "Add to cart"
 }
