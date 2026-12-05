@@ -1,0 +1,71 @@
+<?php
+declare(strict_types=1);
+namespace App\Commerce;
+
+/** Live checkout only. Test credentials cannot authorize stored monetary value. */
+final class StripeGiftCardProvider
+{
+    public function enabled(): bool
+    {
+        return getenv('GIFT_CARD_STRIPE_ENABLED') === '1'
+            && str_starts_with(getenv('GIFT_CARD_STRIPE_SECRET') ?: '', 'sk_live_')
+            && $this->origin() !== null;
+    }
+
+    private function origin(): ?string
+    {
+        $value = rtrim(getenv('GIFT_CARD_SHOP_ORIGIN') ?: '', '/');
+        return preg_match('~^https://[a-zA-Z0-9.-]+(?::[0-9]+)?$~D', $value) ? $value : null;
+    }
+
+    public function start(string $purchaseId, int $cents): array
+    {
+        if (!$this->enabled() || !in_array($cents, GiftCardLedger::AMOUNTS,true)) throw new \DomainException('Gift card payment unavailable');
+        $origin = $this->origin();
+        $session = $this->request('/checkout/sessions', [
+            'mode'=>'payment',
+            'client_reference_id'=>$purchaseId,
+            'success_url'=>$origin.'/gift-cards?purchase='.$purchaseId,
+            'cancel_url'=>$origin.'/gift-cards?purchase='.$purchaseId.'&cancelled=1',
+            'payment_method_types'=>['card'],
+            'line_items'=>[['quantity'=>1,'price_data'=>['currency'=>'eur','unit_amount'=>$cents,'product_data'=>['name'=>'BroWorld Gift Card']]]],
+        ], 'gift-card-'.$purchaseId);
+        $this->assertBinding($session,$purchaseId,$cents);
+        if (!is_string($session['url']??null) || !str_starts_with($session['url'],'https://checkout.stripe.com/')) throw new \RuntimeException('Invalid checkout URL');
+        return ['reference'=>$session['id'],'url'=>$session['url']];
+    }
+
+    public function status(string $reference,string $purchaseId,int $cents): array
+    {
+        if (!$this->enabled() || !preg_match('/^cs_live_[a-zA-Z0-9_]+$/D',$reference)) throw new \DomainException('Gift card payment unavailable');
+        $session = $this->request('/checkout/sessions/'.rawurlencode($reference));
+        $this->assertBinding($session,$purchaseId,$cents);
+        if ($session['id'] !== $reference) throw new \DomainException('Payment reference mismatch');
+        return ['paid'=>($session['payment_status']??null)==='paid' && ($session['status']??null)==='complete','expired'=>($session['status']??null)==='expired'];
+    }
+
+    public function assertBinding(array $session,string $purchaseId,int $cents): void
+    {
+        if (($session['livemode']??null)!==true || ($session['mode']??null)!=='payment'
+            || ($session['client_reference_id']??null)!==$purchaseId
+            || ($session['amount_total']??null)!==$cents || ($session['currency']??null)!=='eur'
+            || !is_string($session['id']??null) || !preg_match('/^cs_live_[a-zA-Z0-9_]+$/D',$session['id'])) {
+            throw new \DomainException('Gift card payment binding mismatch');
+        }
+    }
+
+    private function request(string $path,?array $payload=null,?string $key=null): array
+    {
+        $curl = curl_init('https://api.stripe.com/v1'.$path);
+        $headers = ['Authorization: Bearer '.getenv('GIFT_CARD_STRIPE_SECRET'),'Accept: application/json'];
+        if ($payload!==null) {
+            $headers[]='Content-Type: application/x-www-form-urlencoded';
+            $headers[]='Idempotency-Key: '.$key;
+            curl_setopt($curl,CURLOPT_POSTFIELDS,http_build_query($payload));
+        }
+        curl_setopt_array($curl,[CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>15,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS]);
+        $raw=curl_exec($curl);$status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);curl_close($curl);
+        if (!is_string($raw)||$status<200||$status>=300) throw new \RuntimeException('Gift card provider unavailable');
+        return json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+    }
+}
