@@ -35,7 +35,7 @@ export function ProductCard({product:p}){
  </article>
 }
 
-function QuickView({product:summary,onClose}){
+export function QuickView({product:summary,onClose}){
  const {t,locale}=useLocale();
  const {data:product,error,refresh}=useProduct(summary.id);
  const [selected,setSelected]=useState(0);
