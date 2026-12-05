@@ -1,0 +1,3 @@
+# Nested CMS builder
+
+Arrange blocks > Section properties exposes a column organizer with drag handles and explicit drop slots. Move between columns in the same section using drag-and-drop or the column selector. Existing properties and dynamic block markup are preserved. Empty columns keep an empty paragraph. Changes use the parent undo/redo history. Reusable templates can save one block or the whole page and append copies to a page. Templates are browser-local (maximum 30), not shared across administrators/devices; HTML is sanitized when saved and inserted. Cross-section drag and server-persisted templates are not implemented. Rebuild admin only. No migration. Run node --test tests/nested-page-model.test.js in frontends.
