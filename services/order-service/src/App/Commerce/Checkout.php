@@ -8,6 +8,8 @@ final readonly class Checkout {
  public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments,private Billing\AutomaticInvoiceSnapshot $invoiceSnapshots,private CheckoutRiskGateway $risk){}
  public function create(string $id,string $owner,array $data,?string $verifiedEmail=null):array {
   if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
+  // Fail closed until real settlement and refund compensation are wired.
+  if(array_key_exists('gift_card_code',$data)&&$data['gift_card_code']!=='')throw new \InvalidArgumentException('Gift card settlement unavailable');
   $items=$data['items']??null;$shipping=$data['shipping']??null;
   if(!is_array($items)||count($items)<1||count($items)>10||!is_array($shipping))throw new \InvalidArgumentException('Invalid cart');
   $clean=[];foreach(['name','address','city','postalCode','country'] as $k){$v=$shipping[$k]??null;if(!is_string($v)||trim($v)===''||mb_strlen($v)>200)throw new \InvalidArgumentException('Invalid shipping address');$clean[$k]=trim($v);}
@@ -79,7 +81,15 @@ final readonly class Checkout {
   $campaign=(new CampaignRedemptions($this->db))->choose($campaigns,$owner,false);
   $discount=$this->coupons->preview($coupon,$owner,$currency,$lines,$subtotal);
   $pricing=$campaign===null?($coupon===''?null:['coupon'=>$coupon,'discount_cents'=>$discount]):array_intersect_key($campaign,array_flip(['campaign_id','campaign_version','campaign_name','discount_cents','eligible_product_ids']));
-  return ['items'=>$lines,'currency'=>$currency,'subtotal_cents'=>$subtotal,'cents'=>$subtotal-($pricing['discount_cents']??0),'pricing'=>$pricing,'quoted_at'=>gmdate('Y-m-d\TH:i:s\Z')];
+  $gross=$subtotal-($pricing['discount_cents']??0);
+  $result=['items'=>$lines,'currency'=>$currency,'subtotal_cents'=>$subtotal,'cents'=>$gross,'pricing'=>$pricing,'quoted_at'=>gmdate('Y-m-d\TH:i:s\Z')];
+  $code=$data['gift_card_code']??'';
+  if($code!==''){
+   if(getenv('GIFT_CARD_QUOTE_ENABLED')!=='1'||!is_string($code))throw new \InvalidArgumentException('Gift card quote unavailable');
+   $credit=(new GiftCardReservation($this->db))->preview($code,$gross,$currency);
+   $result['gift_card']=['applied_cents'=>$credit,'currency'=>$currency,'payable_cents'=>$gross-$credit,'settlement_available'=>false];
+  }
+  return $result;
  }
  public function read(string $id,string $owner):array {
   $row=$this->db->fetchAssociative('SELECT id,status,cents,currency,items,shipping,payment_choice,last_error,created_at FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);
