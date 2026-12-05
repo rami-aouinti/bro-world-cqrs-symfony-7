@@ -13,7 +13,7 @@ security:
         - path: '^/health/'
           roles: PUBLIC_ACCESS
         - path: '^/api/cart/me$'
-          roles: ROLE_USER_PROFILE
+          roles: ROLE_USER
           methods: [GET, PUT]
         - path: '^/api/cart/admin(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
