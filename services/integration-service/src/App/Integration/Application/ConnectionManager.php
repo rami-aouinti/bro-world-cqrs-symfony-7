@@ -18,11 +18,12 @@ final readonly class ConnectionManager
         $name = $data['name']??null; $type = $data['connector']??null; $endpoint = $data['endpoint']??null;
         $credentials = $data['credentials']??null;
         if (!is_string($name)||trim($name)===''||strlen($name)>160||!is_string($type)||!$this->registry->has($type)||!is_string($endpoint)||!is_array($credentials)) throw new \InvalidArgumentException('Invalid connection data');
-        if (!in_array($type,['shopware','sylius','akeneo','odoo','sap'],true)) throw new \InvalidArgumentException('Connector is not implemented yet');
-        $keys=$type==='shopware'?['client_id','client_secret']:($type==='odoo'?['access_token','database']:['access_token']);
+        if (!in_array($type,['shopware','sylius','akeneo','pimcore','odoo','sap'],true)) throw new \InvalidArgumentException('Connector is not implemented yet');
+        $keys=$type==='shopware'?['client_id','client_secret']:($type==='odoo'?['access_token','database']:($type==='pimcore'?['api_key','configuration']:['access_token']));
         foreach ($keys as $key) {
             if (!is_string($credentials[$key]??null)||$credentials[$key]===''||strlen($credentials[$key])>4096) throw new \InvalidArgumentException('Missing or invalid connector credentials');
         }
+        if($type==='pimcore')\App\Integration\Infrastructure\Connector\PimcoreProductReader::validateCredentials($credentials);
         if($type==='odoo'&&!preg_match('/^[A-Za-z0-9_.-]{1,128}$/D',$credentials['database']))throw new \InvalidArgumentException('Invalid database name');
         $id=Uuid::uuid4()->toString();
         $row=['id'=>$id,'connector'=>$type,'name'=>trim($name),'endpoint'=>$this->policy->normalize($endpoint),'enabled'=>0,'created_at'=>gmdate('Y-m-d H:i:s')];
@@ -46,12 +47,16 @@ final readonly class ConnectionManager
         $row=$this->db->fetchAssociative('SELECT connector,endpoint,credentials_ciphertext FROM integration_connections WHERE id=?',[$id]);
         if(!$row||!$row['credentials_ciphertext'])throw new \InvalidArgumentException('Connection unavailable');
         $type=$row['connector'];
-        $keys=$type==='shopware'?['client_id','client_secret']:['access_token'];
+        $keys=$type==='shopware'?['client_id','client_secret']:($type==='pimcore'?['api_key']:['access_token']);
         foreach($keys as $key){
             if(!is_string($credentials[$key]??null)||$credentials[$key]===''||strlen($credentials[$key])>4096)throw new \InvalidArgumentException('Invalid credentials');
         }
         $aad=$id.'|'.$type.'|'.$row['endpoint'];
         $next=array_intersect_key($credentials,array_flip($keys));
+        if($type==='pimcore'){
+            $old=$this->vault->decrypt($row['credentials_ciphertext'],$aad);
+            $next['configuration']=$old['configuration'];
+        }
         if($type==='odoo'){
             $old=$this->vault->decrypt($row['credentials_ciphertext'],$aad);
             $next['database']=$old['database'];

@@ -9,7 +9,7 @@ final readonly class ExternalJsonClient
     {
         $origin=$this->policy->normalize($endpoint);
         $pin=$this->policy->resolve($origin);
-        if(!str_starts_with($path,'/api/')&&!str_starts_with($path,'/json/2/')&&!str_starts_with($path,'/sap/opu/odata/sap/API_PRODUCT_SRV/')||str_contains($path,"\r")||str_contains($path,"\n"))throw new \InvalidArgumentException('Invalid API path');
+        if(!str_starts_with($path,'/api/')&&!preg_match('!^/pimcore-graphql-webservices/[A-Za-z0-9_-]{1,128}\?apikey=[A-Za-z0-9%._~+\-]+$!D',$path)&&!str_starts_with($path,'/json/2/')&&!str_starts_with($path,'/sap/opu/odata/sap/API_PRODUCT_SRV/')||str_contains($path,"\r")||str_contains($path,"\n"))throw new \InvalidArgumentException('Invalid API path');
         $headers=['Accept: application/json'];
         if($database!==null){
             if(!preg_match('/^[A-Za-z0-9_.-]{1,128}$/D',$database))throw new \InvalidArgumentException('Invalid database name');

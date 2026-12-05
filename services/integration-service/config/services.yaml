@@ -59,6 +59,7 @@ services:
         tags: ['controller.service_arguments']
     App\Integration\Infrastructure\Connector\ExternalJsonClient: ~
     App\Integration\Infrastructure\Connector\AdditionalProductReaders: ~
+    App\Integration\Infrastructure\Connector\PimcoreProductReader: ~
     App\Integration\Application\ConnectorProductReader: ~
     App\Integration\Application\ScheduleStore: ~
     UI\Console\ScheduleCommand: ~
