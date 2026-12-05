@@ -6,7 +6,7 @@ use Ramsey\Uuid\Uuid;
 
 final readonly class JobStore
 {
-    public function __construct(private Connection $db) {}
+    public function __construct(private Connection $db,private JobEvents $events) {}
     public function enqueue(string $connection,string $operation,string $key): array
     {
         JobPolicy::operation($operation);
@@ -20,6 +20,7 @@ final readonly class JobStore
             }
             $id=Uuid::uuid4()->toString();
             $db->executeStatement("INSERT INTO integration_jobs (id,connection_id,operation,status,created_at,idempotency_key,available_at,attempts) VALUES (?,?,?,'queued',UTC_TIMESTAMP(6),?,UTC_TIMESTAMP(6),0)",[$id,$connection,$operation,$key]);
+            $this->events->record($id);
             return $this->get($id);
         });
     }
@@ -38,11 +39,16 @@ final readonly class JobStore
     public function claim(): ?array
     {
         return $this->db->transactional(function(Connection $db): ?array {
-            $db->executeStatement("UPDATE integration_jobs SET status='failed',finished_at=UTC_TIMESTAMP(6),lease_token=NULL,lease_until=NULL,last_error='Worker lease expired' WHERE status='running' AND lease_until<UTC_TIMESTAMP(6) AND attempts>=?",[JobPolicy::MAX_ATTEMPTS]);
+            $expired=$db->fetchFirstColumn("SELECT id FROM integration_jobs WHERE status='running' AND lease_until<UTC_TIMESTAMP(6) AND attempts>=? ORDER BY lease_until LIMIT 100 FOR UPDATE SKIP LOCKED",[JobPolicy::MAX_ATTEMPTS]);
+            foreach ($expired as $id) {
+                $db->executeStatement("UPDATE integration_jobs SET status='failed',finished_at=UTC_TIMESTAMP(6),lease_token=NULL,lease_until=NULL,last_error='Worker lease expired' WHERE id=?",[$id]);
+                $this->events->record($id);
+            }
             $row=$db->fetchAssociative("SELECT id,connection_id,operation,attempts FROM integration_jobs WHERE attempts<? AND ((status='queued' AND available_at<=UTC_TIMESTAMP(6)) OR (status='running' AND lease_until<UTC_TIMESTAMP(6))) ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED",[JobPolicy::MAX_ATTEMPTS]);
             if (!$row) return null;
             $token=Uuid::uuid4()->toString();
             $db->executeStatement("UPDATE integration_jobs SET status='running',attempts=attempts+1,lease_token=?,lease_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 120 SECOND) WHERE id=?",[$token,$row['id']]);
+            $this->events->record($row['id']);
             return [...$row,'attempts'=>(int)$row['attempts']+1,'lease_token'=>$token];
         });
     }
@@ -51,10 +57,17 @@ final readonly class JobStore
         $failed=!$success && $job['attempts']>=JobPolicy::MAX_ATTEMPTS;
         $status=$success?'succeeded':($failed?'failed':'queued');
         $delay=JobPolicy::delay($job['attempts']);
-        $this->db->executeStatement("UPDATE integration_jobs SET status=?,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL $delay SECOND),finished_at=IF(?='queued',NULL,UTC_TIMESTAMP(6)),last_error=?,result_json=?,lease_token=NULL,lease_until=NULL WHERE id=? AND status='running' AND lease_token=?",[$status,$status,$success?null:'Integration operation failed',$success&&$result!==null?json_encode($result,JSON_THROW_ON_ERROR):null,$job['id'],$job['lease_token']]);
+        $this->db->transactional(function () use ($job,$success,$result,$status,$delay): void {
+        $changed=$this->db->executeStatement("UPDATE integration_jobs SET status=?,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL $delay SECOND),finished_at=IF(?='queued',NULL,UTC_TIMESTAMP(6)),last_error=?,result_json=?,lease_token=NULL,lease_until=NULL WHERE id=? AND status='running' AND lease_token=?",[$status,$status,$success?null:'Integration operation failed',$success&&$result!==null?json_encode($result,JSON_THROW_ON_ERROR):null,$job['id'],$job['lease_token']]);
+        if ($changed===1) $this->events->record($job['id']);
+        });
     }
     public function replay(string $id): bool
     {
-        return $this->db->executeStatement("UPDATE integration_jobs SET status='queued',attempts=0,available_at=UTC_TIMESTAMP(6),finished_at=NULL,last_error=NULL,result_json=NULL,lease_token=NULL,lease_until=NULL WHERE id=? AND status='failed'",[$id])===1;
+        return $this->db->transactional(function () use ($id): bool {
+        $changed=$this->db->executeStatement("UPDATE integration_jobs SET status='queued',attempts=0,available_at=UTC_TIMESTAMP(6),finished_at=NULL,last_error=NULL,result_json=NULL,lease_token=NULL,lease_until=NULL WHERE id=? AND status='failed'",[$id])===1;
+        if ($changed) $this->events->record($id);
+        return $changed;
+        });
     }
 }

@@ -23,3 +23,9 @@ services:
     App\Integration\Infrastructure\Connector\ShopwareProductReader: ~
     App\Integration\Application\ProductMapper: ~
     App\Integration\Application\CatalogPreview: ~
+    App\Integration\Application\JobEvents: ~
+    App\Shared\Infrastructure\Enterprise\OutboxRelay:
+        arguments:
+            $sender: '@messenger.transport.enterprise_events'
+            $service: 'integration'
+    App\Shared\Infrastructure\Enterprise\OutboxCommand: ~

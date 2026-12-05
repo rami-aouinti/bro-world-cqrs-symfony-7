@@ -947,6 +947,15 @@ services:
       integration-service: {condition: service_healthy}
     restart: unless-stopped
     stop_grace_period: 30s
+  integration-outbox:
+    profiles: [integration]
+    image: bro-world/integration-service:local
+    environment: *integration-env
+    command: ["sh", "-ec", "while true; do php bin/console app:enterprise:outbox --no-interaction; sleep 5; done"]
+    depends_on:
+      integration-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
   integration-migrate:
     image: bro-world/integration-service:local
     profiles: [integration-maintenance]
