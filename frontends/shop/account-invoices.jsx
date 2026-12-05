@@ -1,6 +1,7 @@
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
 import {useEffect, useState} from 'react';
-import {RefreshCw} from 'lucide-react';
+import {RefreshCw,ReceiptText,Download,Mail,ArrowUpRight,Clock3,CheckCircle2,FileText} from 'lucide-react';
+import './account-experience.css';
 import {IconButton} from '../shared/components/IconButton';
 import './order-payment.css';
 import {Link} from 'react-router-dom';
@@ -76,36 +77,24 @@ export function AccountInvoices({embedded=false}) {
     }
   }
 
-  return <section className={embedded?"account-panel":"card"} aria-labelledby="account-invoices-title">
+  return <section className={(embedded?"account-panel":"card")+" bw-invoice-experience"} aria-labelledby="account-invoices-title">
     <div className="bw-invoice-toolbar">
-      <h2 id="account-invoices-title">{t('account.invoices')}</h2>
+      <div className="bw-account-heading"><span className="bw-account-symbol"><ReceiptText size={24}/></span><div><h2 id="account-invoices-title">{t('account.invoices')}</h2><p>{t('invoice.subtitle')}</p></div></div>
       <IconButton icon={RefreshCw} label={t('invoice.refresh')} loading={!page && !error} disabled={downloading !== null || emailing !== null} onClick={() => load(before)}/>
     </div>
     {!page && !error && <StoreSkeleton kind="rows"/>}
     {error && <p className="error" role="alert">{t('invoice.loadError')}</p>}
     {downloadError && <p className="error" role="alert">{t(downloadError)}</p>}
-    {page?.items.length === 0 && <p>{t('invoice.empty')}</p>}
+    {page?.items.length === 0 && <div className="bw-account-empty"><FileText size={36}/><h3>{t('invoice.empty')}</h3><Link to="/orders" className="btn secondary">{t('invoice.viewOrders')} <ArrowUpRight size={16}/></Link></div>}
     {page?.items.length > 0 && <ul className="account-entries invoice-entries">
-      {page.items.map(invoice => <li key={invoice.id}>
-        <div>
-          <strong><bdi>{invoice.number}</bdi></strong>
-          <div className="muted"><time dateTime={invoice.issuedAt}>{dates.format(new Date(invoice.issuedAt))}</time>
-            {' · '}{invoiceAmount(invoice.snapshot, locale)}</div>
-          <Link to={'/orders/' + encodeURIComponent(invoice.orderId)}>{t('invoice.viewOrder')}</Link>
-        </div>
-        {invoice.documentReady
-          ? <div className="row"><button type="button" className="secondary" disabled={downloading !== null}
-              aria-label={t('invoice.downloadNamed', {number: invoice.number})} onClick={() => download(invoice)}>
-              {t(downloading === invoice.id ? 'invoice.downloading' : 'invoice.download')}
-            </button>
-            <button type="button" className="secondary"
-              disabled={emailing !== null || emailResults[invoice.id] === 'invoice.emailQueued'}
-              aria-label={t('invoice.emailNamed', {number: invoice.number})} onClick={() => emailInvoice(invoice)}>
-              {t(emailing === invoice.id ? 'invoice.emailSending' : 'invoice.emailAction')}
-            </button>
-            {emailResults[invoice.id] && <span role="status">{t(emailResults[invoice.id])}</span>}
-          </div>
-          : <span className="muted">{t('invoice.pending')}</span>}
+      {page.items.map(invoice => <li key={invoice.id} className="bw-invoice-card">
+        <div className="bw-invoice-identity"><span className="bw-invoice-icon"><FileText size={24}/><small>PDF</small></span><div><strong><bdi>{invoice.number}</bdi></strong><time dateTime={invoice.issuedAt}>{dates.format(new Date(invoice.issuedAt))}</time><Link to={'/orders/' + encodeURIComponent(invoice.orderId)}>{t('invoice.viewOrder')} <ArrowUpRight size={14}/></Link></div></div>
+        <div className="bw-invoice-value"><strong>{invoiceAmount(invoice.snapshot,locale)}</strong><span className="bw-invoice-state" data-ready={invoice.documentReady}>{invoice.documentReady?<CheckCircle2 size={15}/>:<Clock3 size={15}/>} {t(invoice.documentReady?'invoice.ready':'invoice.pending')}</span></div>
+        {invoice.documentReady&&<div className="bw-invoice-actions">
+          <button type="button" disabled={downloading!==null} aria-label={t('invoice.downloadNamed',{number:invoice.number})} onClick={()=>download(invoice)}><Download size={17}/>{t(downloading===invoice.id?'invoice.downloading':'invoice.download')}</button>
+          <button type="button" className="secondary" disabled={emailing!==null||emailResults[invoice.id]==='invoice.emailQueued'} aria-label={t('invoice.emailNamed',{number:invoice.number})} onClick={()=>emailInvoice(invoice)}><Mail size={17}/>{t(emailing===invoice.id?'invoice.emailSending':'invoice.emailAction')}</button>
+          {emailResults[invoice.id]&&<small role="status">{t(emailResults[invoice.id])}</small>}
+        </div>}
       </li>)}
     </ul>}
     {(before || page?.next_before) && <div className="row">
