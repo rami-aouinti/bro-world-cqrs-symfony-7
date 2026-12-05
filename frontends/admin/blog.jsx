@@ -6,7 +6,8 @@ import {useLocale} from '../shared/locale';
 import {T} from '../shared/locale';
 import {ActionBar} from '../shared/components/ActionBar';
 import {RichEditor} from '../shared/components/RichEditor';
-import {RichContent,safeContentUrl} from '../shared/components/RichContent';
+import {ProductPicker,ProductReference} from './References';
+import {RichContent,safeContentUrl,productIds} from '../shared/components/RichContent';
 import {useEffect, useState} from 'react';
 import {decodeRich, encodeRich, legacyHtml, escapeText} from '../shared/rich-content';
 import {EmptyState, LoadingState, PageHeader} from '../shared/ui';
@@ -32,7 +33,7 @@ const studioTemplates = [
  ['FAQ','<h2>Frequently asked questions</h2><h3>First question</h3><p>Your answer.</p><h3>Second question</h3><p>Your answer.</p>'],
  ['Buying guide','<h2>What to look for</h2><p>Introduce the collection.</p><h2>Our recommendations</h2><ul><li>First recommendation</li></ul><h2>How to choose</h2><p>Share your tips.</p>'],
 ];
-function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
+function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
  const {t}=useLocale();
  const [device,setDevice]=useState('desktop'),[mode,setMode]=useState('edit'),[localError,setLocalError]=useState(''),[visual,setVisual]=useState(null),[visualForm,setVisualForm]=useState({});
  const locked=busy||!!record?.archived;
@@ -44,13 +45,17 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
    if(next.length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}
    setLocalError('');update('description',next);setMode('edit');
  }
- function openVisual(type){setVisual(type);setVisualForm({title:'',url:'',alt:'',gallery:'',label:'',href:''});setLocalError('')}
+ function openVisual(type){setVisual(type);setVisualForm({title:'',url:'',alt:'',gallery:'',label:'',href:'',ids:[],selected:''});setLocalError('')}
  function addVisual(){
    const f=visualForm,esc=escapeText;
    const image=(url,alt)=>'<img src="'+esc(url)+'" alt="'+esc(alt)+'">';
    const link=(href,label)=>'<p><a href="'+esc(href)+'">'+esc(label)+'</a></p>';
    let fragment='';
-   if(visual==='Gallery'){
+   if(visual==='Product grid'||visual==='Product carousel'){
+     const ids=productIds(f.ids.join(','));
+     if(!ids.length){setLocalError('Choose at least one product.');return}
+     fragment='<div data-bw-products="'+ids.join(',')+'" data-bw-layout="'+(visual==='Product carousel'?'carousel':'grid')+'">Product selection ('+ids.length+')</div>';
+   }else if(visual==='Gallery'){
      const urls=f.gallery.split('\n').map(v=>v.trim()).filter(Boolean);
      if(!urls.length||urls.length>8||urls.some(v=>!safeContentUrl(v,true))||!f.alt.trim()){setLocalError('Use 1–8 HTTPS image URLs and alternative text.');return}
      fragment=urls.map((url,i)=>image(url,f.alt+' '+(i+1))).join('');
@@ -80,7 +85,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
      <aside className="bw-studio-panel bw-studio-library">
        <h3>{t('Content blocks')}</h3><p>{t('Add a block to the end of your content.')}</p>
        <div className="bw-studio-blocks">{studioBlocks.map(([label,Icon,fragment])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>insert(fragment)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div>
-       <h3>{t('Visual blocks')}</h3><div className="bw-studio-blocks">{[['Image',Image],['Hero',LayoutTemplate],['Gallery',Images],['CTA',MousePointerClick],['Product link',ShoppingBag]].map(([label,Icon])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>openVisual(label)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div><h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
+       <h3>{t('Visual blocks')}</h3><div className="bw-studio-blocks">{[['Image',Image],['Hero',LayoutTemplate],['Gallery',Images],['CTA',MousePointerClick],['Product link',ShoppingBag],['Product grid',ShoppingBag],['Product carousel',ShoppingBag]].map(([label,Icon])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>openVisual(label)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div><h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
        {studioTemplates.map(([label,fragment])=><button type="button" className="secondary bw-studio-template" key={label} disabled={locked} onClick={()=>{if(!form.description||window.confirm(t('Replace the current content?')))insert(fragment,true)}}>{t(label)}</button>)}
        {localError&&<p role="alert" className="error">{t(localError)}</p>}
      </aside>
@@ -94,7 +99,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
      </section>
      <aside className="bw-studio-panel bw-studio-settings">
        <h3><Settings2 size={16}/> {t('Settings')}</h3>
-       <fieldset disabled={locked}>{visual&&<div className="bw-studio-visual-config"><div className="bw-studio-canvas-bar"><strong>{t(visual)}</strong><Button variant="secondary" className="bw-admin-action" title={t("Fermer")} aria-label={t("Fermer")} onClick={()=>setVisual(null)}><X size={16}/></Button></div>{visual==="Hero"&&visualField("title","Titre")}{visual==="Gallery"?visualField("gallery","Image URLs (one per line)",true):["Image","Hero"].includes(visual)?visualField("url","Image URL"):null}{["Image","Hero","Gallery"].includes(visual)&&visualField("alt","Texte alternatif")}{["Hero","CTA","Product link"].includes(visual)&&<>{visualField("label","Link label")}{visualField("href","Link URL")}</>}{localError&&<p role="alert" className="error">{t(localError)}</p>}<Button onClick={addVisual}>{t("Add block")}</Button></div>}
+       <fieldset disabled={locked}>{visual&&<div className="bw-studio-visual-config"><div className="bw-studio-canvas-bar"><strong>{t(visual)}</strong><Button variant="secondary" className="bw-admin-action" title={t("Fermer")} aria-label={t("Fermer")} onClick={()=>setVisual(null)}><X size={16}/></Button></div>{["Product grid","Product carousel"].includes(visual)&&<><ProductPicker call={call} value={visualForm.selected} onChange={selected=>setVisualForm(v=>({...v,selected}))}/><Button variant="secondary" disabled={!visualForm.selected||visualForm.ids.length>=10||visualForm.ids.includes(visualForm.selected)} onClick={()=>setVisualForm(v=>({...v,ids:[...v.ids,v.selected],selected:""}))}>{t("Add product")}</Button><ol className="bw-studio-products">{visualForm.ids.map(id=><li key={id}><ProductReference call={call} id={id} link={false}/><Button variant="secondary" className="bw-admin-action" aria-label={t("Supprimer")} title={t("Supprimer")} onClick={()=>setVisualForm(v=>({...v,ids:v.ids.filter(x=>x!==id)}))}><X size={15}/></Button></li>)}</ol></>}{visual==="Hero"&&visualField("title","Titre")}{visual==="Gallery"?visualField("gallery","Image URLs (one per line)",true):["Image","Hero"].includes(visual)?visualField("url","Image URL"):null}{["Image","Hero","Gallery"].includes(visual)&&visualField("alt","Texte alternatif")}{["Hero","CTA","Product link"].includes(visual)&&<>{visualField("label","Link label")}{visualField("href","Link URL")}</>}{localError&&<p role="alert" className="error">{t(localError)}</p>}<Button onClick={addVisual}>{t("Add block")}</Button></div>}
          <label>Slug<input required readOnly={record?.slug_locked} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={e=>update('slug',e.target.value)}/></label>
          {record?.slug_locked&&<p className="muted">{t('L’adresse publique est conservée après la première publication.')}</p>}
          <label>{t('Catégorie')}<select value={form.category} onChange={e=>update('category',e.target.value)}>{Object.entries(categories).map(([id,name])=><option key={id} value={id}>{t(name)}</option>)}</select></label>
@@ -197,7 +202,7 @@ export function BlogAdmin({call}) {
     <Modal open={!!form} onClose={closeEditor} wide className="bw-studio-modal" closeDisabled={busy} title={record?'Modifier la page':'Nouvelle page'}>{form && <>
       {error && <p className="error" role="alert">{t(error)}</p>}
       {notice && <p className="notice" role="status">{t(notice)}</p>}
-      <Editor record={record} form={form} setForm={setForm} busy={busy} changed={changed}
+      <Editor call={call} record={record} form={form} setForm={setForm} busy={busy} changed={changed}
         onClose={closeEditor}
         onSave={event => {
           event.preventDefault();
