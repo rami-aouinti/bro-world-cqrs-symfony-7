@@ -6,6 +6,7 @@ import {DataTable} from '../shared/components/DataTable';
 import {ProductReference,EntityReference,TechnicalReference} from './References';
 import {formatDate,formatMinor,isTechnical} from './business-display.js';
 import './enterprise.css';
+import {NewsletterSummary} from './newsletter-summary';
 import {CampaignEditor} from './campaign-editor';
 import {CampaignCalendar} from './campaign-calendar';
 import {CampaignAnalytics} from './campaign-analytics';
@@ -20,7 +21,7 @@ function EnterprisePage({service,call}){
  const {t,locale}=useLocale();
  const [page,setPage]=useState(1),[revision,setRevision]=useState(0),[state,setState]=useState({loading:true,data:null,error:''});
  const [selected,setSelected]=useState(null),[next,setNext]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const [editor,setEditor]=useState(null),[analytics,setAnalytics]=useState(null),[calendar,setCalendar]=useState(false);
+ const [editor,setEditor]=useState(null),[analytics,setAnalytics]=useState(null),[calendar,setCalendar]=useState(false),[newsletter,setNewsletter]=useState(false);
  const path=endpoint(service);
  useEffect(()=>{
   const controller=new AbortController();
@@ -57,8 +58,9 @@ function EnterprisePage({service,call}){
  ];
  return <>
  <section className="card">
-<PageHeader eyebrow="ENTERPRISE" title={t(modules[service].label)} description={t('Administrative records and status workflows')} actions={service==='marketing'?<><Button variant="secondary" onClick={()=>setCalendar(true)}><CalendarDays size={16}/>{t('Campaign calendar')}</Button><Button onClick={()=>setEditor({})}><Plus size={16}/>{t('Add Campaign')}</Button></>:undefined}/>
+<PageHeader eyebrow="ENTERPRISE" title={t(modules[service].label)} description={t('Administrative records and status workflows')} actions={service==='marketing'?<><Button variant="secondary" onClick={()=>setNewsletter(true)}>{t('Newsletter')}</Button><Button variant="secondary" onClick={()=>setCalendar(true)}><CalendarDays size={16}/>{t('Campaign calendar')}</Button><Button onClick={()=>setEditor({})}><Plus size={16}/>{t('Add Campaign')}</Button></>:undefined}/>
 <DataTable tableId={'enterprise-v2-'+service} caption={modules[service].label} columns={cols} rows={state.data?.items||[]} rowKey={r=>r.id} loading={state.loading} error={state.error} onRefresh={()=>setRevision(v=>v+1)} page={page} total={state.data?.total||0} pageSize={50} onPageChange={setPage}/></section>
+ {newsletter&&<NewsletterSummary call={call} onClose={()=>setNewsletter(false)}/>}
  {calendar&&<CampaignCalendar call={call} onClose={()=>setCalendar(false)} onSelect={row=>{setCalendar(false);setSelected(row);setNext('');setError('');if(['draft','active','paused'].includes(row.status))setEditor(row)}}/>}
  {analytics&&<CampaignAnalytics key={analytics.id} call={call} campaign={analytics} onClose={()=>setAnalytics(null)}/>}
  {editor&&<CampaignEditor call={call} record={editor} onClose={()=>setEditor(null)} onSaved={row=>{setEditor(null);setSelected(current=>current?.id===row.id?row:current);setRevision(v=>v+1)}}/>}

@@ -24,3 +24,11 @@ services:
             $service: 'marketing'
     UI\Http\Rest\Controller\PublicCampaignController:
         tags: ['controller.service_arguments']
+
+    UI\Http\Rest\Controller\CampaignMetricsController:
+        tags: ['controller.service_arguments']
+    UI\Http\Rest\Controller\CampaignCalendarController:
+        tags: ['controller.service_arguments']
+    UI\Http\Rest\Controller\NewsletterController:
+        tags: ['controller.service_arguments']
+    App\Marketing\Infrastructure\NewsletterRepository: ~

@@ -16,5 +16,9 @@ security:
           roles: ROLE_PLATFORM_ADMIN
         - path: '^/api/marketing/public/campaigns(?:/[0-9a-fA-F-]{36}/events)?$'
           roles: PUBLIC_ACCESS
+        - path: '^/api/marketing/public/newsletter/(subscribe|unsubscribe)          roles: ROLE_NO_ACCESS
+
+          roles: PUBLIC_ACCESS
+          methods: [POST]
         - path: '^/'
           roles: ROLE_NO_ACCESS
