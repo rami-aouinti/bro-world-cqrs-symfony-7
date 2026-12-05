@@ -977,24 +977,6 @@ services:
       integration-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
-  inventory-integration-consumer:
-    profiles: [integration]
-    image: bro-world/inventory-service:local
-    environment: *inventory-env
-    command: ["php", "bin/console", "messenger:consume", "inventory_integration_adjustments", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
-    depends_on:
-      inventory-service: {condition: service_healthy}
-      rabbitmq: {condition: service_healthy}
-    restart: unless-stopped
-  inventory-adjustment-results-outbox:
-    profiles: [integration]
-    image: bro-world/inventory-service:local
-    environment: *inventory-env
-    command: ["sh", "-ec", "while true; do php bin/console inventory:adjustments:publish-results --no-interaction; sleep 5; done"]
-    depends_on:
-      inventory-service: {condition: service_healthy}
-      rabbitmq: {condition: service_healthy}
-    restart: unless-stopped
   integration-scheduler:
     profiles: [integration]
     image: bro-world/integration-service:local
@@ -1379,6 +1361,24 @@ services:
     command: ["app:inventory:outbox"]
     restart: unless-stopped
     stop_grace_period: 45s
+  inventory-integration-consumer:
+    profiles: [integration]
+    image: bro-world/inventory-service:local
+    environment: *inventory-env
+    command: ["php", "bin/console", "messenger:consume", "inventory_integration_adjustments", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      inventory-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  inventory-adjustment-results-outbox:
+    profiles: [integration]
+    image: bro-world/inventory-service:local
+    environment: *inventory-env
+    command: ["sh", "-ec", "while true; do php bin/console inventory:adjustments:publish-results --no-interaction; sleep 5; done"]
+    depends_on:
+      inventory-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
   rabbitmq:
     image: rabbitmq:3.13-management
     environment:
