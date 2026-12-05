@@ -1,1 +1,45 @@
 .bw-entity-label{display:grid;gap:.3rem}.bw-entity-label small{opacity:.7}.bw-enterprise-detail{display:grid;gap:1rem;margin-block-end:1rem}.bw-enterprise-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem 1rem;margin:0}.bw-enterprise-fields dt{font-size:.8rem;color:var(--muted,currentColor);opacity:.8}.bw-enterprise-fields dd{margin:0;overflow-wrap:anywhere;font-weight:600}.bw-enterprise-detail table th,.bw-enterprise-detail table td{padding:.75rem;text-align:start}.bw-enterprise-detail .bw-technical-reference{font-size:.8rem}
+
+/* Enterprise workflow status badges, including terminal states. */
+.admin-shell .ui-status--available,
+.admin-shell .ui-status--converted,
+.admin-shell .ui-status--redeemed,
+.admin-shell .ui-status--resolved,
+.admin-shell .ui-status--received,
+.admin-shell .ui-status--completed,
+.admin-shell .ui-status--approved,
+.admin-shell .ui-status--active{color:#16764b;background:#e6f7ee;border-color:#c8ecd9}
+:root[data-theme=dark] .admin-shell .ui-status--available,
+:root[data-theme=dark] .admin-shell .ui-status--converted,
+:root[data-theme=dark] .admin-shell .ui-status--redeemed,
+:root[data-theme=dark] .admin-shell .ui-status--resolved,
+:root[data-theme=dark] .admin-shell .ui-status--received,
+:root[data-theme=dark] .admin-shell .ui-status--completed,
+:root[data-theme=dark] .admin-shell .ui-status--approved,
+:root[data-theme=dark] .admin-shell .ui-status--active{color:#83ddb0;background:#18392d;border-color:#285c45}
+.admin-shell .ui-status--open,
+.admin-shell .ui-status--ordered,
+.admin-shell .ui-status--reviewed{color:#2457a7;background:#edf4ff;border-color:#cbdcf9}
+:root[data-theme=dark] .admin-shell .ui-status--open,
+:root[data-theme=dark] .admin-shell .ui-status--ordered,
+:root[data-theme=dark] .admin-shell .ui-status--reviewed{color:#9dc5ff;background:#192f50;border-color:#345583}
+.admin-shell .ui-status--in_progress,
+.admin-shell .ui-status--pending,
+.admin-shell .ui-status--paused,
+.admin-shell .ui-status--draft{color:#94630b;background:#fff6df;border-color:#f1dfb3}
+:root[data-theme=dark] .admin-shell .ui-status--in_progress,
+:root[data-theme=dark] .admin-shell .ui-status--pending,
+:root[data-theme=dark] .admin-shell .ui-status--paused,
+:root[data-theme=dark] .admin-shell .ui-status--draft{color:#f1cb75;background:#3a301b;border-color:#665125}
+.admin-shell .ui-status--abandoned,
+.admin-shell .ui-status--expired,
+.admin-shell .ui-status--rejected,
+.admin-shell .ui-status--cancelled{color:#a92b43;background:#fff0f2;border-color:#f1cbd2}
+:root[data-theme=dark] .admin-shell .ui-status--abandoned,
+:root[data-theme=dark] .admin-shell .ui-status--expired,
+:root[data-theme=dark] .admin-shell .ui-status--rejected,
+:root[data-theme=dark] .admin-shell .ui-status--cancelled{color:#ff9eae;background:#40232b;border-color:#69333f}
+.admin-shell .ui-status--closed,
+.admin-shell .ui-status--archived{color:#596579;background:#eef1f5;border-color:#d8dfe8}
+:root[data-theme=dark] .admin-shell .ui-status--closed,
+:root[data-theme=dark] .admin-shell .ui-status--archived{color:#c1cbd9;background:#293341;border-color:#445164}
