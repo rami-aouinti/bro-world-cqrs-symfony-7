@@ -16,8 +16,7 @@ final readonly class WebhookStore
     public function configure(string $id,bool $enabled,bool $rotate):array
     {
         return $this->db->transactional(function()use($id,$enabled,$rotate):array{
-            $current=$this->settings($id);
-            $this->db->fetchOne('SELECT id FROM integration_connections WHERE id=? FOR UPDATE',[$id]);
+            if(!Uuid::isValid($id)||!$this->db->fetchOne('SELECT id FROM integration_connections WHERE id=? FOR UPDATE',[$id]))throw new \InvalidArgumentException('Connection not found');
             $current=$this->settings($id);
             $secret=null;
             if(!$current['configured']||$rotate){
@@ -46,13 +45,14 @@ final readonly class WebhookStore
                 if(!hash_equals($old['fingerprint'],$fingerprint))throw new \DomainException('Event ID conflict');
                 return ['status'=>$old['status'],'job_id'=>$old['job_id'],'duplicate'=>true];
             }
+            if((int)$this->db->fetchOne("SELECT COUNT(*) FROM integration_webhook_receipts WHERE connection_id=? AND status='pending'",[$id])>=1000)throw new \OverflowException('Pending webhook quota exceeded');
             $this->db->insert('integration_webhook_receipts',['connection_id'=>$id,'event_id'=>$event,'fingerprint'=>$fingerprint,'received_at'=>gmdate('Y-m-d H:i:s'),'status'=>'pending']);
             return ['status'=>'pending','job_id'=>null,'duplicate'=>false];
         });
     }
     public function tick():int
     {
-        $ids=$this->db->fetchFirstColumn("SELECT DISTINCT connection_id FROM integration_webhook_receipts WHERE status='pending' ORDER BY connection_id LIMIT 20");
+        $ids=$this->db->fetchFirstColumn("SELECT r.connection_id FROM integration_webhook_receipts r JOIN integration_connections c ON c.id=r.connection_id AND c.enabled=1 JOIN integration_webhooks h ON h.connection_id=r.connection_id AND h.enabled=1 WHERE r.status='pending' AND NOT EXISTS (SELECT 1 FROM integration_jobs j WHERE j.connection_id=r.connection_id AND j.operation IN ('products.stage','products.delta') AND j.status IN ('queued','running')) GROUP BY r.connection_id ORDER BY MIN(r.received_at),r.connection_id LIMIT 20");
         $count=0;
         foreach($ids as $id){
             $count+=(int)$this->db->transactional(function()use($id):bool{
@@ -72,6 +72,6 @@ final readonly class WebhookStore
     public function receipts(string $id,int $page):array
     {
         $this->settings($id);$offset=(max(1,min(100000,$page))-1)*50;
-        return $this->db->fetchAllAssociative("SELECT event_id,received_at,job_id,status FROM integration_webhook_receipts WHERE connection_id=? ORDER BY received_at DESC,event_id DESC LIMIT 50 OFFSET $offset",[$id]);
+        return $this->db->fetchAllAssociative("SELECT r.event_id,r.received_at,r.job_id,r.status,j.status AS job_status FROM integration_webhook_receipts r LEFT JOIN integration_jobs j ON j.id=r.job_id WHERE r.connection_id=? ORDER BY r.received_at DESC,r.event_id DESC LIMIT 50 OFFSET $offset",[$id]);
     }
 }

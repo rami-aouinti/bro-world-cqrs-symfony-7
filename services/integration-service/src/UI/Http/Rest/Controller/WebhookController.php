@@ -32,5 +32,6 @@ final readonly class WebhookController
         catch(\UnexpectedValueException){return new JsonResponse(['error'=>'Invalid webhook'],401);}
         catch(\JsonException|\InvalidArgumentException){return new JsonResponse(['error'=>'Invalid event'],400);}
         catch(\DomainException){return new JsonResponse(['error'=>'Event conflict'],409);}
+        catch(\OverflowException){return new JsonResponse(['error'=>'Pending webhook quota exceeded'],429,['Retry-After'=>'60']);}
     }
 }
