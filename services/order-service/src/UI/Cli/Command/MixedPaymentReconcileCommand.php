@@ -18,14 +18,15 @@ final class MixedPaymentReconcileCommand extends Command
     {
         $limit=filter_var($input->getOption('limit'),FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>50]]);
         if($limit===false){$output->writeln('Invalid limit (1-50)');return self::INVALID;}
-        if(getenv('ORDER_MIXED_PAYMENT_ENABLED')!=='1'||getenv('ORDER_REAL_STRIPE_ENABLED')!=='1'){
+        if(getenv('ORDER_MIXED_PAYMENT_ENABLED')!=='1'||(getenv('ORDER_REAL_STRIPE_ENABLED')!=='1'&&getenv('ORDER_REAL_PAYPAL_ENABLED')!=='1')){
             $output->writeln('Mixed payment reconciliation disabled');return self::SUCCESS;
         }
         $lock='mixed-payment:reconciliation';
         if(!(int)$this->db->fetchOne('SELECT GET_LOCK(?,0)',[$lock]))return self::SUCCESS;
         $processed=0;$failed=0;$review=0;
         try{
-            $rows=$this->db->fetchAllAssociative("SELECT s.order_id,s.check_failures,o.owner_hash FROM order_external_payment_sessions s JOIN shop_orders o ON o.id=s.order_id JOIN order_tender_allocations t ON t.order_id=s.order_id WHERE s.provider='stripe' AND s.provider_reference IS NOT NULL AND t.status='pending' AND o.status IN ('reserved','authorized','compensating') AND (s.next_check_at IS NULL OR s.next_check_at<=UTC_TIMESTAMP()) ORDER BY COALESCE(s.next_check_at,s.created_at),s.order_id LIMIT ".$limit);
+            $providers=array_values(array_filter(['stripe','paypal'],static fn(string $p):bool=>getenv('ORDER_REAL_'.strtoupper($p).'_ENABLED')==='1'));
+            $rows=$this->db->fetchAllAssociative("SELECT s.order_id,s.check_failures,o.owner_hash FROM order_external_payment_sessions s JOIN shop_orders o ON o.id=s.order_id JOIN order_tender_allocations t ON t.order_id=s.order_id WHERE s.provider IN (".implode(',',array_fill(0,count($providers),'?')).") AND s.provider_reference IS NOT NULL AND t.status='pending' AND o.status IN ('reserved','authorized','compensating') AND (s.next_check_at IS NULL OR s.next_check_at<=UTC_TIMESTAMP()) ORDER BY COALESCE(s.next_check_at,s.created_at),s.order_id LIMIT ".$limit,$providers);
             foreach($rows as $row){
                 try{
                     $result=$this->checkout->advanceMixed($row['order_id'],$row['owner_hash'],false);
