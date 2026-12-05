@@ -1,6 +1,6 @@
 import {Modal} from '../shared/components/Modal';
 import {Button} from '../shared/ui';
-import {Plus} from 'lucide-react';
+import {Plus, Pencil, Save, Eye, Monitor, Tablet, Smartphone, Type, AlignLeft, Quote, List, Minus, Code, LayoutTemplate, Settings2, X, Globe, Archive, History, ExternalLink, Search, EyeOff} from 'lucide-react';
 import {DataTable} from '../shared/components/DataTable';
 import {useLocale} from '../shared/locale';
 import {T} from '../shared/locale';
@@ -8,6 +8,7 @@ import {ActionBar} from '../shared/components/ActionBar';
 import {RichEditor} from '../shared/components/RichEditor';
 import {RichContent} from '../shared/components/RichContent';
 import {useEffect, useState} from 'react';
+import {decodeRich, encodeRich, legacyHtml} from '../shared/rich-content';
 import {EmptyState, LoadingState, PageHeader} from '../shared/ui';
 import './blog.css';
 
@@ -18,42 +19,69 @@ const eventLabels = {draft_saved: 'Brouillon enregistré', published: 'Publicati
 const slugify = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 120).replace(/-$/, '');
 const pagePath = id => pagesPath + '/' + encodeURIComponent(id);
 
+const studioBlocks = [
+ ['Heading',Type,'<h2>Section title</h2>'],
+ ['Text',AlignLeft,'<p>Write your story here.</p>'],
+ ['Quote',Quote,'<blockquote><p>Add a memorable quote.</p></blockquote>'],
+ ['List',List,'<ul><li>First point</li><li>Second point</li></ul>'],
+ ['Divider',Minus,'<hr>'],
+ ['Code',Code,'<pre><code>Example</code></pre>'],
+];
+const studioTemplates = [
+ ['Editorial','<h2>Introduction</h2><p>Introduce your story.</p><h2>Discover more</h2><p>Share the details.</p><h2>Conclusion</h2><p>Summarize your story.</p>'],
+ ['FAQ','<h2>Frequently asked questions</h2><h3>First question</h3><p>Your answer.</p><h3>Second question</h3><p>Your answer.</p>'],
+ ['Buying guide','<h2>What to look for</h2><p>Introduce the collection.</p><h2>Our recommendations</h2><ul><li>First recommendation</li></ul><h2>How to choose</h2><p>Share your tips.</p>'],
+];
 function Editor({record, form, setForm, onSave, onClose, busy, changed}) {
  const {t}=useLocale();
-  const update = (key, value) => setForm(current => ({...current, [key]: value}));
-  const slugLocked = record?.slug_locked;
-  return <div className="blog-workspace">
-    <section className="card">
-      <h2>{t(record ? 'Modifier la page' : 'Nouvelle page')}</h2>
-      <form onSubmit={onSave}>
-        <fieldset disabled={busy || !!record?.archived}>
-          <label><T>{"Titre"}</T><input required maxLength={180} value={form.title} onChange={event => {
-            const title = event.target.value;
-            setForm(current => ({...current, title, slug: !record && current.slug === slugify(current.title) ? slugify(title) : current.slug}));
-          }}/></label>
-          <label>Slug<input required readOnly={slugLocked} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={event => update('slug', event.target.value)}/></label>
-          {slugLocked && <p className="muted"><T>{"L’adresse publique est conservée après la première publication."}</T></p>}
-          <div className="blog-fields">
-            <label><T>{"Catégorie"}</T><select value={form.category} onChange={event => update('category', event.target.value)}>
-              {Object.entries(categories).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
-            </select></label>
-            <label><T>{"Position"}</T><input required type="number" min={0} max={10000} value={form.position} onChange={event => update('position', event.target.valueAsNumber)}/></label>
-          </div>
-          <RichEditor disabled={busy||!!record?.archived} value={form.description} onChange={value=>update('description',value)}/>
-        </fieldset>
-        <ActionBar>
-          <button type="submit" disabled={!changed||busy||!!record?.archived}><T>{"Enregistrer le brouillon"}</T></button>
-          <button type="button" className="secondary" disabled={busy} onClick={onClose}><T>{"Fermer l’éditeur"}</T></button>
-        </ActionBar>
-      </form>
-    </section>
-    <section className="card blog-preview" aria-label={t("Aperçu de la page")}>
-      <h2><T>{"Aperçu"}</T></h2>
-      <p className="muted">{t(categories[form.category])} · /pages/{form.slug}</p>
-      <h3>{form.title || t('Titre de la page')}</h3>
-      <RichContent className="blog-preview-content" value={form.description || 'Le contenu de la page apparaît ici.'}/>
-    </section>
-  </div>;
+ const [device,setDevice]=useState('desktop'),[mode,setMode]=useState('edit'),[localError,setLocalError]=useState('');
+ const locked=busy||!!record?.archived;
+ const update=(key,value)=>setForm(current=>({...current,[key]:value}));
+ const html=decodeRich(form.description)??legacyHtml(form.description);
+ const words=html.replace(/<[^>]*>/g,' ').trim().split(/\s+/).filter(Boolean).length;
+ function insert(fragment,replace=false){
+   const next=encodeRich(replace?fragment:(form.description?html:'')+fragment);
+   if(next.length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}
+   setLocalError('');update('description',next);setMode('edit');
+ }
+ return <form className="bw-content-studio" onSubmit={onSave}>
+   <header className="bw-studio-toolbar">
+     <div className="bw-studio-title"><small>CONTENT STUDIO</small><strong>{form.title||t('Nouvelle page')}</strong><span className="bw-studio-state">{t(changed?'Modifications non enregistrées':record?.published?'En ligne':'Brouillon')}</span></div>
+     <div className="bw-studio-tools">
+       <Button variant="secondary" className="bw-admin-action" aria-label={t('Modifier')} title={t('Modifier')} aria-pressed={mode==='edit'} onClick={()=>setMode('edit')}><Pencil size={17}/></Button>
+       <Button variant="secondary" className="bw-admin-action" aria-label={t('Aperçu')} title={t('Aperçu')} aria-pressed={mode==='preview'} onClick={()=>setMode('preview')}><Eye size={17}/></Button>
+       <Button type="submit" className="bw-admin-action" disabled={!changed||locked} aria-label={t('Enregistrer le brouillon')} title={t('Enregistrer le brouillon')}><Save size={18}/></Button>
+     </div>
+   </header>
+   <div className="bw-studio-grid">
+     <aside className="bw-studio-panel bw-studio-library">
+       <h3>{t('Content blocks')}</h3><p>{t('Add a block to the end of your content.')}</p>
+       <div className="bw-studio-blocks">{studioBlocks.map(([label,Icon,fragment])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>insert(fragment)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div>
+       <h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
+       {studioTemplates.map(([label,fragment])=><button type="button" className="secondary bw-studio-template" key={label} disabled={locked} onClick={()=>{if(!form.description||window.confirm(t('Replace the current content?')))insert(fragment,true)}}>{t(label)}</button>)}
+       {localError&&<p role="alert" className="error">{t(localError)}</p>}
+     </aside>
+     <section className="bw-studio-canvas">
+       <div className="bw-studio-canvas-bar"><span>{t(mode==='edit'?'Content':'Aperçu')}</span><div className="bw-studio-tools">{[['desktop',Monitor],['tablet',Tablet],['mobile',Smartphone]].map(([key,Icon])=><Button key={key} variant="secondary" className="bw-admin-action" aria-label={t(key)} title={t(key)} aria-pressed={device===key} onClick={()=>{setDevice(key);setMode('preview')}}><Icon size={17}/></Button>)}</div></div>
+       <div className="bw-studio-document" data-device={mode==='edit'?'desktop':device}>
+         <label className="bw-studio-headline"><span>{t('Titre')}</span><input required maxLength={180} disabled={locked} value={form.title} onChange={event=>{const title=event.target.value;setForm(current=>({...current,title,slug:!record&&current.slug===slugify(current.title)?slugify(title):current.slug}))}} placeholder={t('Titre de la page')}/></label>
+         {mode==='edit'?<RichEditor disabled={locked} value={form.description} onChange={value=>update('description',value)}/>:<article className="bw-studio-preview"><p className="muted">{t(categories[form.category])} · /pages/{form.slug}</p><h2>{form.title||t('Titre de la page')}</h2><RichContent value={form.description||t('Le contenu de la page apparaît ici.')}/></article>}
+       </div>
+       <footer className="bw-studio-canvas-bar"><small>{words} {t('Words')} · {Math.max(1,Math.ceil(words/200))} min</small><small>{form.description.length} / 20000</small></footer>
+     </section>
+     <aside className="bw-studio-panel bw-studio-settings">
+       <h3><Settings2 size={16}/> {t('Settings')}</h3>
+       <fieldset disabled={locked}>
+         <label>Slug<input required readOnly={record?.slug_locked} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={e=>update('slug',e.target.value)}/></label>
+         {record?.slug_locked&&<p className="muted">{t('L’adresse publique est conservée après la première publication.')}</p>}
+         <label>{t('Catégorie')}<select value={form.category} onChange={e=>update('category',e.target.value)}>{Object.entries(categories).map(([id,name])=><option key={id} value={id}>{t(name)}</option>)}</select></label>
+         <label>{t('Position')}<input required type="number" min={0} max={10000} value={form.position} onChange={e=>update('position',e.target.valueAsNumber)}/></label>
+       </fieldset>
+       <h3><Globe size={16}/> {t('Page URL')}</h3><p className="bw-studio-url">/pages/{form.slug||'…'}</p>
+       <h3>{t('Content checklist')}</h3><ul className="bw-studio-checklist"><li data-ready={!!form.title.trim()}>{t('Titre')}</li><li data-ready={!!form.slug}>{t('Slug')}</li><li data-ready={words>0}>{t('Content')}</li></ul>
+     </aside>
+   </div>
+ </form>;
 }
 
 export function BlogAdmin({call}) {
@@ -143,7 +171,7 @@ export function BlogAdmin({call}) {
     
     {!form && error && <p className="error" role="alert">{t(error)}</p>}
     {notice && <p className="notice" role="status">{t(notice)}</p>}
-    <Modal open={!!form} onClose={closeEditor} wide title={record?'Modifier la page':'Nouvelle page'}>{form && <>
+    <Modal open={!!form} onClose={closeEditor} wide className="bw-studio-modal" closeDisabled={busy} title={record?'Modifier la page':'Nouvelle page'}>{form && <>
       {error && <p className="error" role="alert">{t(error)}</p>}
       {notice && <p className="notice" role="status">{t(notice)}</p>}
       <Editor record={record} form={form} setForm={setForm} busy={busy} changed={changed}
@@ -184,7 +212,7 @@ export function BlogAdmin({call}) {
       </section>}
     </>}</Modal>
     <section className="card">
-<PageHeader title="Blog & CMS" description="Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop." actions={<Button disabled={busy} onClick={()=>{setError('');open(null)}}><Plus size={16}/>{t('Nouvelle page')}</Button>}/>
+<PageHeader title="Blog & CMS" description="Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop." actions={<Button className="bw-admin-action" title={t('Nouvelle page')} aria-label={t('Nouvelle page')} disabled={busy} onClick={()=>{setError('');open(null)}}><Plus size={18} aria-hidden="true"/></Button>}/>
       <form className="row" onSubmit={event => {event.preventDefault(); setError(''); setPage(1); setSearch(criteria.trim()); setRevision(value => value + 1);}}>
         <label><T>{"Titre ou slug"}</T><input type="search" maxLength={120} value={criteria} onChange={event => setCriteria(event.target.value)}/></label>
         <label><T>{"Statut"}</T><select value={status} onChange={event => {setError(''); setPage(1); setStatus(event.target.value);}}>
@@ -196,7 +224,7 @@ export function BlogAdmin({call}) {
         {key:'title',title:'Titre',hideable:false,exportValue:x=>x.title,render:x=><><strong>{x.title}</strong><br/><small>/pages/{x.slug}</small></>},
         {key:'category',title:'Catégorie',exportValue:x=>t(categories[x.category]),render:x=>t(categories[x.category])},
         {key:'status',title:'Statut',exportValue:x=>t(x.archived?'Archivée':x.published?'En ligne':'Brouillon'),render:x=>t(x.archived?'Archivée':x.published?(x.has_draft?'En ligne · brouillon modifié':'En ligne'):'Brouillon')},
-        {key:'actions',title:'Action',hideable:false,render:x=><Button variant="secondary" disabled={busy} onClick={()=>{if(!record||record.id!==x.id||record.version!==x.version)open(x)}}>{t('Ouvrir')}</Button>}
+        {key:'actions',title:'Action',hideable:false,render:x=><Button variant="secondary" className="bw-admin-action" title={t('Ouvrir')} aria-label={t('Ouvrir')} disabled={busy} onClick={()=>{if(!record||record.id!==x.id||record.version!==x.version)open(x)}}><Pencil size={17} aria-hidden="true"/></Button>}
       ]}/>
     </section>
   </>;
