@@ -1,0 +1,6 @@
+.bw-form-status{display:inline-flex;align-items:center;gap:7px;min-block-size:32px;font-size:12px;font-weight:650;color:var(--muted)}
+.bw-form-status[data-state=dirty]{color:var(--bw-status-warning-fg)}
+.bw-form-status[data-state=busy]{color:var(--accent)}
+.bw-form-status[data-state=busy] svg{animation:bw-form-spin .9s linear infinite}
+@keyframes bw-form-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bw-form-status svg{animation:none!important}}

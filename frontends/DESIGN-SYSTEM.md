@@ -28,3 +28,7 @@ DialogSurface centralizes native dialog lifecycle, Escape handling, optional bac
 ## Lot 4 — keyboard-first interactions
 
 The existing Admin command palette now uses combobox/listbox semantics, active-descendant navigation, wraparound keyboard selection and scrolling to the active result. Shared controlled Tabs supports manual keyboard activation, Home/End and RTL arrow direction. It is available for future feature migrations; URL-based account navigation remains unchanged. Unit tests cover the pure keyboard navigation helpers; Storybook provides interactive tabs. Browser and assistive-technology verification remains required.
+
+## Lot 5 — smart form safety
+
+Shared JSON dirty tracking and beforeunload protection are integrated into CampaignEditor and ConfigurationAdmin. Campaign cancel/Escape and configuration reload confirm unsaved changes; image preparation and saves block campaign closing. Motion provides a lightweight status indicator with reduced-motion support. No browser storage of form data and no automatic server writes. SPA navigation blocking, autosave and schema-driven field validation are separate future work. Unit tests cover dirty-state comparison; browser tests remain required.

@@ -1079,5 +1079,8 @@
   "loyalty.points": "Points",
   "loyalty.historySubtitle": "Track your rewards and adjustments.",
   "loyalty.earned": "Points earned",
-  "loyalty.adjustment": "Points adjustment"
+  "loyalty.adjustment": "Points adjustment",
+  "Saving changes…": "Saving changes…",
+  "Unsaved changes": "Unsaved changes",
+  "No unsaved changes": "No unsaved changes"
 }

@@ -6,6 +6,9 @@ import {useEffect, useState, useId} from 'react';
 import {BrandLogoList} from '../shared/brand-logos';
 import {themeVariables} from '../shared/shop-config';
 import {PageHeader} from '../shared/ui';
+import {isFormDirty} from '../shared/forms/dirty-model.js';
+import {useUnsavedChanges} from '../shared/forms/useUnsavedChanges';
+import {FormStatus} from '../shared/forms/FormStatus';
 
 const endpoint = '/api/configuration/admin/shop';
 const groups = {
@@ -53,7 +56,8 @@ export function ConfigurationAdmin({call}) {
 
   useEffect(() => { load(); }, []);
 
-  const changed = record && JSON.stringify(record.settings) !== JSON.stringify(settings);
+  const changed = Boolean(record && isFormDirty(record.settings,settings));
+  const guard=useUnsavedChanges(changed);
   const hasDraft = record && record.version !== record.publishedVersion;
   const setField = (key, value) => setSettings(current => ({...current, [key]: value}));
 
@@ -77,8 +81,9 @@ export function ConfigurationAdmin({call}) {
     <PageHeader title="Configuration de la boutique" description="Préparez vos modifications, prévisualisez-les et publiez-les."/>
     <div className="row">
       <button type="button" className="secondary" disabled={busy} onClick={() => {
-        if (!changed || window.confirm(t("Abandonner les modifications non enregistrées ?"))) load();
+        guard(load);
       }}><T>{"Recharger"}</T></button>
+      {record&&<FormStatus dirty={changed} busy={busy}/>}
       {record && <span>{t('Révision')} {record.version} · {t('Publiée')} {record.publishedVersion}{hasDraft && ' · '+t('Brouillon disponible')}</span>}
     </div>
     {error && <p className="error" role="alert">{t(error)}</p>}

@@ -1139,5 +1139,8 @@
   "loyalty.points": "نقاط",
   "loyalty.historySubtitle": "تابع النقاط المكتسبة والتعديلات.",
   "loyalty.earned": "النقاط المكتسبة",
-  "loyalty.adjustment": "تعديل النقاط"
+  "loyalty.adjustment": "تعديل النقاط",
+  "Saving changes…": "جارٍ حفظ التغييرات…",
+  "Unsaved changes": "تغييرات غير محفوظة",
+  "No unsaved changes": "لا توجد تغييرات غير محفوظة"
 }
