@@ -7,7 +7,9 @@ import {useLocale} from '../shared/locale';
 import {savedLocale} from '../shared/i18n/index';
 import {T} from '../shared/locale';
 import React,{createContext,useContext,useState,useEffect,useRef} from 'react';
-import {Link,useNavigate,useParams} from 'react-router-dom';
+import {Link,useNavigate,useParams,useLocation} from 'react-router-dom';
+import {Drawer} from '../shared/components/Drawer';
+import './smart-storefront.css';
 import Keycloak from 'keycloak-js';
 import {api,money} from '../shared/api';
 import {BrandLogoList,useBrandAssets} from '../shared/brand-logos';
@@ -85,7 +87,40 @@ export function CommerceProvider({children}){
  const clearPurchased=items=>setCart(old=>old.map(x=>({...x,quantity:x.quantity-(items.find(y=>y.id===x.id)?.quantity||0)})).filter(x=>x.quantity>0));
  return <CartContext.Provider value={{cart:sync.account===auth.account?cart:[],add,quantity,remove,clearPurchased,editable,sync,retry}}>{children}</CartContext.Provider>;
 }
-export function CartLink(){const {t}=useLocale();const {cart}=useContext(CartContext);const count=cart.reduce((n,x)=>n+x.quantity,0);return <Link className="store-icon cart-icon" to="/cart" aria-label={t('Panier')+' ('+t('cart.items',{count})+')'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg>{count>0&&<span className="cart-count">{count}</span>}</Link>}
+export function CartLink(){
+ const {t}=useLocale(),{cart}=useContext(CartContext);
+ const [open,setOpen]=useState(false),location=useLocation();
+ const count=cart.reduce((n,x)=>n+x.quantity,0);
+ useEffect(()=>setOpen(false),[location.key]);
+ return <><button type="button" className="store-icon cart-icon" aria-haspopup="dialog" aria-expanded={open} aria-label={t('Panier')+' ('+t('cart.items',{count})+')'} onClick={()=>setOpen(true)}><ShoppingBag size={24} aria-hidden="true"/>{count>0&&<span className="cart-count">{count}</span>}</button>{open&&<SmartCartDrawer onClose={()=>setOpen(false)}/>}</>;
+}
+function SmartCartDrawer({onClose}){
+ const {t}=useLocale(),{cart,quantity,remove,editable,sync,retry}=useContext(CartContext);
+ const auth=useShopAuth();
+ const quote=useCartQuote(cart,'',editable&&auth.ready&&auth.authenticated);
+ const count=cart.reduce((n,x)=>n+x.quantity,0);
+ const estimate=quote.data||total(cart);
+ const footer=editable&&cart.length>0?<div className="bw-mini-cart-footer">
+ <div className="bw-mini-cart-total"><span>{t('Total')}</span><strong>{money(estimate)}</strong></div>
+ {quote.pending&&<small role="status">{t('Checking current prices…')}</small>}
+ {quote.error&&<small role="alert">{t('Pricing preview unavailable or coupon invalid.')}</small>}
+ <small>{t('Estimated total; promotions and availability are checked again when ordering.')}</small>
+ <Link to="/checkout" className="btn" onClick={onClose}>{t('Passer à la caisse →')}<ArrowRight size={17} aria-hidden="true"/></Link>
+ <Link to="/cart" className="btn secondary" onClick={onClose}>{t('Voir mon panier →')}</Link>
+ </div>:null;
+ return <Drawer open onClose={onClose} title="Mon panier" footer={footer}>
+ {!editable?<p role="status">{t('Loading cart…')}</p>:<>
+ <p className="bw-mini-cart-count" role="status">{t('cart.items',{count})}</p>
+ {['error','conflict'].includes(sync.phase)&&<div className="notice" role="status">{t('Cart saved locally. Server synchronization unavailable.')}<button type="button" className="secondary" onClick={retry}>{t('Reload server cart')}</button></div>}
+ {!cart.length?<div className="bw-mini-cart-empty"><ShoppingBag size={40} aria-hidden="true"/><h2>{t('Votre panier est vide.')}</h2><Link className="btn" to="/catalog" onClick={onClose}>{t('Découvrir le catalogue')}</Link></div>:<div className="bw-mini-cart-items">{cart.map(item=><article className="bw-mini-cart-item" key={item.id}>
+ <Link to={'/products/'+item.id} onClick={onClose} aria-label={item.name}><CartThumbnail key={item.thumbnail} item={item}/></Link>
+ <div className="bw-mini-cart-info"><Link to={'/products/'+item.id} onClick={onClose}><strong>{item.name}</strong></Link><small>{money(item)} / {t('unité')}</small>
+ <div className="bw-mini-cart-controls"><button type="button" className="secondary" disabled={item.quantity<=1} aria-label={t('Quantité')+' − — '+item.name} onClick={()=>quantity(item.id,item.quantity-1)}><Minus size={15}/></button><span>{item.quantity}</span><button type="button" className="secondary" disabled={item.quantity>=99} aria-label={t('Quantité')+' + — '+item.name} onClick={()=>quantity(item.id,item.quantity+1)}><Plus size={15}/></button><button type="button" className="secondary bw-mini-cart-remove" aria-label={t('Supprimer')+' — '+item.name} onClick={()=>remove(item.id)}><Trash2 size={16}/></button></div></div>
+ <strong className="bw-mini-cart-price">{money({...item,cents:Number(item.cents)*item.quantity})}</strong>
+ </article>)}</div>}
+ </>}
+ </Drawer>;
+}
 export function AddToCart({product}){
  const {t}=useLocale(),{cart,add,editable,sync}=useContext(CartContext);
  const [requested,setRequested]=useState(1);

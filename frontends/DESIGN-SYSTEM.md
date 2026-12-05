@@ -32,3 +32,7 @@ The existing Admin command palette now uses combobox/listbox semantics, active-d
 ## Lot 5 — smart form safety
 
 Shared JSON dirty tracking and beforeunload protection are integrated into CampaignEditor and ConfigurationAdmin. Campaign cancel/Escape and configuration reload confirm unsaved changes; image preparation and saves block campaign closing. Motion provides a lightweight status indicator with reduced-motion support. No browser storage of form data and no automatic server writes. SPA navigation blocking, autosave and schema-driven field validation are separate future work. Unit tests cover dirty-state comparison; browser tests remain required.
+
+## Lot 6 — Smart Storefront
+
+ProductCard has an explicit Quick view action outside the main product link. It mounts the existing product query only on demand, reuses validated product media and the real AddToCart component, and sends bundles/variants to the full product page. Header CartLink now opens the shared Drawer, using the same CommerceProvider state, quantity limits, sync error handling and authenticated quote flow as the full cart. The full cart and checkout remain accessible; guest totals are local estimates. No new service, storage model, or dependency. Verify guest/authenticated carts, mixed currency handling, quantity limits, route changes, mobile/RTL, and keyboard focus in browser tests.
