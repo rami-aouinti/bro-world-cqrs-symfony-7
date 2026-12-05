@@ -448,6 +448,7 @@ services:
       <<: *build
       args: {SERVICE: returns}
     environment: &returns-env
+      GIFT_CARD_RETURNS_INTERNAL_SECRET: ${GIFT_CARD_RETURNS_INTERNAL_SECRET:-${COMMERCE_INTERNAL_SECRET:-}}
       MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
       SERVICE_NAME: returns-service
       APP_ENV: prod
@@ -1570,6 +1571,8 @@ services:
       <<: *build
       args: {SERVICE: order}
     environment: &order-env
+      GIFT_CARD_REFUND_ENABLED: ${GIFT_CARD_REFUND_ENABLED:-0}
+      GIFT_CARD_RETURNS_INTERNAL_SECRET: ${GIFT_CARD_RETURNS_INTERNAL_SECRET:-${COMMERCE_INTERNAL_SECRET:-}}
       GIFT_CARD_PURCHASE_ENABLED: ${GIFT_CARD_PURCHASE_ENABLED:-0}
       GIFT_CARD_PAYPAL_ENABLED: ${GIFT_CARD_PAYPAL_ENABLED:-0}
       GIFT_CARD_PAYPAL_CLIENT_ID: ${GIFT_CARD_PAYPAL_CLIENT_ID:-}
