@@ -113,3 +113,21 @@
 .admin-shell .admin-content>.card:first-child{margin-block-start:0}
 .admin-shell .bw-payment-table-card>.commerce-toolbar{margin-block:0 16px}
 @media(max-width:600px){.admin-shell .admin-content .card>.ui-page-header:first-child{align-items:flex-start;gap:12px}.admin-shell .admin-content .card>.ui-page-header:first-child .ui-page-header__actions{justify-content:flex-start}}
+
+/* Orders: full-width list, independent modal detail. */
+.admin-shell .admin-content .bw-orders-page{width:100%;min-width:0;max-width:none;display:block}
+.admin-shell .admin-content .bw-orders-table-card{width:100%;box-sizing:border-box;min-width:0;padding:16px;margin:0}
+.bw-orders-table-card .bw-data-table,.bw-orders-table-card .bw-dt-scroll{width:100%;min-width:0;box-sizing:border-box}
+.bw-orders-table-card .bw-dt-scroll{margin:0}
+.bw-orders-table-card .bw-dt-scroll table{min-width:100%}
+.bw-orders-filters{display:grid;grid-template-columns:minmax(160px,2fr) minmax(120px,1fr) minmax(110px,1fr) auto;gap:10px;align-items:end;width:100%}
+.admin-shell .admin-content .bw-orders-filters label{margin:0}
+.bw-order-amount{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.admin-shell .bw-modal.bw-order-modal{width:min(1120px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 40px);overflow:auto;box-sizing:border-box}
+.bw-order-modal .bw-modal-heading{position:sticky;top:0;z-index:5;background:var(--surface);padding-block:10px;border-bottom:1px solid var(--line)}
+.bw-order-modal .bw-order-detail{position:static;width:100%;min-width:0;max-height:none;overflow:visible}
+.bw-order-detail-reference{padding:10px 0;font-weight:650}
+.bw-order-modal .commerce-detail__summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bw-order-modal .commerce-detail__summary strong{font-variant-numeric:tabular-nums}
+@media(max-width:850px){.bw-orders-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.bw-orders-filters{grid-template-columns:minmax(0,1fr)}.admin-shell .bw-modal.bw-order-modal{width:calc(100vw - 16px);max-width:calc(100vw - 16px)}}

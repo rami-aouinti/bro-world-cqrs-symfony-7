@@ -224,27 +224,25 @@ function CommerceList({type}){const {t,locale}=useLocale();
   const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString(document.documentElement.lang||'en',{dateStyle:'medium',timeStyle:'short'});};
   const fieldLabel=key=>key.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
   const formatValue=value=>value===null||value===undefined?'—':typeof value==='object'?JSON.stringify(value,null,2):String(value);
-  return <>
-    
+  return <section className="bw-orders-page">
+    <PageHeader eyebrow={isOrder?"COMMERCE / ORDER OPERATIONS":"COMMERCE / PAYMENT OPERATIONS"} title={isOrder?"Commandes":"Paiements"}/>
     <OrderOverviewMetrics rows={rows} loaded={!!d.data}/>
-    <div className="commerce-list-layout bw-commerce-workspace" data-detail={!!selected}>
-      <section className="card">
-<PageHeader eyebrow={isOrder?'COMMERCE / ORDER OPERATIONS':'COMMERCE / PAYMENT OPERATIONS'} title={isOrder?'Commandes':'Paiements'} description={isOrder?'Recherchez, filtrez et inspectez les commandes retournées par le service.':'Consultez les opérations de paiement retournées par le service.'} actions={<Button variant="secondary" disabled={operationBusy} onClick={()=>{setSelected(null);d.refresh()}}><T>{"↻ Actualiser"}</T></Button>}/>
-<DataTable tableId="admin-orders" selectable exportPage caption="Commandes" rows={rows} rowKey={x=>x.id||x.order_id} loading={!d.data&&!d.error} error={d.error} onRefresh={operationBusy?undefined:d.refresh} page={page} total={d.data?.total||0} pageSize={pageSize} maxPage={Math.floor(10000/pageSize)} onPageChange={setPage} onPageSizeChange={n=>{setPageSize(n);setPage(1)}} sort={sort} onSort={v=>{setSort(v);setPage(1)}} toolbar={<>
+    <section className="card bw-orders-table-card">
+<DataTable tableId="admin-orders-v2" selectable exportPage caption="Commandes" rows={rows} rowKey={x=>x.id||x.order_id} loading={!d.data&&!d.error} error={d.error} onRefresh={operationBusy?undefined:d.refresh} page={page} total={d.data?.total||0} pageSize={pageSize} maxPage={Math.floor(10000/pageSize)} onPageChange={setPage} onPageSizeChange={n=>{setPageSize(n);setPage(1)}} sort={sort} onSort={v=>{setSort(v);setPage(1)}} toolbar={<div className="bw-orders-filters">
        <label>{t('Référence')}<input type="search" maxLength={36} value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Référence')}/></label>
        <label>{t('Statut')}<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1)}}><option value="">{t('Tous les statuts')}</option>{statuses.map(v=><option key={v} value={v}>{t(v)}</option>)}</select></label>
        <label>{t('Devise')}<select value={currency} onChange={e=>{setCurrency(e.target.value);if(!e.target.value&&sort.key==='amount')setSort({key:'created',direction:'desc'});setPage(1)}}><option value="">{t('Toutes les devises')}</option>{['EUR','USD','GBP'].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
        <Button variant="secondary" onClick={()=>{setQuery('');setTerm('');setStatus('');setCurrency('');setSort({key:'created',direction:'desc'});setPage(1)}}>{t('Réinitialiser')}</Button>
-      </>} columns={[
+      </div>} columns={[
       {key:'id',title:'Référence',hideable:false,exportValue:x=>x.id,render:x=><OrderReference call={call} row={x} kind="order"/>},
       {key:'customer',title:'Client',render:x=><CustomerReference call={call} row={x}/>},
-      {key:'amount',title:'Montant',sortKey:currency?'amount':undefined,exportValue:x=>Number(x.cents)/100+' '+x.currency,render:money},
+      {key:'amount',title:'Montant',sortKey:currency?'amount':undefined,exportValue:x=>Number(x.cents)/100+' '+x.currency,render:x=><span className="bw-order-amount">{money(x)}</span>},
       {key:'status',title:'Statut',sortKey:'status',exportValue:x=>x.status,render:x=><StatusBadge status={x.status}/>},
       {key:'created_at',title:'Date',sortKey:'created',exportValue:x=>x.created_at,render:x=>dateLabel(x.created_at)},
       {key:'actions',title:'Actions',hideable:false,render:item=><Button size="sm" variant="secondary" disabled={operationBusy} onClick={()=>{setSelected(item);setShipmentError('');setShipmentMessage('');setRefundCents('');setRefundError('');setRefundMessage('');setRefundKey(crypto.randomUUID());setCancelReason('');setCancelError('');setCancelMessage('')}}>{t('Détails')}</Button>}
       ]}/></section>
-        {selected&&<aside className="card commerce-detail bw-commerce-detail" aria-label={t("Détail de l'opération")}>
-          <div className="commerce-detail__heading"><div><p className="ui-page-header__eyebrow">{t(isOrder?'Fiche commande':'Fiche paiement')}</p><h2><OrderReference call={call} row={detailRecord||selected} kind={isOrder?'order':'payment'}/></h2></div><button type="button" className="secondary commerce-close" disabled={operationBusy} onClick={()=>setSelected(null)} aria-label={t("Fermer le détail")}>×</button></div>
+        {selected&&<Modal open wide className="bw-order-modal" closeDisabled={operationBusy} title={isOrder?"Détail de la commande":"Détail du paiement"} onClose={()=>{if(!operationBusy)setSelected(null)}}><div className="bw-commerce-detail bw-order-detail">
+          <div className="bw-order-detail-reference"><OrderReference call={call} row={detailRecord||selected} kind={isOrder?'order':'payment'}/></div>
           {isOrder&&<State data={detail.data} error={detail.error}/>}
           {detailRecord&&<><div className="commerce-detail__summary"><span><T>{"Statut actuel"}</T></span><StatusBadge status={detailRecord.status}/><strong>{money(detailRecord)}</strong><small>{t('Créée le')} {dateLabel(detailRecord.created_at)}</small></div>
 <CommerceDetailSections key={selected.id} sections={[{id:"overview",content:<>          {isOrder&&Array.isArray(detailRecord.items)&&<section className="commerce-order-section"><div className="commerce-section-heading"><div><h3><T>{"Articles commandés"}</T></h3><p>{t('order.lines',{count:detailRecord.items.length})}</p></div><strong>{money(detailRecord)}</strong></div><div className="commerce-line-items">{detailRecord.items.map((line,index)=><article className="commerce-line-item" key={line.id||index}><div><strong><ProductReference call={call} id={line.id} name={line.name} sku={line.sku}/></strong><small>{line.sku||t('Produit')} · {t('Qté')} {line.quantity??'—'}</small></div><div><strong>{Number.isFinite(Number(line.cents))?money({cents:Number(line.cents)*Number(line.quantity||1),currency:detailRecord.currency}):'—'}</strong><small>{Number.isFinite(Number(line.cents))?money({cents:Number(line.cents),currency:detailRecord.currency})+' / '+t('unité'):''}</small></div></article>)}</div></section>}
@@ -274,10 +272,9 @@ function CommerceList({type}){const {t,locale}=useLocale();
           {isOrder&&<><h3><T>{"Historique des paiements"}</T></h3>{detailRecord.payment_history?.length?<ol className="commerce-history">{detailRecord.payment_history.map(event=><li key={event.event_id||event.aggregate_version}><strong>{t(event.status||event.type||'Événement')}</strong><span>{dateLabel(event.occurred_at)} · {t('version')} {event.aggregate_version??'—'}</span></li>)}</ol>:<p className="dashboard-footnote"><T>{"Aucun événement de paiement reçu pour cette commande."}</T></p>}</>}
 </>}]}/>
           <p className="dashboard-footnote"><T>{"Les transitions disponibles sont contrôlées par les règles métier du service. Chaque changement administratif est tracé."}</T></p></>}
-        </aside>}
-      </div>
+        </div></Modal>}
       <p className="commerce-api-note">{t('Les compteurs reflètent les éléments renvoyés par les API au chargement.')}</p>
-  </>;
+  </section>;
 }
 function Dashboard(){const {t,locale}=useLocale();
   const products=useData(catalog+'/page?page=1&limit=20');
