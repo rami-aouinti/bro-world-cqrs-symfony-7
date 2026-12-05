@@ -1722,3 +1722,7 @@ volumes:
   rabbitmq-data:
   elastic-data:
   keycloak-data:
+    App\Blog\Infrastructure\CmsMediaStorage: ~
+    App\Blog\Application\CmsMediaLibrary: ~
+    UI\Http\Rest\Controller\CmsMediaController:
+        tags: ['controller.service_arguments']
