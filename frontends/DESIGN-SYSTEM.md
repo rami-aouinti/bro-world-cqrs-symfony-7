@@ -20,3 +20,7 @@ Run `npm test` and `npm run build` inside `frontends/`. Storybook setup remains 
 ## Lot 2 — feedback and recovery
 
 Shared Feedback and TableSkeleton primitives provide accessible, reduced-motion-aware states. Admin lazy routes now use table skeletons; both applications reset their error boundary when the route changes and offer a local render retry. A full reload remains available for failed dynamic imports. Sonner observes the actual app theme and document direction (RTL), rather than using only the OS preference. No additional dependencies are required. Storybook includes feedback and loading examples. Verify route recovery, dark mode and RTL through browser tests.
+
+## Lot 3 — native overlays
+
+DialogSurface centralizes native dialog lifecycle, Escape handling, optional backdrop dismissal, and disabled closing. Backdrop dismissal requires a pointer interaction beginning on the backdrop to avoid accidentally dismissing during drag selection. Modal and the existing storefront catalog filter use it; Drawer is available for future cart and quick-view experiences. Logical CSS properties support RTL and animations respect reduced-motion preferences. No additional dependency. Storybook includes interactive overlay previews. Verify focus restoration, keyboard containment, close-disabled behavior, and mobile/RTL layouts in a real browser.

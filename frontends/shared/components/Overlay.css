@@ -1,0 +1,11 @@
+.bw-overlay-close{flex:none;inline-size:40px;block-size:40px;padding:0;border-radius:12px}
+.bw-overlay-drawer{position:fixed;inset-block:0;inset-inline-start:auto;inset-inline-end:0;margin:0;padding:0;border:0;border-inline-start:1px solid var(--line);background:var(--surface);color:var(--ink);inline-size:min(100%,480px);max-inline-size:100%;block-size:100dvh;max-block-size:100dvh;box-shadow:0 12px 64px #0003;overflow:hidden}
+.bw-overlay-drawer[data-side=start]{inset-inline-start:0;inset-inline-end:auto;border-inline-start:0;border-inline-end:1px solid var(--line)}
+.bw-overlay-drawer::backdrop{background:#10182788}
+.bw-overlay-drawer-layout{display:grid;grid-template-rows:auto minmax(0,1fr) auto;block-size:100%}
+.bw-overlay-drawer-heading,.bw-overlay-drawer-footer{padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-block-end:1px solid var(--line)}
+.bw-overlay-drawer-heading h2{margin:0}.bw-overlay-drawer-footer{border-block-end:0;border-block-start:1px solid var(--line);flex-wrap:wrap}
+.bw-overlay-drawer-content{overflow:auto;overscroll-behavior:contain;padding:22px}
+.bw-modal[open],.bw-overlay-drawer[open]{animation:bw-overlay-enter .18s ease-out}
+@keyframes bw-overlay-enter{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.bw-modal[open],.bw-overlay-drawer[open]{animation:none}}

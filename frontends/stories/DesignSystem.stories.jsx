@@ -1,4 +1,6 @@
-import React from 'react';
+import React,{useState} from 'react';
+import {Drawer} from '../shared/components/Drawer';
+import {Modal} from '../shared/components/Modal';
 import {Feedback,TableSkeleton} from '../shared/components/Feedback';
 import {Button,Card,StatusBadge,EmptyState} from '../shared/ui';
 import {MetricCard} from '../shared/components/MetricCard';
@@ -12,3 +14,7 @@ export const BusinessStatuses={render:()=> <Card><div className="row">{['paid','
 
 export const ErrorFeedback={render:()=> <Feedback title="Cette page est indisponible" description="Rechargez la page pour réessayer." onRetry={()=>{}}/>};
 export const TableLoading={render:()=> <TableSkeleton/>};
+
+function OverlayDemo({drawer=false}){const [open,setOpen]=useState(false);const Component=drawer?Drawer:Modal;return <><Button onClick={()=>setOpen(true)}>Open</Button><Component open={open} onClose={()=>setOpen(false)} title="Preview"><p>Accessible overlay preview.</p><Button onClick={()=>setOpen(false)}>Close</Button></Component></>}
+export const DialogExample={render:()=> <OverlayDemo/>};
+export const DrawerExample={render:()=> <OverlayDemo drawer/>};
