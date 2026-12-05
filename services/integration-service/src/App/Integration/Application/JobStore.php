@@ -58,7 +58,7 @@ final readonly class JobStore
         $status=$success?'succeeded':($failed?'failed':'queued');
         $delay=JobPolicy::delay($job['attempts']);
         $this->db->transactional(function () use ($job,$success,$result,$status,$delay): void {
-        $changed=$this->db->executeStatement("UPDATE integration_jobs SET status=?,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL $delay SECOND),finished_at=IF(?='queued',NULL,UTC_TIMESTAMP(6)),last_error=?,result_json=?,lease_token=NULL,lease_until=NULL WHERE id=? AND status='running' AND lease_token=?",[$status,$status,$success?null:'Integration operation failed',$success&&$result!==null?json_encode($result,JSON_THROW_ON_ERROR):null,$job['id'],$job['lease_token']]);
+        $changed=$this->db->executeStatement("UPDATE integration_jobs SET status=?,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL $delay SECOND),finished_at=IF(?='queued',NULL,UTC_TIMESTAMP(6)),last_error=?,result_json=?,lease_token=NULL,lease_until=NULL WHERE id=? AND status='running' AND lease_token=? AND lease_until>UTC_TIMESTAMP(6)",[$status,$status,$success?null:'Integration operation failed',$success&&$result!==null?json_encode($result,JSON_THROW_ON_ERROR):null,$job['id'],$job['lease_token']]);
         if ($changed===1) $this->events->record($job['id']);
         });
     }

@@ -29,3 +29,7 @@ services:
             $sender: '@messenger.transport.enterprise_events'
             $service: 'integration'
     App\Shared\Infrastructure\Enterprise\OutboxCommand: ~
+    App\Integration\Application\StagingStore: ~
+    App\Integration\Application\CatalogStaging: ~
+    UI\Http\Rest\Controller\StagingController:
+        tags: ['controller.service_arguments']
