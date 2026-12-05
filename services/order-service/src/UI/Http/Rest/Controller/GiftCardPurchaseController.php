@@ -17,6 +17,16 @@ final readonly class GiftCardPurchaseController
     private const HEADERS = ['Cache-Control'=>'private, no-store'];
     public function __construct(private GiftCardPurchase $purchases, private DigitalPaymentOrchestrator $payments, private \App\Commerce\StripeGiftCardProvider $stripe) {}
 
+    #[Route('', methods:['GET'])]
+    public function wallet(#[CurrentUser] TokenUser $user): JsonResponse
+    {
+        try {
+            return new JsonResponse($this->purchases->wallet($this->owner($user)),200,self::HEADERS);
+        } catch (\Doctrine\DBAL\Exception) {
+            return new JsonResponse(['error'=>'Gift card wallet unavailable'],503,self::HEADERS);
+        }
+    }
+
     #[Route('/availability', methods:['GET'], priority:20)]
     public function availability(): JsonResponse
     {
