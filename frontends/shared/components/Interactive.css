@@ -1,0 +1,7 @@
+.bw-tabs{min-inline-size:0}.bw-tabs-list{display:flex;gap:4px;overflow-x:auto;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);inline-size:fit-content;max-inline-size:100%}
+.bw-tabs-list [role=tab]{flex:none;min-block-size:40px;padding:8px 14px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);white-space:nowrap;box-shadow:none;transform:none}
+.bw-tabs-list [role=tab][aria-selected=true]{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:0 2px 6px #0001}
+.bw-tabs-panel{padding-block:20px;min-inline-size:0}
+.bw-command-results [role=option]{cursor:pointer;border-radius:10px}
+.bw-command-results [role=option][aria-selected=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--line)}
+.bw-command-results [role=option]{text-align:start}

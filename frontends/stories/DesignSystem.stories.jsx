@@ -1,4 +1,5 @@
 import React,{useState} from 'react';
+import {Tabs} from '../shared/components/Tabs';
 import {Drawer} from '../shared/components/Drawer';
 import {Modal} from '../shared/components/Modal';
 import {Feedback,TableSkeleton} from '../shared/components/Feedback';
@@ -18,3 +19,6 @@ export const TableLoading={render:()=> <TableSkeleton/>};
 function OverlayDemo({drawer=false}){const [open,setOpen]=useState(false);const Component=drawer?Drawer:Modal;return <><Button onClick={()=>setOpen(true)}>Open</Button><Component open={open} onClose={()=>setOpen(false)} title="Preview"><p>Accessible overlay preview.</p><Button onClick={()=>setOpen(false)}>Close</Button></Component></>}
 export const DialogExample={render:()=> <OverlayDemo/>};
 export const DrawerExample={render:()=> <OverlayDemo drawer/>};
+
+function TabsDemo(){const [value,setValue]=useState('overview');return <Tabs label="Preview" value={value} onChange={setValue} items={[{value:'overview',label:'Overview'},{value:'details',label:'Details'},{value:'history',label:'History'}]}>{active=><Card>{active}</Card>}</Tabs>}
+export const InteractiveTabs={render:()=> <TabsDemo/>};

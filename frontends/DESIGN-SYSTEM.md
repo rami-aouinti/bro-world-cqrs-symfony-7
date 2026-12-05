@@ -24,3 +24,7 @@ Shared Feedback and TableSkeleton primitives provide accessible, reduced-motion-
 ## Lot 3 — native overlays
 
 DialogSurface centralizes native dialog lifecycle, Escape handling, optional backdrop dismissal, and disabled closing. Backdrop dismissal requires a pointer interaction beginning on the backdrop to avoid accidentally dismissing during drag selection. Modal and the existing storefront catalog filter use it; Drawer is available for future cart and quick-view experiences. Logical CSS properties support RTL and animations respect reduced-motion preferences. No additional dependency. Storybook includes interactive overlay previews. Verify focus restoration, keyboard containment, close-disabled behavior, and mobile/RTL layouts in a real browser.
+
+## Lot 4 — keyboard-first interactions
+
+The existing Admin command palette now uses combobox/listbox semantics, active-descendant navigation, wraparound keyboard selection and scrolling to the active result. Shared controlled Tabs supports manual keyboard activation, Home/End and RTL arrow direction. It is available for future feature migrations; URL-based account navigation remains unchanged. Unit tests cover the pure keyboard navigation helpers; Storybook provides interactive tabs. Browser and assistive-technology verification remains required.
