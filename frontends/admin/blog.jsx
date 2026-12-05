@@ -1,3 +1,4 @@
+import {normalizeLook} from '../shared/cms-look.js';
 import {Modal} from '../shared/components/Modal';
 import {Button} from '../shared/ui';
 import {Plus, Pencil, Save, Eye, Monitor, Tablet, Smartphone, Type, AlignLeft, Quote, List, Minus, Code, LayoutTemplate, Settings2, X, Globe, Archive, History, ExternalLink, Search, EyeOff, Image, Images, MousePointerClick, ShoppingBag} from 'lucide-react';
@@ -45,13 +46,17 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
    if(next.length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}
    setLocalError('');update('description',next);setMode('edit');
  }
- function openVisual(type){setVisual(type);setVisualForm({title:'',url:'',alt:'',gallery:'',label:'',href:'',ids:[],selected:''});setLocalError('')}
+ function openVisual(type){setVisual(type);setVisualForm({title:'',url:'',alt:'',gallery:'',label:'',href:'',ids:[],selected:'',points:[],x:50,y:50});setLocalError('')}
  function addVisual(){
    const f=visualForm,esc=escapeText;
    const image=(url,alt)=>'<img src="'+esc(url)+'" alt="'+esc(alt)+'">';
    const link=(href,label)=>'<p><a href="'+esc(href)+'">'+esc(label)+'</a></p>';
    let fragment='';
-   if(visual==='Product grid'||visual==='Product carousel'){
+   if(visual==='Shop the Look'){
+     const look=normalizeLook({src:f.url,alt:f.alt,points:f.points});
+     if(!look||look.points.length!==f.points.length){setLocalError('Choose an image, alternative text and at least one valid hotspot.');return}
+     fragment='<div data-bw-look="'+esc(JSON.stringify(look))+'">Shop the Look</div>';
+   }else if(visual==='Product grid'||visual==='Product carousel'){
      const ids=productIds(f.ids.join(','));
      if(!ids.length){setLocalError('Choose at least one product.');return}
      fragment='<div data-bw-products="'+ids.join(',')+'" data-bw-layout="'+(visual==='Product carousel'?'carousel':'grid')+'">Product selection ('+ids.length+')</div>';
@@ -85,7 +90,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
      <aside className="bw-studio-panel bw-studio-library">
        <h3>{t('Content blocks')}</h3><p>{t('Add a block to the end of your content.')}</p>
        <div className="bw-studio-blocks">{studioBlocks.map(([label,Icon,fragment])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>insert(fragment)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div>
-       <h3>{t('Visual blocks')}</h3><div className="bw-studio-blocks">{[['Image',Image],['Hero',LayoutTemplate],['Gallery',Images],['CTA',MousePointerClick],['Product link',ShoppingBag],['Product grid',ShoppingBag],['Product carousel',ShoppingBag]].map(([label,Icon])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>openVisual(label)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div><h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
+       <h3>{t('Visual blocks')}</h3><div className="bw-studio-blocks">{[['Image',Image],['Hero',LayoutTemplate],['Gallery',Images],['CTA',MousePointerClick],['Product link',ShoppingBag],['Product grid',ShoppingBag],['Product carousel',ShoppingBag],['Shop the Look',MousePointerClick]].map(([label,Icon])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>openVisual(label)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div><h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
        {studioTemplates.map(([label,fragment])=><button type="button" className="secondary bw-studio-template" key={label} disabled={locked} onClick={()=>{if(!form.description||window.confirm(t('Replace the current content?')))insert(fragment,true)}}>{t(label)}</button>)}
        {localError&&<p role="alert" className="error">{t(localError)}</p>}
      </aside>
@@ -99,7 +104,14 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
      </section>
      <aside className="bw-studio-panel bw-studio-settings">
        <h3><Settings2 size={16}/> {t('Settings')}</h3>
-       <fieldset disabled={locked}>{visual&&<div className="bw-studio-visual-config"><div className="bw-studio-canvas-bar"><strong>{t(visual)}</strong><Button variant="secondary" className="bw-admin-action" title={t("Fermer")} aria-label={t("Fermer")} onClick={()=>setVisual(null)}><X size={16}/></Button></div>{["Product grid","Product carousel"].includes(visual)&&<><ProductPicker call={call} value={visualForm.selected} onChange={selected=>setVisualForm(v=>({...v,selected}))}/><Button variant="secondary" disabled={!visualForm.selected||visualForm.ids.length>=10||visualForm.ids.includes(visualForm.selected)} onClick={()=>setVisualForm(v=>({...v,ids:[...v.ids,v.selected],selected:""}))}>{t("Add product")}</Button><ol className="bw-studio-products">{visualForm.ids.map(id=><li key={id}><ProductReference call={call} id={id} link={false}/><Button variant="secondary" className="bw-admin-action" aria-label={t("Supprimer")} title={t("Supprimer")} onClick={()=>setVisualForm(v=>({...v,ids:v.ids.filter(x=>x!==id)}))}><X size={15}/></Button></li>)}</ol></>}{visual==="Hero"&&visualField("title","Titre")}{visual==="Gallery"?visualField("gallery","Image URLs (one per line)",true):["Image","Hero"].includes(visual)?visualField("url","Image URL"):null}{["Image","Hero","Gallery"].includes(visual)&&visualField("alt","Texte alternatif")}{["Hero","CTA","Product link"].includes(visual)&&<>{visualField("label","Link label")}{visualField("href","Link URL")}</>}{localError&&<p role="alert" className="error">{t(localError)}</p>}<Button onClick={addVisual}>{t("Add block")}</Button></div>}
+       <fieldset disabled={locked}>{visual&&<div className="bw-studio-visual-config"><div className="bw-studio-canvas-bar"><strong>{t(visual)}</strong><Button variant="secondary" className="bw-admin-action" title={t("Fermer")} aria-label={t("Fermer")} onClick={()=>setVisual(null)}><X size={16}/></Button></div>{["Product grid","Product carousel"].includes(visual)&&<><ProductPicker call={call} value={visualForm.selected} onChange={selected=>setVisualForm(v=>({...v,selected}))}/><Button variant="secondary" disabled={!visualForm.selected||visualForm.ids.length>=10||visualForm.ids.includes(visualForm.selected)} onClick={()=>setVisualForm(v=>({...v,ids:[...v.ids,v.selected],selected:""}))}>{t("Add product")}</Button><ol className="bw-studio-products">{visualForm.ids.map(id=><li key={id}><ProductReference call={call} id={id} link={false}/><Button variant="secondary" className="bw-admin-action" aria-label={t("Supprimer")} title={t("Supprimer")} onClick={()=>setVisualForm(v=>({...v,ids:v.ids.filter(x=>x!==id)}))}><X size={15}/></Button></li>)}</ol></>}{visual==="Shop the Look"&&<>
+       {visualField("url","Image URL")}{visualField("alt","Texte alternatif")}
+       <ProductPicker call={call} value={visualForm.selected} onChange={selected=>setVisualForm(v=>({...v,selected}))}/>
+       {safeContentUrl(visualForm.url,true)&&<div className="bw-look-editor-image"><img src={visualForm.url} alt={visualForm.alt||''} referrerPolicy="no-referrer" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setVisualForm(v=>({...v,x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10}))}}/>{visualForm.points.map((p,i)=><span key={i} style={{left:p.x+'%',top:p.y+'%'}}>{i+1}</span>)}<span className="bw-look-cursor" style={{left:visualForm.x+'%',top:visualForm.y+'%'}}>+</span></div>}
+       <div className="blog-fields">{['x','y'].map(axis=><label key={axis}>{axis.toUpperCase()} %<input type="number" min="0" max="100" step="0.1" value={visualForm[axis]} onChange={e=>setVisualForm(v=>({...v,[axis]:e.target.valueAsNumber}))}/></label>)}</div>
+       <Button variant="secondary" disabled={!visualForm.selected||visualForm.points.length>=10||!['x','y'].every(k=>Number.isFinite(visualForm[k])&&visualForm[k]>=0&&visualForm[k]<=100)} onClick={()=>setVisualForm(v=>({...v,points:[...v.points,{id:v.selected,x:v.x,y:v.y}],selected:''}))}>{t('Add hotspot')}</Button>
+       <ol className="bw-studio-products">{visualForm.points.map((p,i)=><li key={i}><span>{i+1}. <ProductReference call={call} id={p.id} link={false}/></span><Button variant="secondary" className="bw-admin-action" aria-label={t('Supprimer')+' '+(i+1)} onClick={()=>setVisualForm(v=>({...v,points:v.points.filter((_,j)=>j!==i)}))}><X size={15}/></Button></li>)}</ol>
+       </>}{visual==="Hero"&&visualField("title","Titre")}{visual==="Gallery"?visualField("gallery","Image URLs (one per line)",true):["Image","Hero"].includes(visual)?visualField("url","Image URL"):null}{["Image","Hero","Gallery"].includes(visual)&&visualField("alt","Texte alternatif")}{["Hero","CTA","Product link"].includes(visual)&&<>{visualField("label","Link label")}{visualField("href","Link URL")}</>}{localError&&<p role="alert" className="error">{t(localError)}</p>}<Button onClick={addVisual}>{t("Add block")}</Button></div>}
          <label>Slug<input required readOnly={record?.slug_locked} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={e=>update('slug',e.target.value)}/></label>
          {record?.slug_locked&&<p className="muted">{t('L’adresse publique est conservée après la première publication.')}</p>}
          <label>{t('Catégorie')}<select value={form.category} onChange={e=>update('category',e.target.value)}>{Object.entries(categories).map(([id,name])=><option key={id} value={id}>{t(name)}</option>)}</select></label>
