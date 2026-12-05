@@ -1,0 +1,3 @@
+# Visual CMS sections
+
+Content Studio supports four section presets: 50/50, 2:1, 1:2 and equal thirds. Tiptap preserves and edits columns using custom nodes. The sanitizer permits only known section ratios and valid column structure; arbitrary CSS is not accepted. The shared renderer supports dynamic product and hotspot blocks directly inside columns and stacks columns in narrow containers. Existing top-level blocks remain compatible. The organizer moves whole sections; nested drag-and-drop and adjustable spacing are not implemented. Run node --test tests/cms-section.test.js from frontends. Rebuild both admin and shop. No DB migration.

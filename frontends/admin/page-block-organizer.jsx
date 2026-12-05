@@ -19,6 +19,7 @@ function split(value){
 function labelFor(html){
  const root=document.createElement('div');root.innerHTML=html;const el=root.firstElementChild;
  if(!el)return 'Text';
+ if(el.hasAttribute('data-bw-section'))return 'Section · '+el.children.length+' columns';
  if(el.hasAttribute('data-bw-look'))return 'Shop the Look';
  if(el.hasAttribute('data-bw-products'))return el.getAttribute('data-bw-layout')==='carousel'?'Product carousel':'Product grid';
  return ({H2:'Heading',H3:'Heading',P:'Text',IMG:'Image',UL:'List',OL:'List',BLOCKQUOTE:'Quote',PRE:'Code',HR:'Divider'})[el.tagName]||'Content';
