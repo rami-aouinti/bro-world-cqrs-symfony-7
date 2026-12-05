@@ -62,7 +62,7 @@ export function AddToCart({product}){
  </div>
 }
 function total(cart){return {cents:cart.reduce((n,x)=>n+Number(x.cents)*x.quantity,0),currency:cart[0]?.currency||'EUR'}}
-function Summary({items,currency,cents,pricing}){const {t}=useLocale();return <section className="card"><h2><T>{"Récapitulatif"}</T></h2>{items.map(x=><div className="commerce-line" key={x.id}><span>{x.name} × {x.quantity}</span><strong>{money({cents:Number(x.cents)*x.quantity,currency})}</strong></div>)}{pricing&&<div className="commerce-line"><span>{t('Coupon')} {pricing.coupon}</span><strong>− {money({cents:pricing.discount_cents,currency})}</strong></div>}<div className="commerce-total"><strong><T>{"Total"}</T></strong><strong>{money({cents,currency})}</strong></div><p className="muted"><T>{"Démonstration : aucun frais de livraison ni taxe supplémentaire calculés."}</T></p></section>}
+function Summary({items,currency,cents,pricing}){const {t}=useLocale();return <section className="card"><h2><T>{"Récapitulatif"}</T></h2>{items.map(x=><div className="commerce-line" key={x.id}><span>{x.name} × {x.quantity}</span><strong>{money({cents:Number(x.cents)*x.quantity,currency})}</strong></div>)}{pricing&&<div className="commerce-line"><span>{pricing.campaign_name||t('Coupon')+' '+pricing.coupon}</span><strong>− {money({cents:pricing.discount_cents,currency})}</strong></div>}<div className="commerce-total"><strong><T>{"Total"}</T></strong><strong>{money({cents,currency})}</strong></div><p className="muted"><T>{"Démonstration : aucun frais de livraison ni taxe supplémentaire calculés."}</T></p></section>}
 function CartThumbnail({item}){
  const [failed,setFailed]=useState(false);
  const url=item.thumbnail;let safe=false;
@@ -164,7 +164,7 @@ function OrderView(){const {t}=useLocale();const cards=useAccountEntries('cards'
    </section>
    <aside className="card bw-order-summary"><h2>{t("Récapitulatif")}</h2>
     <div className="bw-order-items">{order.items.map(item=><div className="bw-order-item" key={item.id}><span className="bw-order-product-icon"><Package size={20} aria-hidden="true"/></span><div><strong>{item.name}</strong><small>{t('order.quantity',{count:item.quantity})}</small></div><strong>{money({cents:Number(item.cents)*item.quantity,currency:order.currency})}</strong></div>)}</div>
-    <dl className="bw-order-totals"><div><dt>{t('order.subtotal')}</dt><dd>{money({cents:order.items.reduce((sum,item)=>sum+Number(item.cents)*item.quantity,0),currency:order.currency})}</dd></div>{order.pricing&&<div><dt>{t('Coupon')} {order.pricing.coupon}</dt><dd>− {money({cents:order.pricing.discount_cents,currency:order.currency})}</dd></div>}<div className="bw-order-grand-total"><dt>{t('Total')}</dt><dd>{money(order)}</dd></div></dl>
+    <dl className="bw-order-totals"><div><dt>{t('order.subtotal')}</dt><dd>{money({cents:order.items.reduce((sum,item)=>sum+Number(item.cents)*item.quantity,0),currency:order.currency})}</dd></div>{order.pricing&&<div><dt>{order.pricing.campaign_name||t('Coupon')+' '+order.pricing.coupon}</dt><dd>− {money({cents:order.pricing.discount_cents,currency:order.currency})}</dd></div>}<div className="bw-order-grand-total"><dt>{t('Total')}</dt><dd>{money(order)}</dd></div></dl>
     <div className="bw-order-summary-note"><ShieldCheck size={17} aria-hidden="true"/><span>{t("Démonstration : aucun frais de livraison ni taxe supplémentaire calculés.")}</span></div>
    </aside>
   </div>

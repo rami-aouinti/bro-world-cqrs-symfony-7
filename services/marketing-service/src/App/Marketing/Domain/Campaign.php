@@ -53,6 +53,17 @@ final class Campaign
             }
         }
         if (array_key_exists('priority',$input)) $data['priority']=self::integer($input['priority'],0,1000);
+        if (array_key_exists('automatic_discount',$input)) {
+            if (!is_bool($input['automatic_discount'])) throw new \InvalidArgumentException('Invalid automatic discount flag');
+            $data['automatic_discount']=$input['automatic_discount'];
+        }
+        if (($data['automatic_discount']??false) && $data['discount_basis_points']>=10000) throw new \InvalidArgumentException('Automatic discounts must be below 100 percent');
+        if (array_key_exists('minimum_cents',$input)) $data['minimum_cents']=self::integer($input['minimum_cents'],0,1000000000);
+        if (array_key_exists('currency',$input)) {
+            if (!in_array($input['currency'],['EUR','USD','GBP'],true)) throw new \InvalidArgumentException('Invalid campaign currency');
+            $data['currency']=$input['currency'];
+        }
+        if (($data['automatic_discount']??false)&&!isset($data['currency'])) throw new \InvalidArgumentException('Automatic campaign requires currency');
         return $data;
     }
 

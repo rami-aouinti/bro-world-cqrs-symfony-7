@@ -9,13 +9,21 @@ final readonly class PublicCampaignController
 {
     public function __construct(private Connection $db) {}
     #[Route('/marketing/public/campaigns',methods:['GET'])]
-    public function active(): JsonResponse
+    public function active(\Symfony\Component\HttpFoundation\Request $request): JsonResponse
     {
-        $rows=$this->db->fetchAllAssociative("SELECT id,payload FROM marketing_records WHERE status='active' AND (JSON_EXTRACT(payload,'$.starts_at') IS NULL OR JSON_UNQUOTE(JSON_EXTRACT(payload,'$.starts_at')) <= ?) AND (JSON_EXTRACT(payload,'$.ends_at') IS NULL OR JSON_UNQUOTE(JSON_EXTRACT(payload,'$.ends_at')) > ?) ORDER BY CAST(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.priority')),'0') AS UNSIGNED) DESC, updated_at DESC,id LIMIT 10",[$now=gmdate('Y-m-d\TH:i:s\Z'),$now]);
+        $pricing=$request->query->get('mode')==='pricing';
+        $filter=$pricing?" AND JSON_UNQUOTE(JSON_EXTRACT(payload,'$.automatic_discount'))='true'":"";
+        $limit=$pricing?101:10;
+        $rows=$this->db->fetchAllAssociative("SELECT id,version,payload FROM marketing_records WHERE status='active' AND (JSON_EXTRACT(payload,'$.starts_at') IS NULL OR JSON_UNQUOTE(JSON_EXTRACT(payload,'$.starts_at')) <= ?) AND (JSON_EXTRACT(payload,'$.ends_at') IS NULL OR JSON_UNQUOTE(JSON_EXTRACT(payload,'$.ends_at')) > ?) ".$filter." ORDER BY CAST(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.priority')),'0') AS UNSIGNED) DESC, updated_at DESC,id LIMIT ".$limit,[$now=gmdate('Y-m-d\TH:i:s\Z'),$now]);
+        if ($pricing&&count($rows)>100) return new JsonResponse(['error'=>'Too many active pricing campaigns'],503,['Cache-Control'=>'no-store']);
         $items=[];
         foreach ($rows as $row) {
             $data=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
             if (!Campaign::visible($data,$now)) continue;
+            if ($pricing) {
+                $items[]=['id'=>$row['id'],'version'=>(int)$row['version'],'name'=>$data['name'],'discount_basis_points'=>$data['discount_basis_points'],'currency'=>$data['currency']??null,'minimum_cents'=>$data['minimum_cents']??0,'product_ids'=>$data['product_ids']??[],'category_ids'=>$data['category_ids']??[],'brand_ids'=>$data['brand_ids']??[],'priority'=>$data['priority']??0,'starts_at'=>$data['starts_at']??null,'ends_at'=>$data['ends_at']??null];
+                continue;
+            }
             $items[]=['id'=>$row['id'],'name'=>$data['name'],'description'=>$data['description']??'','image'=>$data['image']??'','mobile_image'=>$data['mobile_image']??'','translations'=>$data['translations']??[],'starts_at'=>$data['starts_at']??null,'ends_at'=>$data['ends_at']??null,'target'=>$data['target']??'/catalog'];
         }
         return new JsonResponse(['items'=>$items],200,['Cache-Control'=>'no-store']);
