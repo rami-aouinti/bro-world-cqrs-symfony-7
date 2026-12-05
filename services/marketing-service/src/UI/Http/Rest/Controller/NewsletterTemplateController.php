@@ -7,7 +7,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_PLATFORM_ADMIN')]
 final readonly class NewsletterTemplateController {
- public function __construct(private NewsletterTemplates $templates){}
+ public function __construct(private NewsletterTemplates $templates,private \App\Marketing\Infrastructure\NewsletterAudience $audience){}
  #[Route('/marketing/admin/newsletter/templates',methods:['GET'])]
  public function list():JsonResponse{return $this->respond(fn()=>$this->templates->list());}
  #[Route('/marketing/admin/newsletter/templates/{id}',methods:['PUT'])]
@@ -17,7 +17,7 @@ final readonly class NewsletterTemplateController {
  #[Route('/marketing/admin/newsletter/plans/{id}',methods:['PUT'])]
  public function plan(string $id,Request $r):JsonResponse{return $this->respond(fn()=>$this->templates->plan($id,$r->toArray()));}
  #[Route('/marketing/admin/newsletter/plans/{id}/cancel',methods:['POST'])]
- public function cancel(string $id):JsonResponse{return $this->respond(function()use($id){$this->templates->cancel($id);return ['accepted'=>true];});}
+ public function cancel(string $id):JsonResponse{return $this->respond(function()use($id){$this->audience->cancel($id);return ['accepted'=>true];});}
  private function respond(callable $fn):JsonResponse{
   $headers=['Cache-Control'=>'private, no-store'];
   try{return new JsonResponse($fn(),200,$headers);}

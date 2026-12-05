@@ -39,3 +39,7 @@ Confirmation requests write an outbox entry in the same transaction. HMAC purpos
 ## Subscriber management and email preparation
 
 Admin newsletter workspace offers paginated subscriber records with status filters, plain-text templates with optimistic versions, responsive previews, and draft send plans containing immutable template snapshots. Plan cancellation is available. The list is administrator-only and does not expose token nonces. Plans do not enqueue messages. HTML transport, test delivery, bulk delivery, consent rechecks at send time, abuse protections, and automated abandoned cart recovery remain disabled/unimplemented. Apply marketing migration before deployment.
+
+## Audience preparation (no sending)
+
+Administrators can approve future drafts. At the scheduled UTC time, run `php bin/console app:newsletter:prepare <plan-uuid>` repeatedly until the plan becomes prepared. Each transaction selects at most 100 confirmed subscribers matching the template locale, confirmed by the scheduled time. Unique plan/subscriber keys and row locking prevent duplicate preparation. Cancellation also cancels prepared rows. GET `/api/marketing/admin/newsletter/plans/{id}/deliveries` returns aggregate statuses without exposing email addresses or consent tokens. No SMTP or Notification Service calls occur. The nonce must be rechecked at handoff and actual delivery; retry and final transport are not implemented. Apply migration first.

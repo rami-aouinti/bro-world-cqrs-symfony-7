@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+namespace App\Marketing\Infrastructure;
+use App\Marketing\Domain\Campaign;
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+
+final readonly class NewsletterAudience
+{
+ public function __construct(private Connection $db){}
+ /** Explicit approval. The immutable plan snapshot is already persisted. */
+ public function approve(string $id):void {
+  $id=Campaign::uuid($id);
+  $this->db->transactional(function()use($id):void{
+   $plan=$this->db->fetchAssociative('SELECT status,scheduled_at FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
+   if(!$plan)throw new \InvalidArgumentException('Unknown plan');
+   if($plan['status']==='approved')return;
+   if($plan['status']!=='draft'||$plan['scheduled_at']<=gmdate('Y-m-d H:i:s'))throw new \DomainException('Plan cannot be approved');
+   $this->db->update('newsletter_mail_plans',['status'=>'approved'],['id'=>$id]);
+  });
+ }
+ /** Bounded, resumable preparation. Never sends messages. */
+ public function prepare(string $id,int $limit=100):int {
+  $id=Campaign::uuid($id);
+  if($limit<1||$limit>500)throw new \InvalidArgumentException('Invalid batch size');
+  return $this->db->transactional(function()use($id,$limit):int{
+   $plan=$this->db->fetchAssociative('SELECT * FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
+   if(!$plan||$plan['status']!=='approved'||$plan['scheduled_at']>gmdate('Y-m-d H:i:s'))return 0;
+   $payload=json_decode($plan['payload'],true,32,JSON_THROW_ON_ERROR);
+   $rows=$this->db->fetchAllAssociative("SELECT s.id,s.token_nonce FROM newsletter_subscriptions s WHERE s.status='confirmed' AND s.locale=? AND s.token_nonce IS NOT NULL AND s.confirmed_at<=? AND NOT EXISTS (SELECT 1 FROM newsletter_deliveries d WHERE d.plan_id=? AND d.subscription_id=s.id) ORDER BY s.id LIMIT ".$limit,[$payload['locale'],$plan['scheduled_at'],$id]);
+   $now=gmdate('Y-m-d H:i:s');
+   foreach($rows as $row){
+    $this->db->insert('newsletter_deliveries',['id'=>Uuid::uuid4()->toString(),'plan_id'=>$id,'subscription_id'=>$row['id'],'consent_nonce'=>$row['token_nonce'],'status'=>'prepared','attempts'=>0,'next_attempt_at'=>$now,'created_at'=>$now]);
+   }
+   if(count($rows)<$limit)$this->db->update('newsletter_mail_plans',['status'=>'prepared'],['id'=>$id]);
+   return count($rows);
+  });
+ }
+ public function summary(string $id):array {
+  $id=Campaign::uuid($id);
+  return ['items'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM newsletter_deliveries WHERE plan_id=? GROUP BY status',[$id])];
+ }
+ public function cancel(string $id):void {
+  $id=Campaign::uuid($id);
+  $this->db->transactional(function()use($id):void{
+   $this->db->executeStatement("UPDATE newsletter_mail_plans SET status='cancelled' WHERE id=? AND status IN ('draft','approved','prepared')",[$id]);
+   $this->db->executeStatement("UPDATE newsletter_deliveries SET status='cancelled' WHERE plan_id=? AND status='prepared'",[$id]);
+  });
+ }
+}

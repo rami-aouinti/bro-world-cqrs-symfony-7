@@ -39,3 +39,8 @@ services:
     App\Marketing\Infrastructure\NewsletterTemplates: ~
     UI\Http\Rest\Controller\NewsletterTemplateController:
         tags: ['controller.service_arguments']
+
+    App\Marketing\Infrastructure\NewsletterAudience: ~
+    UI\Cli\Command\NewsletterPrepareCommand: ~
+    UI\Http\Rest\Controller\NewsletterAudienceController:
+        tags: ['controller.service_arguments']
