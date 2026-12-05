@@ -1098,5 +1098,9 @@
   "Order processing interrupted": "Traitement de la commande interrompu",
   "Completed": "Terminé",
   "In progress": "En cours",
-  "Pending": "En attente"
+  "Pending": "En attente",
+  "Preview invoice": "Aperçu de la facture",
+  "If the PDF is not displayed, use the download button.": "Si le PDF ne s’affiche pas, utilisez le bouton de téléchargement.",
+  "No saved entries": "Aucune entrée enregistrée",
+  "Delete this saved entry?": "Supprimer cette entrée enregistrée ?"
 }

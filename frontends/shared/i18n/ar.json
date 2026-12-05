@@ -1158,5 +1158,9 @@
   "Order processing interrupted": "توقفت معالجة الطلب",
   "Completed": "مكتمل",
   "In progress": "قيد التنفيذ",
-  "Pending": "قيد الانتظار"
+  "Pending": "قيد الانتظار",
+  "Preview invoice": "معاينة الفاتورة",
+  "If the PDF is not displayed, use the download button.": "إذا لم يظهر ملف PDF، استخدم زر التنزيل.",
+  "No saved entries": "لا توجد عناصر محفوظة",
+  "Delete this saved entry?": "هل تريد حذف هذا العنصر المحفوظ؟"
 }

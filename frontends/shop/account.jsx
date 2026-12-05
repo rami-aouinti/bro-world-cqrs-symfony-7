@@ -1,5 +1,5 @@
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
-import {UserRound,MapPin,CreditCard,ReceiptText,Heart,Gift,Camera,Upload,Trash2} from 'lucide-react';
+import {UserRound,MapPin,CreditCard,ReceiptText,Heart,Gift,Camera,Upload,Trash2,Pencil,Plus} from 'lucide-react';
 import {T,useLocale} from '../shared/locale';
 import {useEffect, useState,useRef} from 'react';
 import './account-experience.css';
@@ -8,6 +8,10 @@ import {Authenticated, call, useAccountEntries} from './commerce';
 import {AccountInvoices} from './account-invoices';
 import {SelectionPage} from './selection-pages';
 
+import {Modal} from '../shared/components/Modal';
+import {FormStatus} from '../shared/forms/FormStatus';
+import {isFormDirty} from '../shared/forms/dirty-model.js';
+import {useUnsavedChanges} from '../shared/forms/useUnsavedChanges';
 import {LoyaltyPoints} from './loyalty';
 
 const endpoint = '/api/users/me';
@@ -30,7 +34,9 @@ function ProfileDetails() {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  const avatarInput=useRef(null);
+  const avatarInput=useRef(null),baseline=useRef(null);
+  const dirty=Boolean(baseline.current&&isFormDirty(baseline.current,{displayName,details}));
+  useUnsavedChanges(dirty);
 
   useEffect(() => {
     let active = true;
@@ -41,6 +47,7 @@ function ProfileDetails() {
     Promise.all([profile, call(endpoint + '/details')])
       .then(([profile, details]) => {
         if (active) {
+          baseline.current={displayName:profile?.display_name||'',details};
           setDisplayName(profile?.display_name || '');
           setDetails(details);
         }
@@ -75,7 +82,8 @@ function ProfileDetails() {
     setError('');
     try {
       await call(endpoint, {method: 'PUT', body: {display_name: displayName}});
-      setDetails(await call(endpoint + '/details', {method: 'PUT', body: details}));
+      const updated=await call(endpoint + '/details', {method: 'PUT', body: details});
+      baseline.current={displayName,details:updated};setDetails(updated);
       setSaved(true);
     } catch (error) {
       setError(error.message);
@@ -92,10 +100,10 @@ function ProfileDetails() {
         <div className="bw-avatar-frame">{details.avatar?<img className="account-avatar" src={details.avatar} width="104" height="104" alt={t("Photo de profil")}/>:<span className="bw-avatar-placeholder">{displayName.trim()?displayName.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase():<UserRound size={42}/>}</span>}<button type="button" className="bw-avatar-camera" aria-label={t('profile.changePhoto')} onClick={()=>avatarInput.current?.click()}><Camera size={19}/></button></div>
         <div className="bw-avatar-copy"><h3>{t('Photo de profil')}</h3><p>{t('profile.photoHint')}</p><div className="bw-avatar-actions"><input ref={avatarInput} className="bw-avatar-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label={t('Photo de profil')} onChange={changeAvatar}/><button type="button" className="secondary" onClick={()=>avatarInput.current?.click()}><Upload size={16}/>{t(reading?'Traitement...':'profile.changePhoto')}</button>{details.avatar&&<button type="button" className="secondary bw-avatar-remove" onClick={()=>{setSaved(false);setDetails(current=>({...current,avatar:null}))}}><Trash2 size={16}/>{t('Retirer la photo')}</button>}</div></div>
         </div>
-        <label><T>{"Nom affiché"}</T><input required maxLength={160} value={displayName} onChange={e => setDisplayName(e.target.value)}/></label>
+        <label><T>{"Nom affiché"}</T><input required maxLength={160} value={displayName} onChange={e => {setSaved(false);setDisplayName(e.target.value)}}/></label>
         <label><T>{"E-mail"}</T><input type="email" autoComplete="email" readOnly value={details.email || ''}/></label>
-        <label><T>{"Téléphone"}</T><input type="tel" autoComplete="tel" maxLength={40} value={details.phone} onChange={e => setDetails({...details, phone: e.target.value})}/></label>
-        <div className="account-form-actions"><button><T>{"Enregistrer mes informations"}</T></button></div>
+        <label><T>{"Téléphone"}</T><input type="tel" autoComplete="tel" maxLength={40} value={details.phone} onChange={e => {setSaved(false);setDetails({...details, phone: e.target.value})}}/></label>
+        <div className="account-form-actions"><FormStatus dirty={dirty} busy={busy}/><button disabled={!dirty}><T>{"Enregistrer mes informations"}</T></button></div>
       </fieldset>
     </form>}
     {saved && <p role="status"><T>{"Informations enregistrées."}</T></p>}
@@ -109,9 +117,15 @@ function AccountEntries({kind}) {
   const {items, setItems, error: loadError, loading} = useAccountEntries(kind);
   const [form, setForm] = useState(empty);
   const [id, setId] = useState(null);
+  const [editing,setEditing]=useState(false),[deleteTarget,setDeleteTarget]=useState(null);
+  const initial=useRef(empty);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const reset = () => { setId(null); setForm(empty); };
+  const reset = () => { setId(null); setForm(empty); setEditing(false); };
+  const dirty=editing&&isFormDirty(initial.current,form);
+  const guard=useUnsavedChanges(dirty);
+  const close=()=>{if(!busy)guard(reset)};
+  const edit=(entryId,item)=>{initial.current=item;setForm(item);setId(entryId);setError('');setEditing(true)};
 
   async function save(event) {
     event.preventDefault();
@@ -139,6 +153,7 @@ function AccountEntries({kind}) {
       await call(endpoint + '/' + kind + '/' + entryId, {method: 'DELETE'});
       setItems(current => current.filter(item => item.id !== entryId));
       if (id === entryId) reset();
+      setDeleteTarget(null);
     } catch (error) {
       setError(error.message);
     } finally {
@@ -150,16 +165,19 @@ function AccountEntries({kind}) {
     {!addresses && <p><T>{"Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé."}</T></p>}
     {loading && <StoreSkeleton kind={addresses?'addresses':'rows'}/>}
     {(error || loadError) && <p className="error" role="alert">{t(error || loadError)}</p>}
-    <ul className="account-entries">{items.map(({id, ...item}) => <li key={id}>
+    <div className="bw-account-heading bw-entry-heading"><span className="bw-account-symbol">{addresses?<MapPin size={24}/>:<CreditCard size={24}/>}</span><h2>{t(addresses?'Mes adresses':'Mes cartes de démonstration')}</h2><button type="button" disabled={busy||loading||!!loadError} onClick={()=>edit(null,empty)}><Plus size={17}/>{t(addresses?'Ajouter une adresse':'Ajouter une carte de test')}</button></div>
+    {!loading&&!loadError&&!items.length&&<div className="bw-account-empty">{addresses?<MapPin size={32}/>:<CreditCard size={32}/>}<p>{t('No saved entries')}</p></div>}
+    <ul className="account-entries bw-entry-grid">{items.map(({id, ...item}) => <li key={id} className="bw-entry-card">
       <strong>{item.label}</strong>
       <p>{addresses ? [item.name, item.address, item.postalCode + ' ' + item.city, item.country].join(' · ')
         : t(item.scenario === 'approve' ? 'Paiement accepté' : 'Paiement refusé')}</p>
       <div className="row">
-        <button type="button" className="secondary" disabled={busy} onClick={() => {setForm(item); setId(id);}}><T>{"Modifier"}</T></button>
-        <button type="button" className="danger" disabled={busy} onClick={() => remove(id)}><T>{"Supprimer"}</T></button>
+        <button type="button" className="secondary" disabled={busy} onClick={()=>edit(id,item)}><Pencil size={15}/><T>{"Modifier"}</T></button>
+        <button type="button" className="danger" disabled={busy} onClick={()=>{setError('');setDeleteTarget(id)}}><Trash2 size={15}/><T>{"Supprimer"}</T></button>
       </div>
     </li>)}</ul>
-    <form onSubmit={save}>
+    {editing&&<Modal open onClose={close} closeDisabled={busy} title={id?'Modifier l’entrée':addresses?'Ajouter une adresse':'Ajouter une carte de test'} wide><form onSubmit={save}>
+      {error&&<p role="alert" className="error">{t(error)}</p>}
       <fieldset disabled={busy || loading || !!loadError} className={addresses ? "account-form-fields" : undefined}>
         <legend>{t(id ? 'Modifier l’entrée' : addresses ? 'Ajouter une adresse' : 'Ajouter une carte de test')}</legend>
         {(addresses ? addressFields : [['label', 'Libellé de la carte', 80]]).map(([key, label, max]) =>
@@ -167,9 +185,10 @@ function AccountEntries({kind}) {
         {!addresses && <label><T>{"Scénario"}</T><select value={form.scenario} onChange={e => setForm({...form, scenario: e.target.value})}>
           <option value="approve"><T>{"Paiement accepté"}</T></option><option value="decline"><T>{"Paiement refusé"}</T></option>
         </select></label>}
-        <div className="row account-form-actions"><button><T>{"Enregistrer"}</T></button>{id && <button type="button" className="secondary" onClick={reset}><T>{"Annuler"}</T></button>}</div>
+        <div className="row account-form-actions"><FormStatus dirty={dirty} busy={busy}/><button><T>{"Enregistrer"}</T></button><button type="button" className="secondary" onClick={close}><T>{"Annuler"}</T></button></div>
       </fieldset>
-    </form>
+    </form></Modal>}
+    {deleteTarget&&<Modal open title="Supprimer" onClose={()=>setDeleteTarget(null)} closeDisabled={busy}><p>{t('Delete this saved entry?')}</p>{error&&<p role="alert">{t(error)}</p>}<div className="row"><button type="button" className="secondary" disabled={busy} onClick={()=>setDeleteTarget(null)}>{t('Annuler')}</button><button type="button" className="danger" disabled={busy} onClick={()=>remove(deleteTarget)}>{t('Supprimer')}</button></div></Modal>}
   </section>;
 }
 

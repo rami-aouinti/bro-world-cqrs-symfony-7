@@ -1098,5 +1098,9 @@
   "Order processing interrupted": "Order processing interrupted",
   "Completed": "Completed",
   "In progress": "In progress",
-  "Pending": "Pending"
+  "Pending": "Pending",
+  "Preview invoice": "Preview invoice",
+  "If the PDF is not displayed, use the download button.": "If the PDF is not displayed, use the download button.",
+  "No saved entries": "No saved entries",
+  "Delete this saved entry?": "Delete this saved entry?"
 }

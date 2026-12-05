@@ -1,12 +1,13 @@
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
 import {useEffect, useState} from 'react';
-import {RefreshCw,ReceiptText,Download,Mail,ArrowUpRight,Clock3,CheckCircle2,FileText} from 'lucide-react';
+import {RefreshCw,ReceiptText,Download,Mail,ArrowUpRight,Clock3,CheckCircle2,FileText,Eye} from 'lucide-react';
 import './account-experience.css';
 import {IconButton} from '../shared/components/IconButton';
 import './order-payment.css';
 import {Link} from 'react-router-dom';
 import {useLocale} from '../shared/locale';
 import {call} from './commerce';
+import {Modal} from '../shared/components/Modal';
 
 const endpoint = '/api/billing/invoices';
 
@@ -17,6 +18,7 @@ function invoiceAmount(snapshot, locale) {
 
 export function AccountInvoices({embedded=false}) {
   const {t, locale} = useLocale();
+  const [preview,setPreview]=useState(null);
   const [before, setBefore] = useState(null);
   const [revision, setRevision] = useState(0);
   const [page, setPage] = useState(null);
@@ -91,6 +93,7 @@ export function AccountInvoices({embedded=false}) {
         <div className="bw-invoice-identity"><span className="bw-invoice-icon"><FileText size={24}/><small>PDF</small></span><div><strong><bdi>{invoice.number}</bdi></strong><time dateTime={invoice.issuedAt}>{dates.format(new Date(invoice.issuedAt))}</time><Link to={'/orders/' + encodeURIComponent(invoice.orderId)}>{t('invoice.viewOrder')} <ArrowUpRight size={14}/></Link></div></div>
         <div className="bw-invoice-value"><strong>{invoiceAmount(invoice.snapshot,locale)}</strong><span className="bw-invoice-state" data-ready={invoice.documentReady}>{invoice.documentReady?<CheckCircle2 size={15}/>:<Clock3 size={15}/>} {t(invoice.documentReady?'invoice.ready':'invoice.pending')}</span></div>
         {invoice.documentReady&&<div className="bw-invoice-actions">
+          <button type="button" className="secondary" onClick={()=>setPreview(invoice)}><Eye size={17} aria-hidden="true"/>{t('Preview invoice')}</button>
           <button type="button" disabled={downloading!==null} aria-label={t('invoice.downloadNamed',{number:invoice.number})} onClick={()=>download(invoice)}><Download size={17}/>{t(downloading===invoice.id?'invoice.downloading':'invoice.download')}</button>
           <button type="button" className="secondary" disabled={emailing!==null||emailResults[invoice.id]==='invoice.emailQueued'} aria-label={t('invoice.emailNamed',{number:invoice.number})} onClick={()=>emailInvoice(invoice)}><Mail size={17}/>{t(emailing===invoice.id?'invoice.emailSending':'invoice.emailAction')}</button>
           {emailResults[invoice.id]&&<small role="status">{t(emailResults[invoice.id])}</small>}
@@ -101,5 +104,24 @@ export function AccountInvoices({embedded=false}) {
       {before && <button type="button" className="secondary" disabled={downloading !== null} onClick={() => load(null)}>{t('invoice.firstPage')}</button>}
       {page?.next_before && <button type="button" className="secondary" disabled={downloading !== null} onClick={() => load(page.next_before)}>{t('invoice.older')}</button>}
     </div>}
+    {preview&&<InvoicePreview invoice={preview} onClose={()=>setPreview(null)}/>}
   </section>;
+}
+
+function InvoicePreview({invoice,onClose}){
+ const {t}=useLocale();
+ const [url,setUrl]=useState(null),[error,setError]=useState(false),[revision,setRevision]=useState(0);
+ useEffect(()=>{
+  const controller=new AbortController();let objectUrl=null;
+  setUrl(null);setError(false);
+  call(endpoint+'/'+encodeURIComponent(invoice.id)+'/pdf',{responseType:'pdf',signal:controller.signal}).then(pdf=>{
+   if(controller.signal.aborted)return;
+   objectUrl=URL.createObjectURL(pdf);setUrl(objectUrl);
+  }).catch(()=>{if(!controller.signal.aborted)setError(true)});
+  return()=>{controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl)};
+ },[invoice.id,revision]);
+ return <Modal open onClose={onClose} title="Preview invoice" wide className="bw-invoice-preview">
+ <div className="bw-invoice-preview-bar"><strong><bdi>{invoice.number}</bdi></strong>{url&&<a className="btn secondary" href={url} download={invoice.number+'.pdf'}><Download size={17} aria-hidden="true"/>{t('invoice.download')}</a>}</div>
+ {error?<div role="alert"><p>{t('invoice.downloadError')}</p><button type="button" onClick={()=>setRevision(v=>v+1)}>{t('Réessayer')}</button></div>:url?<><iframe title={t('Preview invoice')} src={url} className="bw-invoice-pdf"/><p className="muted">{t('If the PDF is not displayed, use the download button.')}</p></>:<StoreSkeleton kind="rows"/>}
+ </Modal>;
 }

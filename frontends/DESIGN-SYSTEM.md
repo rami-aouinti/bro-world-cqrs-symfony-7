@@ -52,3 +52,7 @@ Embla Carousel React 8.6.0 powers the shared product carousel, including homepag
 ## Lot 10 — checkout and order progress
 
 Checkout step transitions use Motion and reduced-motion preferences, focus the new step heading, and expose aria-current. Saved address fields are normalized to strings. Order details display a progress timeline derived from existing order statuses only; no fabricated shipping information or live connection. Cancelled, declined and compensating states display an interruption. Confirmation animation and corrected invoice link to /profile?tab=invoices. Unit test covers progress mapping. Browser and payment-flow verification remain required.
+
+## Lot 11 — customer profile
+
+Invoices use an authenticated PDF fetch and transient blob URL for inline browser preview, with download fallback and URL cleanup. Saved addresses and demo cards use responsive cards, shared modal editing and deletion confirmation. Profile and entry forms track unsaved changes; browser unload is guarded, but profile tab SPA navigation remains unblocked. Browser PDF support and CSP must be verified. No new dependencies or backend changes.
