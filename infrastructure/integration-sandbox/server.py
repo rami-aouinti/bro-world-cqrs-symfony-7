@@ -11,6 +11,7 @@ def db():
     return c
 with db() as c:
     c.execute('CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, stock INTEGER NOT NULL, cents INTEGER NOT NULL, modified INTEGER NOT NULL)')
+    c.execute('CREATE TABLE IF NOT EXISTS faults (kind TEXT PRIMARY KEY, scenario TEXT NOT NULL, remaining INTEGER NOT NULL)')
     c.executemany('INSERT OR IGNORE INTO products VALUES (?,?,?,?,?)',[(i,f'Sandbox product {i:04}',20+i%80,1000+i*25,int(time.time())) for i in range(1,101)])
 
 def equal(a,b): return hmac.compare_digest(str(a),str(b))
@@ -36,7 +37,9 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass # Never log query-string API keys.
     def send_json(self,status,payload):
         data=json.dumps(payload).encode()
-        self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+        self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers()
+        try: self.wfile.write(data)
+        except (BrokenPipeError,ConnectionResetError): pass
     def do_GET(self): self.handle_request()
     def do_POST(self): self.handle_request()
     def handle_request(self):
@@ -80,12 +83,34 @@ class Handler(BaseHTTPRequestHandler):
                 if self.headers.get('X-Odoo-Database')!='sandbox': return self.send_json(403,{'error':'Invalid database'})
                 kind='odoo';limit=int(b.get('limit',25));offset=int(b.get('offset',0))
             elif p=='/sap/opu/odata/sap/API_PRODUCT_SRV/A_Product': kind='sap';limit=int(q.get('$top',[25])[0]);offset=int(q.get('$skip',[0])[0])
+            elif p=='/sandbox/products' and self.command=='GET':
+                with db() as c: rows=[dict(r) for r in c.execute('SELECT * FROM products ORDER BY id')]
+                return self.send_json(200,{'items':rows})
+            elif p=='/sandbox/faults' and self.command=='GET':
+                with db() as c: rows=[dict(r) for r in c.execute('SELECT * FROM faults WHERE remaining>0 ORDER BY kind')]
+                return self.send_json(200,{'items':rows})
+            elif p=='/sandbox/faults' and self.command=='POST':
+                target=b['kind'];scenario=b['scenario'];count=b['count']
+                if target not in ('shopware','sylius','akeneo','pimcore','odoo','sap') or scenario not in ('401','403','429','500','503','timeout','graphql_error','malformed','none') or type(count) is not int or not 0<=count<=10 or (scenario=='graphql_error' and target!='pimcore'): raise ValueError()
+                with db() as c:
+                    c.execute('INSERT INTO faults VALUES (?,?,?) ON CONFLICT(kind) DO UPDATE SET scenario=excluded.scenario,remaining=excluded.remaining',(target,scenario,0 if scenario=='none' else count))
+                return self.send_json(200,{'configured':True})
             elif p=='/sandbox/products/update' and self.command=='POST':
                 i=int(b['id']);stock=int(b['stock']);cents=int(b['cents'])
                 if not 0<=stock<=1000000 or not 1<=cents<=100000000: raise ValueError()
                 with db() as c: count=c.execute('UPDATE products SET stock=?,cents=?,modified=? WHERE id=?',(stock,cents,int(time.time()),i)).rowcount
                 return self.send_json(200 if count else 404,{'updated':count})
             else: return self.send_json(404,{'error':'Unknown endpoint'})
+        with db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            fault=c.execute('SELECT scenario FROM faults WHERE kind=? AND remaining>0',(kind,)).fetchone()
+            if fault: c.execute('UPDATE faults SET remaining=remaining-1 WHERE kind=?',(kind,))
+        if fault:
+            scenario=fault['scenario']
+            if scenario=='timeout': time.sleep(8);return self.send_json(503,{'error':'Simulated timeout'})
+            if scenario=='graphql_error': return self.send_json(200,{'errors':[{'message':'Simulated GraphQL failure'}]})
+            if scenario=='malformed': return self.send_json(200,{'unexpected':True})
+            return self.send_json(int(scenario),{'error':'Simulated HTTP failure'})
         if not 1<=limit<=50 or not 0<=offset<=50000: raise ValueError()
         with db() as c: rows=[product(r,kind) for r in c.execute('SELECT * FROM products WHERE modified>=? AND modified<? ORDER BY id LIMIT ? OFFSET ?',(lo,hi,limit,offset))]
         payload={'shopware':lambda:{'data':rows},'sylius':lambda:{'hydra:member':rows},'akeneo':lambda:{'_embedded':{'items':rows}},'odoo':lambda:rows,'sap':lambda:{'d':{'results':rows}},'pimcore':lambda:{'data':{'getProductListing':{'edges':[{'node':r} for r in rows]}}}}[kind]()

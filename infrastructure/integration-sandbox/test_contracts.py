@@ -40,6 +40,15 @@ class Contracts(unittest.TestCase):
     def test_unauthorized(self):
         with self.assertRaises(HTTPError) as e:self.request('/api/rest/v1/products',token='wrong')
         self.assertEqual(e.exception.code,401)
+    def test_fault_consumed_once(self):
+        self.request('/sandbox/faults',{'kind':'akeneo','scenario':'429','count':1},server.KEY)
+        with self.assertRaises(HTTPError) as e:self.request('/api/rest/v1/products',token=server.KEY)
+        self.assertEqual(e.exception.code,429)
+        self.assertEqual(len(self.request('/api/rest/v1/products',token=server.KEY)['_embedded']['items']),25)
+    def test_management_auth(self):
+        with self.assertRaises(HTTPError) as e:self.request('/sandbox/products',token='wrong')
+        self.assertEqual(e.exception.code,401)
+        self.assertEqual(len(self.request('/sandbox/products',token=server.KEY)['items']),100)
     def test_mutation(self):
         self.request('/sandbox/products/update',{'id':100,'stock':19,'cents':1599},server.KEY)
         q='{ getProductListing(first: 1, after: 99, sortBy: "id", sortOrder: "ASC") { edges { node { id sku name stock priceCents } } } }'
