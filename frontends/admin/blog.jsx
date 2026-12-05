@@ -1,3 +1,5 @@
+import {PageBlockOrganizer} from './page-block-organizer.jsx';
+import {Layers} from 'lucide-react';
 import {EditorialAnalytics} from './editorial-analytics';
 import {BarChart3} from 'lucide-react';
 import {CmsMediaLibrary} from './cms-media';
@@ -89,7 +91,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
      <div className="bw-studio-title"><small>CONTENT STUDIO</small><strong>{form.title||t('Nouvelle page')}</strong><span className="bw-studio-state">{t(changed?'Modifications non enregistrées':record?.published?'En ligne':'Brouillon')}</span></div>
      <div className="bw-studio-tools">
        <Button variant="secondary" className="bw-admin-action" aria-label={t('Modifier')} title={t('Modifier')} aria-pressed={mode==='edit'} onClick={()=>setMode('edit')}><Pencil size={17}/></Button>
-       <Button variant="secondary" className="bw-admin-action" aria-label={t('Aperçu')} title={t('Aperçu')} aria-pressed={mode==='preview'} onClick={()=>setMode('preview')}><Eye size={17}/></Button>
+       <Button variant="secondary" className="bw-admin-action" aria-label={t('Arrange blocks')} title={t('Arrange blocks')} aria-pressed={mode==='blocks'} onClick={()=>setMode('blocks')}><Layers size={17}/></Button><Button variant="secondary" className="bw-admin-action" aria-label={t('Aperçu')} title={t('Aperçu')} aria-pressed={mode==='preview'} onClick={()=>setMode('preview')}><Eye size={17}/></Button>
        <Button type="submit" className="bw-admin-action" disabled={!changed||locked} aria-label={t('Enregistrer le brouillon')} title={t('Enregistrer le brouillon')}><Save size={18}/></Button>
      </div>
    </header>
@@ -103,10 +105,10 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
        {localError&&<p role="alert" className="error">{t(localError)}</p>}
      </aside>
      <section className="bw-studio-canvas">
-       <div className="bw-studio-canvas-bar"><span>{t(mode==='edit'?'Content':'Aperçu')}</span><div className="bw-studio-tools">{[['desktop',Monitor],['tablet',Tablet],['mobile',Smartphone]].map(([key,Icon])=><Button key={key} variant="secondary" className="bw-admin-action" aria-label={t(key)} title={t(key)} aria-pressed={device===key} onClick={()=>{setDevice(key);setMode('preview')}}><Icon size={17}/></Button>)}</div></div>
-       <div className="bw-studio-document" data-device={mode==='edit'?'desktop':device}>
+       <div className="bw-studio-canvas-bar"><span>{t(mode==='blocks'?'Arrange blocks':mode==='edit'?'Content':'Aperçu')}</span><div className="bw-studio-tools">{[['desktop',Monitor],['tablet',Tablet],['mobile',Smartphone]].map(([key,Icon])=><Button key={key} variant="secondary" className="bw-admin-action" aria-label={t(key)} title={t(key)} aria-pressed={device===key} onClick={()=>{setDevice(key);setMode('preview')}}><Icon size={17}/></Button>)}</div></div>
+       <div className="bw-studio-document" data-device={mode==='preview'?device:'desktop'}>
          <label className="bw-studio-headline"><span>{t('Titre')}</span><input required maxLength={180} disabled={locked} value={form.title} onChange={event=>{const title=event.target.value;setForm(current=>({...current,title,slug:!record&&current.slug===slugify(current.title)?slugify(title):current.slug}))}} placeholder={t('Titre de la page')}/></label>
-         {mode==='edit'?<RichEditor disabled={locked} value={form.description} onChange={value=>update('description',value)}/>:<article className="bw-studio-preview"><p className="muted">{t(categories[form.category])} · /pages/{form.slug}</p><h2>{form.title||t('Titre de la page')}</h2><RichContent value={form.description||t('Le contenu de la page apparaît ici.')} renderLook={look=><figure style={{margin:0}}><div className="bw-look-editor-image"><img src={look.src} alt={look.alt} referrerPolicy="no-referrer"/>{look.points.map((p,i)=><span key={i} style={{left:p.x+'%',top:p.y+'%'}}>{i+1}</span>)}</div><figcaption>{t('Shop the Look')}</figcaption><ol className="bw-studio-products">{look.points.map((p,i)=><li key={i}><span>{i+1}. <ProductReference call={call} id={p.id} link={false}/></span></li>)}</ol></figure>}/></article>}
+         {mode==='blocks'?<PageBlockOrganizer value={form.description} disabled={locked} onChange={value=>update('description',value)} call={call}/>:mode==='edit'?<RichEditor disabled={locked} value={form.description} onChange={value=>update('description',value)}/>:<article className="bw-studio-preview"><p className="muted">{t(categories[form.category])} · /pages/{form.slug}</p><h2>{form.title||t('Titre de la page')}</h2><RichContent value={form.description||t('Le contenu de la page apparaît ici.')} renderLook={look=><figure style={{margin:0}}><div className="bw-look-editor-image"><img src={look.src} alt={look.alt} referrerPolicy="no-referrer"/>{look.points.map((p,i)=><span key={i} style={{left:p.x+'%',top:p.y+'%'}}>{i+1}</span>)}</div><figcaption>{t('Shop the Look')}</figcaption><ol className="bw-studio-products">{look.points.map((p,i)=><li key={i}><span>{i+1}. <ProductReference call={call} id={p.id} link={false}/></span></li>)}</ol></figure>}/></article>}
        </div>
        <footer className="bw-studio-canvas-bar"><small>{words} {t('Words')} · {Math.max(1,Math.ceil(words/200))} min</small><small>{form.description.length} / 20000</small></footer>
      </section>

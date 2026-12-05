@@ -1,0 +1,3 @@
+# CMS block organizer
+
+Content Studio has a separate Arrange blocks mode. It works with existing top-level sanitized rich HTML fragments and does not introduce a new persistence format. Pointer and keyboard drag-and-drop, explicit move buttons, duplicate, delete, undo and redo are supported. The undo stack is local to the organizer session and resets on outside edits. Dynamic product and hotspot blocks retain their attributes; the organizer displays sanitized placeholders, not live product previews. Use the existing device preview for final review. The rich editor remains the source for text editing. Nested section/column layouts and drag-from-library placement are future work. No backend migration. Run node --test tests/page-block-model.test.js from frontends.
