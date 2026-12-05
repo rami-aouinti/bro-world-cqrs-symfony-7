@@ -1,3 +1,5 @@
+import {EditorialAnalytics} from './editorial-analytics';
+import {BarChart3} from 'lucide-react';
 import {CmsMediaLibrary} from './cms-media';
 import {normalizeLook} from '../shared/cms-look.js';
 import {Modal} from '../shared/components/Modal';
@@ -131,6 +133,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
 }
 
 export function BlogAdmin({call}) {
+  const [analyticsOpen,setAnalyticsOpen]=useState(false);
  const {t}=useLocale();
   const [results, setResults] = useState(null);
   const [record, setRecord] = useState(null);
@@ -258,7 +261,8 @@ export function BlogAdmin({call}) {
       </section>}
     </>}</Modal>
     <section className="card">
-<PageHeader title="Blog & CMS" description="Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop." actions={<Button className="bw-admin-action" title={t('Nouvelle page')} aria-label={t('Nouvelle page')} disabled={busy} onClick={()=>{setError('');open(null)}}><Plus size={18} aria-hidden="true"/></Button>}/>
+{analyticsOpen&&<EditorialAnalytics call={call} onClose={()=>setAnalyticsOpen(false)}/>}
+<PageHeader title="Blog & CMS" description="Préparez vos pages, contrôlez leur aperçu et publiez-les dans le shop." actions={<><Button variant="secondary" className="bw-admin-action" title={t('Editorial Performance')} aria-label={t('Editorial Performance')} onClick={()=>setAnalyticsOpen(true)}><BarChart3 size={18}/></Button><Button className="bw-admin-action" title={t('Nouvelle page')} aria-label={t('Nouvelle page')} disabled={busy} onClick={()=>{setError('');open(null)}}><Plus size={18} aria-hidden="true"/></Button></>}/>
       <form className="row" onSubmit={event => {event.preventDefault(); setError(''); setPage(1); setSearch(criteria.trim()); setRevision(value => value + 1);}}>
         <label><T>{"Titre ou slug"}</T><input type="search" maxLength={120} value={criteria} onChange={event => setCriteria(event.target.value)}/></label>
         <label><T>{"Statut"}</T><select value={status} onChange={event => {setError(''); setPage(1); setStatus(event.target.value);}}>
