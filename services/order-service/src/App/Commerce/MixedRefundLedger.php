@@ -15,7 +15,7 @@ final readonly class MixedRefundLedger
         return $this->db->transactional(function()use($orderId,$operationId,$cents):array{
             $order=$this->db->fetchAssociative('SELECT status,shipment_status,cents,currency FROM shop_orders WHERE id=? FOR UPDATE',[$orderId]);
             $t=$this->db->fetchAssociative('SELECT * FROM order_tender_allocations WHERE order_id=? FOR UPDATE',[$orderId]);
-            if(!$order||!$t||$order['status']!=='paid'||$order['shipment_status']!=='delivered'||$t['status']!=='settled'||$t['provider']!=='stripe'||(int)$t['gross_cents']!==(int)$order['cents']||$order['currency']!==$t['currency']||(int)$t['gift_cents']<1||(int)$t['external_cents']<1)throw new \DomainException('Mixed refund unavailable');
+            if(!$order||!$t||$order['status']!=='paid'||$order['shipment_status']!=='delivered'||$t['status']!=='settled'||!in_array($t['provider'],['stripe','paypal'],true)||(int)$t['gross_cents']!==(int)$order['cents']||$order['currency']!==$t['currency']||(int)$t['gift_cents']<1||(int)$t['external_cents']<1)throw new \DomainException('Mixed refund unavailable');
             $old=$this->db->fetchAssociative('SELECT * FROM order_mixed_refunds WHERE operation_id=? FOR UPDATE',[$operationId]);
             if($old){
                 if($old['order_id']!==$orderId||(int)$old['requested_cents']!==$cents)throw new \DomainException('Refund operation conflict');
