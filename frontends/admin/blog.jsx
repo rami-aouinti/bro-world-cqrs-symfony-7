@@ -47,13 +47,14 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
    if(next.length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}
    setLocalError('');update('description',next);setMode('edit');
  }
- function openVisual(type){setMediaOpen(false);setVisual(type);setVisualForm({title:'',url:'',alt:'',gallery:'',label:'',href:'',ids:[],selected:'',points:[],x:50,y:50});setLocalError('')}
+ function openVisual(type){setMediaOpen(false);setVisual(type);setVisualForm({title:'',url:'',alt:'',gallery:'',label:'',href:'',ids:[],selected:'',points:[],editingPoint:null,x:50,y:50});setLocalError('')}
  function addVisual(){
    const f=visualForm,esc=escapeText;
    const image=(url,alt)=>'<img src="'+esc(url)+'" alt="'+esc(alt)+'">';
    const link=(href,label)=>'<p><a href="'+esc(href)+'">'+esc(label)+'</a></p>';
    let fragment='';
    if(visual==='Shop the Look'){
+     if(f.editingPoint!==null){setLocalError('Save or cancel the current hotspot first.');return}
      const look=normalizeLook({src:f.url,alt:f.alt,points:f.points});
      if(!look||look.points.length!==f.points.length){setLocalError('Choose an image, alternative text and at least one valid hotspot.');return}
      fragment='<div data-bw-look="'+esc(JSON.stringify(look))+'">Shop the Look</div>';
@@ -111,8 +112,8 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
        <ProductPicker call={call} value={visualForm.selected} onChange={selected=>setVisualForm(v=>({...v,selected}))}/>
        {safeContentUrl(visualForm.url,true)&&<div className="bw-look-editor-image"><img src={visualForm.url} alt={visualForm.alt||''} referrerPolicy="no-referrer" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setVisualForm(v=>({...v,x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10}))}}/>{visualForm.points.map((p,i)=><span key={i} style={{left:p.x+'%',top:p.y+'%'}}>{i+1}</span>)}<span className="bw-look-cursor" style={{left:visualForm.x+'%',top:visualForm.y+'%'}}>+</span></div>}
        <div className="blog-fields">{['x','y'].map(axis=><label key={axis}>{axis.toUpperCase()} %<input type="number" min="0" max="100" step="0.1" value={visualForm[axis]} onChange={e=>setVisualForm(v=>({...v,[axis]:e.target.valueAsNumber}))}/></label>)}</div>
-       <Button variant="secondary" disabled={!visualForm.selected||visualForm.points.length>=10||!['x','y'].every(k=>Number.isFinite(visualForm[k])&&visualForm[k]>=0&&visualForm[k]<=100)} onClick={()=>setVisualForm(v=>({...v,points:[...v.points,{id:v.selected,x:v.x,y:v.y}],selected:''}))}>{t('Add hotspot')}</Button>
-       <ol className="bw-studio-products">{visualForm.points.map((p,i)=><li key={i}><span>{i+1}. <ProductReference call={call} id={p.id} link={false}/></span><Button variant="secondary" className="bw-admin-action" aria-label={t('Supprimer')+' '+(i+1)} onClick={()=>setVisualForm(v=>({...v,points:v.points.filter((_,j)=>j!==i)}))}><X size={15}/></Button></li>)}</ol>
+       <Button variant="secondary" disabled={!visualForm.selected||(visualForm.editingPoint===null&&visualForm.points.length>=10)||!['x','y'].every(k=>Number.isFinite(visualForm[k])&&visualForm[k]>=0&&visualForm[k]<=100)} onClick={()=>setVisualForm(v=>({...v,points:v.editingPoint===null?[...v.points,{id:v.selected,x:v.x,y:v.y}]:v.points.map((p,i)=>i===v.editingPoint?{id:v.selected,x:v.x,y:v.y}:p),selected:'',editingPoint:null}))}>{t(visualForm.editingPoint===null?'Add hotspot':'Modifier')}</Button>{visualForm.editingPoint!==null&&<Button variant="secondary" onClick={()=>setVisualForm(v=>({...v,editingPoint:null,selected:'',x:50,y:50}))}>{t('Annuler')}</Button>}
+       <ol className="bw-studio-products">{visualForm.points.map((p,i)=><li key={i}><span>{i+1}. <ProductReference call={call} id={p.id} link={false}/></span><div className="bw-studio-tools"><Button variant="secondary" className="bw-admin-action" title={t('Modifier')} aria-label={t('Modifier')+' '+(i+1)} aria-pressed={visualForm.editingPoint===i} onClick={()=>setVisualForm(v=>({...v,editingPoint:i,selected:p.id,x:p.x,y:p.y}))}><Pencil size={15}/></Button><Button variant="secondary" className="bw-admin-action" title={t('Supprimer')} aria-label={t('Supprimer')+' '+(i+1)} onClick={()=>setVisualForm(v=>({...v,points:v.points.filter((_,j)=>j!==i),editingPoint:null,selected:''}))}><X size={15}/></Button></div></li>)}</ol>
        </>}{visual==="Hero"&&visualField("title","Titre")}{visual==="Gallery"?visualField("gallery","Image URLs (one per line)",true):["Image","Hero"].includes(visual)?visualField("url","Image URL"):null}{["Image","Hero","Gallery"].includes(visual)&&visualField("alt","Texte alternatif")}{["Hero","CTA","Product link"].includes(visual)&&<>{visualField("label","Link label")}{visualField("href","Link URL")}</>}{localError&&<p role="alert" className="error">{t(localError)}</p>}<Button onClick={addVisual}>{t("Add block")}</Button></div>}
          <label>Slug<input required readOnly={record?.slug_locked} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={e=>update('slug',e.target.value)}/></label>
          {record?.slug_locked&&<p className="muted">{t('L’adresse publique est conservée après la première publication.')}</p>}
