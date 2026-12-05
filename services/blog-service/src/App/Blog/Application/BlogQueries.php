@@ -16,7 +16,7 @@ final readonly class BlogQueries
 
     public function publicPage(string $slug): ?array
     {
-        return $this->db->fetchAssociative('SELECT slug,category,title,description FROM blog_pages WHERE slug=? AND published=1', [$slug]) ?: null;
+        return $this->db->fetchAssociative('SELECT slug,category,title,description,seo_title,seo_description,seo_noindex FROM blog_pages WHERE slug=? AND published=1', [$slug]) ?: null;
     }
 
     public function recordEditorialInteraction(string $slug, string $event): void

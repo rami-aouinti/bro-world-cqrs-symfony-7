@@ -22,8 +22,8 @@ import './blog.css';
 
 const pagesPath = '/api/blog/admin/pages';
 const categories = {company: 'Company', service: 'Service & Hilfe', legal: 'Rechtliches'};
-const empty = {title: '', slug: '', category: 'company', description: '', position: 0};
-const eventLabels = {draft_saved: 'Brouillon enregistré', published: 'Publication', unpublished: 'Retrait du shop', archived: 'Archivage', draft_restored: 'Brouillon restauré'};
+const empty = {title: '', slug: '', category: 'company', description: '', position: 0, seo_title: '', seo_description: '', seo_noindex: false};
+const eventLabels = {draft_saved: 'Brouillon enregistré', published: 'Publication', unpublished: 'Retrait du shop', archived: 'Archivage', draft_restored: 'Brouillon restauré', review_requested: 'In review', review_approved: 'Approved', review_rejected: 'Rejected'};
 const slugify = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 120).replace(/-$/, '');
 const pagePath = id => pagesPath + '/' + encodeURIComponent(id);
 
@@ -128,6 +128,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
          <label>{t('Catégorie')}<select value={form.category} onChange={e=>update('category',e.target.value)}>{Object.entries(categories).map(([id,name])=><option key={id} value={id}>{t(name)}</option>)}</select></label>
          <label>{t('Position')}<input required type="number" min={0} max={10000} value={form.position} onChange={e=>update('position',e.target.valueAsNumber)}/></label>
        </fieldset>
+       <fieldset disabled={locked}><h3>SEO</h3><label>{t('SEO title')}<input maxLength={180} value={form.seo_title} onChange={e=>update('seo_title',e.target.value)}/><small>{form.seo_title.length}/60 {t('recommended')}</small></label><label>{t('Meta description')}<textarea maxLength={320} rows={3} value={form.seo_description} onChange={e=>update('seo_description',e.target.value)}/><small>{form.seo_description.length}/160 {t('recommended')}</small></label><label><input type="checkbox" checked={form.seo_noindex} onChange={e=>update('seo_noindex',e.target.checked)}/> Noindex</label><div className="bw-seo-preview"><small>/pages/{form.slug}</small><strong>{form.seo_title||form.title}</strong><p>{form.seo_description}</p></div></fieldset>
        <h3><Globe size={16}/> {t('Page URL')}</h3><p className="bw-studio-url">/pages/{form.slug||'…'}</p>
        <h3>{t('Content checklist')}</h3><ul className="bw-studio-checklist"><li data-ready={!!form.title.trim()}>{t('Titre')}</li><li data-ready={!!form.slug}>{t('Slug')}</li><li data-ready={words>0}>{t('Content')}</li></ul>
      </aside>
@@ -142,6 +143,7 @@ export function BlogAdmin({call}) {
   const [record, setRecord] = useState(null);
   const [form, setForm] = useState(null);
   const [history, setHistory] = useState(null);
+  const [comparison,setComparison]=useState(null);
   const [historyError, setHistoryError] = useState('');
   const [moreHistory, setMoreHistory] = useState(false);
   const [criteria, setCriteria] = useState('');
@@ -166,6 +168,7 @@ export function BlogAdmin({call}) {
 
   useEffect(() => {
     setHistory(null);
+    setComparison(null);
     setHistoryError('');
     if (!record) return;
     let active = true;
@@ -178,7 +181,7 @@ export function BlogAdmin({call}) {
   function open(next, confirmDiscard = true) {
     if (confirmDiscard && changed && !window.confirm(t("Abandonner les modifications non enregistrées ?"))) return;
     setRecord(next);
-    setForm(next ? Object.fromEntries(Object.keys(empty).map(key => [key, next[key]])) : {...empty});
+    setForm(next ? Object.fromEntries(Object.keys(empty).map(key => [key, next[key] ?? empty[key]])) : {...empty});
   }
 
   function closeEditor() {
@@ -236,8 +239,11 @@ export function BlogAdmin({call}) {
       {record && <section className="card">
         <h2><T>{"Publication et historique"}</T></h2>
         <p>{t('Révision')} {record.version} · {t(record.archived ? 'Archivée' : record.published ? 'En ligne' : 'Hors ligne')}</p>
+        <p>{t(eventLabels[record.editorial_state]||'Draft')}</p>
         <div className="row">
-          <button disabled={busy || changed || record.archived || !record.has_draft || !form.description.trim()}
+          {['draft_saved','draft_restored','review_rejected'].includes(record.editorial_state)&&<button type="button" className="secondary" disabled={busy||changed||record.archived} onClick={()=>action('review','Review requested')}>{t('Submit for review')}</button>}
+          {record.editorial_state==='review_requested'&&<><button type="button" disabled={busy||changed} onClick={()=>action('approve','Approved')}>{t('Approve')}</button><button type="button" className="secondary" disabled={busy||changed} onClick={()=>action('reject','Rejected')}>{t('Reject')}</button></>}
+          <button disabled={busy || changed || record.archived || ['review_requested','review_rejected'].includes(record.editorial_state) || !record.has_draft || !form.description.trim()}
             onClick={() => action('publish', 'Page publiée.')}><T>{"Publier"}</T></button>
           {record.published > 0 && <>
             <a className="btn secondary" href={'/pages/' + record.published_slug} target="_blank" rel="noreferrer"><T>{"Voir la page publiée"}</T></a>
@@ -253,8 +259,10 @@ export function BlogAdmin({call}) {
         </div>
         {historyError && <p className="error" role="alert">{t(historyError)}</p>}
         {history === null && !historyError && <LoadingState/>}
+        {comparison&&<section className="bw-revision-comparison"><h3>{t('Revision comparison')} · v{comparison.version} / v{record.version}</h3><button type="button" className="secondary" onClick={()=>setComparison(null)}>{t('Fermer')}</button>{Object.keys(empty).filter(k=>(comparison.snapshot[k]??empty[k])!== (record[k]??empty[k])).map(k=><div key={k}><strong>{k}</strong><div className="bw-revision-columns"><pre>{String(comparison.snapshot[k]??empty[k])}</pre><pre>{String(record[k]??empty[k])}</pre></div></div>)}</section>}
         {history && <ul>{history.map(row => <li key={row.version}>
           <strong>v{row.version} · {t(eventLabels[row.type])}</strong> <span>{row.recorded_at} UTC · {row.actor}</span>{' '}
+          <button type="button" className="secondary" disabled={busy} onClick={async()=>{setBusy(true);setHistoryError('');try{setComparison(await call(pagePath(record.id)+'/history/'+row.version))}catch(e){setHistoryError(e.message)}finally{setBusy(false)}}}>{t('Compare')}</button>{' '}
           {row.restored_from && <span> · {t('depuis')} v{row.restored_from}</span>}{' '}
           <button className="secondary" disabled={busy || changed || (!record.archived && Number(row.version) === record.version)}
             onClick={() => mutate(pagePath(record.id) + '/history/' + row.version + '/restore', 'POST',
@@ -269,7 +277,7 @@ export function BlogAdmin({call}) {
       <form className="row" onSubmit={event => {event.preventDefault(); setError(''); setPage(1); setSearch(criteria.trim()); setRevision(value => value + 1);}}>
         <label><T>{"Titre ou slug"}</T><input type="search" maxLength={120} value={criteria} onChange={event => setCriteria(event.target.value)}/></label>
         <label><T>{"Statut"}</T><select value={status} onChange={event => {setError(''); setPage(1); setStatus(event.target.value);}}>
-          <option value=""><T>{"Tous"}</T></option><option value="published"><T>{"En ligne"}</T></option><option value="draft"><T>{"Brouillons hors ligne"}</T></option><option value="archived"><T>{"Archivées"}</T></option>
+          <option value=""><T>{"Tous"}</T></option><option value="published"><T>{"En ligne"}</T></option><option value="draft"><T>{"Brouillons hors ligne"}</T></option><option value="review">{t("In review")}</option><option value="approved">{t("Approved")}</option><option value="rejected">{t("Rejected")}</option><option value="archived"><T>{"Archivées"}</T></option>
         </select></label>
         <button><T>{"Rechercher"}</T></button>
       </form>

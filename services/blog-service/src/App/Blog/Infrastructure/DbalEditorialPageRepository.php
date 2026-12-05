@@ -58,6 +58,7 @@ final readonly class DbalEditorialPageRepository implements EditorialPageReposit
         ]);
 
         return ['id' => $id] + $event->content->toArray() + [
+            'editorial_state' => $event->type->value,
             'published_version' => $page->live?->version,
             'slug_locked' => $page->publicSlug !== null,
             'published_slug' => $page->live?->content->slug->value,

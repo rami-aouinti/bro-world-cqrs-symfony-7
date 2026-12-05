@@ -67,4 +67,8 @@ $workflow->change(3, PageEventType::ReviewRequested, 'editor');
 $workflow->change(4, PageEventType::ReviewApproved, 'reviewer');
 $workflow->change(5, PageEventType::Published, 'admin');
 check($workflow->live?->content === $content, 'Approved content was not published');
+$seo = PageContent::fromArray(array_replace($base, ['seo_title'=>'SEO title','seo_description'=>'Summary','seo_noindex'=>true]));
+check($seo->toArray()['seo_noindex'] === true, 'SEO flag lost');
+check(PageContent::fromArray($seo->toArray())->seo_title === 'SEO title', 'SEO round trip failed');
+rejects(InvalidArgumentException::class, fn () => PageContent::fromArray(array_replace($base, ['seo_noindex'=>'false'])));
 echo "Blog editorial page checks passed.\n";
