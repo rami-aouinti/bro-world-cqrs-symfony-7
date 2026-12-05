@@ -9,3 +9,7 @@ services:
     App\Blog\Infrastructure\LegacyFooterStore: ~
     UI\Http\Rest\Controller\BlogController:
         tags: ['controller.service_arguments']
+    App\Blog\Infrastructure\CmsMediaStorage: ~
+    App\Blog\Application\CmsMediaLibrary: ~
+    UI\Http\Rest\Controller\CmsMediaController:
+        tags: ['controller.service_arguments']
