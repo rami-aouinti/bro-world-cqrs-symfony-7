@@ -1,23 +1,24 @@
 import React,{useEffect,useState} from 'react';
 import {Search,Upload,Folder,Check,ChevronLeft,ChevronRight,RefreshCw,Pencil,Copy,ExternalLink,X,Save,Image as ImageIcon} from 'lucide-react';
 import {useLocale} from '../shared/locale';
-import {Button} from '../shared/ui';
+import {Button,PageHeader} from '../shared/ui';
 import {ImageDropzone} from '../shared/components/ImageDropzone';
 import './cms-media.css';
 
 const path='/api/blog/admin/media';
 const encode=file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('Cannot read image'));reader.readAsDataURL(file)});
-export function CmsMediaLibrary({call,onSelect,disabled=false}){
+export function CmsMediaLibrary({call,onSelect,disabled=false,standalone=false}){
  const {t}=useLocale();
  const [query,setQuery]=useState(''),[search,setSearch]=useState(''),[folder,setFolder]=useState(''),[page,setPage]=useState(1),[revision,setRevision]=useState(0),[result,setResult]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[file,setFile]=useState(null),[alt,setAlt]=useState(''),[targetFolder,setTargetFolder]=useState('Editorial'),[uploading,setUploading]=useState(false),[processing,setProcessing]=useState(false),[progress,setProgress]=useState(0),[tab,setTab]=useState('library'),[edit,setEdit]=useState(null),[usage,setUsage]=useState(null),[saving,setSaving]=useState(false);
  useEffect(()=>{const timer=setTimeout(()=>{setSearch(query.trim());setPage(1)},300);return()=>clearTimeout(timer)},[query]);
  useEffect(()=>{let alive=true;const controller=new AbortController();setLoading(true);setError('');call(path+'?'+new URLSearchParams({q:search,folder,page:String(page)}),{signal:controller.signal}).then(d=>{if(alive)setResult(d)}).catch(e=>{if(alive)setError(e.message)}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false;controller.abort()}},[call,search,folder,page,revision]);
  async function upload(){if(!file||!alt.trim()||!targetFolder.trim()||disabled||uploading||processing)return;setUploading(true);setError('');setProgress(0);try{const item=await call(path,{method:'POST',body:{data:await encode(file),filename:file.name,alt_text:alt.trim(),folder:targetFolder.trim()},onUploadProgress:setProgress});setFile(null);setAlt('');setQuery('');setSearch('');setFolder('');setPage(1);setRevision(n=>n+1);setTab('library');onSelect?.(item)}catch(e){setError(e.message)}finally{setUploading(false)}}
- async function inspect(item){setEdit({...item});setUsage(null);setError('');try{const data=await call(path+'/'+encodeURIComponent(item.id)+'/usage');setUsage(current=>({id:item.id,data}))}catch(e){setError(e.message)}}
+ async function inspect(item){setEdit({...item});setUsage(null);setError('');try{const data=await call(path+'/'+encodeURIComponent(item.id)+'/usage');setUsage({id:item.id,data})}catch(e){setError(e.message)}}
  async function saveMetadata(){if(!edit||saving)return;setSaving(true);setError('');try{await call(path+'/'+encodeURIComponent(edit.id),{method:'PATCH',body:{filename:edit.filename,alt_text:edit.alt_text,folder:edit.folder}});setEdit(null);setRevision(n=>n+1)}catch(e){setError(e.message)}finally{setSaving(false)}}
  const locked=disabled||uploading||saving;
- return <section className="bw-cms-media">
+ return <section className={'bw-cms-media'+(standalone?' bw-cms-media--standalone':'')}>
  <div className="bw-cms-media-tabs"><Button variant="secondary" aria-pressed={tab==='library'} onClick={()=>setTab('library')}><ImageIcon size={16}/> {t('Media library')}</Button><Button variant="secondary" disabled={locked} aria-pressed={tab==='upload'} onClick={()=>setTab('upload')}><Upload size={16}/> {t('Upload')}</Button></div>
+ {standalone&&<div className="bw-media-stats"><div><small>{t('Results')}</small><strong>{result?.total??'—'}</strong></div><div><small>{t('Folders')}</small><strong>{result?.folders?.length??'—'}</strong></div><div><small>{t('Page')}</small><strong>{page}</strong></div></div>}
  {error&&<p role="alert" className="error">{t(error)}</p>}
  {edit&&<div className="bw-cms-media-upload bw-cms-media-inspector"><div className="bw-cms-media-tabs"><strong>{t('Edit media')}</strong><Button variant="secondary" className="bw-admin-action" aria-label={t('Fermer')} disabled={saving} onClick={()=>setEdit(null)}><X size={16}/></Button></div><img src={edit.url} alt={edit.alt_text}/>{[['filename','Filename',255],['alt_text','Texte alternatif',255],['folder','Folder',120]].map(([key,label,max])=><label key={key}>{t(label)}<input disabled={saving} maxLength={max} value={edit[key]||''} onChange={e=>setEdit(v=>({...v,[key]:e.target.value}))}/></label>)}<small>{usage?.id===edit.id?t('Historical pages')+': '+usage.data.historical_count:t('Chargement…')}</small><div className="bw-cms-media-tabs"><Button className="bw-admin-action" title={t('Enregistrer')} aria-label={t('Enregistrer')} disabled={locked||!['filename','alt_text','folder'].every(k=>edit[k]?.trim())} onClick={saveMetadata}><Save size={16}/></Button><Button variant="secondary" className="bw-admin-action" title={t('Copy URL')} aria-label={t('Copy URL')} onClick={async()=>{try{await navigator.clipboard.writeText(new URL(edit.url,window.location.origin).href)}catch(e){setError(e.message)}}}><Copy size={16}/></Button><a href={edit.url} target="_blank" rel="noopener noreferrer" aria-label={t('Open image')} title={t('Open image')}><ExternalLink size={16}/></a></div></div>}
  {tab==='upload'?<div className="bw-cms-media-upload"><ImageDropzone file={file} onFile={setFile} disabled={locked} onProcessing={setProcessing}/><label>{t('Texte alternatif')}<input value={alt} maxLength={255} onChange={e=>setAlt(e.target.value)}/></label><label>{t('Folder')}<input value={targetFolder} maxLength={120} onChange={e=>setTargetFolder(e.target.value)}/></label>{uploading&&<progress value={progress} max={100}/>}<Button disabled={locked||processing||!file||!alt.trim()||!targetFolder.trim()} onClick={upload}><Upload size={16}/> {t('Upload')}</Button></div>:<>
@@ -28,3 +29,5 @@ export function CmsMediaLibrary({call,onSelect,disabled=false}){
  </>}
  </section>
 }
+
+export function MediaAdmin({call}){return <section className="card bw-media-admin"><PageHeader title="Media Library" description="Manage reusable editorial images, metadata and folders."/><CmsMediaLibrary call={call} standalone/></section>}
