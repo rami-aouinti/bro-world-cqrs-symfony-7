@@ -65,3 +65,6 @@ services:
         tags: ['controller.service_arguments']
     UI\Http\Rest\Controller\CredentialController:
         tags: ['controller.service_arguments']
+    App\Integration\Application\MappingStore: ~
+    UI\Http\Rest\Controller\MappingController:
+        tags: ['controller.service_arguments']

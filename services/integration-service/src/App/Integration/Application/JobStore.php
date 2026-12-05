@@ -6,7 +6,7 @@ use Ramsey\Uuid\Uuid;
 
 final readonly class JobStore
 {
-    public function __construct(private Connection $db,private JobEvents $events) {}
+    public function __construct(private Connection $db,private JobEvents $events,private MappingStore $mappings) {}
     public function enqueue(string $connection,string $operation,string $key): array
     {
         JobPolicy::operation($operation);
@@ -32,13 +32,14 @@ final readonly class JobStore
             $id=Uuid::uuid4()->toString();
             $db->executeStatement("INSERT INTO integration_jobs (id,connection_id,operation,status,created_at,idempotency_key,available_at,attempts) VALUES (?,?,?,'queued',UTC_TIMESTAMP(6),?,UTC_TIMESTAMP(6),0)",[$id,$connection,$operation,$key]);
             if($window!==null)$db->update('integration_jobs',['delta_from'=>$window[0],'delta_until'=>$window[1]],['id'=>$id]);
+            $db->update('integration_jobs',['mapping_version'=>$this->mappings->latest($connection)['version']],['id'=>$id]);
             $this->events->record($id);
             return $this->get($id);
         });
     }
     public function get(string $id): ?array
     {
-        $row=$this->db->fetchAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error,result_json,delta_from,delta_until FROM integration_jobs WHERE id=?',[$id]);
+        $row=$this->db->fetchAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error,result_json,delta_from,delta_until,mapping_version FROM integration_jobs WHERE id=?',[$id]);
         if (!$row) return null;
         $row['result']=$row['result_json']===null?null:json_decode($row['result_json'],true,512,JSON_THROW_ON_ERROR);
         unset($row['result_json']);
@@ -46,7 +47,7 @@ final readonly class JobStore
     }
     public function list(): array
     {
-        return $this->db->fetchAllAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error,delta_from,delta_until FROM integration_jobs ORDER BY created_at DESC LIMIT 200');
+        return $this->db->fetchAllAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error,delta_from,delta_until,mapping_version FROM integration_jobs ORDER BY created_at DESC LIMIT 200');
     }
     public function claim(): ?array
     {
@@ -56,7 +57,7 @@ final readonly class JobStore
                 $db->executeStatement("UPDATE integration_jobs SET status='failed',finished_at=UTC_TIMESTAMP(6),lease_token=NULL,lease_until=NULL,last_error='Worker lease expired' WHERE id=?",[$id]);
                 $this->events->record($id);
             }
-            $row=$db->fetchAssociative("SELECT id,connection_id,operation,attempts,delta_from,delta_until FROM integration_jobs WHERE attempts<? AND ((status='queued' AND available_at<=UTC_TIMESTAMP(6)) OR (status='running' AND lease_until<UTC_TIMESTAMP(6))) ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED",[JobPolicy::MAX_ATTEMPTS]);
+            $row=$db->fetchAssociative("SELECT id,connection_id,operation,attempts,delta_from,delta_until,mapping_version FROM integration_jobs WHERE attempts<? AND ((status='queued' AND available_at<=UTC_TIMESTAMP(6)) OR (status='running' AND lease_until<UTC_TIMESTAMP(6))) ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED",[JobPolicy::MAX_ATTEMPTS]);
             if (!$row) return null;
             $token=Uuid::uuid4()->toString();
             $db->executeStatement("UPDATE integration_jobs SET status='running',attempts=attempts+1,lease_token=?,lease_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 120 SECOND) WHERE id=?",[$token,$row['id']]);

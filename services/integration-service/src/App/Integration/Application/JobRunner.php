@@ -12,7 +12,7 @@ final readonly class JobRunner
         try {
             JobPolicy::operation($job['operation']);
             if ($job['operation']==='products.preview') {
-                $result=$this->preview->collect($job['connection_id']);
+                $result=$this->preview->collect($job['connection_id'],(int)($job['mapping_version']??0));
                 $success=true;
             } elseif (in_array($job['operation'],['products.stage','products.delta'],true)) {
                 $result=$this->staging->collect($job);
