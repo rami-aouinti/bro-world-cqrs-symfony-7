@@ -15,3 +15,7 @@ Fixed amount campaigns, optional maximum discount, global budget and use limits 
 ## Live checkout quote
 
 Authenticated POST /api/orders/quote accepts only item IDs, quantities and an optional coupon. The same catalog and campaign candidate calculation is used by quote and create; preview does not reserve stock, write claims or lock campaign quotas. Results are advisory and revalidated on creation. Guest carts retain local estimates until authentication. The frontend debounces requests and ignores stale responses. No quote persistence or price guarantee is provided.
+
+## Campaign order analytics
+
+Admin Enterprise > Campaigns > Analytics. GET /api/orders/admin/campaigns/{id}/analytics is administrator-only and reads authoritative order claims in the Order Service. Lifetime metrics grouped by currency: paid orders, gross paid order revenue before refunds, paid discounts, reserved discounts, committed budget and uses, cancelled orders. Attribution covers automatically applied campaigns only; impression/click tracking and net revenue after refunds are not implemented. No new migration beyond redemption management. No customer identifiers are exposed.

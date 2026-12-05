@@ -12,6 +12,14 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final readonly class OrderController {
  public function __construct(private Checkout $checkout,private Connection $db,private ShipmentTrackingProviderRegistry $trackingProviders){}
  private function owner(TokenUser $u):string{return hash('sha256',$u->issuer."\n".$u->subject);}
+ #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
+ #[Route('/orders/admin/campaigns/{id}/analytics',methods:['GET'])]
+ public function campaignAnalytics(string $id,\App\Commerce\CampaignAnalytics $analytics):JsonResponse{
+  $headers=['Cache-Control'=>'private, no-store'];
+  try{return new JsonResponse($analytics->read($id),200,$headers);}
+  catch(\InvalidArgumentException){return new JsonResponse(['error'=>'Invalid campaign ID'],400,$headers);}
+  catch(\Doctrine\DBAL\Exception){return new JsonResponse(['error'=>'Campaign analytics unavailable'],503,$headers);}
+ }
  #[Route('/orders/quote',methods:['POST'])]
  public function quote(Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
   $headers=['Cache-Control'=>'private, no-store'];
