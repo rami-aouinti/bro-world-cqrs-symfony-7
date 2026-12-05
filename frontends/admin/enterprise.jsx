@@ -7,7 +7,7 @@ import {ProductReference,EntityReference,TechnicalReference} from './References'
 import {formatDate,formatMinor,isTechnical} from './business-display.js';
 import './enterprise.css';
 import {CampaignEditor} from './campaign-editor';
-import {Plus,Pencil} from 'lucide-react';
+import {Plus,Pencil,Copy} from 'lucide-react';
 import {modules,transitions,endpoint} from './enterprise-model.js';
 
 export function EnterpriseAdmin({call}){
@@ -51,7 +51,7 @@ function EnterprisePage({service,call}){
   {key:'status',title:t('Statut'),render:r=><StatusBadge status={r.status}/>},
   {key:'created_at',title:t('enterprise.created'),render:r=>formatDate(r.created_at,locale)},
   {key:'updated_at',title:t('enterprise.updated'),render:r=>formatDate(r.updated_at,locale)},
-  {key:'action',title:t('Actions'),render:r=><div className="row"><Button variant="secondary" disabled={busy} onClick={()=>{setSelected(r);setNext('');setError('')}}>{t('Details')}</Button>{service==='marketing'&&['draft','active','paused'].includes(r.status)&&<Button variant="secondary" onClick={()=>setEditor(r)}><Pencil size={15}/>{t('Modifier')}</Button>}</div>}
+  {key:'action',title:t('Actions'),render:r=><div className="row"><Button variant="secondary" disabled={busy} onClick={()=>{setSelected(r);setNext('');setError('')}}>{t('Details')}</Button>{service==='marketing'&&['draft','active','paused'].includes(r.status)&&<Button variant="secondary" onClick={()=>setEditor(r)}><Pencil size={15}/>{t('Modifier')}</Button>}{service==='marketing'&&<Button variant="secondary" onClick={()=>setEditor({data:{...r.data,name:r.data.name+' — Copy',starts_at:null,ends_at:null}})}><Copy size={15}/>{t('Duplicate')}</Button>}</div>}
  ];
  return <>
  <section className="card">

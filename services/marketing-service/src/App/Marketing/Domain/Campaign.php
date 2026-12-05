@@ -32,6 +32,27 @@ final class Campaign
             $data[$key]=$value;
         }
         if (isset($data['starts_at'],$data['ends_at'])&&$data['starts_at'] >= $data['ends_at']) throw new \InvalidArgumentException('Campaign end must follow start');
+        foreach (['product_ids','category_ids','brand_ids'] as $key) {
+            if (!array_key_exists($key,$input)) continue;
+            $values=$input[$key];
+            if (!is_array($values)||!array_is_list($values)||count($values)>100) throw new \InvalidArgumentException('Invalid campaign targets');
+            $data[$key]=array_values(array_unique(array_map(self::uuid(...),$values)));
+            sort($data[$key],SORT_STRING);
+        }
+        if (array_key_exists('translations',$input)) {
+            if (!is_array($input['translations'])) throw new \InvalidArgumentException('Invalid translations');
+            $data['translations']=[];
+            foreach ($input['translations'] as $locale=>$fields) {
+                if (!in_array($locale,['en','de','fr','ar'],true)||!is_array($fields)) throw new \InvalidArgumentException('Invalid campaign locale');
+                foreach (['name'=>200,'description'=>500,'cta'=>80] as $key=>$limit) {
+                    if (!array_key_exists($key,$fields)) continue;
+                    $value=$fields[$key];
+                    if (!is_string($value)||mb_strlen($value)>$limit) throw new \InvalidArgumentException('Invalid translation');
+                    if (trim($value)!=='') $data['translations'][$locale][$key]=trim($value);
+                }
+            }
+        }
+        if (array_key_exists('priority',$input)) $data['priority']=self::integer($input['priority'],0,1000);
         return $data;
     }
 
