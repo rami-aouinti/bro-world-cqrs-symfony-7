@@ -53,7 +53,23 @@ final class StripeGiftCardProvider
         $session = $this->request('/checkout/sessions/'.rawurlencode($reference));
         $this->assertBinding($session,$purchaseId,$cents);
         if ($session['id'] !== $reference) throw new \DomainException('Payment reference mismatch');
-        return ['paid'=>($session['payment_status']??null)==='paid' && ($session['status']??null)==='complete','expired'=>($session['status']??null)==='expired'];
+        $paid=($session['payment_status']??null)==='paid' && ($session['status']??null)==='complete';
+        $reversed=false;
+        if ($paid) {
+            $intent=$session['payment_intent']??null;
+            if (!is_string($intent)||!preg_match('/^pi_[a-zA-Z0-9]+$/D',$intent)) throw new \RuntimeException('Payment intent unavailable');
+            $payment=$this->request('/payment_intents/'.rawurlencode($intent).'?expand%5B%5D=latest_charge');
+            $charge=$payment['latest_charge']??null;
+            if (($payment['id']??null)!==$intent || ($payment['livemode']??null)!==true || ($payment['currency']??null)!=='eur'
+                || ($payment['amount_received']??null)!==$cents || !is_array($charge)
+                || ($charge['payment_intent']??null)!==$intent || ($charge['livemode']??null)!==true
+                || ($charge['amount_captured']??null)!==$cents || ($charge['currency']??null)!=='eur') {
+                throw new \DomainException('Payment capture mismatch');
+            }
+            $reversed=($charge['refunded']??null)!==false || ($charge['amount_refunded']??null)!==0 || ($charge['disputed']??null)!==false;
+            $paid=!$reversed && ($payment['status']??null)==='succeeded' && ($charge['paid']??null)===true && ($charge['captured']??null)===true;
+        }
+        return ['paid'=>$paid,'expired'=>($session['status']??null)==='expired','reversed'=>$reversed];
     }
 
     public function assertBinding(array $session,string $purchaseId,int $cents): void
