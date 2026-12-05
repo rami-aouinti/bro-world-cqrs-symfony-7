@@ -41,6 +41,20 @@ final readonly class BlogQueries
         );
     }
 
+    public function editorialSeries(int $days): array
+    {
+        $today = new \DateTimeImmutable('today', new \DateTimeZone('UTC'));
+        $start = $today->modify('-'.($days-1).' days');
+        $rows = $this->db->fetchAllAssociative('SELECT day,SUM(views) AS views,SUM(hotspot_clicks) AS hotspot_clicks FROM cms_editorial_metrics WHERE day BETWEEN ? AND ? GROUP BY day', [$start->format('Y-m-d'),$today->format('Y-m-d')]);
+        $indexed = array_column($rows,null,'day');
+        $series = [];
+        for ($i=0;$i<$days;$i++) {
+            $day = $start->modify("+$i days")->format('Y-m-d');
+            $series[] = ['day'=>$day,'views'=>(int)($indexed[$day]['views']??0),'hotspot_clicks'=>(int)($indexed[$day]['hotspot_clicks']??0)];
+        }
+        return $series;
+    }
+
     public function adminPages(int $page, string $search, string $status): array
     {
         $conditions = [];
