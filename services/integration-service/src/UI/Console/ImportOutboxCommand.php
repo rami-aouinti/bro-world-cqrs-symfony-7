@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+namespace UI\Console;
+use App\Shared\Contract\Enterprise\ProductImportRequested;
+use Doctrine\DBAL\Connection;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpStamp;
+use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
+#[AsCommand(name:'integration:imports:publish')]
+final class ImportOutboxCommand extends Command
+{
+    public function __construct(private readonly Connection $db,private readonly SenderInterface $sender){parent::__construct();}
+    protected function execute(InputInterface $input,OutputInterface $output): int
+    {
+        for($n=0;$n<100;$n++){
+            $sent=$this->db->transactional(function():bool{
+                $r=$this->db->fetchAssociative('SELECT * FROM integration_import_outbox WHERE published_at IS NULL ORDER BY created_at,event_id LIMIT 1 FOR UPDATE SKIP LOCKED');
+                if(!$r)return false;
+                $p=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);
+                $event=new ProductImportRequested($r['event_id'],$r['connection_id'],$r['external_id'],$p['name'],$p['sku'],$p['description'],$p['cents'],$p['currency']);
+                $this->sender->send(new Envelope($event,[new AmqpStamp($event->routingKey(),AMQP_NOPARAM,['delivery_mode'=>2,'message_id'=>$r['event_id']])]));
+                $this->db->executeStatement('UPDATE integration_import_outbox SET published_at=UTC_TIMESTAMP() WHERE event_id=?',[$r['event_id']]);
+                return true;
+            });
+            if(!$sent)break;
+        }
+        return self::SUCCESS;
+    }
+}

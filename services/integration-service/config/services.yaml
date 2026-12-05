@@ -33,3 +33,9 @@ services:
     App\Integration\Application\CatalogStaging: ~
     UI\Http\Rest\Controller\StagingController:
         tags: ['controller.service_arguments']
+    App\Integration\Application\ProductImportRequests: ~
+    UI\Http\Rest\Controller\ImportController:
+        tags: ['controller.service_arguments']
+    UI\Console\ImportOutboxCommand:
+        arguments:
+            $sender: '@messenger.transport.integration_imports'
