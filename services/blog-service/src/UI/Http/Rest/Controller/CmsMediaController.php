@@ -17,6 +17,15 @@ final readonly class CmsMediaController {
   catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e){return new JsonResponse(['error'=>'Invalid media input'],400);}
   catch(\RuntimeException){return new JsonResponse(['error'=>'Media storage unavailable'],503);}
  }
+ #[Route('/blog/admin/media/{id}',requirements:['id'=>'[0-9a-fA-F-]{36}'],methods:['PATCH'])]
+ public function update(string $id,Request $request):JsonResponse {
+  try{$item=$this->media->update($id,$request->toArray());return new JsonResponse($item??['error'=>'Media not found'],$item?200:404,['Cache-Control'=>'no-store']);}
+  catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException){return new JsonResponse(['error'=>'Invalid media metadata'],400);}
+ }
+ #[Route('/blog/admin/media/{id}/usage',requirements:['id'=>'[0-9a-fA-F-]{36}'],methods:['GET'])]
+ public function usage(string $id):JsonResponse {
+  $usage=$this->media->usage($id);return new JsonResponse($usage??['error'=>'Media not found'],$usage?200:404,['Cache-Control'=>'no-store']);
+ }
  #[Route('/blog/public/media/{id}',requirements:['id'=>'[0-9a-fA-F-]{36}'],methods:['GET','HEAD'])]
  public function publicMedia(string $id,Request $request):Response {
   try{$item=$this->media->read($id);}catch(\RuntimeException){return new Response('',503);}
