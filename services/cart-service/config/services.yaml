@@ -30,3 +30,5 @@ services:
         tags: ['controller.service_arguments']
 
     App\Cart\Infrastructure\CustomerPurchaseConsumer: ~
+
+    App\Cart\Infrastructure\CustomerSegments: ~

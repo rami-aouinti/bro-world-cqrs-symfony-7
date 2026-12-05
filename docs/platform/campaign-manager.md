@@ -79,3 +79,6 @@ Server snapshots are restored on sign-in and explicit reload, with catalog metad
 
 ## Paid-order reconciliation and purchase history
 New paid orders publish order.customer_purchase_recorded.v1 from the transactional order outbox. The dedicated Cart consumer records one purchase per order ID and only subtracts purchased quantities if the snapshot was last changed strictly before order creation. Later cart changes are preserved; such cases require manual/client reconciliation. Purchase history starts at deployment (no historical backfill or refunds adjustment). Apply Cart migration and initialize the consumer transport before deploying the new Order publisher. Do not remove the existing order queues. New event excludes email and shipping data. 
+
+## Commercial segment explorer
+Marketing admin opens Customer segments (Cart read model). GET /api/cart/admin/customer-segments is administrator-only. Filters: all buyers, first-time, returning, VIP (gross minor-unit threshold), inactive (days); all are scoped to one currency, paginated to 200 pages, and return no identity or email. Data covers newly projected paid orders only, not refunds, never buyers or historical backfill. This is read-only analytics, not yet a newsletter audience filter. No additional worker or migration beyond customer_purchases required.
