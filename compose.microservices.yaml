@@ -1573,6 +1573,7 @@ services:
       GIFT_CARD_PURCHASE_ENABLED: ${GIFT_CARD_PURCHASE_ENABLED:-0}
       GIFT_CARD_STRIPE_ENABLED: ${GIFT_CARD_STRIPE_ENABLED:-0}
       GIFT_CARD_STRIPE_SECRET: ${GIFT_CARD_STRIPE_SECRET:-}
+      GIFT_CARD_STRIPE_WEBHOOK_SECRET: ${GIFT_CARD_STRIPE_WEBHOOK_SECRET:-}
       GIFT_CARD_CODE_KEY: ${GIFT_CARD_CODE_KEY:-}
       GIFT_CARD_SHOP_ORIGIN: ${GIFT_CARD_SHOP_ORIGIN:-}
       GIFT_CARD_QUOTE_ENABLED: ${GIFT_CARD_QUOTE_ENABLED:-0}
@@ -1617,6 +1618,21 @@ services:
       mysql-order: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     command: ["sh", "-ec", "php bin/console doctrine:migrations:migrate --no-interaction && php bin/console messenger:setup-transports --no-interaction"]
+  gift-card-reconciliation:
+    image: bro-world/order-service:local
+    profiles: [commerce]
+    environment: *order-env
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        while true; do
+          php bin/console app:gift-card:reconcile --limit=25 --no-interaction || echo "Gift card reconciliation failed; retry scheduled"
+          sleep 60
+        done
+    depends_on:
+      order-service: {condition: service_healthy}
+    restart: unless-stopped
+    stop_grace_period: 30s
   order-integration-outbox:
     image: bro-world/order-service:local
     profiles: [commerce]
