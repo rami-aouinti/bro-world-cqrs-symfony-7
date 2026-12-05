@@ -48,3 +48,7 @@ Product gallery uses shared DialogSurface, explicit zoom controls, touch swipe w
 ## Lot 9 — Embla and recommendation hydration
 
 Embla Carousel React 8.6.0 powers the shared product carousel, including homepage, co-purchases, similar products and recently viewed detail sections. Native buttons retain side placement; no autoplay. Batch hydration preserves recommendation order and removes invalid/duplicate IDs. Purchase-based and catalog-similar recommendations are distinct sections; missing records are skipped. The npm lock metadata was updated without running npm in this environment; verify npm ci and regenerate lock metadata if needed. Browser drag, focus, RTL and reduced-motion checks remain required.
+
+## Lot 10 — checkout and order progress
+
+Checkout step transitions use Motion and reduced-motion preferences, focus the new step heading, and expose aria-current. Saved address fields are normalized to strings. Order details display a progress timeline derived from existing order statuses only; no fabricated shipping information or live connection. Cancelled, declined and compensating states display an interruption. Confirmation animation and corrected invoice link to /profile?tab=invoices. Unit test covers progress mapping. Browser and payment-flow verification remain required.

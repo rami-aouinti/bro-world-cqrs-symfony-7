@@ -1089,5 +1089,14 @@
   "Zoom out": "Zoom arrière",
   "Show differences only": "Afficher uniquement les différences",
   "Different": "Différent",
-  "No comparable differences": "Aucune différence comparable"
+  "No comparable differences": "Aucune différence comparable",
+  "Order progress": "Suivi de la commande",
+  "Order prepared": "Commande préparée",
+  "Stock reserved": "Stock réservé",
+  "Payment authorized": "Paiement autorisé",
+  "Order confirmed": "Commande confirmée",
+  "Order processing interrupted": "Traitement de la commande interrompu",
+  "Completed": "Terminé",
+  "In progress": "En cours",
+  "Pending": "En attente"
 }

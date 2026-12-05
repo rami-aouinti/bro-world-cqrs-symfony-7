@@ -1149,5 +1149,14 @@
   "Zoom out": "تصغير",
   "Show differences only": "عرض الاختلافات فقط",
   "Different": "مختلف",
-  "No comparable differences": "لا توجد اختلافات قابلة للمقارنة"
+  "No comparable differences": "لا توجد اختلافات قابلة للمقارنة",
+  "Order progress": "تقدم الطلب",
+  "Order prepared": "تم تجهيز الطلب",
+  "Stock reserved": "تم حجز المخزون",
+  "Payment authorized": "تم تفويض الدفع",
+  "Order confirmed": "تم تأكيد الطلب",
+  "Order processing interrupted": "توقفت معالجة الطلب",
+  "Completed": "مكتمل",
+  "In progress": "قيد التنفيذ",
+  "Pending": "قيد الانتظار"
 }
