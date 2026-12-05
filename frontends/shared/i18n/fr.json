@@ -1103,5 +1103,21 @@
   "If the PDF is not displayed, use the download button.": "Si le PDF ne s’affiche pas, utilisez le bouton de téléchargement.",
   "No saved entries": "Aucune entrée enregistrée",
   "Delete this saved entry?": "Supprimer cette entrée enregistrée ?",
-  "Status refreshes automatically while this page is visible.": "Le statut s’actualise automatiquement tant que cette page est visible."
+  "Status refreshes automatically while this page is visible.": "Le statut s’actualise automatiquement tant que cette page est visible.",
+  "Gift Cards": "Cartes cadeaux",
+  "Personalize a gift for someone special.": "Personnalisez un cadeau pour une personne spéciale.",
+  "Choose amount": "Choisir le montant",
+  "Choose design": "Choisir le design",
+  "Sender": "Expéditeur",
+  "Recipient": "Destinataire",
+  "Personal message": "Message personnel",
+  "Classic": "Classique",
+  "Premium": "Premium",
+  "Birthday": "Anniversaire",
+  "Christmas": "Noël",
+  "Gift card purchases are not available yet.": "L’achat de cartes cadeaux n’est pas encore disponible.",
+  "Apply your discount code at checkout.": "Utilisez votre code promotionnel au paiement.",
+  "Sale": "Promotions",
+  "Brands": "Marques",
+  "Add to cart": "Ajouter au panier"
 }
