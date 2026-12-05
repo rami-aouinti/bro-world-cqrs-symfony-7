@@ -40,6 +40,31 @@ final readonly class BlogController
         return $this->cached($request, ['pages' => $this->queries->publicPages(), 'settings' => $this->footer->footer()['settings']]);
     }
 
+    #[Route('/blog/public/pages/{slug}/interactions', methods: ['POST'])]
+    public function interaction(string $slug, Request $request): Response
+    {
+        if (strlen($request->getContent()) > 128 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) || strlen($slug) > 120) {
+            return new JsonResponse(['error' => 'Invalid event'], 400);
+        }
+        try {
+            $input = $request->toArray();
+            if (count($input) !== 1 || !is_string($input['type'] ?? null)) {
+                return new JsonResponse(['error' => 'Invalid event'], 400);
+            }
+            $this->queries->recordEditorialInteraction($slug, $input['type']);
+            return new Response(status: 204, headers: ['Cache-Control' => 'no-store']);
+        } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException) {
+            return new JsonResponse(['error' => 'Invalid event'], 400);
+        }
+    }
+
+    #[Route('/blog/admin/editorial-metrics', methods: ['GET'])]
+    public function editorialMetrics(Request $request): Response
+    {
+        $days = max(1, min(90, $request->query->getInt('days', 30)));
+        return $this->respond(fn () => ['days' => $days, 'items' => $this->queries->editorialMetrics($days)]);
+    }
+
     #[Route('/blog/admin/pages', methods: ['GET'])]
     public function adminPages(Request $request): Response
     {
