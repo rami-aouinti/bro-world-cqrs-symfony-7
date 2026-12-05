@@ -39,3 +39,7 @@ services:
     UI\Console\ImportOutboxCommand:
         arguments:
             $sender: '@messenger.transport.integration_imports'
+    UI\Http\Rest\Controller\ImportBatchController:
+        tags: ['controller.service_arguments']
+    UI\Http\Rest\Controller\ImportStatusController:
+        tags: ['controller.service_arguments']

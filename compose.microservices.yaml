@@ -1229,6 +1229,9 @@ services:
     image: bro-world/catalog-service:local
     environment: *catalog-env
     command: ["php", "bin/console", "messenger:consume", "integration_imports", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      catalog-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
     restart: unless-stopped
   catalog-media-worker:
     image: bro-world/catalog-service:local
