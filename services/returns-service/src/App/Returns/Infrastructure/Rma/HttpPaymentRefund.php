@@ -32,7 +32,7 @@ final class HttpPaymentRefund implements PaymentRefundGateway
         if($lookupStatus!==200||($tender['order_id']??null)!==$orderId)throw new OrderUnavailable('Order tender unavailable.');
         $url=match($tender['kind']??null){
             'legacy'=>'http://payment-service:8080/api/payments/admin/'.$orderId.'/refund',
-            'gift_card','mixed_stripe'=>$base.'/refund',
+            'gift_card','mixed_stripe','mixed_paypal'=>$base.'/refund',
             default=>throw new \DomainException('Unsupported refund tender; manual review required.'),
         };
         $curl = curl_init($url);
@@ -45,14 +45,14 @@ final class HttpPaymentRefund implements PaymentRefundGateway
             CURLOPT_POSTFIELDS => json_encode(['cents' => $cents], JSON_THROW_ON_ERROR),
             CURLOPT_HTTPHEADER => [
                 'Authorization: '.$authorization,
-                ...(in_array($tender['kind']??null,['gift_card','mixed_stripe'],true)?['X-Gift-Returns-Secret: '.$secret]:[]),
+                ...(in_array($tender['kind']??null,['gift_card','mixed_stripe','mixed_paypal'],true)?['X-Gift-Returns-Secret: '.$secret]:[]),
                 'Idempotency-Key: '.$operationId,
                 'Content-Type: application/json',
                 'Accept: application/json',
             ],
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT_MS => 1000,
-            CURLOPT_TIMEOUT_MS => ($tender['kind']??null)==='mixed_stripe'?65000:5000,
+            CURLOPT_TIMEOUT_MS => in_array($tender['kind']??null,['mixed_stripe','mixed_paypal'],true)?120000:5000,
             CURLOPT_FOLLOWLOCATION => false,
         ]);
         $body = curl_exec($curl);
@@ -68,7 +68,7 @@ final class HttpPaymentRefund implements PaymentRefundGateway
         if ($status !== 200 || ($data['order_id'] ?? null) !== $orderId
             || !in_array($data['status'] ?? null, ['partially_refunded', 'refunded'], true)
             || !is_int($data['refunded_cents'] ?? null) || $data['refunded_cents'] < $cents
-            || (($tender['kind']??null)==='mixed_stripe' && (($data['operation_id']??null)!==strtolower($operationId)||($data['operation_cents']??null)!==$cents))
+            || (in_array($tender['kind']??null,['mixed_stripe','mixed_paypal'],true) && (($data['operation_id']??null)!==strtolower($operationId)||($data['operation_cents']??null)!==$cents))
             || !is_int($data['version'] ?? null) || $data['version'] < 1
         ) {
             throw new OrderUnavailable('Payment confirmation unavailable.');
