@@ -39,6 +39,7 @@ services:
     UI\Console\ImportOutboxCommand:
         arguments:
             $sender: '@messenger.transport.integration_imports'
+            $stockSender: '@messenger.transport.inventory_integration_adjustments'
     UI\Http\Rest\Controller\ImportBatchController:
         tags: ['controller.service_arguments']
     UI\Http\Rest\Controller\ImportStatusController:
@@ -75,4 +76,8 @@ services:
     App\Integration\Application\PriceSyncRequestStore: ~
     App\Integration\Application\PriceSyncResultConsumer: ~
     UI\Http\Rest\Controller\PriceSyncController:
+        tags: ['controller.service_arguments']
+    App\Integration\Application\StockSyncRequestStore: ~
+    App\Integration\Application\StockSyncResultConsumer: ~
+    UI\Http\Rest\Controller\StockSyncController:
         tags: ['controller.service_arguments']

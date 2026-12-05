@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventory\Domain;
 
-use App\Inventory\Domain\Event\{StockOpened,StockReceived,StockReserved,StockReleased,StockConfirmed,StockClosed};
+use App\Inventory\Domain\Event\{StockOpened,StockReceived,StockReserved,StockReleased,StockConfirmed,StockClosed,StockAdjusted};
 use App\Inventory\Domain\Exception\StockConflict;
 use Broadway\EventSourcing\EventSourcedAggregateRoot;
 use Ramsey\Uuid\Uuid;
@@ -37,6 +37,16 @@ final class Stock extends EventSourcedAggregateRoot
         if ($this->closed || $quantity > 1000000000 - $this->onHand) { throw new StockConflict('Stock closed or capacity exceeded.'); }
         $this->apply(new StockReceived($this->id, $quantity));
     }
+
+    public function adjustPhysical(int $target,string $requestId):void
+    {
+        $requestId=Uuid::fromString($requestId)->toString();
+        if($target<0||$target>1000000000)throw new \InvalidArgumentException('Physical stock outside allowed range');
+        if($this->closed||$target<$this->reserved)throw new StockConflict('Stock closed or target below reserved quantity');
+        if($target!==$this->onHand)$this->apply(new StockAdjusted($this->id,$target-$this->onHand,$requestId));
+    }
+
+    protected function applyStockAdjusted(StockAdjusted $e):void{$this->onHand+=$e->delta;}
 
     public function reserve(string $reservationId, int $quantity): void
     {

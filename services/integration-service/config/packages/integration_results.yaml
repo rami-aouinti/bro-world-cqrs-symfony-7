@@ -23,4 +23,4 @@ framework:
                         type: topic
                     queues:
                         integration_import_results:
-                            binding_keys: ['enterprise.integration.product_import_result.v1', 'enterprise.integration.price_change_result.v1']
+                            binding_keys: ['enterprise.integration.product_import_result.v1', 'enterprise.integration.price_change_result.v1', 'enterprise.integration.stock_adjustment_result.v1']

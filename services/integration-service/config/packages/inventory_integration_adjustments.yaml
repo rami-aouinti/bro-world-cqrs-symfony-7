@@ -1,0 +1,18 @@
+framework:
+    messenger:
+        transports:
+            inventory_integration_adjustments:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 2000
+                    multiplier: 2
+                    max_delay: 60000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: enterprise_events
+                        type: topic
+                    queues:
+                        inventory_integration_adjustments:
+                            binding_keys: ['enterprise.integration.stock_adjustment_requested.v1']
