@@ -5,3 +5,13 @@ services:
     App\Integration\Application\ConnectorRegistry: ~
     UI\Http\Rest\Controller\ConnectorController:
         tags: ['controller.service_arguments']
+    App\Integration\Infrastructure\Security\CredentialVault:
+        arguments:
+            $keyHex: '%env(INTEGRATION_CREDENTIAL_KEY)%'
+    App\Integration\Infrastructure\Security\EndpointPolicy:
+        arguments:
+            $allowedHosts: '%env(INTEGRATION_ALLOWED_HOSTS)%'
+    App\Integration\Infrastructure\Connector\ShopwareConnectionTester: ~
+    App\Integration\Application\ConnectionManager: ~
+    UI\Http\Rest\Controller\ConnectionController:
+        tags: ['controller.service_arguments']

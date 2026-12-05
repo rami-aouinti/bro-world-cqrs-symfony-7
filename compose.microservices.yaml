@@ -910,6 +910,8 @@ services:
       <<: *build
       args: {SERVICE: integration}
     environment: &integration-env
+      INTEGRATION_CREDENTIAL_KEY: ${INTEGRATION_CREDENTIAL_KEY:-}
+      INTEGRATION_ALLOWED_HOSTS: ${INTEGRATION_ALLOWED_HOSTS:-}
       COMMERCE_INTERNAL_SECRET: ${COMMERCE_INTERNAL_SECRET:-}
       SERVICE_NAME: integration-service
       APP_ENV: prod
