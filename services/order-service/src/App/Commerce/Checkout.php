@@ -9,7 +9,8 @@ final readonly class Checkout {
  public function create(string $id,string $owner,array $data,?string $verifiedEmail=null):array {
   if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
   $giftCode=$data['gift_card_code']??'';
-  $mixed=($data['payment_provider']??null)==='stripe'&&getenv('ORDER_REAL_STRIPE_ENABLED')==='1'&&getenv('ORDER_MIXED_PAYMENT_ENABLED')==='1'&&false /* activation gate: mixed saga not yet released */;
+  $provider=$data['payment_provider']??null;
+  $mixed=in_array($provider,['stripe','paypal'],true)&&getenv('ORDER_REAL_'.strtoupper($provider).'_ENABLED')==='1'&&getenv('ORDER_MIXED_PAYMENT_ENABLED')==='1'&&false /* activation gate: mixed saga not yet released */;
   if(!is_string($giftCode)||($giftCode!==''&&getenv('GIFT_CARD_FULL_SETTLEMENT_ENABLED')!=='1'&&!$mixed))throw new \InvalidArgumentException('Gift card settlement unavailable');
   $items=$data['items']??null;$shipping=$data['shipping']??null;
   if(!is_array($items)||count($items)<1||count($items)>10||!is_array($shipping))throw new \InvalidArgumentException('Invalid cart');
@@ -19,13 +20,13 @@ final readonly class Checkout {
   if($billing!==null&&!is_array($billing))throw new \InvalidArgumentException('Invalid billing address');
   $coupon=Coupons::code($data['coupon']??'');ksort($quantities);$hash=hash('sha256',json_encode($billing!==null?[$quantities,$clean,$coupon,$billing]:($coupon===''?[$quantities,$clean]:[$quantities,$clean,$coupon]),JSON_THROW_ON_ERROR));
   if($giftCode!=='')$hash=hash('sha256',$hash.':gift:'.hash('sha256',$giftCode));
-  if($mixed)$hash=hash('sha256',$hash.':stripe-mixed');
+  if($mixed)$hash=hash('sha256',$hash.':'.$provider.'-mixed');
   if(!$this->db->fetchOne('SELECT GET_LOCK(?,5)',['checkout:'.$id]))throw new \RuntimeException('Checkout busy');
   try {
    $old=$this->db->fetchAssociative('SELECT owner_hash,request_hash FROM shop_orders WHERE id=?',[$id]);
    if($old){if($old['owner_hash']!==$owner||$old['request_hash']!==$hash)throw new \InvalidArgumentException('Order ID conflict');return $this->read($id,$owner);}
    [$lines,$total,$currency,$stock,$campaigns]=$this->price($quantities,$coupon,$owner);
-   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail,$campaigns,$giftCode,$mixed){
+   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail,$campaigns,$giftCode,$mixed,$provider){
     $campaign=(new CampaignRedemptions($this->db))->choose($campaigns,$owner);
     $discount=$this->coupons->claim($coupon,$id,$owner,$currency,$lines,$total);$total-=$discount+($campaign['discount_cents']??0);
     $snapshot=$this->invoiceSnapshots->enabled()&&$billing!==null?$this->invoiceSnapshots->build($id,$owner,$currency,$lines,$total,$billing):null;
@@ -37,7 +38,7 @@ final readonly class Checkout {
      catch(\DomainException){throw new \InvalidArgumentException('Gift card unavailable');}
      if($gift['reserved_cents']!==$total){
       if(!$mixed||$total-$gift['reserved_cents']<50)throw new \InvalidArgumentException('Mixed payment unavailable');
-      (new OrderTenderLedger($this->db))->recordMixed($id,$total,$gift['reserved_cents'],$currency);
+      (new OrderTenderLedger($this->db))->recordMixed($id,$total,$gift['reserved_cents'],$currency,$provider);
      }else{
       if(getenv('GIFT_CARD_FULL_SETTLEMENT_ENABLED')!=='1')throw new \InvalidArgumentException('Gift-only settlement unavailable');
       (new OrderTenderLedger($this->db))->recordGiftOnly($id,$total,$currency);
@@ -161,9 +162,9 @@ final readonly class Checkout {
    $order=$this->db->fetchAssociative('SELECT * FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);
    if(!$order)return [];
    $tender=$this->db->fetchAssociative('SELECT * FROM order_tender_allocations WHERE order_id=?',[$id]);
-   if(!$tender||$tender['provider']!=='stripe'||(int)$tender['external_cents']<50||$tender['currency']!==$order['currency']||(int)$tender['gross_cents']!==(int)$order['cents'])throw new \DomainException('Mixed tender required');
+   if(!$tender||!in_array($tender['provider'],['stripe','paypal'],true)||(int)$tender['external_cents']<50||$tender['currency']!==$order['currency']||(int)$tender['gross_cents']!==(int)$order['cents'])throw new \DomainException('Mixed tender required');
    if(in_array($order['status'],['paid','cancelled'],true))return $this->read($id,$owner);
-   if(getenv('ORDER_REAL_STRIPE_ENABLED')!=='1'||getenv('ORDER_MIXED_PAYMENT_ENABLED')!=='1')throw new \DomainException('Mixed payment unavailable');
+   if(getenv('ORDER_REAL_'.strtoupper($tender['provider']).'_ENABLED')!=='1'||getenv('ORDER_MIXED_PAYMENT_ENABLED')!=='1')throw new \DomainException('Mixed payment unavailable');
    $token=$this->http->machineToken();
    if($order['status']==='compensating')return $this->release($id,$owner,$token);
    if(!in_array($order['status'],['pending','reserved','authorized'],true))throw new \DomainException('Unexpected checkout state');
