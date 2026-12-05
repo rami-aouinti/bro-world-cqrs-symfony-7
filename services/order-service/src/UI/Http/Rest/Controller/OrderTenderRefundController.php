@@ -31,7 +31,7 @@ final readonly class OrderTenderRefundController
         $tender=$this->db->fetchAssociative('SELECT gift_cents,external_cents,provider,status FROM order_tender_allocations WHERE order_id=?',[$order['id']]);
         $reservation=$this->db->fetchOne('SELECT 1 FROM gift_card_reservations WHERE order_id=?',[$order['id']]);
         $kind=!$tender&&!$reservation?'legacy':($tender&&$reservation&&(int)$tender['gift_cents']>0&&(int)$tender['external_cents']===0&&$tender['provider']===null?'gift_card':'unsupported');
-        if($tender&&$reservation&&(int)$tender['gift_cents']>0&&(int)$tender['external_cents']>0&&$tender['provider']==='stripe')$kind='mixed_stripe';
+        if($tender&&$reservation&&(int)$tender['gift_cents']>0&&(int)$tender['external_cents']>0&&in_array($tender['provider'],['stripe','paypal'],true))$kind='mixed_'.$tender['provider'];
         return new JsonResponse(['order_id'=>$order['id'],'kind'=>$kind],200,self::HEADERS);
     }
     #[Route('/refund',methods:['POST'])]
@@ -46,7 +46,7 @@ final readonly class OrderTenderRefundController
             $operation=(string)$request->headers->get('Idempotency-Key','');
             $tender=$this->db->fetchAssociative('SELECT gift_cents,external_cents,provider FROM order_tender_allocations WHERE order_id=?',[strtolower($id)]);
             if($tender&&(int)$tender['external_cents']>0){
-                if($tender['provider']!=='stripe'||getenv('ORDER_EXTERNAL_REFUND_ENABLED')!=='1')return new JsonResponse(['error'=>'External refunds disabled'],503,self::HEADERS);
+                if(!in_array($tender['provider'],['stripe','paypal'],true)||getenv('ORDER_EXTERNAL_REFUND_ENABLED')!=='1')return new JsonResponse(['error'=>'External refunds disabled'],503,self::HEADERS);
                 $result=$this->mixedRefunds->refund($id,$operation,$data['cents']);
                 return new JsonResponse($result,in_array($result['status']??null,['refunded','partially_refunded'],true)?200:202,self::HEADERS);
             }
