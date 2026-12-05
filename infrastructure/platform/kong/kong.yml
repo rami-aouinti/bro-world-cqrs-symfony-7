@@ -91,6 +91,17 @@ services:
     read_timeout: 10000
     retries: 0
     routes:
+      - name: blog-editorial-interactions
+        paths: ["~/api/blog/public/pages/[a-z0-9-]+/interactions$"]
+        methods: [POST]
+        strip_path: false
+        regex_priority: 10
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 30
+              policy: local
+              limit_by: ip
       - name: blog-api
         paths: [/api/blog]
         strip_path: false
