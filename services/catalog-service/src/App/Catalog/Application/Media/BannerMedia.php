@@ -24,6 +24,15 @@ final readonly class BannerMedia
   $this->db->update('catalog_banner_media',['status'=>'ready'],['id'=>$id]);
   return ['id'=>$id,'url'=>'/api/catalog/public/media/'.$id,'width'=>$image['width'],'height'=>$image['height']];
  }
+ public function list(int $page=1,int $limit=24):array
+ {
+  $page=max(1,min(100000,$page));$limit=max(1,min(100,$limit));
+  $total=(int)$this->db->fetchOne("SELECT COUNT(*) FROM catalog_banner_media WHERE status='ready'");
+  $rows=$this->db->fetchAllAssociative("SELECT id,mime,bytes,width,height,created_at,status FROM catalog_banner_media WHERE status='ready' ORDER BY created_at DESC,id DESC LIMIT ".$limit." OFFSET ".(($page-1)*$limit));
+  foreach($rows as &$row){$row['url']='/api/catalog/public/media/'.$row['id'];}
+  unset($row);
+  return ['items'=>$rows,'page'=>$page,'limit'=>$limit,'total'=>$total];
+ }
  public function file(string $id):?array
  {
   if(!Uuid::isValid($id))return null;
