@@ -50,6 +50,25 @@ final readonly class TaxonomyStore {
    $result=$this->assignments($id);$this->event($id,'ProductTaxonomyAssigned',$result);return $result;
   });}finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['taxonomy:'.$id]);}
  }
+ public function addCategories(string $id,array $slugs):array{
+  if(!Uuid::isValid($id)||!array_is_list($slugs)||count($slugs)>100)throw new \InvalidArgumentException('Invalid category codes');
+  if(!$this->db->fetchOne('SELECT GET_LOCK(?,5)',['taxonomy:'.$id]))throw new \RuntimeException('Taxonomy busy');
+  try{return $this->db->transactional(function()use($id,$slugs){
+   if(!$this->db->fetchOne('SELECT id FROM catalog_products WHERE id=?',[$id]))throw new \InvalidArgumentException('Product projection not ready');
+   $current=$this->assignments($id);$ids=$current['category_ids'];
+   foreach($slugs as $slug){
+    if(!is_string($slug)||strlen($slug)>160||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$slug))throw new \InvalidArgumentException('Invalid category code');
+    $category=$this->db->fetchOne('SELECT id FROM catalog_categories WHERE slug=? AND active=1',[$slug]);
+    if(!$category)throw new \InvalidArgumentException('Unmapped or inactive category');
+    $ids[]=$category;
+   }
+   $ids=array_values(array_unique($ids));if(count($ids)>100)throw new \InvalidArgumentException('Too many categories');
+   $added=array_diff($ids,$current['category_ids']);
+   foreach($added as $category)$this->db->insert('catalog_product_categories',['product_id'=>$id,'category_id'=>$category]);
+   $result=$this->assignments($id);if($added)$this->event($id,'ProductTaxonomyAssigned',$result);
+   return $result;
+  });}finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['taxonomy:'.$id]);}
+ }
  public function import(string $id,array $p):void{
   // First ingestion only; subsequent imports preserve manual assignments.
   $category=$p['category']??null;$brand=$p['brand']??null;

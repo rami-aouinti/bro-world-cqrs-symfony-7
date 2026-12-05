@@ -40,6 +40,28 @@ final readonly class ManageVariants {
    $this->db->delete('catalog_product_attribute_options',['product_id'=>$id]);$this->writeOptions($id,$options);return $this->attributes($id);
   });}finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['variant:'.$id]);}
  }
+ public function addExternalAttributes(string $id,array $values):array{
+  if(!Uuid::isValid($id)||!array_is_list($values)||count($values)>20)throw new \InvalidArgumentException('Invalid attribute values');
+  $this->products->get($id);
+  if(!$this->db->fetchOne('SELECT GET_LOCK(?,5)',['variant:'.$id]))throw new \RuntimeException('Product busy');
+  try{return $this->db->transactional(function()use($id,$values){
+   if($this->db->fetchOne('SELECT product_id FROM catalog_variants WHERE product_id=?',[$id]))throw new \InvalidArgumentException('Variant combinations are immutable');
+   $current=[];foreach($this->attributes($id) as $row)$current[$row['attribute_id']]=$row['option_id'];
+   $added=[];
+   foreach($values as $value){
+    if(!is_string($value)||!str_contains($value,'='))throw new \InvalidArgumentException('Expected code=label');
+    [$code,$label]=explode('=',$value,2);$code=VariantRules::code($code);$label=VariantRules::text($label);
+    $matches=$this->db->fetchAllAssociative('SELECT a.id AS attribute_id,o.id AS option_id FROM catalog_attributes a JOIN catalog_attribute_options o ON o.attribute_id=a.id WHERE a.code=? AND o.label=?',[$code,$label]);
+    if(count($matches)!==1)throw new \InvalidArgumentException('Unmapped or ambiguous attribute option');
+    $a=$matches[0]['attribute_id'];$o=$matches[0]['option_id'];
+    if(isset($current[$a])&&$current[$a]!==$o)throw new \DomainException('Existing attribute conflicts with external value');
+    if(!isset($current[$a])){$added[$a]=$o;$current[$a]=$o;}
+   }
+   if(count($current)>20)throw new \InvalidArgumentException('Too many attributes');
+   foreach($added as $a=>$o)$this->db->insert('catalog_product_attribute_options',['product_id'=>$id,'attribute_id'=>$a,'option_id'=>$o]);
+   return $this->attributes($id);
+  });}finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',['variant:'.$id]);}
+ }
  private function writeOptions(string $id,array $options):void{foreach($options as $a=>$o)$this->db->insert('catalog_product_attribute_options',['product_id'=>$id,'attribute_id'=>$a,'option_id'=>$o['id']]);}
  public function create(string $parent,array $input):array{
   if(!Uuid::isValid($parent))throw new \InvalidArgumentException('Invalid parent');
