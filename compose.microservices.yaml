@@ -610,6 +610,15 @@ services:
       cart-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
+  cart-purchase-consumer:
+    image: bro-world/cart-service:local
+    profiles: [cart]
+    environment: *cart-env
+    command: ["php", "bin/console", "messenger:consume", "customer_purchases", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--sleep=1", "--no-interaction"]
+    depends_on:
+      mysql-cart: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
   cart-migrate:
     image: bro-world/cart-service:local
     profiles: [cart-maintenance]

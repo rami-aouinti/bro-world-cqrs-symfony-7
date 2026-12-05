@@ -10,3 +10,29 @@ framework:
                 middleware: ['App\Shared\Infrastructure\Bus\BusTimingMiddleware', handle_message]
             messenger.bus.event.async:
                 default_middleware: allow_no_handlers
+
+        transports:
+            customer_purchases:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: customer_purchases_failed
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 60000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: order_events
+                        type: topic
+                    queues:
+                        cart_customer_purchases:
+                            binding_keys: ['order.customer_purchase_recorded.v1']
+            customer_purchases_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    exchange:
+                        name: cart_customer_purchases_failed
+                        type: fanout
+                    queues:
+                        cart_customer_purchases_failed: ~
