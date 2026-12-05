@@ -20,6 +20,11 @@ final readonly class PublicCatalogController
         $brand=mb_substr(trim($request->query->getString('brand')),0,160);
         $where="p.status='published'";
         $params=[];
+        $now=gmdate('Y-m-d H:i:s');
+        if($request->query->getBoolean('sale')){
+            $where.=" AND EXISTS (SELECT 1 FROM catalog_promotions promo WHERE promo.product_id=p.id AND promo.currency=p.currency AND promo.active=1 AND promo.starts_at<=? AND promo.ends_at>? AND ((promo.kind='fixed' AND promo.amount>0 AND promo.amount<p.cents) OR (promo.kind='percent' AND promo.amount>0 AND p.cents>0)))";
+            $params=[$now,$now];
+        }
         $engine='mysql';$truncated=false;$rank=[];$searchParams=[];
         if($q!=='') {
             $literal="(p.name LIKE ? ESCAPE '!' OR p.sku LIKE ? ESCAPE '!' OR p.description LIKE ? ESCAPE '!' OR EXISTS (SELECT 1 FROM catalog_product_brands pb JOIN catalog_brands b ON b.id=pb.brand_id WHERE pb.product_id=p.id AND b.active=1 AND b.name LIKE ? ESCAPE '!'))";
@@ -30,7 +35,7 @@ final readonly class PublicCatalogController
                 $truncated=$candidates['truncated'];$engine='hybrid';
             } catch (\Exception $e) { $this->logger->warning('Public search fallback',['exception'=>$e::class]); }
             if($rank){$literal='('.$literal.' OR p.id IN ('.implode(',',array_fill(0,count($rank),'?')).'))';$searchParams=array_merge($searchParams,$rank);}
-            $where.=' AND '.$literal;$params=$searchParams;
+            $where.=' AND '.$literal;$params=array_merge($params,$searchParams);
         }
         $min=$request->query->has('minCents')?$request->query->getInt('minCents'):null;
         $max=$request->query->has('maxCents')?$request->query->getInt('maxCents'):null;
@@ -60,7 +65,6 @@ final readonly class PublicCatalogController
         $categoryFacets=$this->db->fetchAllAssociative('SELECT c.slug,c.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_categories pc ON pc.product_id=p.id JOIN catalog_categories c ON c.id=pc.category_id AND c.active=1 WHERE '.$facetWhere.($brand!==''?$brandClause:'').' GROUP BY c.slug,c.name ORDER BY c.name',array_merge($facetParams,$brand!==''?[$brand]:[]));
         $brandFacets=$this->db->fetchAllAssociative('SELECT b.slug,b.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_brands pb ON pb.product_id=p.id JOIN catalog_brands b ON b.id=pb.brand_id AND b.active=1 WHERE '.$facetWhere.($category!==''?$categoryClause:'').' GROUP BY b.slug,b.name ORDER BY b.name',array_merge($facetParams,$category!==''?[$category]:[]));
         $optionFacets=$this->db->fetchAllAssociative('SELECT o.id,o.label,a.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_attribute_options pa ON pa.product_id=p.id JOIN catalog_attribute_options o ON o.id=pa.option_id JOIN catalog_attributes a ON a.id=pa.attribute_id WHERE '.$where.' GROUP BY o.id,o.label,a.name ORDER BY a.name,o.label LIMIT 200',$params);
-        $now=gmdate('Y-m-d H:i:s');
         $batch=$this->batch->load(array_column($items,'id'),$now);
         return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now,$batch[$r['id']]),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string')),'facets'=>['categories'=>$categoryFacets,'brands'=>$brandFacets,'options'=>$optionFacets],'search_engine'=>$engine,'search_truncated'=>$truncated]);
     }
