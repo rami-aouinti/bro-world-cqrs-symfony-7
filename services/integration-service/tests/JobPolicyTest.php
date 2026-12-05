@@ -13,6 +13,7 @@ final class JobPolicyTest extends TestCase
     public function testOnlyImplementedOperationsAllowed(): void
     {
         self::assertSame('connection.probe',JobPolicy::operation('connection.probe'));
+        self::assertSame('products.preview',JobPolicy::operation('products.preview'));
         $this->expectException(\InvalidArgumentException::class);
         JobPolicy::operation('products.import');
     }

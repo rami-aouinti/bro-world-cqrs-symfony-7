@@ -20,3 +20,6 @@ services:
     UI\Console\JobWorkerCommand: ~
     UI\Http\Rest\Controller\JobController:
         tags: ['controller.service_arguments']
+    App\Integration\Infrastructure\Connector\ShopwareProductReader: ~
+    App\Integration\Application\ProductMapper: ~
+    App\Integration\Application\CatalogPreview: ~

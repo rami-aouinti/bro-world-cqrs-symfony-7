@@ -13,10 +13,10 @@ final readonly class JobStore
         if (!Uuid::isValid($connection)||!preg_match('/^[a-zA-Z0-9._:-]{1,128}$/D',$key)) throw new \InvalidArgumentException('Invalid connection or idempotency key');
         return $this->db->transactional(function(Connection $db) use ($connection,$operation,$key): array {
             if (!$db->fetchOne('SELECT id FROM integration_connections WHERE id=? FOR UPDATE',[$connection])) throw new \InvalidArgumentException('Connection not found');
-            $old=$db->fetchAssociative('SELECT id,connection_id,operation,status,attempts,created_at FROM integration_jobs WHERE connection_id=? AND idempotency_key=?',[$connection,$key]);
+            $old=$db->fetchAssociative('SELECT id,operation FROM integration_jobs WHERE connection_id=? AND idempotency_key=?',[$connection,$key]);
             if ($old) {
                 if ($old['operation']!==$operation) throw new \DomainException('Idempotency key conflict');
-                return $old;
+                return $this->get($old['id']);
             }
             $id=Uuid::uuid4()->toString();
             $db->executeStatement("INSERT INTO integration_jobs (id,connection_id,operation,status,created_at,idempotency_key,available_at,attempts) VALUES (?,?,?,'queued',UTC_TIMESTAMP(6),?,UTC_TIMESTAMP(6),0)",[$id,$connection,$operation,$key]);
@@ -25,7 +25,11 @@ final readonly class JobStore
     }
     public function get(string $id): ?array
     {
-        return $this->db->fetchAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error FROM integration_jobs WHERE id=?',[$id]) ?: null;
+        $row=$this->db->fetchAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error,result_json FROM integration_jobs WHERE id=?',[$id]);
+        if (!$row) return null;
+        $row['result']=$row['result_json']===null?null:json_decode($row['result_json'],true,512,JSON_THROW_ON_ERROR);
+        unset($row['result_json']);
+        return $row;
     }
     public function list(): array
     {
@@ -42,15 +46,15 @@ final readonly class JobStore
             return [...$row,'attempts'=>(int)$row['attempts']+1,'lease_token'=>$token];
         });
     }
-    public function finish(array $job,bool $success): void
+    public function finish(array $job,bool $success,?array $result=null): void
     {
         $failed=!$success && $job['attempts']>=JobPolicy::MAX_ATTEMPTS;
         $status=$success?'succeeded':($failed?'failed':'queued');
         $delay=JobPolicy::delay($job['attempts']);
-        $this->db->executeStatement("UPDATE integration_jobs SET status=?,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL $delay SECOND),finished_at=IF(?='queued',NULL,UTC_TIMESTAMP(6)),last_error=?,lease_token=NULL,lease_until=NULL WHERE id=? AND status='running' AND lease_token=?",[$status,$status,$success?null:'Connection probe failed',$job['id'],$job['lease_token']]);
+        $this->db->executeStatement("UPDATE integration_jobs SET status=?,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL $delay SECOND),finished_at=IF(?='queued',NULL,UTC_TIMESTAMP(6)),last_error=?,result_json=?,lease_token=NULL,lease_until=NULL WHERE id=? AND status='running' AND lease_token=?",[$status,$status,$success?null:'Integration operation failed',$success&&$result!==null?json_encode($result,JSON_THROW_ON_ERROR):null,$job['id'],$job['lease_token']]);
     }
     public function replay(string $id): bool
     {
-        return $this->db->executeStatement("UPDATE integration_jobs SET status='queued',attempts=0,available_at=UTC_TIMESTAMP(6),finished_at=NULL,last_error=NULL,lease_token=NULL,lease_until=NULL WHERE id=? AND status='failed'",[$id])===1;
+        return $this->db->executeStatement("UPDATE integration_jobs SET status='queued',attempts=0,available_at=UTC_TIMESTAMP(6),finished_at=NULL,last_error=NULL,result_json=NULL,lease_token=NULL,lease_until=NULL WHERE id=? AND status='failed'",[$id])===1;
     }
 }

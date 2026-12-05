@@ -7,7 +7,7 @@ final class JobPolicy
     public static function delay(int $attempt): int { return min(900, 15 * (2 ** max(0,min(6,$attempt-1)))); }
     public static function operation(string $operation): string
     {
-        if ($operation !== 'connection.probe') throw new \InvalidArgumentException('Operation not implemented');
+        if (!in_array($operation,['connection.probe','products.preview'],true)) throw new \InvalidArgumentException('Operation not implemented');
         return $operation;
     }
 }
