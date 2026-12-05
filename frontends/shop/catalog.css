@@ -559,3 +559,21 @@
 @media(max-width:600px){.bw-recent-products .bw-recent-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 
 .bw-store-primary-nav{display:flex;align-items:center;gap:12px;white-space:nowrap;font-size:13px;font-weight:650}.bw-store-primary-nav a{color:inherit;opacity:.8;padding-block:6px;border-bottom:2px solid transparent}.bw-store-primary-nav a.active{opacity:1;border-bottom-color:currentColor}@media(max-width:850px){.bw-store-primary-nav{gap:8px;font-size:12px}.store-left{flex-wrap:wrap}}
+/* Compact mobile header; account menu holds secondary actions. */
+.bw-mobile-account-links{display:none}
+@media(max-width:900px){
+ .shop-shell .store-right>.bw-history-link,.shop-shell .store-right>.bw-selection-link,.shop-shell .store-right>.bw-language-menu,.shop-shell .store-right>.theme-toggle,.bw-desktop-command{display:none}
+ .shop-shell .store-appbar{grid-template-columns:minmax(0,1fr) max-content;gap:8px 10px;padding:10px 12px}
+ .shop-shell .store-left{grid-column:1;grid-row:1;flex-wrap:wrap;gap:6px 10px}
+ .shop-shell .store-right{grid-column:2;grid-row:1;justify-content:flex-end;flex-wrap:nowrap;gap:6px}
+ .shop-shell .store-search{grid-column:1/-1;grid-row:2;max-width:none;height:42px}
+ .shop-shell .store-right .store-icon{width:40px;height:40px;padding:8px}
+ .account-menu{right:auto;inset-inline-end:0;width:min(290px,calc(100vw - 24px));box-sizing:border-box;max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain}
+ .bw-mobile-account-links{display:grid;border-top:1px solid var(--line);margin-top:5px;padding-top:5px;gap:2px}
+ .bw-mobile-account-links a,.bw-mobile-account-links button{min-height:44px;text-align:start}
+ .bw-mobile-account-links small{margin-inline-start:auto;color:var(--muted)}
+ .bw-mobile-account-language{display:flex;align-items:center;gap:12px;padding:8px 12px}
+ .bw-mobile-account-language label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;margin:0;font-size:13px;font-weight:600}
+ .bw-mobile-account-language select{min-width:0;max-width:125px;padding:6px;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:8px}
+ .shop-shell .account-menu .theme-toggle{width:100%;height:auto;min-height:44px;padding:11px 12px;color:var(--ink);background:transparent;border:0;display:flex;justify-content:flex-start;gap:12px}
+}
