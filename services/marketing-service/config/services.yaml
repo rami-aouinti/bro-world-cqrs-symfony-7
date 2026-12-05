@@ -58,3 +58,7 @@ services:
         tags: ['controller.service_arguments']
 
     App\Marketing\Infrastructure\WorkflowExecution: ~
+
+    App\Marketing\Infrastructure\NewsletterClickTracking: ~
+    UI\Http\Rest\Controller\NewsletterClickController:
+        tags: ['controller.service_arguments']

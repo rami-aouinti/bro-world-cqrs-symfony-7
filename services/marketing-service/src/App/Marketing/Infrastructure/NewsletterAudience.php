@@ -59,7 +59,7 @@ final readonly class NewsletterAudience
  }
  public function summary(string $id):array {
   $id=Campaign::uuid($id);
-  return ['items'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM newsletter_deliveries WHERE plan_id=? GROUP BY status',[$id]),'variants'=>$this->db->fetchAllAssociative('SELECT variant,status,COUNT(*) AS total FROM newsletter_deliveries WHERE plan_id=? GROUP BY variant,status ORDER BY variant,status',[$id])];
+  return ['items'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM newsletter_deliveries WHERE plan_id=? GROUP BY status',[$id]),'variants'=>$this->db->fetchAllAssociative('SELECT variant,status,COUNT(*) AS total FROM newsletter_deliveries WHERE plan_id=? GROUP BY variant,status ORDER BY variant,status',[$id]),'links'=>$this->db->fetchAllAssociative('SELECT variant,block_index,destination,requests FROM newsletter_campaign_links WHERE plan_id=? ORDER BY requests DESC,variant,block_index',[$id]),'tracked_sent'=>$this->db->fetchAllAssociative("SELECT variant,COUNT(*) AS total FROM newsletter_deliveries WHERE plan_id=? AND status='sent' AND tracking_mode=1 GROUP BY variant",[$id])];
  }
  public function cancel(string $id):void {
   $id=Campaign::uuid($id);

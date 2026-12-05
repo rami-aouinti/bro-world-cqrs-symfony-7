@@ -29,12 +29,13 @@ final readonly class NewsletterTemplates {
   $alternate=isset($input['variant_b_template_id'])?Campaign::uuid($input['variant_b_template_id']):null;
   $weight=$alternate===null?null:\App\Marketing\Domain\NewsletterExperiment::weight($input['variant_b_percent']??50);
   if($alternate===$template||($alternate===null&&isset($input['variant_b_percent'])))throw new \InvalidArgumentException('Invalid experiment');
-  return $this->db->transactional(function()use($id,$template,$scheduled,$segment,$alternate,$weight):array{
+  $clicks=$input['aggregate_clicks']??false;if(!is_bool($clicks))throw new \InvalidArgumentException('Invalid click option');
+  return $this->db->transactional(function()use($id,$template,$scheduled,$segment,$alternate,$weight,$clicks):array{
    $row=$this->db->fetchAssociative('SELECT * FROM newsletter_templates WHERE id=? FOR UPDATE',[$template]);
    if(!$row)throw new \InvalidArgumentException('Template not found');
    $old=$this->db->fetchAssociative('SELECT * FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
-   if($old){$previous=json_decode($old['payload'],true,32,JSON_THROW_ON_ERROR);if(isset($previous['automation_subscription_id'])||($previous['segment']??'all')!==$segment||($previous['experiment']['variant_b_id']??null)!==$alternate||($previous['experiment']['weight_b']??null)!==$weight||$old['template_id']!==$template||$old['scheduled_at']!==$scheduled)throw new \DomainException('Plan conflict');return $old;}
-   $payload=array_intersect_key($row,array_flip(['name','locale','subject','body']));$payload['blocks']=json_decode($row['blocks']??'[]',true,32,JSON_THROW_ON_ERROR);$payload['segment']=$segment;
+   if($old){$previous=json_decode($old['payload'],true,32,JSON_THROW_ON_ERROR);if(isset($previous['automation_subscription_id'])||($previous['segment']??'all')!==$segment||($previous['aggregate_clicks']??false)!==$clicks||($previous['experiment']['variant_b_id']??null)!==$alternate||($previous['experiment']['weight_b']??null)!==$weight||$old['template_id']!==$template||$old['scheduled_at']!==$scheduled)throw new \DomainException('Plan conflict');return $old;}
+   $payload=array_intersect_key($row,array_flip(['name','locale','subject','body']));$payload['blocks']=json_decode($row['blocks']??'[]',true,32,JSON_THROW_ON_ERROR);$payload['segment']=$segment;$payload['aggregate_clicks']=$clicks;
    if($alternate!==null){
     $b=$this->db->fetchAssociative('SELECT * FROM newsletter_templates WHERE id=?',[$alternate]);
     if(!$b||$b['locale']!==$row['locale'])throw new \InvalidArgumentException('Variant B must have the same language');

@@ -5,7 +5,7 @@ use App\Marketing\Domain\NewsletterToken;
 use Doctrine\DBAL\Connection;
 
 final readonly class NewsletterDelivery {
- public function __construct(private Connection $db,private NewsletterAudience $audience,private NewsletterAutomation $automation,private WorkflowExecution $workflows){}
+ public function __construct(private Connection $db,private NewsletterAudience $audience,private NewsletterAutomation $automation,private WorkflowExecution $workflows,private NewsletterClickTracking $tracking){}
  public function eligible(string $id,string $recipient):bool {
   if(getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')throw new \RuntimeException('Delivery disabled');
   if($this->db->fetchOne('SELECT 1 FROM marketing_workflow_runs r JOIN newsletter_deliveries d ON d.plan_id=r.plan_id WHERE d.id=?',[$id])&&(!WorkflowExecution::enabled()||!$this->db->fetchOne('SELECT 1 FROM marketing_workflow_runs r JOIN newsletter_deliveries d ON d.plan_id=r.plan_id JOIN marketing_workflows w ON w.id=r.workflow_id WHERE d.id=? AND w.enabled=1 AND w.version=r.workflow_version',[$id])))return false;
@@ -63,7 +63,12 @@ final readonly class NewsletterDelivery {
        // Existing attempted handoffs retain their original format across deployment.
        if(!empty($p['blocks'])&&((int)$row['attempts']===0||$this->db->fetchOne('SELECT 1 FROM newsletter_html_handoffs WHERE delivery_id=?',[$id]))){
         $this->db->executeStatement('INSERT IGNORE INTO newsletter_html_handoffs(delivery_id) VALUES(?)',[$id]);
-        $payload['html']=\App\Marketing\Domain\NewsletterBlocks::render($p['blocks'],$p['locale'],'',$link);
+        $blocks=$p['blocks'];
+        // Freeze mode before first handoff; old attempted deliveries stay untracked.
+        $mode=$row['tracking_mode']===null?((int)$row['attempts']===0&&NewsletterClickTracking::enabled()&&!empty(json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR)['aggregate_clicks'])?1:0):(int)$row['tracking_mode'];
+        $this->db->executeStatement('UPDATE newsletter_deliveries SET tracking_mode=? WHERE id=? AND tracking_mode IS NULL',[$mode,$id]);
+        if($mode===1)$blocks=$this->tracking->blocks($blocks,$row['plan_id'],$row['variant'],$origin);
+        $payload['html']=\App\Marketing\Domain\NewsletterBlocks::render($blocks,$p['locale'],'',$link);
        }
        $r=$this->request($url,'PUT',$payload,$headers);
       }else{$r=$this->request($url,'GET',[],$headers);}
