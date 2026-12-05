@@ -13,7 +13,7 @@ final class Campaign
     {
         $data = [
             'name' => self::label($input['name'] ?? null),
-            'discount_basis_points' => self::integer($input['discount_basis_points'] ?? null,1,10000),
+            'discount_basis_points' => ($input['discount_kind']??'percent')==='fixed'?0:self::integer($input['discount_basis_points'] ?? null,1,10000),
         ];
         foreach (['description'=>500,'image'=>100,'mobile_image'=>100,'target'=>500] as $key=>$limit) {
             if (!array_key_exists($key,$input)) continue;
@@ -57,13 +57,21 @@ final class Campaign
             if (!is_bool($input['automatic_discount'])) throw new \InvalidArgumentException('Invalid automatic discount flag');
             $data['automatic_discount']=$input['automatic_discount'];
         }
+        $kind=$input['discount_kind']??'percent';
+        if (!in_array($kind,['percent','fixed'],true)) throw new \InvalidArgumentException('Invalid campaign discount kind');
+        if (array_key_exists('discount_kind',$input)) $data['discount_kind']=$kind;
+        if ($kind==='fixed') $data['fixed_minor']=self::integer($input['fixed_minor']??null,1,1000000000);
+        foreach (['maximum_discount_minor'=>1000000000,'max_uses'=>1000000,'per_customer'=>1000000,'budget_minor'=>1000000000] as $key=>$max) {
+            if (array_key_exists($key,$input)) $data[$key]=self::integer($input[$key],0,$max);
+        }
+        if (($data['max_uses']??0)>0&&($data['per_customer']??0)>$data['max_uses']) throw new \InvalidArgumentException('Customer limit exceeds global limit');
         if (($data['automatic_discount']??false) && $data['discount_basis_points']>=10000) throw new \InvalidArgumentException('Automatic discounts must be below 100 percent');
         if (array_key_exists('minimum_cents',$input)) $data['minimum_cents']=self::integer($input['minimum_cents'],0,1000000000);
         if (array_key_exists('currency',$input)) {
             if (!in_array($input['currency'],['EUR','USD','GBP'],true)) throw new \InvalidArgumentException('Invalid campaign currency');
             $data['currency']=$input['currency'];
         }
-        if (($data['automatic_discount']??false)&&!isset($data['currency'])) throw new \InvalidArgumentException('Automatic campaign requires currency');
+        if ((($data['automatic_discount']??false)||$kind==='fixed')&&!isset($data['currency'])) throw new \InvalidArgumentException('Automatic campaign requires currency');
         return $data;
     }
 

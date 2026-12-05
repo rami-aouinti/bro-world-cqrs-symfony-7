@@ -43,19 +43,20 @@ final readonly class Checkout {
    }
    if(count($stock)>30||max($stock)>9900)throw new \InvalidArgumentException('Expanded cart exceeds reservation limits');
    ksort($stock);
-   $campaign=null;
+   $campaigns=[];
    // Explicit opt-in at deployment; never silently change pricing if the service fails.
    if($coupon===''&&getenv('ORDER_CAMPAIGN_PRICING_ENABLED')==='1'){
     $rules=$this->http->call('http://marketing-service:8080/api/marketing/public/campaigns?mode=pricing');
     if(!is_array($rules['items']??null))throw new \RuntimeException('Campaign pricing unavailable');
-    $campaign=CampaignDiscount::select($rules['items'],$lines,$currency,$total,gmdate('Y-m-d\TH:i:s\Z'));
+    $campaigns=CampaignDiscount::candidates($rules['items'],$lines,$currency,$total,gmdate('Y-m-d\TH:i:s\Z'));
    }
-   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail,$campaign){
+   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail,$campaigns){
+    $campaign=(new CampaignRedemptions($this->db))->choose($campaigns,$owner);
     $discount=$this->coupons->claim($coupon,$id,$owner,$currency,$lines,$total);$total-=$discount+($campaign['discount_cents']??0);
     $snapshot=$this->invoiceSnapshots->enabled()&&$billing!==null?$this->invoiceSnapshots->build($id,$owner,$currency,$lines,$total,$billing):null;
     if($snapshot!==null&&$verifiedEmail!==null&&strlen($verifiedEmail)<=254&&filter_var($verifiedEmail,FILTER_VALIDATE_EMAIL))$snapshot['verified_email']=$verifiedEmail;
     $this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'invoice_snapshot'=>$snapshot===null?null:json_encode($snapshot,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);
-    if($campaign!==null)$this->db->insert('order_campaign_claims',['order_id'=>$id,'campaign_id'=>$campaign['campaign_id'],'campaign_version'=>$campaign['campaign_version'],'campaign_name'=>$campaign['campaign_name'],'discount_cents'=>$campaign['discount_cents']]);
+    if($campaign!==null)$this->db->insert('order_campaign_claims',['order_id'=>$id,'campaign_id'=>$campaign['campaign_id'],'campaign_version'=>$campaign['campaign_version'],'campaign_name'=>$campaign['campaign_name'],'owner_hash'=>$owner,'discount_cents'=>$campaign['discount_cents']]);
     foreach($stock as $productId=>$quantity)$this->db->insert('order_steps',['order_id'=>$id,'product_id'=>$productId,'reservation_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'order:'.$id.':'.$productId)->toString(),'quantity'=>$quantity,'status'=>'new']);
     $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>null,'to_status'=>'pending','actor_type'=>'system','actor_id'=>null,'reason'=>'Order created','created_at'=>gmdate('Y-m-d H:i:s')]);
    });
@@ -102,7 +103,7 @@ final readonly class Checkout {
  }
  private function release(string $id,string $owner,string $token):array{
   foreach($this->db->fetchAllAssociative("SELECT * FROM order_steps WHERE order_id=? AND status='reserved'",[$id]) as $s){$this->http->call($this->url($s).'/release','POST',null,$token);$this->step($s,'released');}
-  $this->db->transactional(function()use($id){$this->coupons->release($id);$from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);$this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);if($from!==false&&$from!=='cancelled')$this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>'cancelled','actor_type'=>'system','actor_id'=>null,'reason'=>'Checkout compensation completed','created_at'=>gmdate('Y-m-d H:i:s')]);});return $this->read($id,$owner);
+  $this->db->transactional(function()use($id){$this->coupons->release($id);(new CampaignRedemptions($this->db))->release($id);$from=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);$this->db->update('shop_orders',['status'=>'cancelled'],['id'=>$id]);if($from!==false&&$from!=='cancelled')$this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>$from,'to_status'=>'cancelled','actor_type'=>'system','actor_id'=>null,'reason'=>'Checkout compensation completed','created_at'=>gmdate('Y-m-d H:i:s')]);});return $this->read($id,$owner);
  }
  private function url(array $s):string{return 'http://inventory-service:8080/api/inventory/products/'.$s['product_id'].'/reservations/'.$s['reservation_id'];}
  private function step(array $s,string $status):void{$this->db->update('order_steps',['status'=>$status],['order_id'=>$s['order_id'],'product_id'=>$s['product_id']]);}
@@ -232,7 +233,7 @@ final readonly class Checkout {
    $this->db->transactional(function()use($id,$actorId,$reason):void{
     $current=$this->db->fetchOne('SELECT status FROM shop_orders WHERE id=? FOR UPDATE',[$id]);
     if($current!=='pending')throw new \DomainException('Order status changed; reload before retrying');
-    $this->coupons->release($id);
+    $this->coupons->release($id);(new CampaignRedemptions($this->db))->release($id);
     $this->db->update('shop_orders',['status'=>'cancelled','last_error'=>null],['id'=>$id]);
     $this->db->insert('order_status_history',['order_id'=>$id,'from_status'=>'pending','to_status'=>'cancelled','actor_type'=>'admin','actor_id'=>$actorId,'reason'=>$reason,'created_at'=>gmdate('Y-m-d H:i:s')]);
    });

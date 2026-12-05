@@ -21,7 +21,7 @@ final readonly class PublicCampaignController
             $data=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
             if (!Campaign::visible($data,$now)) continue;
             if ($pricing) {
-                $items[]=['id'=>$row['id'],'version'=>(int)$row['version'],'name'=>$data['name'],'discount_basis_points'=>$data['discount_basis_points'],'currency'=>$data['currency']??null,'minimum_cents'=>$data['minimum_cents']??0,'product_ids'=>$data['product_ids']??[],'category_ids'=>$data['category_ids']??[],'brand_ids'=>$data['brand_ids']??[],'priority'=>$data['priority']??0,'starts_at'=>$data['starts_at']??null,'ends_at'=>$data['ends_at']??null];
+                $items[]=['id'=>$row['id'],'version'=>(int)$row['version'],'name'=>$data['name'],'discount_basis_points'=>$data['discount_basis_points'],'discount_kind'=>$data['discount_kind']??'percent','fixed_minor'=>$data['fixed_minor']??0,'maximum_discount_minor'=>$data['maximum_discount_minor']??0,'max_uses'=>$data['max_uses']??0,'per_customer'=>$data['per_customer']??0,'budget_minor'=>$data['budget_minor']??0,'currency'=>$data['currency']??null,'minimum_cents'=>$data['minimum_cents']??0,'product_ids'=>$data['product_ids']??[],'category_ids'=>$data['category_ids']??[],'brand_ids'=>$data['brand_ids']??[],'priority'=>$data['priority']??0,'starts_at'=>$data['starts_at']??null,'ends_at'=>$data['ends_at']??null];
                 continue;
             }
             $items[]=['id'=>$row['id'],'name'=>$data['name'],'description'=>$data['description']??'','image'=>$data['image']??'','mobile_image'=>$data['mobile_image']??'','translations'=>$data['translations']??[],'starts_at'=>$data['starts_at']??null,'ends_at'=>$data['ends_at']??null,'target'=>$data['target']??'/catalog'];

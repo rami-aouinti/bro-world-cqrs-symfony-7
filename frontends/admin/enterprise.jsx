@@ -40,7 +40,7 @@ function EnterprisePage({service,call}){
  const items=r=>{const lines=r.data?.items||[];return <span className="bw-entity-label"><strong>{number.format(lines.length)} {t('enterprise.lines')}</strong><small>{number.format(lines.reduce((sum,l)=>sum+(Number(l.quantity)||0),0))} {t('enterprise.units')}</small></span>};
  const specific={
  cart:[cell('enterprise.customer','customer_id'),{key:'items',title:t('enterprise.items'),render:items}],
- marketing:[cell('enterprise.name','name'),cell('enterprise.discount','discount_basis_points'),cell('Starts at','starts_at'),cell('Ends at','ends_at')],
+ marketing:[cell('enterprise.name','name'),{key:'discount',title:t('enterprise.discount'),render:r=>r.data?.discount_kind==='fixed'?formatMinor(r.data.fixed_minor,r.data.currency,locale):value('discount_basis_points',r.data?.discount_basis_points,r.data||{})},cell('Starts at','starts_at'),cell('Ends at','ends_at')],
  procurement:[cell('enterprise.supplier','supplier_id'),{key:'items',title:t('enterprise.items'),render:items},cell('reporting.currency','currency')],
  loyalty:[cell('enterprise.name','name'),cell('enterprise.customer','customer_id'),cell('enterprise.points','points')],
  support:[cell('enterprise.subject','subject'),cell('enterprise.customer','customer_id'),cell('enterprise.priority','priority')],
