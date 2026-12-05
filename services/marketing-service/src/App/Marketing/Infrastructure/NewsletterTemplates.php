@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+namespace App\Marketing\Infrastructure;
+use App\Marketing\Domain\{Campaign,NewsletterTemplate};
+use Doctrine\DBAL\Connection;
+final readonly class NewsletterTemplates {
+ public function __construct(private Connection $db){}
+ public function list():array{return ['items'=>$this->db->fetchAllAssociative('SELECT * FROM newsletter_templates ORDER BY updated_at DESC,id LIMIT 100')];}
+ public function save(string $id,array $input):array{
+  $id=Campaign::uuid($id);$data=NewsletterTemplate::validate($input);$version=$input['version']??null;
+  if($version!==null&&(!is_int($version)||$version<1))throw new \InvalidArgumentException('Invalid version');
+  return $this->db->transactional(function()use($id,$data,$version):array{
+   $row=$this->db->fetchAssociative('SELECT * FROM newsletter_templates WHERE id=? FOR UPDATE',[$id]);
+   if($row&&$version!==(int)$row['version'])throw new \DomainException('Version conflict');
+   if(!$row&&$version!==null)throw new \DomainException('Template missing');
+   $fields=$data+['version'=>$row?(int)$row['version']+1:1,'updated_at'=>gmdate('Y-m-d H:i:s')];
+   if($row)$this->db->update('newsletter_templates',$fields,['id'=>$id]);else $this->db->insert('newsletter_templates',$fields+['id'=>$id]);
+   return $fields+['id'=>$id];
+  });
+ }
+ public function plans():array{
+  $rows=$this->db->fetchAllAssociative('SELECT * FROM newsletter_mail_plans ORDER BY scheduled_at DESC,id LIMIT 100');
+  foreach($rows as &$row)$row['payload']=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
+  return ['items'=>$rows];
+ }
+ public function plan(string $id,array $input):array{
+  $id=Campaign::uuid($id);$template=Campaign::uuid($input['template_id']??null);$scheduled=NewsletterTemplate::schedule($input['scheduled_at']??null);
+  return $this->db->transactional(function()use($id,$template,$scheduled):array{
+   $row=$this->db->fetchAssociative('SELECT * FROM newsletter_templates WHERE id=? FOR UPDATE',[$template]);
+   if(!$row)throw new \InvalidArgumentException('Template not found');
+   $old=$this->db->fetchAssociative('SELECT * FROM newsletter_mail_plans WHERE id=? FOR UPDATE',[$id]);
+   if($old){if($old['template_id']!==$template||$old['scheduled_at']!==$scheduled)throw new \DomainException('Plan conflict');return $old;}
+   $payload=array_intersect_key($row,array_flip(['name','locale','subject','body']));
+   $fields=['id'=>$id,'template_id'=>$template,'template_version'=>(int)$row['version'],'payload'=>json_encode($payload,JSON_THROW_ON_ERROR),'scheduled_at'=>$scheduled,'status'=>'draft','created_at'=>gmdate('Y-m-d H:i:s')];
+   $this->db->insert('newsletter_mail_plans',$fields);
+   return $fields;
+  });
+ }
+ public function cancel(string $id):void{
+  $id=Campaign::uuid($id);$this->db->executeStatement("UPDATE newsletter_mail_plans SET status='cancelled' WHERE id=? AND status='draft'",[$id]);
+ }
+}

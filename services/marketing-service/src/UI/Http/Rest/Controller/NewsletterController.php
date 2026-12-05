@@ -36,6 +36,13 @@ final readonly class NewsletterController
         }catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException){return new JsonResponse(['error'=>'Invalid or expired newsletter link'],400,$headers);}
     }
     #[IsGranted('ROLE_PLATFORM_ADMIN')]
+    #[Route('/marketing/admin/newsletter/subscribers',methods:['GET'])]
+    public function subscribers(Request $r):JsonResponse{
+        $headers=['Cache-Control'=>'private, no-store'];
+        try{return new JsonResponse($this->repository->page($r->query->getInt('page',1),(string)$r->query->get('status','')),200,$headers);}
+        catch(\InvalidArgumentException){return new JsonResponse(['error'=>'Invalid subscriber filter'],400,$headers);}
+    }
+    #[IsGranted('ROLE_PLATFORM_ADMIN')]
     #[Route('/marketing/admin/newsletter/summary',methods:['GET'])]
     public function summary():JsonResponse{return new JsonResponse($this->repository->summary(),200,['Cache-Control'=>'private, no-store']);}
 }

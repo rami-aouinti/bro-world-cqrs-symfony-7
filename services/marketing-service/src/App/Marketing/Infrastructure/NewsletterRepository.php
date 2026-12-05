@@ -45,6 +45,11 @@ final readonly class NewsletterRepository
     private function event(string $id,string $type,string $now,string $version=NewsletterConsent::VERSION):void{
         $this->db->insert('newsletter_consent_events',['subscription_id'=>$id,'event_type'=>$type,'consent_version'=>$version,'occurred_at'=>$now]);
     }
+    public function page(int $page,string $status):array {
+        if($page<1||$page>10000||!in_array($status,['','pending','confirmed','unsubscribed'],true))throw new \InvalidArgumentException('Invalid subscriber filter');
+        $where=$status===''?'':' WHERE status=?';$params=$status===''?[]:[$status];
+        return ['items'=>$this->db->fetchAllAssociative('SELECT id,email,locale,status,consent_version,requested_at,confirmed_at,unsubscribed_at FROM newsletter_subscriptions'.$where.' ORDER BY requested_at DESC,id LIMIT 50 OFFSET '.(($page-1)*50),$params),'total'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM newsletter_subscriptions'.$where,$params),'page'=>$page,'limit'=>50];
+    }
     public function summary():array {
         $counts=['pending'=>0,'confirmed'=>0,'unsubscribed'=>0];
         foreach($this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM newsletter_subscriptions GROUP BY status') as $row)if(isset($counts[$row['status']]))$counts[$row['status']]=(int)$row['total'];

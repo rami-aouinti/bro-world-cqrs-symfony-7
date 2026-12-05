@@ -35,3 +35,7 @@ services:
 
     App\Marketing\Infrastructure\NewsletterRelay: ~
     UI\Cli\Command\NewsletterRelayCommand: ~
+
+    App\Marketing\Infrastructure\NewsletterTemplates: ~
+    UI\Http\Rest\Controller\NewsletterTemplateController:
+        tags: ['controller.service_arguments']

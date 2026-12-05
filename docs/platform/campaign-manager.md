@@ -35,3 +35,7 @@ Newsletter consent records and append-only consent evidence are stored in Market
 ## Double opt-in
 
 Confirmation requests write an outbox entry in the same transaction. HMAC purpose-bound tokens use a random nonce; confirmation expires after 24 hours, unsubscribe remains valid for the subscription generation and is revoked by resubscription. The relay uses the existing Notification Service idempotent PUT endpoint and machine token; it is an HTTP outbox relay, not a new RabbitMQ transport. Enable only after migration, SMTP and machine-role verification, public endpoint abuse protection and consent text review. Configure MARKETING_NEWSLETTER_SIGNUP_ENABLED=1, MARKETING_NEWSLETTER_TOKEN_SECRET (32+ random characters) and MARKETING_NEWSLETTER_ORIGIN (HTTPS Store origin). Default disabled. Email links contain fragment tokens, and confirmation requires a deliberate POST to prevent automated link scanners from confirming. No promotional sending yet.
+
+## Subscriber management and email preparation
+
+Admin newsletter workspace offers paginated subscriber records with status filters, plain-text templates with optimistic versions, responsive previews, and draft send plans containing immutable template snapshots. Plan cancellation is available. The list is administrator-only and does not expose token nonces. Plans do not enqueue messages. HTML transport, test delivery, bulk delivery, consent rechecks at send time, abuse protections, and automated abandoned cart recovery remain disabled/unimplemented. Apply marketing migration before deployment.
