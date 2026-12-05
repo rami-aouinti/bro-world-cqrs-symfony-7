@@ -67,12 +67,29 @@ final readonly class DigitalPaymentOrchestrator
         $this->enabled();
         return $this->locked($id,$owner,function(array $purchase):array {
             $id=$purchase['id'];
-            if ($purchase['status']==='activated') return $this->activated($id,$purchase['owner_hash']);
-            if ($purchase['status']!=='pending_payment') return ['status'=>$purchase['status']];
+            if (!in_array($purchase['status'],['activated','pending_payment'],true)) return ['status'=>$purchase['status']];
             $session=$this->db->fetchAssociative('SELECT provider,provider_reference FROM gift_card_payment_sessions WHERE purchase_id=?',[$id]);
             if (!$session || $session['provider']!=='stripe') throw new \DomainException('No payment session');
             $payment=$this->stripe->status($session['provider_reference'],$id,(int)$purchase['amount_cents']);
-            if (!$payment['paid']) return ['status'=>$payment['expired']?'payment_expired':'pending_payment'];
+            if ($payment['reversed']) {
+                return $this->db->transactional(function()use($id):array {
+                    $card=$this->db->fetchAssociative('SELECT id,balance_cents FROM gift_cards WHERE purchase_id=? FOR UPDATE',[$id]);
+                    if ($card) {
+                        $this->db->update('gift_cards',['status'=>'suspended'],['id'=>$card['id']]);
+                        $this->db->executeStatement("INSERT INTO gift_card_operations (id,card_id,kind,cents,balance_after,created_at) VALUES (?,?,'suspend',0,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE id=id",[Uuid::uuid5(Uuid::NAMESPACE_URL,'gift-card:'.$id.':payment-reversal')->toString(),$card['id'],(int)$card['balance_cents']]);
+                    }
+                    $this->db->update('gift_card_purchases',['status'=>'payment_review'],['id'=>$id]);
+                    return ['status'=>'payment_review'];
+                });
+            }
+            if ($purchase['status']==='activated') {
+                if (!$payment['paid']) throw new \RuntimeException('Previously activated payment requires review');
+                return $this->activated($id,$purchase['owner_hash']);
+            }
+            if (!$payment['paid']) {
+                if ($payment['expired']) $this->db->update('gift_card_purchases',['status'=>'payment_expired'],['id'=>$id]);
+                return ['status'=>$payment['expired']?'payment_expired':'pending_payment'];
+            }
             return $this->db->transactional(function()use($id,$purchase):array {
                 $current=$this->db->fetchAssociative('SELECT * FROM gift_card_purchases WHERE id=? FOR UPDATE',[$id]);
                 if ($current['status']==='activated') return $this->activated($id,$purchase['owner_hash']);
@@ -94,6 +111,7 @@ final readonly class DigitalPaymentOrchestrator
     {
         $row=$this->db->fetchAssociative('SELECT id,code_hash,status,balance_cents,currency FROM gift_cards WHERE purchase_id=? AND owner_hash=?',[$id,$owner]);
         if (!$row) throw new \RuntimeException('Activated card missing');
+        if (!in_array($row['status'],['active','depleted'],true)) return ['status'=>'payment_review','card_status'=>$row['status']];
         $code=$this->code($id);
         if (!hash_equals($row['code_hash'],hash('sha256',$code))) throw new \RuntimeException('Gift card key mismatch');
         return ['status'=>'activated','card_id'=>$row['id'],'card_status'=>$row['status'],'balance_cents'=>(int)$row['balance_cents'],'currency'=>$row['currency'],'code'=>$code];
