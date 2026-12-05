@@ -51,3 +51,7 @@ Run `php bin/console app:newsletter:deliver` periodically from Marketing. It pre
 ## Scheduler and delivery dashboard
 
 The marketing profile includes `marketing-newsletter-delivery`, a 30-second bounded polling loop using the existing Marketing image. Both feature flags are wired into Compose and default to zero. Notification worker shares its service environment, including the machine secret. Rebuild both images, apply prior migrations, and recreate both workers before sandbox testing. Admin newsletter plan rows now open aggregate delivery statistics; sent means SMTP accepted. Unknown handoffs are polled by UUID without repeating the PUT; a persistent 404 requires operator investigation. HTML templates and test emails are not implemented in this change.
+
+## Structured HTML designer (preview)
+
+Templates support up to 20 ordered heading, text, image, button and divider blocks. Server validates HTTPS links, escapes user text, renders a table-based responsive email, and snapshots blocks in new plans. Admin preview uses a sandboxed iframe; remote images may still load in the browser. Apply marketing migration before deploying. Plain-text body remains mandatory and is the only content actually delivered until MIME integration is implemented. No test emails are sent by this change. Existing templates remain compatible.

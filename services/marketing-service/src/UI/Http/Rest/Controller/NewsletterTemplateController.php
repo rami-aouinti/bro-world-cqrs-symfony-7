@@ -18,6 +18,8 @@ final readonly class NewsletterTemplateController {
  public function plan(string $id,Request $r):JsonResponse{return $this->respond(fn()=>$this->templates->plan($id,$r->toArray()));}
  #[Route('/marketing/admin/newsletter/plans/{id}/cancel',methods:['POST'])]
  public function cancel(string $id):JsonResponse{return $this->respond(function()use($id){$this->audience->cancel($id);return ['accepted'=>true];});}
+ #[Route('/marketing/admin/newsletter/preview',methods:['POST'])]
+ public function preview(Request $r):JsonResponse{return $this->respond(function()use($r){$data=\App\Marketing\Domain\NewsletterTemplate::validate($r->toArray());return ['html'=>\App\Marketing\Domain\NewsletterBlocks::render($data['blocks'],$data['locale']),'text'=>\App\Marketing\Domain\NewsletterBlocks::plain($data['blocks'])];});}
  private function respond(callable $fn):JsonResponse{
   $headers=['Cache-Control'=>'private, no-store'];
   try{return new JsonResponse($fn(),200,$headers);}

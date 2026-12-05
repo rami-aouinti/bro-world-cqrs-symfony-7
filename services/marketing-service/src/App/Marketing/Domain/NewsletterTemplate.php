@@ -11,7 +11,8 @@ final class NewsletterTemplate {
   }
   $out['locale']=$input['locale']??'en';
   if(!in_array($out['locale'],['en','de','fr','ar'],true))throw new \InvalidArgumentException('Invalid locale');
-  // Only plain text. The delivery layer owns the unsubscribe footer.
+  $out['blocks']=NewsletterBlocks::validate($input['blocks']??[]);
+  if($out['blocks']&&mb_strlen(NewsletterBlocks::plain($out['blocks']))>8000)throw new \InvalidArgumentException('Email blocks too long');
   return $out;
  }
  public static function schedule(mixed $value):string {
