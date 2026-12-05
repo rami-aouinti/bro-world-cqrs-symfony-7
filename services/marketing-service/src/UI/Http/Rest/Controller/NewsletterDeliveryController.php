@@ -5,7 +5,7 @@ use App\Marketing\Infrastructure\NewsletterDelivery;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request};
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-#[IsGranted('ROLE_PLATFORM_ADMIN')]
+// Exact route and method authorized in security.yaml.
 final readonly class NewsletterDeliveryController {
  public function __construct(private NewsletterDelivery $delivery){}
  #[Route('/marketing/admin/newsletter/delivery-check/{id}',methods:['POST'])]

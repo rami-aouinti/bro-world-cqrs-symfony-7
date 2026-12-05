@@ -13,6 +13,8 @@ final class TokenClaims
         'inventory.write' => 'ROLE_INVENTORY_WRITE',
         'users.profile' => 'ROLE_USER_PROFILE',
         'platform.admin' => 'ROLE_PLATFORM_ADMIN',
+        'newsletter.notify' => 'ROLE_NEWSLETTER_NOTIFY',
+        'newsletter.consent.check' => 'ROLE_NEWSLETTER_CONSENT_CHECK',
     ];
 
     public static function user(array $claims, string $issuer, string $audience, int $now): TokenUser

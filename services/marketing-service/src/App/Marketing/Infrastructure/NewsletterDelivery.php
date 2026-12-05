@@ -14,10 +14,10 @@ final readonly class NewsletterDelivery {
   $c=curl_init($url);$opts=[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>8,CURLOPT_FOLLOWLOCATION=>false];
   if($method!=='GET')$opts[CURLOPT_POSTFIELDS]=json_encode($body,JSON_THROW_ON_ERROR);
   curl_setopt_array($c,$opts);
-  try{$raw=curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);if(!is_string($raw)||$status<200||$status>=300)throw new \RuntimeException('Notification request failed');return json_decode($raw,true,32,JSON_THROW_ON_ERROR);}finally{curl_close($c);}
+  try{$raw=curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);if(!is_string($raw)||$status<200||$status>=300)throw new \RuntimeException('Notification request failed (HTTP '.$status.', curl '.curl_errno($c).')');return json_decode($raw,true,32,JSON_THROW_ON_ERROR);}finally{curl_close($c);}
  }
  private function token():string {
-  $c=curl_init('http://keycloak:8080/realms/bro-world/protocol/openid-connect/token');curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query(['grant_type'=>'client_credentials','client_id'=>'platform-cli','client_secret'=>getenv('PLATFORM_CLI_SECRET')]),CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>8]);
+  $c=curl_init('http://keycloak:8080/realms/bro-world/protocol/openid-connect/token');curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query(['grant_type'=>'client_credentials','client_id'=>(getenv('MARKETING_NEWSLETTER_CLIENT_SECRET')?'newsletter-marketing':'platform-cli'),'client_secret'=>(getenv('MARKETING_NEWSLETTER_CLIENT_SECRET')?:getenv('PLATFORM_CLI_SECRET'))]),CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>8]);
   try{$raw=curl_exec($c);$token=is_string($raw)?(json_decode($raw,true)['access_token']??null):null;}finally{curl_close($c);}
   if(!is_string($token))throw new \RuntimeException('Machine authentication unavailable');return $token;
  }

@@ -16,6 +16,13 @@ final class TokenClaimsTest extends TestCase
         self::assertSame(['ROLE_USER','ROLE_CATALOG_READ'],$user->getRoles());
         self::assertSame('user-1',$user->getUserIdentifier());
     }
+    public function testNewsletterRolesAreNotAdmin(): void
+    {
+        $claims=$this->claims();
+        $claims['realm_access']['roles']=['newsletter.notify','newsletter.consent.check'];
+        $user=TokenClaims::user($claims,'https://auth.example/realms/bro-world','bro-world-api',100);
+        self::assertSame(['ROLE_USER','ROLE_NEWSLETTER_NOTIFY','ROLE_NEWSLETTER_CONSENT_CHECK'],$user->getRoles());
+    }
     public function testWrongAudienceIsRejected(): void
     {
         $this->expectException(BadCredentialsException::class);
