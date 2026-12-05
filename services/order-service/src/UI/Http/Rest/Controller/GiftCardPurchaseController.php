@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\{CurrentUser,IsGranted};
 final readonly class GiftCardPurchaseController
 {
     private const HEADERS = ['Cache-Control'=>'private, no-store'];
-    public function __construct(private GiftCardPurchase $purchases, private DigitalPaymentOrchestrator $payments, private \App\Commerce\StripeGiftCardProvider $stripe) {}
+    public function __construct(private GiftCardPurchase $purchases, private DigitalPaymentOrchestrator $payments) {}
 
     #[Route('', methods:['GET'])]
     public function wallet(#[CurrentUser] TokenUser $user): JsonResponse
@@ -30,9 +30,8 @@ final readonly class GiftCardPurchaseController
     #[Route('/availability', methods:['GET'], priority:20)]
     public function availability(): JsonResponse
     {
-        $enabled=getenv('GIFT_CARD_PURCHASE_ENABLED')==='1' && $this->stripe->enabled()
-            && preg_match('/^[a-f0-9]{64}$/D',getenv('GIFT_CARD_CODE_KEY')?:'')===1;
-        return new JsonResponse(['enabled'=>$enabled],200,self::HEADERS);
+        $providers=$this->payments->providers();
+        return new JsonResponse(['enabled'=>$providers!==[],'providers'=>$providers],200,self::HEADERS);
     }
 
     #[Route('/{id}', methods:['PUT'])]
@@ -66,9 +65,14 @@ final readonly class GiftCardPurchaseController
     }
 
     #[Route('/{id}/payment/start', methods:['POST'])]
-    public function start(string $id, #[CurrentUser] TokenUser $user): JsonResponse
+    public function start(string $id, Request $request, #[CurrentUser] TokenUser $user): JsonResponse
     {
-        return $this->paymentResponse(fn()=>$this->payments->start($id,$this->owner($user)));
+        return $this->paymentResponse(function()use($id,$request,$user):array {
+            $body=$request->getContent()===''?[]:$request->toArray();
+            $provider=$body['provider']??null;
+            if($provider!==null&&!is_string($provider))throw new \InvalidArgumentException('Invalid provider');
+            return $this->payments->start($id,$this->owner($user),$provider);
+        });
     }
 
     #[Route('/{id}/payment/refresh', methods:['POST'])]
@@ -81,8 +85,8 @@ final readonly class GiftCardPurchaseController
     {
         try {
             return new JsonResponse($action(),200,self::HEADERS);
-        } catch (\InvalidArgumentException) {
-            return new JsonResponse(['error'=>'Invalid purchase ID'],400,self::HEADERS);
+        } catch (JsonException|\InvalidArgumentException) {
+            return new JsonResponse(['error'=>'Invalid purchase or provider'],400,self::HEADERS);
         } catch (\OutOfBoundsException) {
             return new JsonResponse(['error'=>'Purchase not found'],404,self::HEADERS);
         } catch (\DomainException) {
