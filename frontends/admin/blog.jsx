@@ -1,3 +1,4 @@
+import {CmsMediaLibrary} from './cms-media';
 import {normalizeLook} from '../shared/cms-look.js';
 import {Modal} from '../shared/components/Modal';
 import {Button} from '../shared/ui';
@@ -36,7 +37,7 @@ const studioTemplates = [
 ];
 function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
  const {t}=useLocale();
- const [device,setDevice]=useState('desktop'),[mode,setMode]=useState('edit'),[localError,setLocalError]=useState(''),[visual,setVisual]=useState(null),[visualForm,setVisualForm]=useState({});
+ const [device,setDevice]=useState('desktop'),[mode,setMode]=useState('edit'),[localError,setLocalError]=useState(''),[visual,setVisual]=useState(null),[visualForm,setVisualForm]=useState({}),[mediaOpen,setMediaOpen]=useState(false);
  const locked=busy||!!record?.archived;
  const update=(key,value)=>setForm(current=>({...current,[key]:value}));
  const html=decodeRich(form.description)??legacyHtml(form.description);
@@ -46,7 +47,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
    if(next.length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}
    setLocalError('');update('description',next);setMode('edit');
  }
- function openVisual(type){setVisual(type);setVisualForm({title:'',url:'',alt:'',gallery:'',label:'',href:'',ids:[],selected:'',points:[],x:50,y:50});setLocalError('')}
+ function openVisual(type){setMediaOpen(false);setVisual(type);setVisualForm({title:'',url:'',alt:'',gallery:'',label:'',href:'',ids:[],selected:'',points:[],x:50,y:50});setLocalError('')}
  function addVisual(){
    const f=visualForm,esc=escapeText;
    const image=(url,alt)=>'<img src="'+esc(url)+'" alt="'+esc(alt)+'">';
@@ -74,7 +75,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
      if(visual==='Hero'&&(f.href||f.label)){if(!safeContentUrl(f.href)||!f.label.trim()){setLocalError('Enter a valid link and label.');return}fragment+=link(f.href,f.label)}
    }
    if(encodeRich((form.description?html:'')+fragment).length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}
-   insert(fragment);setVisual(null);
+   insert(fragment);setVisual(null);setMediaOpen(false);
  }
  const visualField=(key,label,multi=false)=><label>{t(label)}{multi?<textarea rows={4} value={visualForm[key]||''} onChange={e=>setVisualForm(v=>({...v,[key]:e.target.value}))}/>:<input value={visualForm[key]||''} onChange={e=>setVisualForm(v=>({...v,[key]:e.target.value}))}/>}</label>;
  return <form className="bw-content-studio" onSubmit={onSave}>
@@ -86,6 +87,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
        <Button type="submit" className="bw-admin-action" disabled={!changed||locked} aria-label={t('Enregistrer le brouillon')} title={t('Enregistrer le brouillon')}><Save size={18}/></Button>
      </div>
    </header>
+   {mediaOpen&&<div className="bw-studio-media-picker"><div className="bw-studio-canvas-bar"><strong>{t('Media library')}</strong><Button variant="secondary" className="bw-admin-action" aria-label={t('Fermer')} title={t('Fermer')} onClick={()=>setMediaOpen(false)}><X size={16}/></Button></div><CmsMediaLibrary call={call} disabled={locked} onSelect={item=>{setVisualForm(v=>visual==='Gallery'?{...v,gallery:[v.gallery,item.url].filter(Boolean).join('\n'),alt:v.alt||item.alt_text}:{...v,url:item.url,alt:item.alt_text});if(visual!=='Gallery')setMediaOpen(false)}}/></div>}
    <div className="bw-studio-grid">
      <aside className="bw-studio-panel bw-studio-library">
        <h3>{t('Content blocks')}</h3><p>{t('Add a block to the end of your content.')}</p>
@@ -104,7 +106,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
      </section>
      <aside className="bw-studio-panel bw-studio-settings">
        <h3><Settings2 size={16}/> {t('Settings')}</h3>
-       <fieldset disabled={locked}>{visual&&<div className="bw-studio-visual-config"><div className="bw-studio-canvas-bar"><strong>{t(visual)}</strong><Button variant="secondary" className="bw-admin-action" title={t("Fermer")} aria-label={t("Fermer")} onClick={()=>setVisual(null)}><X size={16}/></Button></div>{["Product grid","Product carousel"].includes(visual)&&<><ProductPicker call={call} value={visualForm.selected} onChange={selected=>setVisualForm(v=>({...v,selected}))}/><Button variant="secondary" disabled={!visualForm.selected||visualForm.ids.length>=10||visualForm.ids.includes(visualForm.selected)} onClick={()=>setVisualForm(v=>({...v,ids:[...v.ids,v.selected],selected:""}))}>{t("Add product")}</Button><ol className="bw-studio-products">{visualForm.ids.map(id=><li key={id}><ProductReference call={call} id={id} link={false}/><Button variant="secondary" className="bw-admin-action" aria-label={t("Supprimer")} title={t("Supprimer")} onClick={()=>setVisualForm(v=>({...v,ids:v.ids.filter(x=>x!==id)}))}><X size={15}/></Button></li>)}</ol></>}{visual==="Shop the Look"&&<>
+       <fieldset disabled={locked}>{visual&&<div className="bw-studio-visual-config"><div className="bw-studio-canvas-bar"><strong>{t(visual)}</strong><Button variant="secondary" className="bw-admin-action" title={t("Fermer")} aria-label={t("Fermer")} onClick={()=>{setVisual(null);setMediaOpen(false)}}><X size={16}/></Button></div>{["Product grid","Product carousel"].includes(visual)&&<><ProductPicker call={call} value={visualForm.selected} onChange={selected=>setVisualForm(v=>({...v,selected}))}/><Button variant="secondary" disabled={!visualForm.selected||visualForm.ids.length>=10||visualForm.ids.includes(visualForm.selected)} onClick={()=>setVisualForm(v=>({...v,ids:[...v.ids,v.selected],selected:""}))}>{t("Add product")}</Button><ol className="bw-studio-products">{visualForm.ids.map(id=><li key={id}><ProductReference call={call} id={id} link={false}/><Button variant="secondary" className="bw-admin-action" aria-label={t("Supprimer")} title={t("Supprimer")} onClick={()=>setVisualForm(v=>({...v,ids:v.ids.filter(x=>x!==id)}))}><X size={15}/></Button></li>)}</ol></>}{["Image","Hero","Gallery","Shop the Look"].includes(visual)&&<Button variant="secondary" disabled={locked} onClick={()=>setMediaOpen(v=>!v)}><Images size={17}/> {t("Media library")}</Button>}{visual==="Shop the Look"&&<>
        {visualField("url","Image URL")}{visualField("alt","Texte alternatif")}
        <ProductPicker call={call} value={visualForm.selected} onChange={selected=>setVisualForm(v=>({...v,selected}))}/>
        {safeContentUrl(visualForm.url,true)&&<div className="bw-look-editor-image"><img src={visualForm.url} alt={visualForm.alt||''} referrerPolicy="no-referrer" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setVisualForm(v=>({...v,x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10}))}}/>{visualForm.points.map((p,i)=><span key={i} style={{left:p.x+'%',top:p.y+'%'}}>{i+1}</span>)}<span className="bw-look-cursor" style={{left:visualForm.x+'%',top:visualForm.y+'%'}}>+</span></div>}
