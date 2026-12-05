@@ -22,6 +22,22 @@ final class PimcoreProductReaderTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         PimcoreProductReader::validateCredentials(['configuration'=>'../bad','api_key'=>'secret']);
     }
+    public function testCustomSchema(): void
+    {
+        $credentials=['schema'=>'{"listing":"getArticleListing","sku":"articleNumber","stock":"quantity","images":"imageUrls"}'];
+        $query=PimcoreProductReader::query($credentials,2,25);
+        self::assertStringContainsString('getArticleListing(first: 25, after: 25',$query);
+        self::assertStringContainsString('sku: articleNumber',$query);
+        self::assertStringContainsString('images: imageUrls',$query);
+        $rows=PimcoreProductReader::normalize(['data'=>['getArticleListing'=>['edges'=>[['node'=>['id'=>42,'sku'=>'SKU42','name'=>'Article','stock'=>4,'images'=>['/a.jpg']]]]]]],25,'getArticleListing');
+        self::assertSame(4,$rows[0]['stock']);
+        self::assertSame(['/a.jpg'],$rows[0]['pimcore_metadata']['images']);
+    }
+    public function testSchemaRejectsGraphqlInjection(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        PimcoreProductReader::schema(['schema'=>'{"sku":"id } mutation {"}']);
+    }
     public function testEmptyPage(): void
     {
         self::assertSame([],PimcoreProductReader::normalize(['data'=>['getProductListing'=>['edges'=>[]]]],25));

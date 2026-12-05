@@ -14,6 +14,30 @@ final readonly class PimcoreProductReader
         }
     }
 
+    public static function schema(array $credentials): array
+    {
+        $raw=$credentials['schema']??'';
+        $schema=$raw===''?[]:json_decode($raw,true);
+        if(!is_array($schema)||array_is_list($schema)&&$schema!==[])throw new \InvalidArgumentException('Invalid Pimcore schema');
+        $defaults=['listing'=>'getProductListing','sku'=>'sku','name'=>'name'];
+        $allowed=[...array_keys($defaults),'stock','active','updatedAt','description','categories','images','attributes','variants'];
+        foreach($schema as $key=>$value){
+            if(!in_array($key,$allowed,true)||!is_string($value)||!preg_match('/^[A-Za-z][A-Za-z0-9_]{0,127}$/D',$value))throw new \InvalidArgumentException('Invalid Pimcore schema field');
+        }
+        return $schema+$defaults;
+    }
+
+    public static function query(array $credentials,int $page,int $limit): string
+    {
+        $schema=self::schema($credentials);
+        $fields=['id'];
+        foreach($schema as $alias=>$field){
+            if($alias==='listing')continue;
+            $fields[]=$alias.': '.$field;
+        }
+        return '{ '.$schema['listing'].'(first: '.$limit.', after: '.(($page-1)*$limit).', sortBy: "id", sortOrder: "ASC") { edges { node { '.implode(' ',$fields).' } } } }';
+    }
+
     public function products(string $endpoint, array $credentials, int $page, int $limit): array
     {
         self::validateCredentials($credentials);
@@ -21,21 +45,21 @@ final readonly class PimcoreProductReader
             throw new \InvalidArgumentException('Invalid page');
         }
         $path = '/pimcore-graphql-webservices/'.$credentials['configuration'].'?apikey='.rawurlencode($credentials['api_key']);
-        $query = '{ getProductListing(first: '.$limit.', after: '.(($page-1)*$limit).', sortBy: "id", sortOrder: "ASC") { edges { node { id sku name } } } }';
-        return self::normalize($this->http->request($endpoint, $path, ['query'=>$query]), $limit);
+        $query = self::query($credentials,$page,$limit);
+        return self::normalize($this->http->request($endpoint, $path, ['query'=>$query]), $limit,self::schema($credentials)['listing']);
     }
 
-    public static function normalize(array $response, int $limit): array
+    public static function normalize(array $response, int $limit,string $listing='getProductListing'): array
     {
         if (!empty($response['errors'])) throw new \RuntimeException('Pimcore GraphQL query failed');
-        $rows = $response['data']['getProductListing']['edges'] ?? null;
+        $rows = $response['data'][$listing]['edges'] ?? null;
         if (!is_array($rows) || !array_is_list($rows) || count($rows)>$limit) throw new \RuntimeException('Invalid Pimcore collection');
         return array_map(static function (mixed $edge): array {
             $node = is_array($edge) ? ($edge['node'] ?? null) : null;
             if (!is_array($node)) return [];
             $id = $node['id'] ?? null;
             if ((!is_int($id) && !is_string($id)) || !preg_match('/^[1-9][0-9]*$/D', (string)$id)) return [];
-            return ['id'=>AdditionalProductReaders::externalId('pimcore',(string)$id), 'productNumber'=>$node['sku']??null, 'name'=>$node['name']??null];
+            return ['id'=>AdditionalProductReaders::externalId('pimcore',(string)$id), 'productNumber'=>$node['sku']??null, 'name'=>$node['name']??null,'stock'=>$node['stock']??null,'active'=>$node['active']??null,'updatedAt'=>$node['updatedAt']??null,'pimcore_metadata'=>array_intersect_key($node,array_flip(['description','categories','images','attributes','variants']))];
         }, $rows);
     }
 }

@@ -23,7 +23,14 @@ final readonly class ConnectionManager
         foreach ($keys as $key) {
             if (!is_string($credentials[$key]??null)||$credentials[$key]===''||strlen($credentials[$key])>4096) throw new \InvalidArgumentException('Missing or invalid connector credentials');
         }
-        if($type==='pimcore')\App\Integration\Infrastructure\Connector\PimcoreProductReader::validateCredentials($credentials);
+        if($type==='pimcore'){
+            \App\Integration\Infrastructure\Connector\PimcoreProductReader::validateCredentials($credentials);
+            if(isset($credentials['schema'])){
+                if(!is_string($credentials['schema'])||strlen($credentials['schema'])>4096)throw new \InvalidArgumentException('Invalid Pimcore schema');
+                \App\Integration\Infrastructure\Connector\PimcoreProductReader::schema($credentials);
+                $keys[]='schema';
+            }
+        }
         if($type==='odoo'&&!preg_match('/^[A-Za-z0-9_.-]{1,128}$/D',$credentials['database']))throw new \InvalidArgumentException('Invalid database name');
         $id=Uuid::uuid4()->toString();
         $row=['id'=>$id,'connector'=>$type,'name'=>trim($name),'endpoint'=>$this->policy->normalize($endpoint),'enabled'=>0,'created_at'=>gmdate('Y-m-d H:i:s')];
@@ -56,6 +63,7 @@ final readonly class ConnectionManager
         if($type==='pimcore'){
             $old=$this->vault->decrypt($row['credentials_ciphertext'],$aad);
             $next['configuration']=$old['configuration'];
+            if(isset($old['schema']))$next['schema']=$old['schema'];
         }
         if($type==='odoo'){
             $old=$this->vault->decrypt($row['credentials_ciphertext'],$aad);
