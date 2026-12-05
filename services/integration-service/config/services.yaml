@@ -82,3 +82,7 @@ services:
     App\Integration\Application\StockSyncResultConsumer: ~
     UI\Http\Rest\Controller\StockSyncController:
         tags: ['controller.service_arguments']
+
+    App\Integration\Infrastructure\Connector\PimcoreAssetReader: ~
+    UI\Http\Rest\Controller\PimcoreAssetController:
+        tags: ['controller.service_arguments']
