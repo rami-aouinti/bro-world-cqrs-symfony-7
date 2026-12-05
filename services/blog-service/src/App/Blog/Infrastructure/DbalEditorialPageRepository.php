@@ -46,6 +46,7 @@ final readonly class DbalEditorialPageRepository implements EditorialPageReposit
             'version' => $event->version,
             'updated_at' => $event->recordedAt,
         ];
+        $projection['seo_noindex'] = (int) $projection['seo_noindex'];
         if ($create) {
             $this->db->insert('blog_pages', ['id' => $id] + $projection);
         } else {

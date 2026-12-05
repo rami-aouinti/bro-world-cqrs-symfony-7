@@ -155,7 +155,7 @@ export function BlogAdmin({call}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const changed = !!form && (!record || Object.keys(empty).some(key => form[key] !== record[key]));
+  const changed = !!form && (!record || Object.keys(empty).some(key => form[key] !== (record[key] ?? empty[key])));
 
   useEffect(() => {
     let active = true;
@@ -288,7 +288,7 @@ export function BlogAdmin({call}) {
       <DataTable tableId="admin-blog" selectable exportPage caption="Pages" rows={results?.items||[]} rowKey={x=>x.id} loading={!results} onRefresh={()=>{setError('');setRevision(v=>v+1)}} page={page} total={results?.total||0} pageSize={results?.limit||50} onPageChange={setPage} columns={[
         {key:'title',title:'Titre',hideable:false,exportValue:x=>x.title,render:x=><><strong>{x.title}</strong><br/><small>/pages/{x.slug}</small></>},
         {key:'category',title:'Catégorie',exportValue:x=>t(categories[x.category]),render:x=>t(categories[x.category])},
-        {key:'status',title:'Statut',exportValue:x=>t(x.archived?'Archivée':x.published?'En ligne':'Brouillon'),render:x=>t(x.archived?'Archivée':x.published?(x.has_draft?'En ligne · brouillon modifié':'En ligne'):'Brouillon')},
+        {key:'status',title:'Statut',exportValue:x=>t(eventLabels[x.editorial_state]||'Draft'),render:x=><span className={'bw-editorial-status bw-editorial-'+x.editorial_state}>{t(eventLabels[x.editorial_state]||'Draft')}</span>},
         {key:'actions',title:'Action',hideable:false,render:x=><Button variant="secondary" className="bw-admin-action" title={t('Ouvrir')} aria-label={t('Ouvrir')} disabled={busy} onClick={()=>{if(!record||record.id!==x.id||record.version!==x.version)open(x)}}><Pencil size={17} aria-hidden="true"/></Button>}
       ]}/>
     </section>

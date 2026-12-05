@@ -37,9 +37,14 @@ final readonly class PublicationSchedule
             if ((int)$page['version'] !== $version || $page['archived']) {
                 throw new \DomainException('Page changed or archived.');
             }
-            $type = $this->db->fetchOne('SELECT type FROM blog_page_events WHERE page_id=? AND version=?', [$id,$version]);
+            $event = $this->db->fetchAssociative('SELECT type,snapshot FROM blog_page_events WHERE page_id=? AND version=?', [$id,$version]);
+            $type = $event['type'] ?? null;
             if (!in_array($type, ['draft_saved','draft_restored','review_approved','unpublished'], true)) {
                 throw new \DomainException('Save a publishable draft or approve the review first.');
+            }
+            $snapshot = json_decode($event['snapshot'], true, flags: JSON_THROW_ON_ERROR);
+            if (trim($snapshot['description'] ?? '') === '') {
+                throw new \InvalidArgumentException('Add content before scheduling.');
             }
             $this->db->executeStatement("INSERT INTO cms_publication_schedule(page_id,version,publish_at,actor,status) VALUES(?,?,?,?,'pending') ON DUPLICATE KEY UPDATE version=VALUES(version),publish_at=VALUES(publish_at),actor=VALUES(actor),status='pending'", [$id,$version,$utc,$actor]);
             return $this->get($id);
