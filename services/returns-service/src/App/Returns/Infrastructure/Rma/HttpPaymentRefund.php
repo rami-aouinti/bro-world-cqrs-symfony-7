@@ -12,11 +12,30 @@ final class HttpPaymentRefund implements PaymentRefundGateway
 {
     public function refund(string $orderId, string $operationId, int $cents, string $authorization): int
     {
-        if (!Uuid::isValid($orderId) || !preg_match('/^Bearer [^\s]+$/iD', $authorization)) {
+        if (!Uuid::isValid($orderId) || !Uuid::isValid($operationId) || $cents < 1 || !preg_match('/^Bearer [^\s]+$/iD', $authorization)) {
             throw new \InvalidArgumentException('Invalid refund request.');
         }
 
-        $curl = curl_init('http://payment-service:8080/api/payments/admin/'.$orderId.'/refund');
+        $orderId=strtolower($orderId);
+        $secret=getenv('GIFT_CARD_RETURNS_INTERNAL_SECRET')?:'';
+        // Never fall back to the fake payment service when tender classification fails.
+        if(strlen($secret)<32)throw new OrderUnavailable('Refund routing not configured.');
+        $base='http://order-service:8080/api/orders/admin/'.$orderId.'/tender';
+        $lookup=curl_init($base);
+        if($lookup===false)throw new OrderUnavailable('Order tender unavailable.');
+        curl_setopt_array($lookup,[
+            CURLOPT_HTTPHEADER=>['Authorization: '.$authorization,'X-Gift-Returns-Secret: '.$secret,'Accept: application/json'],
+            CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT_MS=>1000,CURLOPT_TIMEOUT_MS=>5000,CURLOPT_FOLLOWLOCATION=>false,
+        ]);
+        $raw=curl_exec($lookup);$lookupStatus=curl_getinfo($lookup,CURLINFO_RESPONSE_CODE);curl_close($lookup);
+        $tender=is_string($raw)?json_decode($raw,true):null;
+        if($lookupStatus!==200||($tender['order_id']??null)!==$orderId)throw new OrderUnavailable('Order tender unavailable.');
+        $url=match($tender['kind']??null){
+            'legacy'=>'http://payment-service:8080/api/payments/admin/'.$orderId.'/refund',
+            'gift_card'=>$base.'/refund',
+            default=>throw new \DomainException('Unsupported refund tender; manual review required.'),
+        };
+        $curl = curl_init($url);
         if ($curl === false) {
             throw new OrderUnavailable('Payment unavailable.');
         }
@@ -26,6 +45,7 @@ final class HttpPaymentRefund implements PaymentRefundGateway
             CURLOPT_POSTFIELDS => json_encode(['cents' => $cents], JSON_THROW_ON_ERROR),
             CURLOPT_HTTPHEADER => [
                 'Authorization: '.$authorization,
+                ...(($tender['kind']??null)==='gift_card'?['X-Gift-Returns-Secret: '.$secret]:[]),
                 'Idempotency-Key: '.$operationId,
                 'Content-Type: application/json',
                 'Accept: application/json',
