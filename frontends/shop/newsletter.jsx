@@ -1,9 +1,11 @@
-import React,{useState,useRef} from 'react';
+import React,{useEffect,useState,useRef} from 'react';
 import {useLocale} from '../shared/locale';
 import {api} from '../shared/api';
 export function NewsletterSignup(){
- const {t,locale}=useLocale(),[email,setEmail]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[state,setState]=useState(''),lock=useRef(false);
- async function submit(e){e.preventDefault();if(lock.current||!consent)return;lock.current=true;setBusy(true);setState('');try{await api('/api/marketing/public/newsletter/subscribe',{method:'POST',body:{email,locale,consent:true,consent_version:'newsletter-v1'}});setState('accepted');setEmail('');setConsent(false)}catch{setState('error')}finally{lock.current=false;setBusy(false)}}
- // Until confirmation email delivery exists, never advertise a working newsletter.
- return <section className="bw-newsletter"><h3>{t('Newsletter')}</h3><p>{t('Newsletter registration is currently in preparation.')}</p></section>;
+ const {t,locale}=useLocale(),[enabled,setEnabled]=useState(false),[email,setEmail]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[state,setState]=useState(''),[action,setAction]=useState(null),lock=useRef(false);
+ useEffect(()=>{let alive=true;api('/api/marketing/public/newsletter/status').then(d=>{if(alive)setEnabled(d.enabled===true)}).catch(()=>{});const match=location.hash.match(/^#newsletter-(confirm|unsubscribe)=([a-f0-9.-]+)$/);if(match){setAction({purpose:match[1],token:match[2]});history.replaceState(history.state,'',location.pathname+location.search)}return()=>{alive=false}},[]);
+ async function submit(e){e.preventDefault();if(lock.current||!consent)return;lock.current=true;setBusy(true);setState('');try{await api('/api/marketing/public/newsletter/subscribe',{method:'POST',body:{email,locale,consent:true,consent_version:'newsletter-v1'}});setState('Check your email if eligible for confirmation.');setEmail('');setConsent(false)}catch{setState('Newsletter request unavailable.')}finally{lock.current=false;setBusy(false)}}
+ async function apply(){if(lock.current)return;lock.current=true;setBusy(true);try{await api('/api/marketing/public/newsletter/'+action.purpose,{method:'POST',body:{token:action.token}});setState(action.purpose==='confirm'?'Subscription confirmed.':'Unsubscribed.');setAction(null)}catch{setState('Invalid or expired newsletter link.')}finally{lock.current=false;setBusy(false)}}
+ if(!enabled&&!action&&!state)return null;
+ return <section className="bw-newsletter"><h3>{t('Newsletter')}</h3>{action?<div role="dialog" aria-label={t('Newsletter')}><p>{t(action.purpose==='confirm'?'Confirm your newsletter subscription':'Confirm unsubscribe')}</p><button type="button" disabled={busy} onClick={apply}>{t('Confirm')}</button></div>:enabled&&<form onSubmit={submit}><label>{t('Email')}<input type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label><label><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/>{t('I agree to receive marketing emails. I can unsubscribe at any time.')}</label><button disabled={busy||!consent}>{t('Subscribe')}</button></form>}{state&&<p role="status">{t(state)}</p>}</section>;
 }
