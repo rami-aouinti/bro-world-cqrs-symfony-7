@@ -15,23 +15,39 @@ import {RadioCardGroup} from '../shared/components/RadioCardGroup';
 import './order-payment.css';
 const CartContext=createContext(null);
 const CART='bro-world-cart-v1';
-const readCart=()=>{try{const v=JSON.parse(localStorage.getItem(CART)||'[]');return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&Number.isInteger(x.quantity)&&x.quantity>0&&x.quantity<=99&&['EUR','USD','GBP'].includes(x.currency)).slice(0,10):[]}catch{return []}};
+const readCart=(key=CART)=>{try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&Number.isInteger(x.quantity)&&x.quantity>0&&x.quantity<=99&&['EUR','USD','GBP'].includes(x.currency)).slice(0,10):[]}catch{return []}};
+const accountCartKey=account=>CART+':account:'+encodeURIComponent(account);
+const cartSignature=items=>JSON.stringify(items.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id)));
+const readDirty=account=>{try{return localStorage.getItem(accountCartKey(account)+':dirty')==='1'}catch{return false}};
+const saveAccountCart=(account,items,dirty)=>{try{localStorage.setItem(accountCartKey(account),JSON.stringify(items));localStorage.setItem(accountCartKey(account)+':dirty',dirty?'1':'0')}catch{}};
 export function CommerceProvider({children}){
  const [cart,setCart]=useState(readCart);
  const auth=useShopAuth();
  const [sync,setSync]=useState({phase:'loading',account:null}),[revision,setRevision]=useState(0);
- const syncState=useRef(null);
- const retry=()=>setRevision(v=>v+1);
+ const syncState=useRef(null),latestCart=useRef(cart);latestCart.current=cart;
+ const reloadRequested=useRef(false);
+ const retry=()=>{if(auth.account&&readDirty(auth.account)&&!window.confirm('Reload the server cart and discard unsynchronized local changes?'))return;reloadRequested.current=true;setRevision(v=>v+1)};
+ useEffect(()=>{if(auth.ready&&auth.account&&sync.account===auth.account&&['ready','error','conflict'].includes(sync.phase)){
+  const state=syncState.current;
+  saveAccountCart(auth.account,cart,sync.phase!=='ready'||!state||state.baseline!==cartSignature(cart));
+ }},[cart,auth.ready,auth.account,sync.phase,sync.account]);
  useEffect(()=>{if(auth.ready&&!auth.account&&sync.phase==='guest')try{localStorage.setItem(CART,JSON.stringify(cart))}catch{}},[cart,auth.ready,auth.account,sync.phase]);
  useEffect(()=>{
   syncState.current=null;
   if(!auth.ready)return;
   if(!auth.account){setCart(readCart());setSync({phase:'guest',account:null});return}
   let alive=true;const c=new AbortController(),account=auth.account;
-  setSync({phase:'loading',account});setCart([]);
+  const cached=readCart(accountCartKey(account)),dirty=readDirty(account),force=reloadRequested.current;reloadRequested.current=false;
+  setSync({phase:'loading',account});setCart(cached);
   (async()=>{
    try{
     const row=await callForAccount(account,'/api/cart/me',{signal:c.signal});
+    if(dirty&&!force){
+     if(!alive)return;
+     // Keep the unsynchronized account cart; never overwrite a remote version automatically.
+     setSync({phase:'conflict',account,message:'Unsynchronized local cart'});
+     return;
+    }
     const products=await Promise.all(row.items.map(async item=>{
      const product=await api('/api/catalog/public/products/'+encodeURIComponent(item.id),{signal:c.signal});
      if(!product||product.id!==item.id||!['EUR','USD','GBP'].includes(product.currency)||!Number.isFinite(Number(product.cents)))throw new Error('Cart product unavailable');
@@ -40,7 +56,7 @@ export function CommerceProvider({children}){
     if(!alive)return;
     const baseline=JSON.stringify(row.items.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id)));
     syncState.current={account,version:row.version,baseline,pending:Promise.resolve(),blocked:false};
-    setCart(products);setSync({phase:'ready',account});
+    saveAccountCart(account,products,false);setCart(products);setSync({phase:'ready',account});
    }catch(e){if(alive)setSync({phase:'error',account,message:e.message})}
   })();
   return()=>{alive=false;c.abort();syncState.current=null};
@@ -50,12 +66,12 @@ export function CommerceProvider({children}){
   const items=cart.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id)),key=JSON.stringify(items);
   const timer=setTimeout(()=>{state.pending=state.pending.then(async()=>{
    if(syncState.current!==state||state.blocked||state.baseline===key)return;
-   try{const row=await callForAccount(state.account,'/api/cart/me',{method:'PUT',body:{items,version:state.version}});if(syncState.current===state){state.version=row.version;state.baseline=key}}
+   try{const row=await callForAccount(state.account,'/api/cart/me',{method:'PUT',body:{items,version:state.version}});if(syncState.current===state){state.version=row.version;state.baseline=key;if(cartSignature(latestCart.current)===key)saveAccountCart(state.account,latestCart.current,false)}}
    catch(e){if(syncState.current===state){state.blocked=true;setSync({phase:e.status===409?'conflict':'error',account:state.account,message:e.message})}}
   })},350);
   return()=>clearTimeout(timer);
  },[cart,auth.account,sync.phase]);
- const editable=auth.ready&&sync.account===auth.account&&['guest','ready'].includes(sync.phase);
+ const editable=auth.ready&&sync.account===auth.account&&['guest','ready','error','conflict'].includes(sync.phase);
  const add=(p,count=1)=>{if(!editable)return;setCart(old=>{
   if(!Number.isInteger(count)||count<1||count>99||old.some(x=>x.currency!==p.currency))return old;
   const exists=old.find(x=>x.id===p.id);
@@ -70,7 +86,7 @@ export function CommerceProvider({children}){
 }
 export function CartLink(){const {t}=useLocale();const {cart}=useContext(CartContext);const count=cart.reduce((n,x)=>n+x.quantity,0);return <Link className="store-icon cart-icon" to="/cart" aria-label={t('Panier')+' ('+t('cart.items',{count})+')'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg>{count>0&&<span className="cart-count">{count}</span>}</Link>}
 export function AddToCart({product}){
- const {t}=useLocale(),{cart,add,editable}=useContext(CartContext);
+ const {t}=useLocale(),{cart,add,editable,sync}=useContext(CartContext);
  const [requested,setRequested]=useState(1);
  const exists=cart.find(x=>x.id===product.id);
  const incompatible=cart.some(x=>x.currency!==product.currency);
@@ -93,6 +109,7 @@ export function AddToCart({product}){
    {cart.length>0&&<Link className="btn secondary product-cart-link" to="/cart"><ShoppingBag size={17} aria-hidden="true"/><T>{"Voir mon panier →"}</T></Link>}
   </div>
   <div className="product-cart-meta" aria-live="polite">
+   {['error','conflict'].includes(sync.phase)&&<small role="status">{t("Cart saved locally. Server synchronization unavailable.")}</small>}
    {incompatible?<small>{t('Une seule devise par commande.')}</small>:full?<small>{t('Limite du panier atteinte.')}</small>:<span>{t('Total')} <strong>{money({...product,cents:Number(product.cents)*count})}</strong></span>}
    {exists&&<small>{t('Panier')} · {t('cart.items',{count:exists.quantity})}</small>}
   </div>
@@ -116,8 +133,9 @@ function CartThumbnail({item}){
 }
 export function Cart(){
  const {t}=useLocale();const {cart,quantity,remove,editable,sync,retry}=useContext(CartContext);const auth=useShopAuth();const quote=useCartQuote(cart,'',auth.ready&&auth.authenticated);
- if(!editable)return <section className="customer-page customer-cart"><div className="card"><p role="status">{t(sync.phase==='conflict'?'Cart changed on another device. Reload the server cart.':sync.phase==='error'?'Cart synchronization unavailable. Reload the server cart.':'Loading cart…')}</p>{['conflict','error'].includes(sync.phase)&&<button type="button" onClick={retry}>{t('Reload server cart')}</button>}</div></section>;
+ if(!editable)return <section className="customer-page customer-cart"><div className="card"><p role="status">{t("Loading cart…")}</p></div></section>;
  return <section className="customer-page customer-cart" aria-label={t("Mon panier")}>
+ {["error","conflict"].includes(sync.phase)&&<div className="card" role="status"><p>{t("Cart saved locally. Server synchronization unavailable.")}</p><small>{sync.message}</small><button type="button" className="secondary" onClick={retry}>{t("Reload server cart")}</button></div>}
  {!cart.length?<div className="card customer-empty"><ShoppingBag aria-hidden="true"/><h2><T>{"Votre panier est vide."}</T></h2><Link className="btn" to="/catalog"><T>{"Découvrir le catalogue"}</T></Link></div>:<div className="commerce-layout customer-cart-layout"><section className="customer-cart-list" aria-label={t("Panier")}>{cart.map(x=><article className="card customer-cart-item" key={x.id}><Link to={'/products/'+x.id} aria-label={x.name}><CartThumbnail key={x.thumbnail} item={x}/></Link><div className="customer-cart-info"><Link to={'/products/'+x.id}><h2>{x.name}</h2></Link><p className="muted">{money(x)} / {t('unité')}</p><div className="customer-cart-actions"><div className="customer-quantity"><button type="button" className="secondary" disabled={x.quantity<=1} aria-label={t("Quantité")+' −'} onClick={()=>quantity(x.id,x.quantity-1)}><Minus size={16}/></button><input type="number" aria-label={t("Quantité")+' — '+x.name} min="1" max="99" step="1" value={x.quantity} onChange={e=>quantity(x.id,Math.trunc(Number(e.target.value)))}/><button type="button" className="secondary" disabled={x.quantity>=99} aria-label={t("Quantité")+' +'} onClick={()=>quantity(x.id,x.quantity+1)}><Plus size={16}/></button></div><button type="button" className="secondary customer-remove" onClick={()=>remove(x.id)}><Trash2 size={16}/><T>{"Supprimer"}</T></button></div></div><strong className="customer-cart-price">{money({...x,cents:Number(x.cents)*x.quantity})}</strong></article>)}</section><aside className="customer-cart-summary"><QuotedSummary items={cart} quote={quote}/><CartCampaigns/><Link className="btn checkout-btn" to="/checkout"><T>{"Passer à la caisse →"}</T></Link><p className="muted"><T>{"Prix définitifs vérifiés par le serveur avant paiement."}</T></p></aside></div>}
  </section>
 }
