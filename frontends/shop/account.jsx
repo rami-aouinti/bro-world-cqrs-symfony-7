@@ -1,7 +1,8 @@
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
-import {UserRound,MapPin,CreditCard,ReceiptText,Heart,Gift} from 'lucide-react';
+import {UserRound,MapPin,CreditCard,ReceiptText,Heart,Gift,Camera,Upload,Trash2} from 'lucide-react';
 import {T,useLocale} from '../shared/locale';
-import {useEffect, useState} from 'react';
+import {useEffect, useState,useRef} from 'react';
+import './account-experience.css';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Authenticated, call, useAccountEntries} from './commerce';
 import {AccountInvoices} from './account-invoices';
@@ -29,6 +30,7 @@ function ProfileDetails() {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const avatarInput=useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -87,9 +89,8 @@ function ProfileDetails() {
     {!details ? (!error && <StoreSkeleton kind="fields"/>) : <form onSubmit={save}>
       <fieldset disabled={busy || reading} className="account-form-fields">
         <div className="account-avatar-controls">
-        {details.avatar && <img className="account-avatar" src={details.avatar} width="96" height="96" alt={t("Photo de profil")}/>}
-        <label><T>{"Photo de profil"}</T><input type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar}/></label>
-        {details.avatar && <button type="button" className="secondary" onClick={() => setDetails({...details, avatar: null})}><T>{"Retirer la photo"}</T></button>}
+        <div className="bw-avatar-frame">{details.avatar?<img className="account-avatar" src={details.avatar} width="104" height="104" alt={t("Photo de profil")}/>:<span className="bw-avatar-placeholder">{displayName.trim()?displayName.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase():<UserRound size={42}/>}</span>}<button type="button" className="bw-avatar-camera" aria-label={t('profile.changePhoto')} onClick={()=>avatarInput.current?.click()}><Camera size={19}/></button></div>
+        <div className="bw-avatar-copy"><h3>{t('Photo de profil')}</h3><p>{t('profile.photoHint')}</p><div className="bw-avatar-actions"><input ref={avatarInput} className="bw-avatar-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label={t('Photo de profil')} onChange={changeAvatar}/><button type="button" className="secondary" onClick={()=>avatarInput.current?.click()}><Upload size={16}/>{t(reading?'Traitement...':'profile.changePhoto')}</button>{details.avatar&&<button type="button" className="secondary bw-avatar-remove" onClick={()=>{setSaved(false);setDetails(current=>({...current,avatar:null}))}}><Trash2 size={16}/>{t('Retirer la photo')}</button>}</div></div>
         </div>
         <label><T>{"Nom affiché"}</T><input required maxLength={160} value={displayName} onChange={e => setDisplayName(e.target.value)}/></label>
         <label><T>{"E-mail"}</T><input type="email" autoComplete="email" readOnly value={details.email || ''}/></label>
