@@ -12,6 +12,9 @@ security:
     access_control:
         - path: '^/health/'
           roles: PUBLIC_ACCESS
+        - path: '^/api/cart/me/recovery-consent$'
+          roles: ROLE_USER
+          methods: [GET, PUT]
         - path: '^/api/cart/me$'
           roles: ROLE_USER
           methods: [GET, PUT]

@@ -32,3 +32,8 @@ services:
     App\Cart\Infrastructure\CustomerPurchaseConsumer: ~
 
     App\Cart\Infrastructure\CustomerSegments: ~
+
+    App\Cart\Infrastructure\CartRecovery: ~
+    UI\Cli\Command\CartRecoveryCommand: ~
+    UI\Http\Rest\Controller\CartRecoveryController:
+        tags: ['controller.service_arguments']

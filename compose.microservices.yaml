@@ -576,6 +576,10 @@ services:
       <<: *build
       args: {SERVICE: cart}
     environment: &cart-env
+      CART_RECOVERY_ENABLED: ${CART_RECOVERY_ENABLED:-0}
+      CART_RECOVERY_DELAY_MINUTES: ${CART_RECOVERY_DELAY_MINUTES:-1440}
+      CART_RECOVERY_ORIGIN: ${SHOP_PUBLIC_ORIGIN:-}
+      PLATFORM_CLI_SECRET: ${PLATFORM_CLI_SECRET:?set secret}
       SERVICE_NAME: cart-service
       APP_ENV: prod
       APP_DEBUG: "0"
@@ -618,6 +622,15 @@ services:
     depends_on:
       mysql-cart: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  cart-recovery-worker:
+    image: bro-world/cart-service:local
+    profiles: [cart-recovery]
+    environment: *cart-env
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["while true; do php bin/console app:cart:recover --no-interaction || echo 'Cart recovery cycle failed' >&2; sleep 60; done"]
+    depends_on:
+      cart-service: {condition: service_healthy}
     restart: unless-stopped
   cart-migrate:
     image: bro-world/cart-service:local
@@ -955,6 +968,7 @@ services:
       <<: *build
       args: {SERVICE: notification}
     environment: &notification-env
+      NOTIFICATION_CART_RECOVERY_ENABLED: ${NOTIFICATION_CART_RECOVERY_ENABLED:-0}
       NOTIFICATION_NEWSLETTER_CLIENT_SECRET: ${NOTIFICATION_NEWSLETTER_CLIENT_SECRET:-}
       NOTIFICATION_NEWSLETTER_DELIVERY_ENABLED: ${NOTIFICATION_NEWSLETTER_DELIVERY_ENABLED:-0}
       PLATFORM_CLI_SECRET: ${PLATFORM_CLI_SECRET:?set secret}
