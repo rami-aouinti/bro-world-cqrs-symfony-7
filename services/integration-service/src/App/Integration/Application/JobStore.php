@@ -18,6 +18,7 @@ final readonly class JobStore
                 if ($old['operation']!==$operation) throw new \DomainException('Idempotency key conflict');
                 return $this->get($old['id']);
             }
+            if(in_array($operation,['products.stage','products.delta'],true)&&$db->fetchOne("SELECT id FROM integration_jobs WHERE connection_id=? AND operation IN ('products.stage','products.delta') AND status IN ('queued','running') LIMIT 1",[$connection]))throw new \DomainException('Synchronization already active');
             $window=null;
             if($operation==='products.delta'){
                 if(!$db->fetchOne('SELECT id FROM integration_connections WHERE id=? AND enabled=1 AND connector=\'shopware\'',[$connection]))throw new \InvalidArgumentException('Enable connection before delta sync');
