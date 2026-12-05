@@ -19,3 +19,7 @@
 .bw-gift-payment-actions,.bw-gift-payment-summary>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .bw-gift-payment-summary{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
 .bw-gift-payment-summary>div:last-of-type{font-weight:700}
+
+.bw-gift-wallet{margin-top:48px}.bw-gift-wallet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px}
+.bw-gift-wallet-card{display:grid;gap:12px;padding:24px;text-decoration:none;color:inherit;min-width:0}.bw-gift-wallet-card strong{font-size:26px}.bw-gift-wallet-card svg{color:#b5985d}.bw-gift-wallet-card:hover{border-color:#b5985d}
+.bw-gift-qr{background:#fff;justify-self:center;padding:12px;border-radius:12px;max-width:100%}.bw-gift-qr svg{display:block;max-width:100%;height:auto}
