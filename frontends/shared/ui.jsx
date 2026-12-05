@@ -1,5 +1,6 @@
 import {useLocale} from './locale';
 import React from 'react';
+import {normalizeStatus,statusTone} from './status-model.js';
 
 const statusLabels = {
   draft: 'Brouillon',
@@ -36,8 +37,8 @@ export function PageHeader({eyebrow,title,description,actions}) {
 
 export function StatusBadge({status,label}) {
  const {t}=useLocale();
-  const value=String(status||'unknown').toLowerCase();
-  return <span className={`ui-status ui-status--${value.replace(/[^a-z0-9_-]/g,'')}`}><span className="ui-status__dot" aria-hidden="true"/>{t(label||statusLabels[value]||status||'Unknown')}</span>;
+  const value=normalizeStatus(status);
+  return <span className={`ui-status ui-status--${value}`} data-tone={statusTone(value)}><span className="ui-status__dot" aria-hidden="true"/>{t(label||statusLabels[value]||status||'Unknown')}</span>;
 }
 
 export function LoadingState({label='Chargement…'}) {
