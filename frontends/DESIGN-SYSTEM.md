@@ -44,3 +44,7 @@ Product detail enables a mobile sticky purchase action when the primary purchase
 ## Lot 8 — gallery and comparison
 
 Product gallery uses shared DialogSurface, explicit zoom controls, touch swipe with vertical-scroll rejection, RTL-aware arrows and keyboard navigation. Comparison highlights known differing values and offers a differences-only filter; missing data is not treated as a difference. Unit tests cover pure helpers. Native scroll-snap carousel is unchanged in this lot; browser verification remains required.
+
+## Lot 9 — Embla and recommendation hydration
+
+Embla Carousel React 8.6.0 powers the shared product carousel, including homepage, co-purchases, similar products and recently viewed detail sections. Native buttons retain side placement; no autoplay. Batch hydration preserves recommendation order and removes invalid/duplicate IDs. Purchase-based and catalog-similar recommendations are distinct sections; missing records are skipped. The npm lock metadata was updated without running npm in this environment; verify npm ci and regenerate lock metadata if needed. Browser drag, focus, RTL and reduced-motion checks remain required.
