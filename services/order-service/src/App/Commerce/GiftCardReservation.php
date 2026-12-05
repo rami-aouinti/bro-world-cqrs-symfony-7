@@ -10,6 +10,21 @@ final readonly class GiftCardReservation
 {
     public function __construct(private Connection $db) {}
 
+    /** Read-only estimate. A quote never holds funds. */
+    public function preview(string $code,int $requested,string $currency): int
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/D',$code) || $requested<1 || $currency!=='EUR') {
+            throw new \InvalidArgumentException('Gift card unavailable');
+        }
+        $card=$this->db->fetchAssociative('SELECT balance_cents,status,currency,expires_at FROM gift_cards WHERE code_hash=?',[hash('sha256',$code)]);
+        if (!$card || $card['status']!=='active' || $card['currency']!==$currency
+            || ($card['expires_at']!==null && $card['expires_at']<=gmdate('Y-m-d H:i:s'))
+            || (int)$card['balance_cents']<1) {
+            throw new \InvalidArgumentException('Gift card unavailable');
+        }
+        return min($requested,(int)$card['balance_cents']);
+    }
+
     public function reserve(string $orderId,string $owner,string $code,int $requested,string $currency): array
     {
         if (!Uuid::isValid($orderId) || !preg_match('/^[a-f0-9]{64}$/D',$owner)
