@@ -1,0 +1,3 @@
+# Enterprise template library
+
+Admin-only CRUD under /api/blog/admin/templates. Shared persistence, category filter, search, 20-item pagination, optimistic version checking, transactional revision snapshots, soft deletion. The admin sanitizes HTML on import, insertion, saving and rendering; raw API HTML is treated as untrusted and must never be directly rendered. JSON export/import and explicit browser-local migration are available. History shows the latest 50 revisions and allows inserting a historical copy. Metadata edits are supported; content replacement requires using the API or saving a new template. Cross-section drag and drag from the component library remain separate work. Apply blog migration before deploying admin. No shop rebuild required.

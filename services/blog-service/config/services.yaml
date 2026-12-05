@@ -13,3 +13,6 @@ services:
     App\Blog\Application\CmsMediaLibrary: ~
     UI\Http\Rest\Controller\CmsMediaController:
         tags: ['controller.service_arguments']
+    App\Blog\Infrastructure\CmsTemplateRepository: ~
+    UI\Http\Rest\Controller\CmsTemplateController:
+        tags: ['controller.service_arguments']

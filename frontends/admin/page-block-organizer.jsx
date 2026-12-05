@@ -40,7 +40,7 @@ function SortableBlock({id,html,index,count,disabled,onMove,onCopy,onRemove,onCo
  <div className="bw-page-block-preview"><RichContent value={encodeRich(html)}/></div>
  </article>;
 }
-export function PageBlockOrganizer({value,onChange,disabled=false}){
+export function PageBlockOrganizer({value,onChange,disabled=false,call}){
  const {t}=useLocale();
  const [history,setHistory]=useState({past:[],future:[],expected:value}),[error,setError]=useState(''),[templateDraft,setTemplateDraft]=useState(null);
  const current=history.expected===value?history:{past:[],future:[],expected:value};
@@ -65,7 +65,7 @@ export function PageBlockOrganizer({value,onChange,disabled=false}){
  function move(from,to){const next=moveBlock(blocks,from,to);if(next!==blocks)commit(next)}
  return <section className="bw-page-organizer"><div className="bw-page-organizer-head"><Layers size={18}/><strong>{t('Content blocks')} · {blocks.length}</strong><div className="bw-page-block-actions"><Button variant="secondary" className="bw-admin-action" disabled={disabled||!current.past.length} title={t('Annuler')} aria-label={t('Annuler')} onClick={undo}><Undo2 size={17}/></Button><Button variant="secondary" className="bw-admin-action" disabled={disabled||!current.future.length} title={t('Rétablir')} aria-label={t('Rétablir')} onClick={redo}><Redo2 size={17}/></Button></div></div>
  {error&&<p role="alert" className="error">{t(error)}</p>}
- <TemplateLibrary disabled={disabled} draft={templateDraft} onDraft={setTemplateDraft} onInsert={html=>commit([...blocks,html])} onSavePage={()=>setTemplateDraft(blocks.join(''))}/>
+ <TemplateLibrary call={call} disabled={disabled} draft={templateDraft} onDraft={setTemplateDraft} onInsert={html=>commit([...blocks,html])} onSavePage={()=>setTemplateDraft(blocks.join(''))}/>
  {!blocks.length&&<p className="muted">{t('Aucun résultat')}</p>}
  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({active,over})=>{if(over)move(ids.indexOf(active.id),ids.indexOf(over.id))}}><SortableContext items={ids} strategy={verticalListSortingStrategy}>{blocks.map((html,i)=><SortableBlock key={ids[i]} id={ids[i]} html={html} index={i} count={blocks.length} disabled={disabled} onMove={move} onConfigure={configure} onReplace={(index,html)=>commit(blocks.map((b,i)=>i===index?html:b))} onSaveTemplate={setTemplateDraft} onCopy={index=>commit(duplicateBlock(blocks,index))} onRemove={index=>commit(removeBlock(blocks,index))}/>)}</SortableContext></DndContext></section>;
 }
