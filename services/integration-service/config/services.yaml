@@ -99,3 +99,7 @@ services:
     UI\Console\SandboxSeedCommand:
         arguments:
             $token: '%env(default::SANDBOX_TOKEN)%'
+
+    UI\Console\SandboxSmokeCommand:
+        arguments:
+            $token: '%env(default::SANDBOX_TOKEN)%'
