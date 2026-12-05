@@ -1,0 +1,3 @@
+# Catalog shared media
+
+Catalog editors can select an original CMS image and import a validated copy via the existing catalog upload API. Catalog retains independent storage and processing; the CMS source UUID is recorded as provenance (administrator supplied, not cryptographic proof). Repeated imports of an already ready source into the same product return the existing gallery. The CMS inspector reports catalog product counts and historical CMS page counts independently. Marketing, homepage and newsletter usage tracking is not yet implemented; deletion remains disabled. Apply catalog migration before deploying the new admin. Run frontend node tests in development.
