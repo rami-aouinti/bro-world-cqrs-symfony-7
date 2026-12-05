@@ -9,6 +9,9 @@ final readonly class MediaController {
  #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
  #[Route('/catalog/media/banners',methods:['POST'],priority:30)]
  public function uploadBanner(Request $r):JsonResponse{return new JsonResponse($this->banners->upload($r->toArray()),201,['Cache-Control'=>'private, no-store']);}
+ #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
+ #[Route('/catalog/media/banners',methods:['GET'],priority:30)]
+ public function listBanners(Request $r):JsonResponse{return new JsonResponse($this->banners->list($r->query->getInt('page',1),$r->query->getInt('limit',24)),200,['Cache-Control'=>'private, no-store']);}
  #[Route('/catalog/media/stats',methods:['GET'],priority:20)]
  public function stats():JsonResponse{return new JsonResponse($this->processing->statistics());}
  #[Route('/catalog/media/{product}',methods:['GET'])]
