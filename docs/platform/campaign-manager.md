@@ -19,3 +19,7 @@ Authenticated POST /api/orders/quote accepts only item IDs, quantities and an op
 ## Campaign order analytics
 
 Admin Enterprise > Campaigns > Analytics. GET /api/orders/admin/campaigns/{id}/analytics is administrator-only and reads authoritative order claims in the Order Service. Lifetime metrics grouped by currency: paid orders, gross paid order revenue before refunds, paid discounts, reserved discounts, committed budget and uses, cancelled orders. Attribution covers automatically applied campaigns only; impression/click tracking and net revenue after refunds are not implemented. No new migration beyond redemption management. No customer identifiers are exposed.
+
+## Campaign traffic metrics
+
+Anonymous daily counters in Marketing Service. POST /api/marketing/public/campaigns/{id}/events accepts only impression or click. Impression means at least half the card intersects the viewport for one second with visible document, once per mounted card. No cookie, visitor ID or persistent browser identifier is used; GPC/DNT signals suppress collection. The admin-only metrics endpoint supports 7/30/90 UTC days. Counts are approximate, repeat visits and bots may inflate them; no individual conversion attribution. Public endpoint abuse protection and retention policy still require production review. Apply marketing migration and reload Kong routing before deployment.

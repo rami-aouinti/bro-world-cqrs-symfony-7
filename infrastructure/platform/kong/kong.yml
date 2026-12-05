@@ -151,7 +151,7 @@ services:
     routes:
       - name: marketing-api
         paths: [/api/marketing]
-        methods: [GET, PUT, PATCH]
+        methods: [GET, PUT, PATCH, POST]
         strip_path: false
   - name: cart-service
     url: http://cart-service:8080
