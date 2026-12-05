@@ -62,7 +62,7 @@ final readonly class BlogController
     public function editorialMetrics(Request $request): Response
     {
         $days = max(1, min(90, $request->query->getInt('days', 30)));
-        return $this->respond(fn () => ['days' => $days, 'items' => $this->queries->editorialMetrics($days)]);
+        return $this->respond(fn () => ['days' => $days, 'items' => $this->queries->editorialMetrics($days), 'series' => $this->queries->editorialSeries($days)]);
     }
 
     #[Route('/blog/admin/pages', methods: ['GET'])]
