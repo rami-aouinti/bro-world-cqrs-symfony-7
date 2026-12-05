@@ -18,6 +18,7 @@ final readonly class BlogController
         private BlogQueries $queries,
         private ChangePageHandler $change,
         private LegacyFooterStore $footer,
+        private \App\Blog\Application\PublicationSchedule $schedule,
     ) {}
 
     #[Route('/blog/public/pages', methods: ['GET'])]
@@ -143,6 +144,32 @@ final readonly class BlogController
     public function updateFooter(Request $request): Response
     {
         return $this->respond(fn () => $this->footer->saveFooter($request->toArray()));
+    }
+
+    #[Route('/blog/admin/pages/{id}/schedule', methods: ['GET'])]
+    public function scheduleStatus(string $id): Response
+    {
+        return $this->respond(fn () => ['schedule'=>$this->schedule->get($id)]);
+    }
+
+    #[Route('/blog/admin/pages/{id}/schedule', methods: ['PUT'])]
+    public function schedulePublication(string $id, Request $request, #[CurrentUser] TokenUser $user): Response
+    {
+        return $this->respond(function () use ($id,$request,$user) {
+            $data = $request->toArray();
+            $version = PageInput::fromArray($data,false,false)->version;
+            if (!is_string($data['publish_at'] ?? null)) throw new \InvalidArgumentException('Publication date required.');
+            return $this->schedule->schedule($id,$version,$data['publish_at'],$user->subject);
+        });
+    }
+
+    #[Route('/blog/admin/pages/{id}/schedule', methods: ['DELETE'])]
+    public function cancelSchedule(string $id, Request $request): Response
+    {
+        return $this->respond(function () use ($id,$request) {
+            $this->schedule->cancel($id,$request->query->getInt('version'));
+            return [];
+        },204);
     }
 
     private function cached(Request $request, array $data): JsonResponse

@@ -16,3 +16,6 @@ services:
     App\Blog\Infrastructure\CmsTemplateRepository: ~
     UI\Http\Rest\Controller\CmsTemplateController:
         tags: ['controller.service_arguments']
+
+    App\Blog\Application\PublicationSchedule: ~
+    App\Blog\Application\PublishDueCommand: ~

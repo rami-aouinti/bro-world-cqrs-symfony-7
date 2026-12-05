@@ -70,3 +70,7 @@ Optional review transitions use PUT /api/blog/admin/pages/{id}/review, /approve 
 ## SEO and editorial UI
 
 Drafts now carry seo_title (180 characters), seo_description (320 characters) and seo_noindex (boolean). Metadata is versioned in the event snapshot and projected from the live revision only. Run blog migrations before deploying the new service. The admin provides metadata editing, review actions and snapshot comparison. The shop updates metadata and canonical URL on client-side navigation; server-rendered SEO is not provided.
+
+## Scheduled publication
+
+PUT /api/blog/admin/pages/{id}/schedule accepts version and publish_at (ISO 8601 with offset); GET reads the job and DELETE ?version=N cancels it. Jobs are bound to an exact revision, stored in UTC, and marked stale instead of publishing a later draft. The command app:cms:publish-due processes up to 100 due jobs; run it every minute from a production scheduler or cron. The command does not run automatically without that deployment step. A row lock and transactional publication prevent duplicate events. Failed jobs remain pending for retry.

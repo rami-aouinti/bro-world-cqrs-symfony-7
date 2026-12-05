@@ -143,6 +143,7 @@ export function BlogAdmin({call}) {
   const [record, setRecord] = useState(null);
   const [form, setForm] = useState(null);
   const [history, setHistory] = useState(null);
+  const [schedule,setSchedule]=useState(null),[publishAt,setPublishAt]=useState(''),[scheduleError,setScheduleError]=useState('');
   const [comparison,setComparison]=useState(null);
   const [historyError, setHistoryError] = useState('');
   const [moreHistory, setMoreHistory] = useState(false);
@@ -168,10 +169,12 @@ export function BlogAdmin({call}) {
 
   useEffect(() => {
     setHistory(null);
+    setSchedule(null);setPublishAt('');setScheduleError('');
     setComparison(null);
     setHistoryError('');
     if (!record) return;
     let active = true;
+    call(pagePath(record.id)+'/schedule').then(x=>{if(active)setSchedule(x.schedule)}).catch(e=>{if(active)setScheduleError(e.message)});
     call(pagePath(record.id) + '/history')
       .then(({items}) => { if (active) { setHistory(items); setMoreHistory(items.length === 30); } })
       .catch(error => { if (active) setHistoryError(error.message); });
@@ -257,6 +260,7 @@ export function BlogAdmin({call}) {
             }
           }}><T>{"Archiver"}</T></button>}
         </div>
+        {!record.archived&&<section className="bw-seo-preview"><h3>{t('Scheduled publication')}</h3>{schedule&&<p>{schedule.status} · {schedule.publish_at} UTC · v{schedule.version}</p>}{scheduleError&&<p role="alert" className="error">{scheduleError}</p>}<label>{t('Publication date (local time)')}<input type="datetime-local" value={publishAt} onChange={e=>setPublishAt(e.target.value)}/></label><div className="row"><button type="button" disabled={busy||changed||!publishAt||!record.has_draft||['review_requested','review_rejected'].includes(record.editorial_state)} onClick={async()=>{setBusy(true);setScheduleError('');try{setSchedule(await call(pagePath(record.id)+'/schedule',{method:'PUT',body:{version:record.version,publish_at:new Date(publishAt).toISOString()}}))}catch(e){setScheduleError(e.message)}finally{setBusy(false)}}}>{t('Schedule')}</button>{schedule?.status==='pending'&&<button type="button" className="secondary" disabled={busy||changed} onClick={async()=>{setBusy(true);setScheduleError('');try{await call(pagePath(record.id)+'/schedule?version='+record.version,{method:'DELETE'});setSchedule(s=>({...s,status:'cancelled'}))}catch(e){setScheduleError(e.message)}finally{setBusy(false)}}}>{t('Cancel schedule')}</button>}</div></section>}
         {historyError && <p className="error" role="alert">{t(historyError)}</p>}
         {history === null && !historyError && <LoadingState/>}
         {comparison&&<section className="bw-revision-comparison"><h3>{t('Revision comparison')} · v{comparison.version} / v{record.version}</h3><button type="button" className="secondary" onClick={()=>setComparison(null)}>{t('Fermer')}</button>{Object.keys(empty).filter(k=>(comparison.snapshot[k]??empty[k])!== (record[k]??empty[k])).map(k=><div key={k}><strong>{k}</strong><div className="bw-revision-columns"><pre>{String(comparison.snapshot[k]??empty[k])}</pre><pre>{String(record[k]??empty[k])}</pre></div></div>)}</section>}
