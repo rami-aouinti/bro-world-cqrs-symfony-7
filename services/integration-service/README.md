@@ -2,7 +2,7 @@
 
 Symfony 7.4 / PHP 8.4, isolated MySQL database, shared Keycloak security and Kong routing.
 GET /api/integration/admin/connectors requires ROLE_PLATFORM_ADMIN. All six entries are explicitly planned capabilities, not live adapters.
-Connections can now be created and listed; Shopware OAuth client credentials can be tested. Jobs are not executed yet.
+Connections can now be created and listed; Shopware OAuth client credentials can be tested. Durable asynchronous connection-probe jobs are supported.
 
 Next: update/delete/activation, audit, connector adapters for data sync, durable job processing, mapping and idempotent domain commands. No direct writes into other services' databases.
 
@@ -14,3 +14,7 @@ Set INTEGRATION_CREDENTIAL_KEY to 64 hexadecimal characters (32 random bytes); b
 - POST /api/integration/admin/connections/{id}/test
 
 The test checks OAuth token acquisition only, not product or order permissions. Secrets and tokens are never returned by these endpoints. New connections are disabled until activation is implemented. No real data synchronization is performed.
+
+## Durable job engine (first slice)
+POST /api/integration/admin/jobs with Idempotency-Key header and JSON {connection_id,operation:"connection.probe"} returns 202. GET /api/integration/admin/jobs and GET /api/integration/admin/jobs/{id} show state. POST /api/integration/admin/jobs/{id}/replay requeues a failed job.
+The worker uses MySQL FOR UPDATE SKIP LOCKED, 120s lease and token fencing, five attempts with exponential backoff, and sanitized failures. The same idempotency key per connection returns the existing job. Only read-only OAuth probes are allowed, even for disabled connections; no product import or external data write yet. MySQL is the authoritative durable queue for this slice; RabbitMQ wakeups, outbox/inbox, mapping and checkpoints remain future work. Run migrations before starting integration-worker.

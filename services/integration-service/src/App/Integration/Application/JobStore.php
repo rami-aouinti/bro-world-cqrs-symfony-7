@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+namespace App\Integration\Application;
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+
+final readonly class JobStore
+{
+    public function __construct(private Connection $db) {}
+    public function enqueue(string $connection,string $operation,string $key): array
+    {
+        JobPolicy::operation($operation);
+        if (!Uuid::isValid($connection)||!preg_match('/^[a-zA-Z0-9._:-]{1,128}$/D',$key)) throw new \InvalidArgumentException('Invalid connection or idempotency key');
+        return $this->db->transactional(function(Connection $db) use ($connection,$operation,$key): array {
+            if (!$db->fetchOne('SELECT id FROM integration_connections WHERE id=? FOR UPDATE',[$connection])) throw new \InvalidArgumentException('Connection not found');
+            $old=$db->fetchAssociative('SELECT id,connection_id,operation,status,attempts,created_at FROM integration_jobs WHERE connection_id=? AND idempotency_key=?',[$connection,$key]);
+            if ($old) {
+                if ($old['operation']!==$operation) throw new \DomainException('Idempotency key conflict');
+                return $old;
+            }
+            $id=Uuid::uuid4()->toString();
+            $db->executeStatement("INSERT INTO integration_jobs (id,connection_id,operation,status,created_at,idempotency_key,available_at,attempts) VALUES (?,?,?,'queued',UTC_TIMESTAMP(6),?,UTC_TIMESTAMP(6),0)",[$id,$connection,$operation,$key]);
+            return $this->get($id);
+        });
+    }
+    public function get(string $id): ?array
+    {
+        return $this->db->fetchAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error FROM integration_jobs WHERE id=?',[$id]) ?: null;
+    }
+    public function list(): array
+    {
+        return $this->db->fetchAllAssociative('SELECT id,connection_id,operation,status,attempts,created_at,available_at,finished_at,last_error FROM integration_jobs ORDER BY created_at DESC LIMIT 200');
+    }
+    public function claim(): ?array
+    {
+        return $this->db->transactional(function(Connection $db): ?array {
+            $db->executeStatement("UPDATE integration_jobs SET status='failed',finished_at=UTC_TIMESTAMP(6),lease_token=NULL,lease_until=NULL,last_error='Worker lease expired' WHERE status='running' AND lease_until<UTC_TIMESTAMP(6) AND attempts>=?",[JobPolicy::MAX_ATTEMPTS]);
+            $row=$db->fetchAssociative("SELECT id,connection_id,operation,attempts FROM integration_jobs WHERE attempts<? AND ((status='queued' AND available_at<=UTC_TIMESTAMP(6)) OR (status='running' AND lease_until<UTC_TIMESTAMP(6))) ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED",[JobPolicy::MAX_ATTEMPTS]);
+            if (!$row) return null;
+            $token=Uuid::uuid4()->toString();
+            $db->executeStatement("UPDATE integration_jobs SET status='running',attempts=attempts+1,lease_token=?,lease_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 120 SECOND) WHERE id=?",[$token,$row['id']]);
+            return [...$row,'attempts'=>(int)$row['attempts']+1,'lease_token'=>$token];
+        });
+    }
+    public function finish(array $job,bool $success): void
+    {
+        $failed=!$success && $job['attempts']>=JobPolicy::MAX_ATTEMPTS;
+        $status=$success?'succeeded':($failed?'failed':'queued');
+        $delay=JobPolicy::delay($job['attempts']);
+        $this->db->executeStatement("UPDATE integration_jobs SET status=?,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL $delay SECOND),finished_at=IF(?='queued',NULL,UTC_TIMESTAMP(6)),last_error=?,lease_token=NULL,lease_until=NULL WHERE id=? AND status='running' AND lease_token=?",[$status,$status,$success?null:'Connection probe failed',$job['id'],$job['lease_token']]);
+    }
+    public function replay(string $id): bool
+    {
+        return $this->db->executeStatement("UPDATE integration_jobs SET status='queued',attempts=0,available_at=UTC_TIMESTAMP(6),finished_at=NULL,last_error=NULL,lease_token=NULL,lease_until=NULL WHERE id=? AND status='failed'",[$id])===1;
+    }
+}

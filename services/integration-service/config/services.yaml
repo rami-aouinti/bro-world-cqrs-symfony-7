@@ -15,3 +15,8 @@ services:
     App\Integration\Application\ConnectionManager: ~
     UI\Http\Rest\Controller\ConnectionController:
         tags: ['controller.service_arguments']
+    App\Integration\Application\JobStore: ~
+    App\Integration\Application\JobRunner: ~
+    UI\Console\JobWorkerCommand: ~
+    UI\Http\Rest\Controller\JobController:
+        tags: ['controller.service_arguments']

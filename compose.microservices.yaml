@@ -938,6 +938,15 @@ services:
       timeout: 5s
       retries: 12
     restart: unless-stopped
+  integration-worker:
+    profiles: [integration]
+    image: bro-world/integration-service:local
+    environment: *integration-env
+    command: ["php", "bin/console", "integration:jobs:work", "--no-interaction"]
+    depends_on:
+      integration-service: {condition: service_healthy}
+    restart: unless-stopped
+    stop_grace_period: 30s
   integration-migrate:
     image: bro-world/integration-service:local
     profiles: [integration-maintenance]
