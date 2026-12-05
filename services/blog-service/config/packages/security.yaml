@@ -12,14 +12,7 @@ security:
     access_control:
         - path: '^/health/'
           roles: PUBLIC_ACCESS
-        - path: '^/api/blog/public/pages/[a-z0-9-]+/interactions
-          roles: PUBLIC_ACCESS
-          methods: [GET, HEAD]
-        - path: '^/api/blog/admin(?:/|$)'
-          roles: ROLE_PLATFORM_ADMIN
-        - path: '^/'
-          roles: ROLE_NO_ACCESS
-
+        - path: '^/api/blog/public/pages/[a-z0-9-]+/interactions$'
           roles: PUBLIC_ACCESS
           methods: [POST]
         - path: '^/api/blog/public(?:/|$)'
