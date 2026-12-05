@@ -12,3 +12,10 @@
 .bw-gift-confirm{max-width:680px;margin:0 auto;display:grid;gap:18px;padding:clamp(20px,4vw,36px);min-width:0}
 .bw-gift-confirm h2{margin:0}.bw-gift-confirm label{display:grid;gap:8px;min-width:0}.bw-gift-confirm input{width:100%;box-sizing:border-box;font-family:monospace;direction:ltr}
 .bw-gift-reference{overflow-wrap:anywhere;font-family:monospace;font-size:12px}.bw-gift-confirm>strong{font-size:32px}.bw-gift-confirm button{min-height:44px}
+
+.bw-gift-payment{display:grid;gap:12px;padding:18px;border:1px solid var(--line);border-radius:14px;margin:16px 0;min-width:0}
+.bw-gift-payment h3,.bw-gift-payment-summary span{display:flex;align-items:center;gap:8px;margin:0}
+.bw-gift-payment label{display:grid;gap:8px}.bw-gift-payment input{width:100%;box-sizing:border-box;font-family:monospace;direction:ltr}
+.bw-gift-payment-actions,.bw-gift-payment-summary>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bw-gift-payment-summary{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.bw-gift-payment-summary>div:last-of-type{font-weight:700}
