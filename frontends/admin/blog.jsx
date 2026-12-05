@@ -41,6 +41,8 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
  const locked=busy||!!record?.archived;
  const update=(key,value)=>setForm(current=>({...current,[key]:value}));
  const html=decodeRich(form.description)??legacyHtml(form.description);
+ const lookBlocks=()=>{const root=document.createElement('div');root.innerHTML=html;return {root,blocks:[...root.querySelectorAll('div[data-bw-look]')]}};
+ function editLook(index){const {blocks}=lookBlocks();const raw=blocks[index]?.getAttribute('data-bw-look');const look=normalizeLook(raw);if(!look||locked)return;setVisual('Shop the Look');setMediaOpen(false);setVisualForm({url:look.src,alt:look.alt,points:look.points,selected:'',editingPoint:null,x:50,y:50,blockIndex:index,originalLook:raw});setLocalError('')}
  const words=html.replace(/<[^>]*>/g,' ').trim().split(/\s+/).filter(Boolean).length;
  function insert(fragment,replace=false){
    const next=encodeRich(replace?fragment:(form.description?html:'')+fragment);
@@ -75,6 +77,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
      fragment=(visual==='Hero'?'<h2>'+esc(f.title)+'</h2>':'')+image(f.url,f.alt);
      if(visual==='Hero'&&(f.href||f.label)){if(!safeContentUrl(f.href)||!f.label.trim()){setLocalError('Enter a valid link and label.');return}fragment+=link(f.href,f.label)}
    }
+   if(visual==='Shop the Look'&&Number.isInteger(f.blockIndex)){const {root,blocks}=lookBlocks();const target=blocks[f.blockIndex];if(!target||target.getAttribute('data-bw-look')!==f.originalLook){setLocalError('Content changed. Reopen the block before editing.');return}const replacement=document.createElement('div');replacement.innerHTML=fragment;target.replaceWith(replacement.firstElementChild);if(encodeRich(root.innerHTML).length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}insert(root.innerHTML,true);setVisual(null);setMediaOpen(false);return}
    if(encodeRich((form.description?html:'')+fragment).length>20000){setLocalError('Limite de 20 000 caractères HTML atteinte.');return}
    insert(fragment);setVisual(null);setMediaOpen(false);
  }
@@ -93,7 +96,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
      <aside className="bw-studio-panel bw-studio-library">
        <h3>{t('Content blocks')}</h3><p>{t('Add a block to the end of your content.')}</p>
        <div className="bw-studio-blocks">{studioBlocks.map(([label,Icon,fragment])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>insert(fragment)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div>
-       <h3>{t('Visual blocks')}</h3><div className="bw-studio-blocks">{[['Image',Image],['Hero',LayoutTemplate],['Gallery',Images],['CTA',MousePointerClick],['Product link',ShoppingBag],['Product grid',ShoppingBag],['Product carousel',ShoppingBag],['Shop the Look',MousePointerClick]].map(([label,Icon])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>openVisual(label)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div><h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
+       <h3>{t('Visual blocks')}</h3><div className="bw-studio-blocks">{[['Image',Image],['Hero',LayoutTemplate],['Gallery',Images],['CTA',MousePointerClick],['Product link',ShoppingBag],['Product grid',ShoppingBag],['Product carousel',ShoppingBag],['Shop the Look',MousePointerClick]].map(([label,Icon])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>openVisual(label)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div>{lookBlocks().blocks.length>0&&<><h3>{t('Shop the Look')}</h3>{lookBlocks().blocks.map((el,i)=><Button key={i} variant="secondary" disabled={locked} onClick={()=>editLook(i)}><Pencil size={15}/> {t('Modifier')} {i+1}</Button>)}</>}<h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
        {studioTemplates.map(([label,fragment])=><button type="button" className="secondary bw-studio-template" key={label} disabled={locked} onClick={()=>{if(!form.description||window.confirm(t('Replace the current content?')))insert(fragment,true)}}>{t(label)}</button>)}
        {localError&&<p role="alert" className="error">{t(localError)}</p>}
      </aside>
