@@ -89,3 +89,8 @@ services:
 
     UI\Http\Rest\Controller\IntegrationMetricsController:
         tags: ['controller.service_arguments']
+
+    UI\Http\Rest\Controller\SandboxController:
+        arguments:
+            $token: '%env(default::SANDBOX_TOKEN)%'
+        tags: ['controller.service_arguments']

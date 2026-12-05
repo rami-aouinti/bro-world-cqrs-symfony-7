@@ -8,11 +8,12 @@ import './integration-center.css';
 import {IntegrationAdjustment} from './integration-adjustment';
 import {IntegrationMapping} from './integration-mapping';
 import {IntegrationWebhook} from './integration-webhook';
+import {SandboxManager} from './integration-sandbox';
 import {PimcoreEnrichment} from './pimcore-enrichment';
 const base='/api/integration/admin';
 const fields=['name','description','price','stock','categories','images','attributes','promotions'];
 const operations=['connection.probe','products.preview','products.stage','products.delta'];
-const tabs=['overview','connectors','connections','jobs','imports','reconciliation','schedules','price-requests','stock-requests'];
+const tabs=['overview','connectors','connections','jobs','imports','reconciliation','schedules','price-requests','stock-requests','sandbox'];
 const supported=['shopware','sylius','akeneo','pimcore','odoo','sap'];
 const rows=x=>x?.items||[];
 const sum=(items,key,value)=>(items||[]).filter(r=>value===undefined||String(r[key])===String(value)).reduce((n,r)=>n+Number(r.total||0),0);
@@ -34,6 +35,7 @@ export function IntegrationCenter({call}){
  const lock=useRef(false);
  const reload=()=>refresh(n=>n+1);
  useEffect(()=>{
+  if(tab==='sandbox')return;
   const controller=new AbortController();
   setState({loading:true,data:null,error:''});
   const path=tab==='overview'?'/overview':tab==='connectors'?'/connectors':tab==='connections'?'/connections':tab==='jobs'?'/jobs':tab==='schedules'?'/schedules':['price-requests','stock-requests'].includes(tab)?'/'+tab+'?page='+page:tab==='imports'?'/imports?page='+page:'/reconciliation?page='+page;
@@ -60,7 +62,7 @@ export function IntegrationCenter({call}){
   <PageHeader eyebrow="ENTERPRISE" title="Integration Center" description="Connect external systems, synchronize catalogs and monitor imports." actions={<><Action icon={RefreshCw} label={t('Refresh')} onClick={reload}/><Button onClick={()=>open('create')}><Plus size={16}/>{t('Add connection')}</Button></>}/>
   <nav className="bw-integration-tabs" aria-label={t('Integration Center')}>{tabs.map(v=><button type="button" className="secondary" key={v} aria-current={tab===v?'page':undefined} onClick={()=>navigate(v)}>{t(v==='price-requests'?'Price requests':v==='stock-requests'?'Stock requests':v[0].toUpperCase()+v.slice(1))}</button>)}</nav>
   {notice&&<p role="status" className="bw-integration-notice">{notice}</p>}{error&&<p role="alert" className="error">{error}</p>}
-  {tab==='overview'||tab==='connectors'?(state.loading?<LoadingState/>:state.error?<p role="alert" className="error">{state.error}</p>:tab==='overview'?<><div className="bw-integration-metrics">{metrics.map(([label,value,Icon])=><article key={label}><Icon size={22}/><span>{t(label)}</span><strong>{value}</strong></article>)}</div><div className="bw-integration-overview"><article><h2>{t('Synchronization jobs')}</h2>{(data?.jobs||[]).map(r=><p key={r.status}><StatusBadge status={r.status}/><strong>{r.total}</strong></p>)}</article><article><h2>{t('Import pipeline')}</h2>{(data?.imports||[]).map(r=><p key={r.status}><StatusBadge status={r.status}/><strong>{r.total}</strong></p>)}<p>{t('Pending events')} <strong>{data?.pending_events??0}</strong></p></article></div></>:<div className="bw-integration-market">{rows(data).map(r=><article key={r.id}><Network size={26}/><h2>{r.name}</h2><span>{r.category.toUpperCase()}</span><StatusBadge status={r.status==='available'?'active':'planned'} label={r.status==='available'?'Read adapter available':'Planned'}/>{r.status==='available'&&supported.includes(r.id)&&<Button onClick={()=>open('create',{connector:r.id})}><Plus size={16}/>{t('Connect')}</Button>}</article>)}</div>):
+  {tab==='sandbox'?<SandboxManager call={call} action={action} busy={busy} revision={revision}/>:tab==='overview'||tab==='connectors'?(state.loading?<LoadingState/>:state.error?<p role="alert" className="error">{state.error}</p>:tab==='overview'?<><div className="bw-integration-metrics">{metrics.map(([label,value,Icon])=><article key={label}><Icon size={22}/><span>{t(label)}</span><strong>{value}</strong></article>)}</div><div className="bw-integration-overview"><article><h2>{t('Synchronization jobs')}</h2>{(data?.jobs||[]).map(r=><p key={r.status}><StatusBadge status={r.status}/><strong>{r.total}</strong></p>)}</article><article><h2>{t('Import pipeline')}</h2>{(data?.imports||[]).map(r=><p key={r.status}><StatusBadge status={r.status}/><strong>{r.total}</strong></p>)}<p>{t('Pending events')} <strong>{data?.pending_events??0}</strong></p></article></div></>:<div className="bw-integration-market">{rows(data).map(r=><article key={r.id}><Network size={26}/><h2>{r.name}</h2><span>{r.category.toUpperCase()}</span><StatusBadge status={r.status==='available'?'active':'planned'} label={r.status==='available'?'Read adapter available':'Planned'}/>{r.status==='available'&&supported.includes(r.id)&&<Button onClick={()=>open('create',{connector:r.id})}><Plus size={16}/>{t('Connect')}</Button>}</article>)}</div>):
   <DataTable key={tab} tableId={'integration-'+tab} caption={t(tab)} columns={cols} rows={rows(data)} rowKey={r=>r.id||r.event_id||r.connection_id} loading={state.loading} error={state.error} onRefresh={reload} {...(['imports','reconciliation','price-requests','stock-requests'].includes(tab)?{page,pageSize:50,hasNext:rows(data).length===50,onPageChange:setPage}:{})}/>}
   {dialog&&<IntegrationDialog key={dialog.type+String(dialog.record.id||'')} dialog={dialog} call={call} busy={busy} error={error} action={action} onClose={()=>{if(!busy)setDialog(null)}} onSaved={message=>{setDialog(null);reload();setNotice(message)}}/>}
  </section>
