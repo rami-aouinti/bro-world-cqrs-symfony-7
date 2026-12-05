@@ -12,9 +12,9 @@ final class Layout {
   foreach($slides as $slide){
    if(!is_array($slide))throw new \InvalidArgumentException('Invalid slide');
    $title=$slide['title']??null;$subtitle=$slide['subtitle']??'';$target=$slide['target']??'/catalog';$image=$slide['image']??'';
-   if(!is_string($title)||trim($title)===''||strlen($title)>200||!is_string($subtitle)||strlen($subtitle)>500||!is_string($target)||strlen($target)>500||!preg_match('~^/catalog(?:\?[^\\r\\n]*)?$~D',$target)||!is_string($image)||strlen($image)>500||($image!==''&&!preg_match('~^/api/catalog/public/media/[a-f0-9-]{36}$~iD',$image)))throw new \InvalidArgumentException('Invalid slide fields');
+   if(!is_string($title)||trim($title)===''||strlen($title)>200||!is_string($subtitle)||strlen($subtitle)>500||!is_string($target)||strlen($target)>500||!preg_match('~^/catalog(?:\?[^\\r\\n]*)?$~D',$target)||!is_string($image)||strlen($image)>500||($image!==''&&!preg_match('~^/api/(?:catalog|blog)/public/media/[a-f0-9-]{36}$~iD',$image)))throw new \InvalidArgumentException('Invalid slide fields');
    $mobile=$slide['mobile_image']??'';
-   if(!is_string($mobile)||($mobile!==''&&!preg_match('~^/api/catalog/public/media/[a-f0-9-]{36}$~iD',$mobile)))throw new \InvalidArgumentException('Invalid mobile image');
+   if(!is_string($mobile)||($mobile!==''&&!preg_match('~^/api/(?:catalog|blog)/public/media/[a-f0-9-]{36}$~iD',$mobile)))throw new \InvalidArgumentException('Invalid mobile image');
    $start=self::date($slide['starts_at']??null);$end=self::date($slide['ends_at']??null);
    if($start!==null&&$end!==null&&$start>=$end)throw new \InvalidArgumentException('End must follow start');
    $active=$slide['active']??true;
