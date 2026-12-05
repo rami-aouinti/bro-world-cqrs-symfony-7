@@ -85,3 +85,5 @@ For an imported product, the staged metadata panel can retrieve one approved sam
 ### Reliability and monitoring
 
 The scheduler purges up to 1000 webhook receipts per tick after 90 days, only when their associated jobs are terminal and also older than 90 days. Pending receipts are retained. The permanent job idempotency records are not deleted. Internal metrics at `/api/internal/integration/metrics` expose aggregate counts without connection IDs or credentials. Prometheus scrapes the service directly; Grafana provisions Integration Overview. Do not expose the internal metrics path through a public gateway.
+
+Shopware client-credentials tokens are cached only in worker memory, keyed by origin and credential fingerprint, for up to one hour with 30 seconds expiry margin. HTTP 401 invalidates the cache and retries once with a newly acquired token. No token is persisted. Other connectors using manually provisioned bearer tokens still require external renewal; Pimcore uses API keys.
