@@ -16,3 +16,7 @@ The shared stylesheet defines semantic foreground, background and border tokens 
 ## Verification
 
 Run `npm test` and `npm run build` inside `frontends/`. Storybook setup remains documented by the existing installation script. Verify light/dark and Arabic RTL in the browser; this change does not claim an accessibility certification.
+
+## Lot 2 — feedback and recovery
+
+Shared Feedback and TableSkeleton primitives provide accessible, reduced-motion-aware states. Admin lazy routes now use table skeletons; both applications reset their error boundary when the route changes and offer a local render retry. A full reload remains available for failed dynamic imports. Sonner observes the actual app theme and document direction (RTL), rather than using only the OS preference. No additional dependencies are required. Storybook includes feedback and loading examples. Verify route recovery, dark mode and RTL through browser tests.
