@@ -5,9 +5,10 @@ use App\Marketing\Domain\NewsletterToken;
 use Doctrine\DBAL\Connection;
 
 final readonly class NewsletterDelivery {
- public function __construct(private Connection $db,private NewsletterAudience $audience,private NewsletterAutomation $automation){}
+ public function __construct(private Connection $db,private NewsletterAudience $audience,private NewsletterAutomation $automation,private WorkflowExecution $workflows){}
  public function eligible(string $id,string $recipient):bool {
   if(getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')throw new \RuntimeException('Delivery disabled');
+  if($this->db->fetchOne('SELECT 1 FROM marketing_workflow_runs r JOIN newsletter_deliveries d ON d.plan_id=r.plan_id WHERE d.id=?',[$id])&&(!WorkflowExecution::enabled()||!$this->db->fetchOne('SELECT 1 FROM marketing_workflow_runs r JOIN newsletter_deliveries d ON d.plan_id=r.plan_id JOIN marketing_workflows w ON w.id=r.workflow_id WHERE d.id=? AND w.enabled=1 AND w.version=r.workflow_version',[$id])))return false;
   return (bool)$this->db->fetchOne("SELECT 1 FROM newsletter_deliveries d JOIN newsletter_mail_plans p ON p.id=d.plan_id JOIN newsletter_subscriptions s ON s.id=d.subscription_id WHERE d.id=? AND d.status IN ('prepared','queued','handoff_unknown') AND p.status='prepared' AND s.status='confirmed' AND s.token_nonce=d.consent_nonce AND (JSON_EXTRACT(p.payload,'$.automation_subscription_id') IS NULL OR (JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.automation_subscription_id'))=s.id AND JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.automation_nonce'))=s.token_nonce)) AND s.email=? AND s.locale=JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.locale'))",[$id,$recipient]);
  }
  private function request(string $url,string $method,array $body,array $headers):array {
@@ -45,6 +46,7 @@ final readonly class NewsletterDelivery {
   if(!$this->db->fetchOne("SELECT GET_LOCK('newsletter-delivery',0)"))return $counts;
   try{
    $this->automation->tick();
+   $this->workflows->tick();
    foreach($this->db->fetchFirstColumn("SELECT id FROM newsletter_mail_plans WHERE status='approved' AND scheduled_at<=UTC_TIMESTAMP() ORDER BY scheduled_at LIMIT 5") as $id)$counts['prepared']+=$this->audience->prepare($id);
    $rows=$this->db->fetchAllAssociative("SELECT d.*,s.email,p.payload FROM newsletter_deliveries d JOIN newsletter_subscriptions s ON s.id=d.subscription_id JOIN newsletter_mail_plans p ON p.id=d.plan_id WHERE d.next_attempt_at<=UTC_TIMESTAMP() AND ((d.status='prepared' AND p.status='prepared') OR d.status IN ('queued','handoff_unknown')) ORDER BY d.next_attempt_at,d.id LIMIT 20");
    if($rows){

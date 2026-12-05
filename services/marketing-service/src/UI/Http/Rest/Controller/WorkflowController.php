@@ -7,9 +7,19 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_PLATFORM_ADMIN')]
 final readonly class WorkflowController{
- public function __construct(private WorkflowRepository $workflows){}
+ public function __construct(private WorkflowRepository $workflows,private \App\Marketing\Infrastructure\WorkflowExecution $execution){}
  #[Route('/marketing/admin/workflows',methods:['GET'])]
  public function list():JsonResponse{return new JsonResponse($this->workflows->list(),200,['Cache-Control'=>'no-store']);}
+ #[Route('/marketing/admin/workflows/{id}/enabled',methods:['PUT'])]
+ public function toggle(string $id,Request $r):JsonResponse{
+  try{$d=$r->toArray();if(!is_bool($d['enabled']??null)||!is_int($d['version']??null))throw new \InvalidArgumentException('Invalid activation request');$this->execution->toggle($id,$d['version'],$d['enabled']);return $this->list();}
+  catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e){return new JsonResponse(['error'=>$e->getMessage()],400);}
+  catch(\DomainException $e){return new JsonResponse(['error'=>$e->getMessage()],409);}
+ }
+ #[Route('/marketing/admin/workflows/{id}/stats',methods:['GET'])]
+ public function stats(string $id):JsonResponse{
+  try{return new JsonResponse($this->execution->stats($id),200,['Cache-Control'=>'no-store']);}catch(\InvalidArgumentException){return new JsonResponse(['error'=>'Invalid workflow'],400);}
+ }
  #[Route('/marketing/admin/workflows/{id}',methods:['PUT'])]
  public function save(string $id,Request $r):JsonResponse{
   try{return new JsonResponse($this->workflows->save($id,$r->toArray()),200,['Cache-Control'=>'no-store']);}

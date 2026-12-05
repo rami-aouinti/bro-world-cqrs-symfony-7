@@ -56,3 +56,5 @@ services:
     App\Marketing\Infrastructure\WorkflowRepository: ~
     UI\Http\Rest\Controller\WorkflowController:
         tags: ['controller.service_arguments']
+
+    App\Marketing\Infrastructure\WorkflowExecution: ~
