@@ -10,6 +10,18 @@ security:
             access_token:
                 token_handler: BroWorld\Core\Security\KeycloakTokenHandler
     access_control:
+        - path: '^/api/webhooks/gift-cards/stripe        - path: '^/api/webhooks/shipping/'
+          roles: PUBLIC_ACCESS
+        - path: '^/health/'
+          roles: PUBLIC_ACCESS
+        - path: '^/api/orders/admin(?:/|$)'
+          roles: ROLE_PLATFORM_ADMIN
+        - path: '^/api/orders(?:/|$)'
+          roles: ROLE_USER
+        - path: '^/'
+          roles: ROLE_NO_ACCESS
+
+          roles: PUBLIC_ACCESS
         - path: '^/api/webhooks/shipping/'
           roles: PUBLIC_ACCESS
         - path: '^/health/'
