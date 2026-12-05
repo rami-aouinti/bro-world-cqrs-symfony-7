@@ -1,0 +1,21 @@
+services:
+  integration-sandbox-service:
+    profiles: [sandbox]
+    build: ./infrastructure/integration-sandbox
+    image: bro-world/integration-sandbox:local
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN:-}
+    ports:
+      - "127.0.0.1:8099:8080"
+    volumes:
+      - integration-sandbox-data:/data
+    restart: unless-stopped
+    mem_limit: 96m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=2)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  integration-sandbox-data:

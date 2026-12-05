@@ -1,0 +1,7 @@
+# Integration sandbox
+
+Optional, synthetic APIs only; no real customer data. Standalone compose override, not part of normal production startup. Set a random SANDBOX_TOKEN of at least 32 characters in .env.sandbox (chmod 600). Run docker compose --env-file .env.sandbox -f compose.sandbox.yaml --profile sandbox up -d --build. Local port 8099 binds only to loopback.
+
+For actual connector tests expose this loopback service via an explicitly configured HTTPS reverse proxy with a publicly resolvable host and valid TLS certificate. Add only that host to INTEGRATION_ALLOWED_HOSTS and recreate integration service and workers. Do not relax EndpointPolicy. All six connectors share one HTTPS origin; Shopware client_id=sandbox/client_secret=SANDBOX_TOKEN, Pimcore configuration=sandbox/api_key=SANDBOX_TOKEN, Odoo database=sandbox/access_token=SANDBOX_TOKEN, others access_token=SANDBOX_TOKEN. Use unique synthetic SKUs; do not approve imports into a live catalog unless intended. SAP adapter only returns Product IDs, so connection probe works but draft import needs a name source.
+
+100 persistent synthetic products; POST /sandbox/products/update with Bearer token and JSON id, stock, cents mutates a record. Pimcore supports default field names only and bounded modificationDate filter. This is a contract simulator, not a complete implementation of vendor APIs. No public exposure is configured automatically. No webhook delivery, fault injection controls or admin manager yet.
