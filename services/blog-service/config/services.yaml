@@ -19,3 +19,15 @@ services:
 
     App\Blog\Application\PublicationSchedule: ~
     App\Blog\Application\PublishDueCommand: ~
+
+    App\Blog\Application\ContentAssistant: ~
+    App\Blog\Application\ContentAssistantProvider: '@App\Blog\Infrastructure\OpenAiContentAssistant'
+    App\Blog\Infrastructure\OpenAiContentAssistant:
+        arguments:
+            $apiKey: '%env(string:CMS_AI_API_KEY)%'
+            $model: '%env(string:CMS_AI_MODEL)%'
+            $provider: '%env(string:CMS_AI_PROVIDER)%'
+    UI\Http\Rest\Controller\ContentAssistantController:
+        arguments:
+            $cache: '@cache.app'
+        tags: ['controller.service_arguments']

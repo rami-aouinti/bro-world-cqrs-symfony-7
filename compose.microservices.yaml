@@ -162,6 +162,9 @@ services:
       MESSENGER_TRANSPORT_DSN: amqp://bro_world:${RABBITMQ_PASSWORD:?set secret}@rabbitmq:5672/%2f
       REDIS_DSN: redis://redis:6379
       ELASTIC_HOST: elasticsearch:9200
+      CMS_AI_PROVIDER: ${CMS_AI_PROVIDER:-disabled}
+      CMS_AI_API_KEY: ${CMS_AI_API_KEY:-}
+      CMS_AI_MODEL: ${CMS_AI_MODEL:-}
       CMS_S3_ENDPOINT: ${CMS_S3_ENDPOINT:-http://rustfs:9000}
       CMS_S3_ACCESS_KEY: ${CMS_S3_ACCESS_KEY:-${CATALOG_S3_ACCESS_KEY:-}}
       CMS_S3_SECRET_KEY: ${CMS_S3_SECRET_KEY:-${CATALOG_S3_SECRET_KEY:-}}

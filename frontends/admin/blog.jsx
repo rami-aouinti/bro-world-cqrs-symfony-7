@@ -1,3 +1,4 @@
+import {ContentAssistant} from './content-assistant.jsx';
 import {sectionMarkup,sectionLayouts,columnCount} from '../shared/cms-section.js';
 import {PageBlockOrganizer} from './page-block-organizer.jsx';
 import {Layers} from 'lucide-react';
@@ -129,6 +130,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
          <label>{t('Position')}<input required type="number" min={0} max={10000} value={form.position} onChange={e=>update('position',e.target.valueAsNumber)}/></label>
        </fieldset>
        <fieldset disabled={locked}><h3>SEO</h3><label>{t('SEO title')}<input maxLength={180} value={form.seo_title} onChange={e=>update('seo_title',e.target.value)}/><small>{form.seo_title.length}/60 {t('recommended')}</small></label><label>{t('Meta description')}<textarea maxLength={320} rows={3} value={form.seo_description} onChange={e=>update('seo_description',e.target.value)}/><small>{form.seo_description.length}/160 {t('recommended')}</small></label><label><input type="checkbox" checked={form.seo_noindex} onChange={e=>update('seo_noindex',e.target.checked)}/> Noindex</label><div className="bw-seo-preview"><small>/pages/{form.slug}</small><strong>{form.seo_title||form.title}</strong><p>{form.seo_description}</p></div></fieldset>
+       <ContentAssistant call={call} disabled={locked} onApply={(task,text)=>{if(task==='seo_title'||task==='seo_description'){update(task,text.slice(0,task==='seo_title'?180:320));return}if(form.description&&!window.confirm(t('Replace the current content?')))return;insert(text.split('\n').map(line=>'<p>'+escapeText(line)+'</p>').join(''),true)}}/>
        <h3><Globe size={16}/> {t('Page URL')}</h3><p className="bw-studio-url">/pages/{form.slug||'…'}</p>
        <h3>{t('Content checklist')}</h3><ul className="bw-studio-checklist"><li data-ready={!!form.title.trim()}>{t('Titre')}</li><li data-ready={!!form.slug}>{t('Slug')}</li><li data-ready={words>0}>{t('Content')}</li></ul>
      </aside>

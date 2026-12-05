@@ -74,3 +74,7 @@ Drafts now carry seo_title (180 characters), seo_description (320 characters) an
 ## Scheduled publication
 
 PUT /api/blog/admin/pages/{id}/schedule accepts version and publish_at (ISO 8601 with offset); GET reads the job and DELETE ?version=N cancels it. Jobs are bound to an exact revision, stored in UTC, and marked stale instead of publishing a later draft. The command app:cms:publish-due processes up to 100 due jobs; run it every minute from a production scheduler or cron. The command does not run automatically without that deployment step. A row lock and transactional publication prevent duplicate events. Failed jobs remain pending for retry.
+
+## AI Content Assistant
+
+Disabled by default. Configure CMS_AI_PROVIDER=openai, CMS_AI_API_KEY and CMS_AI_MODEL in the deployment environment. Never commit the key. The server calls the Responses API with store=false and a maximum 1200 output tokens. Admin only; a best-effort per-user cache quota permits 10 requests/hour (not a distributed atomic spending cap). Content sent to a provider may be processed externally; do not send confidential or personal data. Output is plain text, reviewed and applied to a draft manually, never published automatically. Provider interface permits future Gemini/Ollama implementations; these are not currently supported. Image alt text uses a textual image description, not vision. Run php tests/content-assistant.php with PHP 8.4 and mbstring.
