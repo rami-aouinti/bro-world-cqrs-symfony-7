@@ -577,3 +577,29 @@
  .bw-mobile-account-language select{min-width:0;max-width:125px;padding:6px;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:8px}
  .shop-shell .account-menu .theme-toggle{width:100%;height:auto;min-height:44px;padding:11px 12px;color:var(--ink);background:transparent;border:0;display:flex;justify-content:flex-start;gap:12px}
 }
+
+/* Floating storefront navigation and hierarchical catalog disclosure. */
+.shop-shell .store-appbar{top:12px;width:calc(100% - clamp(24px,5vw,88px));max-width:1800px;margin:12px auto 0;border:1px solid #ffffff24;border-radius:22px;box-sizing:border-box;box-shadow:0 10px 32px #0002;overflow:visible}
+.shop-shell .store-left{overflow:visible}
+.shop-shell .store-brand{min-width:0}
+.shop-shell .store-brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.bw-store-primary-nav{flex-shrink:0}
+.bw-catalog-nav{position:relative}
+.bw-catalog-nav-trigger{display:flex;align-items:center;gap:4px;padding:6px 0;background:none;color:inherit;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;font:inherit;opacity:.85;transform:none}
+.bw-catalog-nav-trigger:hover,.bw-catalog-nav-trigger[aria-expanded=true],.bw-catalog-nav-trigger.is-active{opacity:1;color:inherit;background:transparent;border-bottom-color:currentColor;box-shadow:none;transform:none}
+.bw-catalog-dropdown{position:absolute;inset-inline-start:0;top:calc(100% + 15px);width:min(360px,calc(100vw - 48px));max-height:65dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px;box-sizing:border-box;box-shadow:0 16px 40px #0004;z-index:45;white-space:normal}
+.bw-catalog-dropdown ul{list-style:none;padding:0;margin:0}
+.bw-catalog-dropdown ul ul{padding-inline-start:14px;border-inline-start:1px solid var(--line);margin-inline-start:10px}
+.bw-catalog-dropdown .bw-category-row{display:flex;align-items:center;gap:4px}
+.bw-catalog-dropdown a{display:block;flex:1;min-width:0;padding:9px 10px;border:0;border-radius:8px;opacity:1;color:var(--ink)}
+.bw-catalog-dropdown a:hover,.bw-catalog-dropdown a:focus-visible,.bw-catalog-dropdown button:hover{background:var(--surface2);color:var(--ink)}
+.bw-catalog-dropdown .bw-category-expand{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink);box-shadow:none;transform:none}
+.bw-catalog-dropdown .bw-category-expand[aria-expanded=true] svg{transform:rotate(180deg)}
+.bw-catalog-dropdown .bw-catalog-all{border-bottom:1px solid var(--line);margin-bottom:5px;font-weight:700}
+.bw-catalog-dropdown p{padding:8px 10px;margin:0}
+.bw-mobile-account-links{display:grid;border-top:1px solid var(--line);margin-top:5px;padding-top:5px;gap:2px}
+.account-menu{inset-inline-end:0;right:auto;min-width:250px;max-width:calc(100vw - 48px)}
+.shop-shell .account-menu .theme-toggle{width:100%;height:auto;min-height:44px;padding:11px 12px;color:var(--ink);background:transparent;border:0;display:flex;justify-content:flex-start;gap:12px;text-align:start}
+@media(min-width:901px){.bw-mobile-account-links .bw-account-mobile-only{display:none}}
+@media(min-width:1200px){.shop-shell .store-appbar{grid-template-columns:minmax(0,1fr) minmax(200px,min(30vw,520px)) minmax(0,1fr)}}
+@media(max-width:900px){.shop-shell .store-appbar{top:8px;margin-top:8px;border-radius:18px}.bw-catalog-nav{position:static}.bw-catalog-dropdown{inset-inline-start:10px;top:calc(100% + 8px);width:min(360px,calc(100% - 20px))}.bw-mobile-account-links .bw-account-mobile-only{display:revert}.bw-mobile-account-links a.bw-account-mobile-only,.bw-mobile-account-links div.bw-account-mobile-only{display:flex}}
