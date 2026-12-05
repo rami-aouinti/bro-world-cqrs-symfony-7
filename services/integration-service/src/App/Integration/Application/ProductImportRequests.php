@@ -19,10 +19,10 @@ final readonly class ProductImportRequests
             $name=trim($product['name']??'');$sku=strtoupper(trim($product['sku']??''));
             if($name===''||strlen($name)>255||!preg_match('/^[A-Z0-9][A-Z0-9_-]{2,63}$/D',$sku))throw new \InvalidArgumentException('Product name or SKU does not satisfy catalog constraints');
             $payload=['name'=>$name,'sku'=>$sku,'description'=>trim($description),'cents'=>$cents,'currency'=>$currency];
-            $previous=$this->db->fetchAssociative('SELECT event_id,payload,published_at FROM integration_import_outbox WHERE connection_id=? AND external_id=?',[$row['connection_id'],$externalId]);
+            $previous=$this->db->fetchAssociative('SELECT event_id,payload,published_at,result_status FROM integration_import_outbox WHERE connection_id=? AND external_id=?',[$row['connection_id'],$externalId]);
             if($previous){
                 if(json_decode($previous['payload'],true,512,JSON_THROW_ON_ERROR)!=$payload)throw new \DomainException('Import already requested with different data');
-                return ['event_id'=>$previous['event_id'],'status'=>$previous['published_at']?'published':'queued'];
+                return ['event_id'=>$previous['event_id'],'status'=>$previous['result_status']??($previous['published_at']?'published':'queued')];
             }
             $event=Uuid::uuid4()->toString();
             $this->db->insert('integration_import_outbox',['event_id'=>$event,'connection_id'=>$row['connection_id'],'external_id'=>$externalId,'payload'=>json_encode($payload,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);

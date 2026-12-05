@@ -965,6 +965,15 @@ services:
       integration-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     restart: unless-stopped
+  integration-results-consumer:
+    profiles: [integration]
+    image: bro-world/integration-service:local
+    environment: *integration-env
+    command: ["php", "bin/console", "messenger:consume", "integration_results", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      integration-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
   integration-migrate:
     image: bro-world/integration-service:local
     profiles: [integration-maintenance]
@@ -1229,6 +1238,15 @@ services:
     image: bro-world/catalog-service:local
     environment: *catalog-env
     command: ["php", "bin/console", "messenger:consume", "integration_imports", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    depends_on:
+      catalog-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  catalog-import-results-outbox:
+    profiles: [integration]
+    image: bro-world/catalog-service:local
+    environment: *catalog-env
+    command: ["sh", "-ec", "while true; do php bin/console catalog:imports:publish-results --no-interaction; sleep 5; done"]
     depends_on:
       catalog-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}

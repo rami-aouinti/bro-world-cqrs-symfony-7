@@ -1,0 +1,26 @@
+framework:
+    messenger:
+        failure_transport: integration_results_failed
+        transports:
+            integration_results_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    exchange:
+                        name: integration_results_failed_exchange
+                    queues:
+                        integration_results_failed: ~
+            integration_results:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 2000
+                    multiplier: 2
+                    max_delay: 60000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: enterprise_events
+                        type: topic
+                    queues:
+                        integration_import_results:
+                            binding_keys: ['enterprise.integration.product_import_result.v1']

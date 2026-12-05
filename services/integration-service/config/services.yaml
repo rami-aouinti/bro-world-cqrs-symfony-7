@@ -43,3 +43,4 @@ services:
         tags: ['controller.service_arguments']
     UI\Http\Rest\Controller\ImportStatusController:
         tags: ['controller.service_arguments']
+    App\Integration\Application\ImportResultConsumer: ~
