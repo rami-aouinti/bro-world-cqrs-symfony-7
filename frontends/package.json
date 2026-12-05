@@ -21,6 +21,7 @@
     "@tiptap/pm": "^3.0.0",
     "@tiptap/react": "^3.0.0",
     "@tiptap/starter-kit": "^3.0.0",
+    "@xyflow/react": "12.8.2",
     "dompurify": "^3.2.0",
     "embla-carousel-react": "8.6.0",
     "exceljs": "4.4.0",

@@ -94,3 +94,6 @@ MARKETING_WORKFLOW_EXECUTION_ENABLED defaults to 0; also requires MARKETING_NEWS
 
 ## Conditional language action
 Welcome workflows may end in a locale_branch node instead of send_email. The YES template must have the selected locale; optional ELSE template must have another locale. Other languages receive no email. Both templates are snapshotted at activation; existing active linear snapshots are compatible. Branches remain terminal, not arbitrary graph subtrees; no purchase/segment predicates or new migrations. Existing consent and per-workflow/subscription idempotency remain. Disable before editing. Deploy Marketing and admin together and validate with Mailpit.
+
+## React Flow canvas
+The editor now includes a controlled React Flow canvas with draggable nodes, saved coordinates, zoom, minimap, edge deletion and reconnection. Graphs remain a single directed chain; language branching is a terminal node, not arbitrary graph subtrees. The form editor remains available. Adding, removing or reordering steps reconnects the sequence; explicit edge editing must produce one connected chain before save. Active workflows are read-only. Uses pinned @xyflow/react 12.8.2 and lockfile entries; run npm ci and frontend tests before rollout. No server migration or worker change.
