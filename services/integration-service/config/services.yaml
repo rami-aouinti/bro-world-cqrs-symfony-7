@@ -68,3 +68,7 @@ services:
     App\Integration\Application\MappingStore: ~
     UI\Http\Rest\Controller\MappingController:
         tags: ['controller.service_arguments']
+    App\Integration\Application\WebhookStore: ~
+    UI\Console\WebhookTickCommand: ~
+    UI\Http\Rest\Controller\WebhookController:
+        tags: ['controller.service_arguments']
