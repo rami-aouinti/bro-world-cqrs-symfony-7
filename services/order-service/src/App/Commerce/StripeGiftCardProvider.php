@@ -21,15 +21,30 @@ final class StripeGiftCardProvider
     public function start(string $purchaseId, int $cents): array
     {
         if (!$this->enabled() || !in_array($cents, GiftCardLedger::AMOUNTS,true)) throw new \DomainException('Gift card payment unavailable');
+        return $this->createSession($purchaseId,$cents,false);
+    }
+
+    /** Internal order-side entry point; amount must come from persisted tender allocation. */
+    public function startOrder(string $orderId,int $cents):array
+    {
+        if (!$this->enabled() || getenv('ORDER_REAL_STRIPE_ENABLED')!=='1' || !\Ramsey\Uuid\Uuid::isValid($orderId) || $cents<50 || $cents>99999999) {
+            throw new \DomainException('Real order payment unavailable');
+        }
+        return $this->createSession($orderId,$cents,true);
+    }
+
+    private function createSession(string $purchaseId,int $cents,bool $order):array
+    {
         $origin = $this->origin();
+        $return=$order?'/orders/'.$purchaseId:'/gift-cards?purchase='.$purchaseId;
         $session = $this->request('/checkout/sessions', [
             'mode'=>'payment',
             'client_reference_id'=>$purchaseId,
-            'success_url'=>$origin.'/gift-cards?purchase='.$purchaseId,
-            'cancel_url'=>$origin.'/gift-cards?purchase='.$purchaseId.'&cancelled=1',
+            'success_url'=>$origin.$return,
+            'cancel_url'=>$origin.$return.($order?'?':'&').'cancelled=1',
             'payment_method_types'=>['card'],
-            'line_items'=>[['quantity'=>1,'price_data'=>['currency'=>'eur','unit_amount'=>$cents,'product_data'=>['name'=>'BroWorld Gift Card']]]],
-        ], 'gift-card-'.$purchaseId);
+            'line_items'=>[['quantity'=>1,'price_data'=>['currency'=>'eur','unit_amount'=>$cents,'product_data'=>['name'=>$order?'BroWorld Order — remaining payment':'BroWorld Gift Card']]]],
+        ], ($order?'shop-order-':'gift-card-').$purchaseId);
         $this->assertBinding($session,$purchaseId,$cents);
         if (!is_string($session['url']??null) || !str_starts_with($session['url'],'https://checkout.stripe.com/')) throw new \RuntimeException('Invalid checkout URL');
         return ['reference'=>$session['id'],'url'=>$session['url']];
