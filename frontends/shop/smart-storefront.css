@@ -38,3 +38,18 @@
  .shop-shell:has(.bw-sticky-purchase) .store-back-top{bottom:100px}
  .shop-shell:has(.bw-sticky-purchase) main{padding-block-end:100px}
 }
+
+/* Accessible product gallery and comparison. */
+.bw-gallery-touch{touch-action:pan-y}
+.bw-gallery-tools{display:flex;gap:8px;flex:none}.bw-gallery-tools button{width:42px;height:42px;padding:0}
+.bw-advanced-lightbox.bw-lightbox{width:min(94vw,1050px);max-width:1050px}
+.bw-advanced-lightbox .bw-lightbox-image{overflow:auto;max-height:65dvh;overscroll-behavior:contain}
+.bw-gallery-zoom-content{min-width:100%;display:grid;place-items:center}
+.bw-advanced-lightbox .bw-lightbox-image[data-zoom=true]{touch-action:pan-x pan-y;display:block}
+.bw-advanced-lightbox .bw-lightbox-image[data-zoom=true] .bw-gallery-zoom-content{width:180%;min-height:110dvh}
+.bw-advanced-lightbox .bw-lightbox-image[data-zoom=true] .shop-image{width:100%;height:auto;max-height:none;object-fit:contain}
+.bw-compare-toggle{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:600}
+.bw-compare-toggle input{width:16px;height:16px;accent-color:var(--accent)}
+.bw-compare-difference{display:block;color:var(--accent);font-size:11px;margin-top:3px}
+.bw-compare-table tbody tr[data-different=true] td{background:color-mix(in srgb,var(--accent-soft) 42%,var(--surface))}
+.bw-compare-table tbody th{position:sticky;inset-inline-start:0;background:var(--surface2);z-index:1}

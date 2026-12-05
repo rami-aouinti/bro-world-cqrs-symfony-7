@@ -1084,5 +1084,10 @@
   "Unsaved changes": "Nicht gespeicherte Änderungen",
   "No unsaved changes": "Keine ungespeicherten Änderungen",
   "Quick view": "Schnellansicht",
-  "View product details": "Produktdetails ansehen"
+  "View product details": "Produktdetails ansehen",
+  "Zoom in": "Vergrößern",
+  "Zoom out": "Verkleinern",
+  "Show differences only": "Nur Unterschiede anzeigen",
+  "Different": "Unterschiedlich",
+  "No comparable differences": "Keine vergleichbaren Unterschiede"
 }

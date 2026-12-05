@@ -40,3 +40,7 @@ ProductCard has an explicit Quick view action outside the main product link. It 
 ## Lot 7 — mobile purchase and search feedback
 
 Product detail enables a mobile sticky purchase action when the primary purchase controls have scrolled above the viewport. Both controls share quantity, disabled state and the existing cart mutation. Quick View does not mount sticky controls. Motion provides reduced-motion-aware entry and press feedback. Search autocomplete scrolls to the selected result and exposes a retry action on API failure. No dependency or backend change. Verify mobile safe areas, cart restrictions, overlay interaction, search errors and keyboard scrolling in browser tests.
+
+## Lot 8 — gallery and comparison
+
+Product gallery uses shared DialogSurface, explicit zoom controls, touch swipe with vertical-scroll rejection, RTL-aware arrows and keyboard navigation. Comparison highlights known differing values and offers a differences-only filter; missing data is not treated as a difference. Unit tests cover pure helpers. Native scroll-snap carousel is unchanged in this lot; browser verification remains required.

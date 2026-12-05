@@ -1144,5 +1144,10 @@
   "Unsaved changes": "تغييرات غير محفوظة",
   "No unsaved changes": "لا توجد تغييرات غير محفوظة",
   "Quick view": "عرض سريع",
-  "View product details": "عرض تفاصيل المنتج"
+  "View product details": "عرض تفاصيل المنتج",
+  "Zoom in": "تكبير",
+  "Zoom out": "تصغير",
+  "Show differences only": "عرض الاختلافات فقط",
+  "Different": "مختلف",
+  "No comparable differences": "لا توجد اختلافات قابلة للمقارنة"
 }

@@ -1084,5 +1084,10 @@
   "Unsaved changes": "Unsaved changes",
   "No unsaved changes": "No unsaved changes",
   "Quick view": "Quick view",
-  "View product details": "View product details"
+  "View product details": "View product details",
+  "Zoom in": "Zoom in",
+  "Zoom out": "Zoom out",
+  "Show differences only": "Show differences only",
+  "Different": "Different",
+  "No comparable differences": "No comparable differences"
 }
