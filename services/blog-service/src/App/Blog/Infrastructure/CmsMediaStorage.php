@@ -17,6 +17,7 @@ final class CmsMediaStorage {
   if($status===404){[$created]=$this->request('PUT');if(!in_array($created,[200,409],true))throw new \RuntimeException('CMS bucket unavailable');[$status]=$this->request('PUT',$key,$data,$mime);}
   if($status!==200)throw new \RuntimeException('CMS upload failed');
  }
+ public function find(string $key):?string {[$status,$body]=$this->request('GET',$key);if($status===404)return null;if($status!==200)throw new \RuntimeException('CMS media unavailable');return $body;}
  public function get(string $key):string {[$status,$body]=$this->request('GET',$key);if($status!==200)throw new \RuntimeException('CMS media unavailable');return $body;}
  public function delete(string $key):void {[$status]=$this->request('DELETE',$key);if(!in_array($status,[204,404],true))throw new \RuntimeException('CMS cleanup failed');}
 }

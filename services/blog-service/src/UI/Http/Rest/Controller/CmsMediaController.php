@@ -28,7 +28,14 @@ final readonly class CmsMediaController {
  }
  #[Route('/blog/public/media/{id}',requirements:['id'=>'[0-9a-fA-F-]{36}'],methods:['GET','HEAD'])]
  public function publicMedia(string $id,Request $request):Response {
-  try{$item=$this->media->read($id);}catch(\RuntimeException){return new Response('',503);}
+  return $this->serve($id,$request,null);
+ }
+ #[Route('/blog/public/media/{id}/thumbnail/{width}',requirements:['id'=>'[0-9a-fA-F-]{36}','width'=>'320|640|1280'],methods:['GET','HEAD'])]
+ public function thumbnail(string $id,int $width,Request $request):Response {
+  return $this->serve($id,$request,$width);
+ }
+ private function serve(string $id,Request $request,?int $width):Response {
+  try{$item=$width===null?$this->media->read($id):$this->media->thumbnail($id,$width);}catch(\RuntimeException){return new Response('',503);}
   if(!$item)return new Response('',404);
   $response=new Response($item['data'],200,['Content-Type'=>$item['mime'],'X-Content-Type-Options'=>'nosniff','Content-Security-Policy'=>"default-src 'none'; sandbox",'Content-Disposition'=>'inline']);
   $response->setPublic()->setMaxAge(86400)->setEtag(hash('sha256',$item['data']));$response->isNotModified($request);return $response;

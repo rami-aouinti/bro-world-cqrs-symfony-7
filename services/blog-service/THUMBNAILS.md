@@ -1,0 +1,3 @@
+# CMS image thumbnails
+
+Originals remain immutable. Uploads attempt WebP variants at widths 320, 640 and 1280, without upscaling. Existing images are generated on first variant request; successful variants are cached in S3 using versioned deterministic keys. Invalid widths return 404. Original URLs are unchanged. The admin grid uses the 320px variant. Public variant responses use the existing ETag and cache policy. Generation failures during uploads do not discard originals. Run `php tests/image-thumbnail.php` in a development environment with GD WebP enabled. Production images exclude tests. No database migration is required.
