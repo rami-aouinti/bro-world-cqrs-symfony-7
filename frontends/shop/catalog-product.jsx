@@ -10,7 +10,7 @@ import {useProduct} from './catalog-hooks';
 import {AddToCart} from './commerce';
 import './smart-storefront.css';
 
-export const image=url=>{if(typeof url==='string'&&/^\/api\/catalog\/public\/media\/[0-9a-f-]{36}$/i.test(url))return url;try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
+export const image=url=>{if(typeof url==='string'&&/^\/api\/(?:catalog|blog)\/public\/media\/[0-9a-f-]{36}$/i.test(url))return url;try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
 export function Photo({url,name,metadata,detail=false}){const [failed,setFailed]=useState(false);const src=image(url);const sizes=[...new Map((metadata?.variants||[]).filter(v=>src&&v.url.startsWith(src+'?size=')&&['thumbnail','medium','large'].includes(v.url.split('=')[1])&&Number.isInteger(v.width)&&v.width>0).map(v=>[v.width,v])).values()];const srcSet=sizes.map(v=>v.url+' '+v.width+'w').join(', ');return src&&!failed?<img className="shop-image" src={src} srcSet={srcSet||undefined} sizes={srcSet?(detail?'(max-width: 700px) 95vw, 600px':'(max-width: 600px) 90vw, 300px'):undefined} alt={metadata?.alt_text||name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<div className="product-art">◇</div>}
 export function Rating({value}){return value!=null?<span className="rating">★ {Number(value).toFixed(1)} / 5</span>:null}
 export function Price({product:p}){return <div>{p.promotion&&<div className="row"><span className="pill">{p.promotion.name}</span><del className="muted">{money({...p,cents:p.base_cents})}</del></div>}<p className="price">{money(p)}</p></div>}
