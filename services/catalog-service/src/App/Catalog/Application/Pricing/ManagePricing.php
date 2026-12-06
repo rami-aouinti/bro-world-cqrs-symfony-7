@@ -5,7 +5,7 @@ use App\Catalog\Domain\PromotionPrice;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class ManagePricing {
- public function __construct(private Connection $db){}
+ public function __construct(private Connection $db,private ?\App\Catalog\Infrastructure\Reliability\PricingOutbox $outbox=null){}
  private function product(string $id):array{
   if(!Uuid::isValid($id)||!($p=$this->db->fetchAssociative('SELECT id,cents,currency FROM catalog_products WHERE id=?',[$id])))throw new \InvalidArgumentException('Unknown product');return $p;
  }
@@ -29,6 +29,7 @@ final readonly class ManagePricing {
   else{if(!Uuid::isValid($promotion)||!($previous=$this->db->fetchAssociative('SELECT * FROM catalog_promotions WHERE id=? AND product_id=? FOR UPDATE',[$promotion,$id])))throw new \InvalidArgumentException('Unknown promotion');$this->db->update('catalog_promotions',$row,['id'=>$promotion,'product_id'=>$id]);}
   $after=$this->effective($p,$now);
   $this->db->insert('catalog_promotion_audit',['id'=>Uuid::uuid4()->toString(),'product_id'=>$id,'promotion_id'=>$promotion,'action'=>$previous===null?'created':'updated','actor_hash'=>$actor,'before_rule'=>$previous===null?null:json_encode($previous,JSON_THROW_ON_ERROR),'after_rule'=>json_encode(['id'=>$promotion]+$row,JSON_THROW_ON_ERROR),'before_cents'=>(int)$before['cents'],'after_cents'=>(int)$after['cents'],'currency'=>$p['currency'],'recorded_at'=>$now]);
+  $this->outbox?->append($id,$previous===null?'PromotionCreated':'PromotionUpdated',['promotion_id'=>$promotion,'before_cents'=>(int)$before['cents'],'after_cents'=>(int)$after['cents'],'currency'=>$p['currency']]);
   return ['id'=>$promotion]+$row;
  }
  public function effective(array $p,string $now):array{

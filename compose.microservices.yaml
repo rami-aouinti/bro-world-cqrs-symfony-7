@@ -1293,6 +1293,26 @@ services:
     command: ["app:catalog:outbox"]
     restart: unless-stopped
     stop_grace_period: 45s
+  catalog-pricing-worker:
+    image: bro-world/catalog-service:local
+    environment: *catalog-env
+    command: ["php", "bin/console", "messenger:consume", "pricing_events", "--bus=messenger.bus.event.async", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    restart: unless-stopped
+    stop_grace_period: 45s
+  catalog-pricing-outbox:
+    image: bro-world/catalog-service:local
+    environment: *catalog-env
+    entrypoint: ["/bin/sh", "/app/platform-outbox.sh"]
+    command: ["app:catalog:pricing:outbox"]
+    restart: unless-stopped
+    stop_grace_period: 45s
+  catalog-pricing-observer:
+    image: bro-world/catalog-service:local
+    environment: *catalog-env
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["while true; do php bin/console app:catalog:pricing:observe --batch=100; sleep 60; done"]
+    restart: unless-stopped
+    stop_grace_period: 45s
   mysql-inventory:
     image: mysql:8.0.33
     command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--performance-schema=OFF"]

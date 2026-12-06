@@ -6,7 +6,7 @@ use Doctrine\DBAL\Connection;
 
 final readonly class EffectivePriceHistory
 {
-    public function __construct(private Connection $db, private ManagePricing $pricing) {}
+    public function __construct(private Connection $db, private ManagePricing $pricing,private \App\Catalog\Infrastructure\Reliability\PricingOutbox $outbox) {}
 
     /** One observation per actual change; never invent earlier prices. */
     public function observe(string $id): bool
@@ -20,6 +20,7 @@ final readonly class EffectivePriceHistory
             $previous=$this->db->fetchAssociative('SELECT base_cents,effective_cents,currency,promotion_id FROM catalog_effective_price_observations WHERE product_id=? ORDER BY id DESC LIMIT 1',[$id]);
             if ($previous && self::same($previous,$state)) return false;
             $this->db->insert('catalog_effective_price_observations',['product_id'=>$id,'observed_at'=>$now->format('Y-m-d H:i:s.u')]+$state);
+            $this->outbox->append($id,'EffectivePriceObserved',['previous'=>$previous?:null,'current'=>$state,'observed_at'=>$now->format('Y-m-d H:i:s.u')]);
             return true;
         });
     }
