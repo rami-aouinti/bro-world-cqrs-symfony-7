@@ -18,6 +18,8 @@ final readonly class CampaignRedemptions
         }
         foreach ($candidates as $rule) {
             $id=$rule['campaign_id'];
+            // Unlimited campaigns need no claim scan; preserve the lock acquisition above.
+            if ($rule['max_uses']<=0 && $rule['per_customer']<=0 && $rule['budget_minor']<=0) return $rule;
             // Locking reads see committed changes even under MySQL REPEATABLE READ.
             $claims=$this->db->fetchAllAssociative('SELECT owner_hash,discount_cents FROM order_campaign_claims WHERE campaign_id=? AND released_at IS NULL'.($lock?' FOR UPDATE':''),[$id]);
             $uses=count($claims);$customer=0;$spent=0;
