@@ -1242,5 +1242,7 @@
   "Sales ranking categories": "Classement des catégories",
   "Category totals may overlap.": "Les totaux par catégorie peuvent se chevaucher.",
   "Units": "Unités",
-  "News": "Nouveautés"
+  "News": "Nouveautés",
+  "alert.unsaved.title": "Modifications non enregistrées",
+  "alert.discard": "Abandonner les modifications"
 }
