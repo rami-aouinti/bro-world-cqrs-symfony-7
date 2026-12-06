@@ -72,7 +72,8 @@ final readonly class PublicCatalogController
         $brandFacets=$this->db->fetchAllAssociative('SELECT b.slug,b.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_brands pb ON pb.product_id=p.id JOIN catalog_brands b ON b.id=pb.brand_id AND b.active=1 WHERE '.$facetWhere.($category!==''?$categoryClause:'').' GROUP BY b.slug,b.name ORDER BY b.name',array_merge($facetParams,$category!==''?[$category]:[]));
         $optionFacets=$this->db->fetchAllAssociative('SELECT o.id,o.label,a.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_attribute_options pa ON pa.product_id=p.id JOIN catalog_attribute_options o ON o.id=pa.option_id JOIN catalog_attributes a ON a.id=pa.attribute_id WHERE '.$where.' GROUP BY o.id,o.label,a.name ORDER BY a.name,o.label LIMIT 200',$params);
         $batch=$this->batch->load(array_column($items,'id'),$now);
-        return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now,$batch[$r['id']]),$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string')),'facets'=>['categories'=>$categoryFacets,'brands'=>$brandFacets,'options'=>$optionFacets],'search_engine'=>$engine,'search_truncated'=>$truncated],200,['Cache-Control'=>'no-store']);
+        $bundles=$this->bundles->publicDefinitions(array_column($items,'currency','id'));
+        return new JsonResponse(['items'=>array_map(fn($r)=>$this->present($r,false,$now,$batch[$r['id']])+['bundle'=>$bundles[$r['id']]??null],$items),'total'=>$total,'page'=>$page,'limit'=>$limit,'categories'=>array_values(array_filter($categories,'is_string')),'facets'=>['categories'=>$categoryFacets,'brands'=>$brandFacets,'options'=>$optionFacets],'search_engine'=>$engine,'search_truncated'=>$truncated],200,['Cache-Control'=>'no-store']);
     }
     #[Route('/new-arrivals', methods:['GET'], priority:10)]
     public function newArrivals(): JsonResponse
@@ -103,10 +104,11 @@ final readonly class PublicCatalogController
         $rows = $this->db->fetchAllAssociative(self::SELECT." WHERE p.status='published' AND p.id IN ($placeholders)", $ids);
         $byId = array_column($rows, null, 'id');
         $batch = $this->batch->load(array_keys($byId), $now);
+        $bundles = $this->bundles->publicDefinitions(array_column($rows,'currency','id'));
         $items = [];
         foreach ($ids as $id) {
             if (isset($byId[$id])) {
-                $items[] = $this->present($byId[$id], false, $now, $batch[$id], $includeSpecifications);
+                $items[] = $this->present($byId[$id], false, $now, $batch[$id], $includeSpecifications)+['bundle'=>$bundles[$id]??null];
             }
         }
 
