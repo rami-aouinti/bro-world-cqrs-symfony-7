@@ -40,6 +40,7 @@ def prepare():
         write(ENV, "COMPACT_MYSQL_ROOT_PASSWORD=" + secrets.token_hex(32) + "\n")
     if (STATE / "migration.json").exists() and not (STATE / "ready").exists():
         raise RuntimeError("Migration is in progress or rolled back; inspect state before regenerating")
+    persistent_inventory = (STATE / "inventory-persistent").is_file()
     original = model()
     names = sorted(n for n, s in original["services"].items()
                    if n.startswith("mysql-") and s.get("image", "").startswith("mysql:"))
@@ -73,6 +74,12 @@ def prepare():
             block += '    entrypoint: ["/bin/sh", "/opt/bro-world/compact-outbox.sh"]\n'
             block += '    command: ["' + command + '"]\n'
             block += "    volumes:\n      - ./scripts/compact-outbox.sh:/opt/bro-world/compact-outbox.sh:ro\n"
+            if persistent_inventory and name in ("inventory-outbox", "inventory-adjustment-results-outbox"):
+                block = re.sub(r"(?m)^    (entrypoint|command|stop_grace_period):.*\n", "", block)
+                block += '    entrypoint: ["php", "bin/console"]\n'
+                persistent_command = '["app:inventory:outbox", "--watch", "--no-interaction"]' if name == "inventory-outbox" else '["app:inventory:integration-relay", "--no-interaction"]'
+                block += "    command: " + persistent_command + "\n"
+                block += "    stop_grace_period: 120s\n"
         if '"messenger:consume"' in block:
             # Symfony Messenger sleep is in seconds; only change idle polling.
             if '"--sleep=1"' in block:
