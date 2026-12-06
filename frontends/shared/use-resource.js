@@ -1,7 +1,7 @@
 import {useCallback,useEffect} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from './api';
-import {resourceGroup,nextPagePath,affectedResourceGroups} from './query-policy.js';
+import {resourceGroup,nextPagePath,affectedResourceGroups,publicCatalogCache} from './query-policy.js';
 const scopes=new WeakMap();
 let nextScope=0;
 function scopeFor(call){
@@ -9,8 +9,8 @@ function scopeFor(call){
  return scopes.get(call);
 }
 function options(call,scope,path){
- const publicCatalog=call===api&&typeof path==='string'&&/^\/api\/catalog\/(products|taxonomy)(?:\/|\?|$)/.test(path)&&!path.includes('/admin');
- return {queryKey:['resource',scope,resourceGroup(path),path],queryFn:({signal})=>call(path,{signal}),staleTime:publicCatalog?30000:0,gcTime:publicCatalog?300000:0,retry:(count,error)=>publicCatalog&&count<1&&(!error?.status||error.status>=500)};
+ const cache=call===api?publicCatalogCache(path):null;
+ return {queryKey:['resource',scope,resourceGroup(path),path],queryFn:({signal})=>call(path,{signal}),staleTime:cache?.staleTime??0,gcTime:cache?.gcTime??0,retry:(count,error)=>!!cache&&count<1&&(!error?.status||error.status>=500)};
 }
 export function useResource(call,path){
  const client=useQueryClient();
