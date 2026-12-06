@@ -1,3 +1,5 @@
+import {AccountSectionHeading,AccountEmpty} from './account-ui.jsx';
+import {filterInvoices} from './account-model.js';
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
 import {useEffect, useState} from 'react';
 import {RefreshCw,ReceiptText,Download,Mail,ArrowUpRight,Clock3,CheckCircle2,FileText,Eye} from 'lucide-react';
@@ -20,9 +22,12 @@ function invoiceAmount(snapshot, locale) {
 export function AccountInvoices({embedded=false}) {
   const {t, locale} = useLocale();
   const [preview,setPreview]=useState(null);
+  const [query,setQuery]=useState(''),[status,setStatus]=useState('all');
+
   const [before, setBefore] = useState(null);
   const [revision, setRevision] = useState(0);
   const [page, setPage] = useState(null);
+  const visibleInvoices=filterInvoices(page?.items,query,status);
   const [error, setError] = useState(false);
   const [downloading, setDownloading] = useState(null);
   const [downloadError, setDownloadError] = useState('');
@@ -88,17 +93,16 @@ export function AccountInvoices({embedded=false}) {
   }
 
   return <section className={(embedded?"account-panel":"card")+" bw-invoice-experience"} aria-labelledby="account-invoices-title">
-    <div className="bw-invoice-toolbar">
-      <div className="bw-account-heading"><span className="bw-account-symbol"><ReceiptText size={24}/></span><div><h2 id="account-invoices-title">{t('account.invoices')}</h2><p>{t('invoice.subtitle')}</p></div></div>
-      <IconButton icon={RefreshCw} label={t('invoice.refresh')} loading={!page && !error} disabled={downloading !== null || emailing !== null} onClick={() => load(before)}/>
-    </div>
+    <AccountSectionHeading id="account-invoices-title" title="account.invoices" description="invoice.subtitle" icon={ReceiptText} actions={<IconButton icon={RefreshCw} label={t('invoice.refresh')} loading={!page&&!error} disabled={downloading!==null||emailing!==null} onClick={()=>load(before)}/>}/>
     {watching&&<p className="bw-auto-refresh-note"><RefreshCw size={14} aria-hidden="true"/>{t('Status refreshes automatically while this page is visible.')}</p>}
     {!page && !error && <StoreSkeleton kind="rows"/>}
     {error && <p className="error" role="alert">{t('invoice.loadError')}</p>}
     {downloadError && <p className="error" role="alert">{t(downloadError)}</p>}
     {page?.items.length === 0 && <div className="bw-account-empty"><FileText size={36}/><h3>{t('invoice.empty')}</h3><Link to="/orders" className="btn secondary">{t('invoice.viewOrders')} <ArrowUpRight size={16}/></Link></div>}
-    {page?.items.length > 0 && <ul className="account-entries invoice-entries">
-      {page.items.map(invoice => <li key={invoice.id} className="bw-invoice-card">
+    {page?.items.length>0&&<div className="bw-invoice-filters"><label>{t('Recherche')}<input type="search" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/></label><label>{t('Statut')}<select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">{t('Tous')}</option><option value="ready">{t('invoice.ready')}</option><option value="pending">{t('invoice.pending')}</option></select></label><small>{visibleInvoices.length} / {page.items.length} · {t('Page')}</small></div>}
+    {page?.items.length>0&&!visibleInvoices.length&&<AccountEmpty icon={FileText} title="Aucun résultat"/>}
+    {visibleInvoices.length > 0 && <ul className="account-entries invoice-entries">
+      {visibleInvoices.map(invoice => <li key={invoice.id} className="bw-invoice-card">
         <div className="bw-invoice-identity"><span className="bw-invoice-icon"><FileText size={24}/><small>PDF</small></span><div><strong><bdi>{invoice.number}</bdi></strong><time dateTime={invoice.issuedAt}>{dates.format(new Date(invoice.issuedAt))}</time><Link to={'/orders/' + encodeURIComponent(invoice.orderId)}>{t('invoice.viewOrder')} <ArrowUpRight size={14}/></Link></div></div>
         <div className="bw-invoice-value"><strong>{invoiceAmount(invoice.snapshot,locale)}</strong><span className="bw-invoice-state" data-ready={invoice.documentReady}>{invoice.documentReady?<CheckCircle2 size={15}/>:<Clock3 size={15}/>} {t(invoice.documentReady?'invoice.ready':'invoice.pending')}</span></div>
         {invoice.documentReady&&<div className="bw-invoice-actions">
