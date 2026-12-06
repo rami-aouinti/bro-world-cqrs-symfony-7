@@ -37,6 +37,11 @@ final class PersistentIntegrationRelayCommand extends Command implements Signala
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $this->stopping = false;
+        if (!extension_loaded('pcntl')) {
+            $output->writeln('<error>Persistent mode requires PCNTL.</error>');
+            return self::FAILURE;
+        }
         // Recycle periodically to bound retained SDK and database state.
         $deadline = hrtime(true) + 3600 * 1_000_000_000;
         $delay = 2;
