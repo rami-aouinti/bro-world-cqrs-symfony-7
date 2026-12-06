@@ -1,0 +1,18 @@
+/* Shared semantic primitives; existing theme colors remain the source of truth. */
+:root {
+  --bw-space-1:4px; --bw-space-2:8px; --bw-space-3:12px;
+  --bw-space-4:16px; --bw-space-5:20px; --bw-space-6:24px;
+  --bw-radius-sm:8px; --bw-radius-md:12px; --bw-radius-lg:16px;
+  --bw-control-sm:34px; --bw-control-md:40px; --bw-control-lg:48px;
+  --bw-font-caption:12px; --bw-font-body:14px; --bw-font-heading:clamp(24px,2.4vw,34px);
+  --bw-duration:160ms;
+  --bw-primary-fill:#3156d3; --bw-primary-text:#fff;
+  --bw-danger-fill:#a92b43; --bw-danger-text:#fff;
+  --bw-focus:#496bea;
+}
+:root[data-theme=dark] {
+  --bw-primary-fill:#9aafff; --bw-primary-text:#101622;
+  --bw-danger-fill:#ff94a5; --bw-danger-text:#101622;
+  --bw-focus:#9aafff;
+}
+@media(prefers-reduced-motion:reduce){:root{--bw-duration:0ms}}
