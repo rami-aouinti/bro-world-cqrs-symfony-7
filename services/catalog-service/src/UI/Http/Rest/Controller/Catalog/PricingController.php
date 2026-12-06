@@ -12,6 +12,6 @@ final readonly class PricingController {
  #[Route('',methods:['POST'])]
  public function create(string $id,Request $r):JsonResponse{return new JsonResponse($this->pricing->save($id,null,$r->toArray(),$this->actor()),201);}
  #[Route('/{promotion}',methods:['PUT'])]
- public function update(string $id,string $promotion,Request $r):JsonResponse{return new JsonResponse($this->pricing->save($id,$promotion,$r->toArray()));}
+ public function update(string $id,string $promotion,Request $r):JsonResponse{return new JsonResponse($this->pricing->save($id,$promotion,$r->toArray(),$this->actor()));}
  private function actor():?string{$user=$this->security->getUser();return $user===null?null:hash('sha256',$user->getUserIdentifier());}
 }

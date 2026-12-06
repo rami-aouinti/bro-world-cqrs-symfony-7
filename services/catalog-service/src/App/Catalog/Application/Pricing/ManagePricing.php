@@ -19,7 +19,7 @@ final readonly class ManagePricing {
   return $this->db->transactional(fn()=> $this->persist($id,$promotion,$in,$actor));
  }
  private function persist(string $id,?string $promotion,array $in,?string $actor):array{
-  $p=$this->product($id);$this->db->fetchOne('SELECT id FROM catalog_products WHERE id=? FOR UPDATE',[$id]);$p=$this->product($id);$now=gmdate('Y-m-d H:i:s');$before=$this->effective($p,$now);$previous=null;$name=$in['name']??null;$kind=$in['kind']??null;$amount=$in['amount']??null;$active=$in['active']??true;
+  if(!Uuid::isValid($id)||!($p=$this->db->fetchAssociative('SELECT id,cents,currency FROM catalog_products WHERE id=? FOR UPDATE',[$id])))throw new \InvalidArgumentException('Unknown product');$now=gmdate('Y-m-d H:i:s');$before=$this->effective($p,$now);$previous=null;$name=$in['name']??null;$kind=$in['kind']??null;$amount=$in['amount']??null;$active=$in['active']??true;
   if(!is_string($name)||trim($name)===''||mb_strlen($name)>160||!is_string($kind)||!is_int($amount)||$amount>1000000000||!is_bool($active))throw new \InvalidArgumentException('Invalid promotion');
   PromotionPrice::calculate((int)$p['cents'],$kind,$amount);
   if($kind==='fixed'&&$amount>=(int)$p['cents'])throw new \InvalidArgumentException('Fixed discount must be below current base price');
