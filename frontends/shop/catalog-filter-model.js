@@ -1,6 +1,8 @@
+import {normalizeDiscount} from './sale-model.js';
 export const emptyFilters={category:'',brand:'',currency:'',sort:'relevance',option:'',min:'',max:''};
 export function normalizeCatalogParams(searchParams){
  const params=new URLSearchParams(searchParams);
+ const discount=normalizeDiscount(params.get('minDiscount'));if(discount)params.set('minDiscount',discount);else params.delete('minDiscount');
  if(!params.get('currency')){
   params.delete('minCents');
   params.delete('maxCents');

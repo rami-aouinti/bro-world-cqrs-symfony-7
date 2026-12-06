@@ -21,9 +21,11 @@ final readonly class PublicCatalogController
         $where="p.status='published'";
         $params=[];
         $now=gmdate('Y-m-d H:i:s');
-        if($request->query->getBoolean('sale')){
-            $where.=" AND EXISTS (SELECT 1 FROM catalog_promotions promo WHERE promo.product_id=p.id AND promo.currency=p.currency AND promo.active=1 AND promo.starts_at<=? AND promo.ends_at>? AND ((promo.kind='fixed' AND promo.amount>0 AND promo.amount<p.cents) OR (promo.kind='percent' AND promo.amount BETWEEN 1 AND 99 AND p.cents>1 AND p.cents*promo.amount>=100)))";
-            $params=[$now,$now];
+        $discount=$request->query->getInt('minDiscount',0);
+        if($discount<0||$discount>99)throw new \InvalidArgumentException('Invalid minimum discount');
+        if($request->query->getBoolean('sale')||$discount>0){
+            $where.=" AND EXISTS (SELECT 1 FROM catalog_promotions promo WHERE promo.product_id=p.id AND promo.currency=p.currency AND promo.active=1 AND promo.starts_at<=? AND promo.ends_at>? AND ((promo.kind='fixed' AND promo.amount>0 AND promo.amount<p.cents AND promo.amount*100>=p.cents*?) OR (promo.kind='percent' AND promo.amount BETWEEN 1 AND 99 AND p.cents>1 AND FLOOR(p.cents*promo.amount/100)>=GREATEST(1,CEIL(p.cents*?/100)))))";
+            $params=[$now,$now,$discount,$discount];
         }
         $engine='mysql';$truncated=false;$rank=[];$searchParams=[];
         if($q!=='') {
