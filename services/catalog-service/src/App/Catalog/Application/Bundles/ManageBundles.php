@@ -38,7 +38,7 @@ final readonly class ManageBundles {
  /** @param array<string,string> $currencies Product ID to currency */
  public function publicDefinitions(array $currencies):array{
   if(!$currencies)return [];
-  if(count($currencies)>10)throw new \InvalidArgumentException('Batch too large');
+  if(count($currencies)>50)throw new \InvalidArgumentException('Batch too large');
   $ids=array_keys($currencies);
   $in=implode(',',array_fill(0,count($ids),'?'));
   $rows=$this->db->fetchAllAssociative("SELECT b.bundle_id,b.component_id AS id,b.quantity,p.name,p.status,p.currency FROM catalog_bundle_components b LEFT JOIN catalog_products p ON p.id=b.component_id WHERE b.bundle_id IN ($in) ORDER BY b.bundle_id,b.component_id",$ids);
