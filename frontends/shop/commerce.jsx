@@ -1,4 +1,5 @@
 import {useStockAvailability} from './stock-availability.js';
+import {cartConsumption,stockRequirements,sellableQuantity} from './stock-model.js';
 import {CheckoutStepper,SavedAddressSelector,QuantityControl} from './checkout-ui.jsx';
 import {createAuthenticatedCall,keycloakConfig} from '../shared/platform/auth-client.js';
 import {usePremiumAlert} from '../shared/components/PremiumAlert';
@@ -184,7 +185,8 @@ export function CardCartButton({product,expired=false,onConfigure}){
    const availability=await api('/api/inventory/public/availability?ids='+encodeURIComponent(detail.id));
    const available=availability.items?.find(x=>x.id===detail.id)?.available;
    if(!Number.isInteger(available)||available<0)throw new Error('Invalid availability');
-   if(available<=(exists?.quantity||0)){setError(t('Insufficient stock'));return}
+   const capacity=sellableQuantity(stockRequirements(detail),{[detail.id]:available},cartConsumption(cart,detail.id));
+   if(capacity===null||capacity<=(exists?.quantity||0)){setError(t('Insufficient stock'));return}
    add(detail,1);
   }catch{setError(t('Page indisponible.'))}finally{setBusy(false)}
  }
