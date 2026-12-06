@@ -58,6 +58,16 @@ def tables(cid, db):
     return mysql(cid, "SELECT TABLE_NAME,TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA=" +
                  quote(db) + " ORDER BY TABLE_NAME;")
 
+def counts(cid, db, manifest):
+    queries = []
+    for line in manifest.splitlines():
+        table, kind = line.split("\t", 1)
+        if kind == "BASE TABLE":
+            ident(table)
+            queries.append("SELECT COUNT(*) FROM " + chr(96) + db + chr(96) + "." +
+                           chr(96) + table + chr(96) + ";")
+    return mysql(cid, "\n".join(queries)) if queries else ""
+
 def digest(path):
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -125,13 +135,14 @@ def migrate():
         cid = running[n]["Id"]
         path = backup / (db + ".sql")
         before = tables(cid, db)
+        before_counts = counts(cid, db, before)
         with path.open("xb") as f:
             run(sqlcmd(cid, "mysqldump -uroot --single-transaction --quick --routines --events --triggers --hex-blob --no-tablespaces --set-gtid-purged=OFF --databases " + db), stdout=f)
             f.flush()
             os.fsync(f.fileno())
         if path.stat().st_size == 0:
             raise RuntimeError("Empty backup: " + db)
-        data["backups"][n] = {"database": db, "sha256": digest(path), "tables": before}
+        data["backups"][n] = {"database": db, "sha256": digest(path), "tables": before, "row_counts": before_counts}
         save(data)
         run(compose() + ["stop", "-t", "60", n])
         print("Backed up and stopped", n, flush=True)
@@ -154,9 +165,15 @@ def migrate():
             run(sqlcmd(target, "mysql -uroot"), stdin=f)
         if tables(target, db) != record["tables"]:
             raise RuntimeError("Table manifest mismatch: " + db)
-        run(["docker", "exec", "-i", target, "sh", "-ec",
-             'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -h127.0.0.1 -u"$1" "$2" -Nse "SELECT 1"',
-             "sh", user, db], input=password + "\n", text=True, stdout=subprocess.DEVNULL)
+        if counts(target, db, record["tables"]) != record["row_counts"]:
+            raise RuntimeError("Row count mismatch: " + db)
+        query = "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME IN (" + ",".join(
+            quote(v[0]) for v in sources.values()) + ") ORDER BY SCHEMA_NAME;"
+        visible = run(["docker", "exec", "-i", target, "sh", "-ec",
+             'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -h127.0.0.1 -u"$1" "$2" -Nse "$3"',
+             "sh", user, db, query], input=password + "\n", text=True, stdout=subprocess.PIPE).stdout
+        if visible.splitlines() != [db]:
+            raise RuntimeError("Application user isolation mismatch: " + user)
         print("Restored and verified", db, flush=True)
     data["phase"] = "restored"
     save(data)
