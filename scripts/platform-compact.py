@@ -96,6 +96,13 @@ def prepare():
             block += "    volumes:\n      - ./scripts/catalog-pricing-observer.sh:/opt/bro-world/catalog-pricing-observer.sh:ro\n"
         if name in ("catalog-media-worker", "catalog-export-worker"):
             block = block.replace("sleep 5; done", "sleep 15; done")
+            if (STATE / "catalog-batch-jobs").is_file():
+                command = "app:catalog:media:process" if name == "catalog-media-worker" else "app:catalog:export:process"
+                limit = 5 if name == "catalog-media-worker" else 3
+                old_command = command + " --no-interaction"
+                if block.count(old_command) != 1:
+                    raise RuntimeError("Unexpected catalog batch worker layout: " + name)
+                block = block.replace(old_command, command + " --limit=" + str(limit) + " --no-interaction")
         parts[i+1] = block
     shared = """
   mysql-shared:
