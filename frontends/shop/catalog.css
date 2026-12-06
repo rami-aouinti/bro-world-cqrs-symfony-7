@@ -656,3 +656,10 @@
 .shop-shell .account-menu .theme-toggle span{font:inherit}
 .shop-shell .account-menu .theme-toggle svg{width:22px;height:22px;flex:none}
 .shop-shell .account-menu .theme-toggle:hover{background:var(--surface2);color:var(--ink)}
+
+.bw-recent-search-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;color:var(--muted);font-size:12px}
+.bw-recent-search-heading button{padding:6px;min-width:32px;min-height:32px}
+.search-suggestions button.suggestion-option{width:100%;text-align:start;background:transparent;color:var(--ink);border:0;border-radius:8px;box-shadow:none;justify-content:flex-start;font-weight:500;transform:none}
+.search-suggestions button.suggestion-option:hover{background:var(--surface2)}
+.search-suggestions button.suggestion-option>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.search-suggestions .bw-search-all{border-top:1px solid var(--line);font-weight:650;color:var(--accent)}
