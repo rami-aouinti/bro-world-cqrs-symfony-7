@@ -1,3 +1,4 @@
+import {usePremiumAlert} from '../shared/components/PremiumAlert';
 import {ContentAssistant} from './content-assistant.jsx';
 import {sectionMarkup,sectionLayouts,columnCount} from '../shared/cms-section.js';
 import {PageBlockOrganizer} from './page-block-organizer.jsx';
@@ -43,6 +44,7 @@ const studioTemplates = [
 ];
 function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
  const {t}=useLocale();
+ const ask=usePremiumAlert();
  const [device,setDevice]=useState('desktop'),[mode,setMode]=useState('edit'),[localError,setLocalError]=useState(''),[visual,setVisual]=useState(null),[visualForm,setVisualForm]=useState({}),[mediaOpen,setMediaOpen]=useState(false);
  const locked=busy||!!record?.archived;
  const update=(key,value)=>setForm(current=>({...current,[key]:value}));
@@ -103,7 +105,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
        <h3>{t('Content blocks')}</h3><p>{t('Add a block to the end of your content.')}</p>
        <div className="bw-studio-blocks">{studioBlocks.map(([label,Icon,fragment])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>insert(fragment)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div>
        <h3>{t('Sections & columns')}</h3><div className="bw-studio-blocks">{sectionLayouts.map(layout=><button type="button" className="secondary bw-section-preset" key={layout} disabled={locked} onClick={()=>insert(sectionMarkup(layout,Array.from({length:columnCount(layout)},(_,i)=>'<p>'+escapeText(t('Column')+' '+(i+1))+'</p>')))}><span className="bw-section-preset-diagram" data-bw-section={layout}>{Array.from({length:columnCount(layout)},(_,i)=><span key={i}/>)}</span><span>{({'equal-2':'50 / 50','wide-left':'66 / 34','wide-right':'34 / 66','equal-3':'33 / 33 / 33'})[layout]}</span></button>)}</div><h3>{t('Visual blocks')}</h3><div className="bw-studio-blocks">{[['Image',Image],['Hero',LayoutTemplate],['Gallery',Images],['CTA',MousePointerClick],['Product link',ShoppingBag],['Product grid',ShoppingBag],['Product carousel',ShoppingBag],['Shop the Look',MousePointerClick]].map(([label,Icon])=><button type="button" className="secondary" key={label} disabled={locked} onClick={()=>openVisual(label)}><Icon size={20} aria-hidden="true"/><span>{t(label)}</span></button>)}</div>{lookBlocks().blocks.length>0&&<><h3>{t('Shop the Look')}</h3>{lookBlocks().blocks.map((el,i)=><Button key={i} variant="secondary" disabled={locked} onClick={()=>editLook(i)}><Pencil size={15}/> {t('Modifier')} {i+1}</Button>)}</>}<h3><LayoutTemplate size={16}/> {t('Templates')}</h3>
-       {studioTemplates.map(([label,fragment])=><button type="button" className="secondary bw-studio-template" key={label} disabled={locked} onClick={()=>{if(!form.description||window.confirm(t('Replace the current content?')))insert(fragment,true)}}>{t(label)}</button>)}
+       {studioTemplates.map(([label,fragment])=><button type="button" className="secondary bw-studio-template" key={label} disabled={locked} onClick={async()=>{if(!form.description||await ask({message:'Replace the current content?'}))insert(fragment,true)}}>{t(label)}</button>)}
        {localError&&<p role="alert" className="error">{t(localError)}</p>}
      </aside>
      <section className="bw-studio-canvas">
@@ -130,7 +132,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
          <label>{t('Position')}<input required type="number" min={0} max={10000} value={form.position} onChange={e=>update('position',e.target.valueAsNumber)}/></label>
        </fieldset>
        <fieldset disabled={locked}><h3>SEO</h3><label>{t('SEO title')}<input maxLength={180} value={form.seo_title} onChange={e=>update('seo_title',e.target.value)}/><small>{form.seo_title.length}/60 {t('recommended')}</small></label><label>{t('Meta description')}<textarea maxLength={320} rows={3} value={form.seo_description} onChange={e=>update('seo_description',e.target.value)}/><small>{form.seo_description.length}/160 {t('recommended')}</small></label><label><input type="checkbox" checked={form.seo_noindex} onChange={e=>update('seo_noindex',e.target.checked)}/> Noindex</label><div className="bw-seo-preview"><small>/pages/{form.slug}</small><strong>{form.seo_title||form.title}</strong><p>{form.seo_description}</p></div></fieldset>
-       <ContentAssistant call={call} disabled={locked} onApply={(task,text)=>{if(task==='seo_title'||task==='seo_description'){update(task,text.slice(0,task==='seo_title'?180:320));return}if(form.description&&!window.confirm(t('Replace the current content?')))return;insert(text.split('\n').map(line=>'<p>'+escapeText(line)+'</p>').join(''),true)}}/>
+       <ContentAssistant call={call} disabled={locked} onApply={async(task,text)=>{if(task==='seo_title'||task==='seo_description'){update(task,text.slice(0,task==='seo_title'?180:320));return}if(form.description&&!await ask({message:'Replace the current content?'}))return;insert(text.split('\n').map(line=>'<p>'+escapeText(line)+'</p>').join(''),true)}}/>
        <h3><Globe size={16}/> {t('Page URL')}</h3><p className="bw-studio-url">/pages/{form.slug||'…'}</p>
        <h3>{t('Content checklist')}</h3><ul className="bw-studio-checklist"><li data-ready={!!form.title.trim()}>{t('Titre')}</li><li data-ready={!!form.slug}>{t('Slug')}</li><li data-ready={words>0}>{t('Content')}</li></ul>
      </aside>
@@ -141,6 +143,7 @@ function Editor({record, form, setForm, onSave, onClose, busy, changed,call}) {
 export function BlogAdmin({call}) {
   const [analyticsOpen,setAnalyticsOpen]=useState(false);
  const {t}=useLocale();
+ const ask=usePremiumAlert();
   const [results, setResults] = useState(null);
   const [record, setRecord] = useState(null);
   const [form, setForm] = useState(null);
@@ -183,15 +186,15 @@ export function BlogAdmin({call}) {
     return () => { active = false; };
   }, [call, record?.id, record?.version]);
 
-  function open(next, confirmDiscard = true) {
-    if (confirmDiscard && changed && !window.confirm(t("Abandonner les modifications non enregistrées ?"))) return;
+  async function open(next, confirmDiscard = true) {
+    if (confirmDiscard && changed && !await ask({title:'alert.unsaved.title',message:'Abandonner les modifications non enregistrées ?',confirmLabel:'alert.discard'})) return;
     setRecord(next);
     setForm(next ? Object.fromEntries(Object.keys(empty).map(key => [key, next[key] ?? empty[key]])) : {...empty});
   }
 
-  function closeEditor() {
+  async function closeEditor() {
     if (busy) return;
-    if (!changed || window.confirm(t('Abandonner les modifications non enregistrées ?'))) { setRecord(null); setForm(null); setError(''); }
+    if (!changed || await ask({title:'alert.unsaved.title',message:'Abandonner les modifications non enregistrées ?',confirmLabel:'alert.discard'})) { setRecord(null); setForm(null); setError(''); }
   }
 
   async function mutate(path, method, body, message, archive = false) {
@@ -252,12 +255,12 @@ export function BlogAdmin({call}) {
             onClick={() => action('publish', 'Page publiée.')}><T>{"Publier"}</T></button>
           {record.published > 0 && <>
             <a className="btn secondary" href={'/pages/' + record.published_slug} target="_blank" rel="noreferrer"><T>{"Voir la page publiée"}</T></a>
-            <button className="secondary" disabled={busy || changed} onClick={() => {
-              if (window.confirm(t("Retirer cette page du shop ?"))) action('unpublish', 'Page retirée du shop.');
+            <button className="secondary" disabled={busy || changed} onClick={async () => {
+              if (await ask({message:"Retirer cette page du shop ?",variant:"warning"})) action('unpublish', 'Page retirée du shop.');
             }}><T>{"Dépublier"}</T></button>
           </>}
-          {!record.archived && <button className="danger" disabled={busy || changed} onClick={() => {
-            if (window.confirm(t("Archiver cette page et la retirer du shop ?"))) {
+          {!record.archived && <button className="danger" disabled={busy || changed} onClick={async () => {
+            if (await ask({message:"Archiver cette page et la retirer du shop ?",variant:"danger",confirmLabel:"Archiver"})) {
               mutate(pagePath(record.id) + '?version=' + record.version, 'DELETE', undefined, 'Page archivée.', true);
             }
           }}><T>{"Archiver"}</T></button>}
