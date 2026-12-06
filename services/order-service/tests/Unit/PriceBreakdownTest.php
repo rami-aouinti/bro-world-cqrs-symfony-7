@@ -17,6 +17,12 @@ final class PriceBreakdownTest extends TestCase
   self::assertSame(100,$summary['order_discount_cents']);
   self::assertSame(700,$summary['total_discount_cents']);
  }
+ public function testChangedPriceIsRejected():void
+ {
+  PriceBreakdown::assertExpected(['cents'=>1000,'currency'=>'EUR'],1000,'EUR');
+  $this->expectException(\InvalidArgumentException::class);
+  PriceBreakdown::assertExpected(['cents'=>1000,'currency'=>'EUR'],1200,'EUR');
+ }
  public function testLegacyOrderDoesNotInventDiscountSplit():void
  {
   $summary=PriceBreakdown::summarize([['cents'=>800,'base_cents'=>1000,'quantity'=>1]],800);

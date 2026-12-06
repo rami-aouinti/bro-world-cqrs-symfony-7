@@ -8,6 +8,8 @@ final readonly class Checkout {
  public function __construct(private Connection $db,private Http $http,private Coupons $coupons,private OrderPaymentGateway $payments,private Billing\AutomaticInvoiceSnapshot $invoiceSnapshots,private CheckoutRiskGateway $risk,private OrderExternalPayment $external){}
  public function create(string $id,string $owner,array $data,?string $verifiedEmail=null):array {
   if(!Uuid::isValid($id))throw new \InvalidArgumentException('Invalid order ID');
+  $expected=$data['expected_price']??null;
+  if($expected!==null&&(!is_array($expected)||!is_int($expected['cents']??null)||$expected['cents']<0||!is_string($expected['currency']??null)))throw new \InvalidArgumentException('Invalid expected price');
   $giftCode=$data['gift_card_code']??'';
   $provider=$data['payment_provider']??null;
   $mixed=in_array($provider,['stripe','paypal'],true)&&getenv('ORDER_REAL_'.strtoupper($provider).'_ENABLED')==='1'&&getenv('ORDER_MIXED_PAYMENT_ENABLED')==='1'&&false /* activation gate: mixed saga not yet released */;
@@ -26,9 +28,10 @@ final readonly class Checkout {
    $old=$this->db->fetchAssociative('SELECT owner_hash,request_hash FROM shop_orders WHERE id=?',[$id]);
    if($old){if($old['owner_hash']!==$owner||$old['request_hash']!==$hash)throw new \InvalidArgumentException('Order ID conflict');return $this->read($id,$owner);}
    [$lines,$total,$currency,$stock,$campaigns]=$this->price($quantities,$coupon,$owner);
-   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail,$campaigns,$giftCode,$mixed,$provider){
+   $this->db->transactional(function()use($id,$owner,$hash,$total,$currency,$lines,$clean,$stock,$coupon,$billing,$verifiedEmail,$campaigns,$giftCode,$mixed,$provider,$expected){
     $campaign=(new CampaignRedemptions($this->db))->choose($campaigns,$owner);
     $discount=$this->coupons->claim($coupon,$id,$owner,$currency,$lines,$total);$total-=$discount+($campaign['discount_cents']??0);
+    PriceBreakdown::assertExpected($expected,$total,$currency);
     $snapshot=$this->invoiceSnapshots->enabled()&&$billing!==null?$this->invoiceSnapshots->build($id,$owner,$currency,$lines,$total,$billing):null;
     if($snapshot!==null&&$verifiedEmail!==null&&strlen($verifiedEmail)<=254&&filter_var($verifiedEmail,FILTER_VALIDATE_EMAIL))$snapshot['verified_email']=$verifiedEmail;
     $this->db->insert('shop_orders',['id'=>$id,'owner_hash'=>$owner,'request_hash'=>$hash,'status'=>'pending','cents'=>$total,'currency'=>$currency,'items'=>json_encode($lines,JSON_THROW_ON_ERROR),'shipping'=>json_encode($clean,JSON_THROW_ON_ERROR),'invoice_snapshot'=>$snapshot===null?null:json_encode($snapshot,JSON_THROW_ON_ERROR),'created_at'=>gmdate('Y-m-d H:i:s')]);

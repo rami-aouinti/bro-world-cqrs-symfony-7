@@ -22,6 +22,14 @@ final class PriceBreakdown
             'promotion'=>is_array($promotion)&&$catalog<$base?array_intersect_key($promotion,array_flip(['id','name','ends_at'])):null];
     }
 
+    /** Compare only the customer-confirmed total and currency; never use client prices for charging. */
+    public static function assertExpected(?array $expected,int $gross,string $currency):void
+    {
+        if($expected!==null&&($expected['cents']!==$gross||$expected['currency']!==$currency)){
+            throw new \InvalidArgumentException('Checkout price changed; review the new quote');
+        }
+    }
+
     /** Historic orders use stored line prices only. Unknown legacy split is not invented. */
     public static function summarize(array $lines,int $gross):array
     {

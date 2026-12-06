@@ -1287,5 +1287,9 @@
   "Hot deals": "أفضل العروض",
   "View all deals": "عرض جميع العروض",
   "Offer ends in": "ينتهي العرض خلال",
-  "Offer ended — refreshing price": "انتهى العرض — جار تحديث السعر"
+  "Offer ended — refreshing price": "انتهى العرض — جار تحديث السعر",
+  "Regular subtotal": "المجموع قبل الخصم",
+  "Product savings": "خصومات المنتجات",
+  "Checkout price changed; review the new quote": "تغير السعر؛ راجع العرض الجديد",
+  "Review current prices before ordering": "راجع الأسعار الحالية قبل الطلب"
 }

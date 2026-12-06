@@ -1227,5 +1227,9 @@
   "Hot deals": "Top-Angebote",
   "View all deals": "Alle Angebote ansehen",
   "Offer ends in": "Angebot endet in",
-  "Offer ended — refreshing price": "Angebot beendet — Preis wird aktualisiert"
+  "Offer ended — refreshing price": "Angebot beendet — Preis wird aktualisiert",
+  "Regular subtotal": "Zwischensumme vor Rabatt",
+  "Product savings": "Produktrabatte",
+  "Checkout price changed; review the new quote": "Preis geändert; bitte neues Angebot prüfen",
+  "Review current prices before ordering": "Aktuelle Preise vor Bestellung prüfen"
 }
