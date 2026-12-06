@@ -41,6 +41,7 @@ def prepare():
     if (STATE / "migration.json").exists() and not (STATE / "ready").exists():
         raise RuntimeError("Migration is in progress or rolled back; inspect state before regenerating")
     persistent_inventory = (STATE / "inventory-persistent").is_file()
+    smart_pricing = (STATE / "catalog-smart-pricing").is_file()
     original = model()
     names = sorted(n for n, s in original["services"].items()
                    if n.startswith("mysql-") and s.get("image", "").startswith("mysql:"))
@@ -86,6 +87,13 @@ def prepare():
                 block = block.replace('"--sleep=1"', '"--sleep=2"')
             elif '"--sleep=' not in block:
                 block = block.replace('"--no-interaction"]', '"--sleep=2", "--no-interaction"]')
+        if smart_pricing and name == "catalog-pricing-observer":
+            if re.search(r"(?m)^    volumes:", block):
+                raise RuntimeError("Unexpected catalog pricing observer volumes")
+            block = re.sub(r"(?m)^    (entrypoint|command):.*\n", "", block)
+            block += '    entrypoint: ["/bin/sh", "/opt/bro-world/catalog-pricing-observer.sh"]\n'
+            block += '    command: []\n'
+            block += "    volumes:\n      - ./scripts/catalog-pricing-observer.sh:/opt/bro-world/catalog-pricing-observer.sh:ro\n"
         if name in ("catalog-media-worker", "catalog-export-worker"):
             block = block.replace("sleep 5; done", "sleep 15; done")
         parts[i+1] = block
