@@ -53,7 +53,9 @@ def guarded_compose(args):
         tail = args[index+1:]
         if any(a == "--build" or a.startswith("--build=") for a in tail):
             raise RuntimeError("Production is pull-only; --build is forbidden")
-        if "--no-build" not in tail:
+        # Compose run builds only when explicitly requested with --build.
+        # Unlike up, run does not support --no-build.
+        if command == "up" and "--no-build" not in tail:
             args.insert(index+1, "--no-build")
     return args
 
