@@ -38,6 +38,8 @@ final readonly class OrderController {
    if($message==='Insufficient stock')return new JsonResponse(['error'=>'Insufficient stock','code'=>'INSUFFICIENT_STOCK'],409,['Cache-Control'=>'no-store']);
    $safe=['Billing policy does not cover this order','Invoice tax rounding requires manual review','Invalid billing address','Invalid invoice gross amount','Order ID conflict','Invalid cart','Invalid shipping address','Invalid cart line','Mixed currencies are not supported','Bundle unavailable','Expanded cart exceeds reservation limits'];
    return new JsonResponse(['error'=>in_array($message,$safe,true)?$message:'Invalid checkout request'],400);
+  } catch (\RuntimeException|\Doctrine\DBAL\Exception) {
+   return new JsonResponse(['error'=>'Checkout temporarily unavailable'],503,['Cache-Control'=>'no-store']);
   }
  }
  #[Route('/orders/{id}',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['GET'])]
