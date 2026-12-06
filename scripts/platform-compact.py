@@ -13,13 +13,17 @@ STATE = Path(os.environ.get("BRO_WORLD_COMPACT_STATE", "/var/lib/bro-world-compa
 BASE = ROOT / "compose.microservices.yaml"
 CONFIG = STATE / "compose.compact.yaml"
 ENV = STATE / "compact.env"
+TUNING = STATE / "compact-tuning.json"
 
 def compose(compact=False):
     cmd = ["docker", "compose", "--project-directory", str(ROOT), "-p", "bro-world-platform",
            "--env-file", str(ROOT / ".env.microservices"), "--env-file", str(ROOT / ".env.production")]
     if compact:
         cmd += ["--env-file", str(ENV)]
-    return cmd + ["-f", str(CONFIG if compact else BASE), "-f", str(ROOT / "compose.production.yaml"), "--profile", "*"]
+    cmd += ["-f", str(CONFIG if compact else BASE), "-f", str(ROOT / "compose.production.yaml")]
+    if compact:
+        cmd += ["-f", str(TUNING)]
+    return cmd + ["--profile", "*"]
 
 def model(compact=False):
     return json.loads(subprocess.check_output(compose(compact) + ["config", "--format", "json"]))
@@ -34,6 +38,8 @@ def prepare():
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     if not ENV.exists():
         write(ENV, "COMPACT_MYSQL_ROOT_PASSWORD=" + secrets.token_hex(32) + "\n")
+    if (STATE / "migration.json").exists() and not (STATE / "ready").exists():
+        raise RuntimeError("Migration is in progress or rolled back; inspect state before regenerating")
     original = model()
     names = sorted(n for n, s in original["services"].items()
                    if n.startswith("mysql-") and s.get("image", "").startswith("mysql:"))
@@ -93,6 +99,23 @@ def prepare():
     logging: {driver: json-file, options: {max-size: '10m', max-file: '3'}}
 """
     write(CONFIG, "".join(parts).rstrip() + "\n" + shared + "\nvolumes:" + volumes.rstrip() + "\n  mysql-shared-data:\n")
+    tuning = {"services": {}}
+    mysql_service_names = {n.removeprefix("mysql-") for n in names}
+    for n, service in original["services"].items():
+        build = service.get("build", {})
+        if isinstance(build, dict) and build.get("args", {}).get("SERVICE") in mysql_service_names:
+            # Limit only HTTP application containers; never apply to CLI workers.
+            tuning["services"][n] = {"volumes": [
+                str(ROOT / "infrastructure/platform/apache-compact.conf") +
+                ":/etc/apache2/conf-enabled/zz-compact.conf:ro"]}
+    if "prometheus" in original["services"]:
+        source = ROOT / "infrastructure/platform/monitoring/prometheus.yml"
+        monitor = STATE / "prometheus.compact.yml"
+        write(monitor, source.read_text().replace("scrape_interval: 30s", "scrape_interval: 60s"))
+        monitor.chmod(0o644)
+        tuning["services"]["prometheus"] = {"volumes": [
+            str(monitor) + ":/etc/prometheus/prometheus.yml:ro"]}
+    write(TUNING, json.dumps(tuning, indent=2) + "\n")
     compact = model(True)
     expected = (set(original["services"]) - set(names)) | {"mysql-shared"}
     if set(compact["services"]) != expected:
