@@ -19,10 +19,27 @@ BASELINE = "9d20cc0ec06d026ddecb1431dac327786d45df00"
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
+def build_definition(source, family):
+    # Compare build inputs separately from runtime configuration.
+    import re
+    anchor = re.search(r"(?m)^x-build:.*\n(?:  [^\n]*\n)*", source)
+    block = re.search(r"(?m)^  "+re.escape(family)+r":\s*\n(?:    [^\n]*\n)*", source)
+    if not block:
+        raise RuntimeError("Missing Compose service: "+family)
+    build = re.search(r"(?m)^    build:([^\n]*)\n(?:      [^\n]*\n)*", block.group())
+    if not build:
+        raise RuntimeError("Missing build definition: "+family)
+    return (anchor.group() if anchor and "<<: *build" in build.group() else "", build.group())
+
 def changed(family, revision):
-    return git("diff", "--name-only", revision, "HEAD", "--",
-               "services/"+family, "packages", "infrastructure/platform",
-               ".dockerignore", "compose.microservices.yaml").splitlines()
+    paths = git("diff", "--name-only", revision, "HEAD", "--",
+                "services/"+family, "packages", "infrastructure/platform",
+                ".dockerignore").splitlines()
+    old = git("show", revision+":compose.microservices.yaml")+"\n"
+    new = (ROOT/"compose.microservices.yaml").read_text()
+    if build_definition(old,family) != build_definition(new,family):
+        paths.append("compose.microservices.yaml (build definition)")
+    return paths
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -34,6 +51,8 @@ def main():
     if args.apply and args.plan:
         parser.error("Choose --plan or --apply")
     os.chdir(ROOT)
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise RuntimeError("Tracked working tree changes; commit or restore before planning")
     spec = importlib.util.spec_from_file_location("planner", ROOT/"scripts/backend-registry-plan.py")
     planner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(planner)
