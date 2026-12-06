@@ -166,6 +166,8 @@ if __name__ == "__main__":
             subprocess.run(compose(True) + sys.argv[2:], check=True)
         else:
             raise RuntimeError("Usage: platform-compact.py prepare | compose [args]")
+    except KeyboardInterrupt:
+        sys.exit(130)
     except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
         print("Compact operation failed:", type(e).__name__, file=sys.stderr)
         if isinstance(e, RuntimeError):
