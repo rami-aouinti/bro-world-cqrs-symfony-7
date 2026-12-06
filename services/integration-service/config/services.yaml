@@ -1,3 +1,6 @@
+parameters:
+    integration.sandbox_token_default: ''
+
 services:
     _defaults:
         autowire: true
@@ -11,7 +14,7 @@ services:
     App\Integration\Infrastructure\Security\EndpointPolicy:
         arguments:
             $allowedHosts: '%env(INTEGRATION_ALLOWED_HOSTS)%'
-            $sandboxToken: '%env(default::SANDBOX_TOKEN)%'
+            $sandboxToken: '%env(default:integration.sandbox_token_default:SANDBOX_TOKEN)%'
     App\Integration\Infrastructure\Connector\ShopwareConnectionTester: ~
     App\Integration\Application\ConnectionManager: ~
     UI\Http\Rest\Controller\ConnectionController:
@@ -93,13 +96,13 @@ services:
 
     UI\Http\Rest\Controller\SandboxController:
         arguments:
-            $token: '%env(default::SANDBOX_TOKEN)%'
+            $token: '%env(default:integration.sandbox_token_default:SANDBOX_TOKEN)%'
         tags: ['controller.service_arguments']
 
     UI\Console\SandboxSeedCommand:
         arguments:
-            $token: '%env(default::SANDBOX_TOKEN)%'
+            $token: '%env(default:integration.sandbox_token_default:SANDBOX_TOKEN)%'
 
     UI\Console\SandboxSmokeCommand:
         arguments:
-            $token: '%env(default::SANDBOX_TOKEN)%'
+            $token: '%env(default:integration.sandbox_token_default:SANDBOX_TOKEN)%'
