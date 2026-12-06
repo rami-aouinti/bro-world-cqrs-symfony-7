@@ -17,7 +17,19 @@ final class CatalogSearchReindexCommand extends Command
         if (!$input->getOption('offline')) { $output->writeln('Stop writes and workers first.'); return self::INVALID; }
         $this->index->reset();
         $count = 0;
-        foreach ($this->connection->iterateAssociative('SELECT * FROM catalog_products ORDER BY id') as $row) { $this->index->put($row); ++$count; }
+        $batch = [];
+        foreach ($this->connection->iterateAssociative('SELECT * FROM catalog_products ORDER BY id') as $row) {
+            $batch[] = $row;
+            if (count($batch) === 200) {
+                $this->index->putBatch($batch);
+                $count += count($batch);
+                $batch = [];
+            }
+        }
+        if ($batch !== []) {
+            $this->index->putBatch($batch);
+            $count += count($batch);
+        }
         $this->index->refresh();
         $this->listings->invalidate('elastic');
         $this->candidates->invalidate();
