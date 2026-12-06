@@ -61,8 +61,20 @@ final readonly class Checkout {
  }
  private function price(array $quantities,string $coupon,string $owner):array {
    $lines=[];$total=0;$currency=null;$stock=[];
+   $batch=null;
+   if(getenv('ORDER_BATCH_PRICING_ENABLED')==='1'){
+    $ids=array_map('strtolower',array_keys($quantities));
+    if(count(array_unique($ids))!==count($ids))throw new \InvalidArgumentException('Duplicate product ID');
+    $response=$this->http->call('http://catalog-service:8080/api/catalog/public/products/checkout-pricing','POST',['ids'=>$ids]);
+    if(!is_array($response['items']??null)||!array_is_list($response['items'])||count($response['items'])!==count($ids))throw new \RuntimeException('Incomplete catalog pricing response');
+    $batch=[];
+    foreach($response['items'] as $product){
+     if(!is_array($product)||!is_string($product['id']??null)||!in_array($product['id'],$ids,true)||isset($batch[$product['id']])||!is_string($product['name']??null)||!is_string($product['currency']??null)||!isset($product['cents'])||!is_numeric($product['cents'])||!is_array($product['price_tiers']??null)||!is_array($product['categories']??null)||!array_key_exists('bundle',$product)||!array_key_exists('brand_details',$product))throw new \RuntimeException('Invalid catalog pricing response');
+     $batch[$product['id']]=$product;
+    }
+   }
    foreach($quantities as $p=>$q){
-    $product=$this->http->call('http://catalog-service:8080/api/catalog/public/products/'.$p);$c=(int)$product['cents'];$cur=$product['currency'];
+    $product=$batch===null?$this->http->call('http://catalog-service:8080/api/catalog/public/products/'.$p):$batch[strtolower($p)];$c=(int)$product['cents'];$cur=$product['currency'];
     if($c<1||($currency!==null&&$currency!==$cur))throw new \InvalidArgumentException('Mixed currencies are not supported');
     $price=PriceBreakdown::line($product,$q);$c=$price['cents'];
     $currency=$cur;$total+=$c*$q;$line=['id'=>$p,'name'=>$product['name'],'quantity'=>$q]+$price;
