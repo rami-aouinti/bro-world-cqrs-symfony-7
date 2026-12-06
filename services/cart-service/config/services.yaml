@@ -35,5 +35,6 @@ services:
 
     App\Cart\Infrastructure\CartRecovery: ~
     UI\Cli\Command\CartRecoveryCommand: ~
+    UI\Cli\Command\CartDiagnosticsCommand: ~
     UI\Http\Rest\Controller\CartRecoveryController:
         tags: ['controller.service_arguments']
