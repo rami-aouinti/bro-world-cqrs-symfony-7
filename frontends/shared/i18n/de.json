@@ -1244,5 +1244,7 @@
   "Units": "Einheiten",
   "News": "Neuheiten",
   "alert.unsaved.title": "Nicht gespeicherte Änderungen",
-  "alert.discard": "Änderungen verwerfen"
+  "alert.discard": "Änderungen verwerfen",
+  "admin.nav.expand": "Seitenleiste erweitern",
+  "admin.nav.collapse": "Seitenleiste einklappen"
 }
