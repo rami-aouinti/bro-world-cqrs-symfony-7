@@ -87,7 +87,7 @@ def main():
             status = "manual-no-migration-runner"
         elif changes:
             status = "blocked-newer-source"
-        elif all(deployed.get(n,{}).get("image")==detail["image"] for n in groups[family]):
+        elif all(deployed.get(n,{}).get("image","").split("@",1)[0]==detail["image"] for n in groups[family]):
             status = "already-configured"
         else:
             status = "eligible-review-required"
