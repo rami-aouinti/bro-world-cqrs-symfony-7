@@ -2,18 +2,35 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml)
+compact=0
+state="${BRO_WORLD_COMPACT_STATE:-/var/lib/bro-world-compact}"
 if [[ "${1:-}" == --production ]]; then
     dc=(docker compose --env-file .env.microservices --env-file .env.production -f compose.microservices.yaml -f compose.production.yaml)
+    if [[ -f "$state/ready" ]]; then
+        dc=(python3 scripts/platform-compact.py compose)
+        compact=1
+    elif [[ -f "$state/migration.json" ]]; then
+        # Do not execute jobs during an offline migration.
+        python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["phase"] == "rolled_back" else 1)' "$state/migration.json" || exit 0
+    fi
     shift
 fi
 [[ $# == 0 ]] || exit 2
 exec 9>/tmp/bro-world-enterprise-outbox.lock
 flock -n 9 || exit 0
 failed=0
+execute() {
+    local profile="$1" service="$2" command="$3"
+    local args=()
+    if [[ "$compact" == 0 && -n "$profile" ]]; then
+        args=(--profile "$profile")
+    fi
+    "${dc[@]}" "${args[@]}" exec -T "$service" php bin/console "$command" --no-interaction || failed=1
+}
 for service in cart marketing procurement loyalty support fraud recommendation; do
-    "${dc[@]}" --profile "$service" exec -T "$service-service" php bin/console app:enterprise:outbox --no-interaction || failed=1
+    execute "$service" "$service-service" app:enterprise:outbox
 done
-"${dc[@]}" --profile procurement exec -T procurement-service php bin/console app:procurement:publish-receipts --no-interaction || failed=1
-"${dc[@]}" exec -T inventory-service php bin/console app:inventory:publish-availability --no-interaction || failed=1
-"${dc[@]}" --profile returns exec -T returns-service php bin/console app:returns:publish-support --no-interaction || failed=1
+execute procurement procurement-service app:procurement:publish-receipts
+execute "" inventory-service app:inventory:publish-availability
+execute returns returns-service app:returns:publish-support
 exit "$failed"
