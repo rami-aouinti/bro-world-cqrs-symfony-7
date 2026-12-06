@@ -61,7 +61,11 @@ final readonly class PublicCatalogController
         $order='p.name,p.id';$orderParams=[];
         if($sort==='price_asc')$order='p.cents ASC,p.id';
         elseif($sort==='price_desc')$order='p.cents DESC,p.id';
-        elseif($sort==='relevance'&&$rank){$order='CASE WHEN p.id IN ('.implode(',',array_fill(0,count($rank),'?')).') THEN 0 ELSE 1 END, FIELD(p.id,'.implode(',',array_fill(0,count($rank),'?')).'),p.name,p.id';$orderParams=array_merge($rank,$rank);}
+        elseif($sort==='relevance'&&$rank){
+            // FIELD returns zero for SQL-only matches. Put them after every ranked hit.
+            $order='COALESCE(NULLIF(FIELD(p.id,'.implode(',',array_fill(0,count($rank),'?')).'),0),'.(count($rank)+1).'),p.name,p.id';
+            $orderParams=$rank;
+        }
         $items=$this->db->fetchAllAssociative(self::SELECT.' WHERE '.$where.' ORDER BY '.$order.' LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),array_merge($params,$orderParams));
         $categories=$this->db->fetchFirstColumn("SELECT slug FROM catalog_categories WHERE active=1 ORDER BY position,name");
         $categoryFacets=$this->db->fetchAllAssociative('SELECT c.slug,c.name,COUNT(DISTINCT p.id) AS count'.$from.' JOIN catalog_product_categories pc ON pc.product_id=p.id JOIN catalog_categories c ON c.id=pc.category_id AND c.active=1 WHERE '.$facetWhere.($brand!==''?$brandClause:'').' GROUP BY c.slug,c.name ORDER BY c.name',array_merge($facetParams,$brand!==''?[$brand]:[]));
