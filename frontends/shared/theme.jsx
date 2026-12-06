@@ -1,3 +1,23 @@
 import {useLocale} from './locale';
-import React,{useEffect,useState} from 'react';
-export function ThemeToggle({labeled=false}={}){const {t}=useLocale();const [dark,setDark]=useState(()=>{try{return localStorage.getItem('bw-theme')==='dark'||(!localStorage.getItem('bw-theme')&&matchMedia('(prefers-color-scheme: dark)').matches)}catch{return false}});useEffect(()=>{const sync=()=>setDark(document.documentElement.dataset.theme==='dark');window.addEventListener('bw-theme-change',sync);return()=>window.removeEventListener('bw-theme-change',sync)},[]);useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';try{localStorage.setItem('bw-theme',dark?'dark':'light')}catch{}},[dark]);return <button type="button" className="theme-toggle" aria-label={t(dark?'Activer le thème clair':'Activer le thème sombre')} aria-pressed={dark} onClick={()=>{const next=!dark;document.documentElement.dataset.theme=next?'dark':'light';setDark(next);window.dispatchEvent(new Event('bw-theme-change'))}}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{dark?<><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></>:<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"/>}</svg>{labeled&&<span>{t(dark?'Activer le thème clair':'Activer le thème sombre')}</span>}</button>}
+import React,{useSyncExternalStore} from 'react';
+import {Sun,Moon,Monitor} from 'lucide-react';
+import {normalizeAppearance,resolveAppearance,appearanceModes} from './theme-model.js';
+const key='bw-theme',media=window.matchMedia('(prefers-color-scheme: dark)');
+function read(){try{return normalizeAppearance(localStorage.getItem(key))}catch{return 'system'}}
+let mode=read();
+function apply(){document.documentElement.dataset.theme=resolveAppearance(mode,media.matches);document.documentElement.dataset.appearance=mode;}
+apply();
+const listeners=new Set();
+function notify(){apply();for(const fn of listeners)fn();}
+media.addEventListener('change',notify);
+window.addEventListener('storage',e=>{if(e.key===key||e.key===null){mode=read();notify()}});
+function subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}
+function setMode(value){mode=normalizeAppearance(value);try{localStorage.setItem(key,mode)}catch{}notify();window.dispatchEvent(new Event('bw-theme-change'))}
+export function ThemeToggle({labeled=false}={}){
+ const {t}=useLocale(),current=useSyncExternalStore(subscribe,()=>mode);
+ const next=appearanceModes[(appearanceModes.indexOf(current)+1)%appearanceModes.length];
+ const icons={light:Sun,dark:Moon,system:Monitor},Icon=icons[current];
+ const labels={light:'Light',dark:'Dark',system:'System'};
+ const label=t('Thème')+' · '+t(labels[current])+' → '+t(labels[next]);
+ return <button type="button" className="theme-toggle" aria-label={label} title={label} onClick={()=>setMode(next)}><Icon size={22} aria-hidden="true"/>{labeled&&<span>{t('Thème')} · {t(labels[current])}</span>}</button>;
+}
