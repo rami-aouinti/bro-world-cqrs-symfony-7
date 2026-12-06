@@ -2,9 +2,10 @@
 declare(strict_types=1);
 namespace App\Homepage\Infrastructure;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
-final readonly class PublicCache {
- public function __construct(private string $dsn){}
- private function pool():RedisAdapter{return new RedisAdapter(RedisAdapter::createConnection($this->dsn,['timeout'=>0.25,'read_timeout'=>0.25]),'homepage_public_v1',30);}
+final class PublicCache {
+ private ?RedisAdapter $adapter=null;
+ public function __construct(private readonly string $dsn){}
+ private function pool():RedisAdapter{return $this->adapter ??= new RedisAdapter(RedisAdapter::createConnection($this->dsn,['timeout'=>0.25,'read_timeout'=>0.25]),'homepage_public_v1',30);}
  public function get(string $path):?array {
   try{$item=$this->pool()->getItem(hash('sha256',$path));return $item->isHit()&&is_array($item->get())?$item->get():null;}catch(\Throwable){return null;}
  }
