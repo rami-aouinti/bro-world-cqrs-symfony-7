@@ -41,3 +41,43 @@ jobs:
             frontends/dist-admin/
           if-no-files-found: error
           retention-days: 7
+  publish:
+    needs: quality
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [shop, admin]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate public authentication URL
+        env:
+          AUTH_URL: ${{ vars.KEYCLOAK_PUBLIC_URL }}
+        run: |
+          node -e 'const u = new URL(process.env.AUTH_URL); if (u.protocol !== "https:" || u.username || u.password || u.search || u.hash) process.exit(1)'
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./frontends
+          push: true
+          platforms: linux/amd64
+          build-args: |
+            APP=${{ matrix.app }}
+            VITE_KEYCLOAK_URL=${{ vars.KEYCLOAK_PUBLIC_URL }}
+          tags: |
+            ghcr.io/rami-aouinti/bro-world-cqrs-symfony-7-${{ matrix.app }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=frontend-${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=frontend-${{ matrix.app }}
