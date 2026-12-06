@@ -14,11 +14,16 @@ final class ElasticProductIndex implements ProductSearchInterface
 {
     private const INDEX = 'catalog_products_v1';
     private Client $client;
+    private int $indexVerifiedUntil = 0;
     public function __construct(array $elasticConfig, private readonly ProductListingCache $listings) { $this->client = ClientBuilder::fromConfig($elasticConfig, true); }
 
-    public function ensureIndex(): void
+    public function ensureIndex(bool $allowCached = false): void
     {
-        if ($this->client->indices()->exists(['index' => self::INDEX])) { return; }
+        if ($allowCached && hrtime(true) < $this->indexVerifiedUntil) { return; }
+        if ($this->client->indices()->exists(['index' => self::INDEX])) {
+            $this->indexVerifiedUntil = hrtime(true) + 60_000_000_000;
+            return;
+        }
         try {
             $this->client->indices()->create(['index' => self::INDEX, 'body' => [
                 'settings' => ['number_of_shards'=>1,'number_of_replicas'=>0],
@@ -32,6 +37,7 @@ final class ElasticProductIndex implements ProductSearchInterface
         } catch (\Exception $e) {
             if (!$this->client->indices()->exists(['index' => self::INDEX])) { throw $e; }
         }
+        $this->indexVerifiedUntil = hrtime(true) + 60_000_000_000;
     }
 
     public function put(array $row, bool $waitForRefresh = false): void
@@ -54,7 +60,7 @@ final class ElasticProductIndex implements ProductSearchInterface
         if (count($rows) > 250) {
             throw new \InvalidArgumentException('Catalog bulk batch exceeds 250 documents.');
         }
-        $this->ensureIndex();
+        $this->ensureIndex(true);
         $body = [];
         foreach ($rows as $row) {
             $row['version'] = (int) $row['version'];
@@ -114,6 +120,7 @@ final class ElasticProductIndex implements ProductSearchInterface
 
     public function reset(): void
     {
+        $this->indexVerifiedUntil = 0;
         if ($this->client->indices()->exists(['index'=>self::INDEX])) { $this->client->indices()->delete(['index'=>self::INDEX]); }
         $this->ensureIndex();
     }
