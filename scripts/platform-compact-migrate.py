@@ -92,7 +92,7 @@ def save(data):
 def load():
     return json.loads(MANIFEST.read_text())
 
-def migrate():
+def migrate(check_only=False):
     if MANIFEST.exists() or (STATE / "ready").exists():
         raise RuntimeError("Existing migration state; inspect before retrying")
     old, new = model(), model(True)
@@ -100,7 +100,14 @@ def migrate():
                    if n.startswith("mysql-") and s.get("image", "").startswith("mysql:"))
     running = active()
     if not names or not set(names).issubset(running) or set(running) - set(old["services"]):
-        raise RuntimeError("All old databases must run and no unknown services may run")
+        missing = sorted(set(names) - set(running))
+        unknown = sorted(set(running) - set(old["services"]))
+        print("Missing MySQL services:", ", ".join(missing) or "none")
+        print("Unknown active services:", ", ".join(unknown) or "none")
+        raise RuntimeError("Preflight blocked: resolve the listed services before migration")
+    if check_only:
+        print("Service inventory OK:", len(names), "MySQL services")
+        return
     if PROJECT + "_mysql-shared-data" in output(["docker", "volume", "ls", "-q"]).splitlines():
         raise RuntimeError("Shared volume already exists; refusing to overwrite")
     sources = {}
@@ -210,12 +217,14 @@ if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["migrate", "--maintenance-confirmed"]:
             migrate()
+        elif sys.argv[1:] == ["preflight"]:
+            migrate(check_only=True)
         elif sys.argv[1:] == ["start"]:
             start()
         elif sys.argv[1:] == ["rollback"]:
             rollback()
         else:
-            raise RuntimeError("Usage: platform-compact-migrate.py migrate --maintenance-confirmed | start | rollback")
+            raise RuntimeError("Usage: platform-compact-migrate.py preflight | migrate --maintenance-confirmed | start | rollback")
     except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
         print("Migration operation failed:", type(e).__name__, file=sys.stderr)
         if isinstance(e, RuntimeError):
