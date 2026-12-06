@@ -57,7 +57,7 @@ final class InventoryRelayCommand extends Command implements SignalableCommandIn
         }
         $cycles = 0;
         $deadline = hrtime(true) + 3600 * 1_000_000_000;
-        $delay = 2;
+        $delay = 1;
 
         do {
             $count = 0;
@@ -71,9 +71,9 @@ final class InventoryRelayCommand extends Command implements SignalableCommandIn
             if (!$watch || ($limit !== null && $cycles >= $limit) || $this->stopping || hrtime(true) >= $deadline || memory_get_usage(true) >= 96 * 1024 * 1024) {
                 break;
             }
-            $seconds = $count > 0 ? 2 : $delay;
-            $delay = $count > 0 ? 2 : min(30, $delay * 2);
-            $until = hrtime(true) + ($seconds + random_int(0, 3)) * 1_000_000_000;
+            $seconds = $count > 0 ? 1 : $delay;
+            $delay = $count > 0 ? 1 : min(5, $delay * 2);
+            $until = hrtime(true) + ($seconds + random_int(0, 1)) * 1_000_000_000;
             while (!$this->stopping && hrtime(true) < $until) {
                 usleep(100_000);
             }
