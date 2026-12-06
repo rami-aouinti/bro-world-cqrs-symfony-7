@@ -35,8 +35,8 @@ final readonly class ManagePricing {
   foreach($promotions as $r){
    if($r['currency']!==$p['currency'])continue;
    if($r['kind']==='fixed'&&(int)$r['amount']>=$base)continue;
-   $price=PromotionPrice::calculate($base,$r['kind'],(int)$r['amount']);if($price<$best){$best=$price;$winner=$r;}
+   $price=PromotionPrice::calculate($base,$r['kind'],(int)$r['amount']);if($price<$best||($price===$best&&$winner!==null&&strcmp($r['id'],$winner['id'])<0)){$best=$price;$winner=$r;}
   }
-  $p['base_cents']=$base;$p['cents']=$best;$p['promotion']=$winner===null?null:['id'=>$winner['id'],'name'=>$winner['name'],'ends_at'=>str_replace(' ','T',$winner['ends_at']).'Z'];return $p;
+  $p['base_cents']=$base;$p['cents']=$best;$p['discount_cents']=$base-$best;$p['promotion']=$winner===null?null:['id'=>$winner['id'],'name'=>$winner['name'],'ends_at'=>str_replace(' ','T',$winner['ends_at']).'Z'];return $p;
  }
 }
