@@ -16,6 +16,7 @@ final class ImportResultsPublishCommand extends Command
     public function __construct(private readonly Connection $db,private readonly SenderInterface $sender){parent::__construct();}
     protected function execute(InputInterface $input,OutputInterface $output):int
     {
+        $published=0;
         for($n=0;$n<100;$n++){
             $sent=$this->db->transactional(function():bool{
                 $r=$this->db->fetchAssociative('SELECT * FROM catalog_import_results WHERE published_at IS NULL ORDER BY created_at,request_id LIMIT 1 FOR UPDATE SKIP LOCKED');
@@ -26,6 +27,7 @@ final class ImportResultsPublishCommand extends Command
                 return true;
             });
             if(!$sent)break;
+            ++$published;
         }
         for($n=0;$n<100;$n++){
             $sent=$this->db->transactional(function():bool{
@@ -37,7 +39,9 @@ final class ImportResultsPublishCommand extends Command
                 return true;
             });
             if(!$sent)break;
+            ++$published;
         }
+        $output->writeln('Published import results: '.$published);
         return self::SUCCESS;
     }
 }
