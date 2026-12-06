@@ -1,3 +1,4 @@
+import {defineRoutes} from '../shared/platform/routes.js';
 import {PremiumAlertProvider,usePremiumAlert} from '../shared/components/PremiumAlert';
 import {Plus as AdminPlus,RotateCcw as AdminRotateCcw,Trash2 as AdminTrash2,PackageOpen as AdminPackageOpen,Eye as AdminEye,Pencil as AdminPencil,ExternalLink as AdminExternalLink} from 'lucide-react';
 import {EnterpriseAdmin} from './enterprise.jsx';
@@ -335,8 +336,39 @@ function Dashboard(){const {t,locale}=useLocale();
     </div>
   </>;
 }
+const appRoutes=defineRoutes([
+  {path:"/",render:()=>(<Dashboard/>)},
+  {path:"/workspace",render:()=>(<Workspace call={call}/>)},
+  {path:"/products",render:()=>(<Products/>)},
+  {path:"/products/:id",render:()=>(<Product/>)},
+  {path:"/inventory",render:()=>(<Inventory/>)},
+  {path:"/inventory/:id",render:()=>(<Stock/>)},
+  {path:"/users",render:()=>(<Users/>)},
+  {path:"/users/:id",render:()=>(<UserDetail/>)},
+  {path:"/suppliers",render:()=>(<Suppliers/>)},
+  {path:"/calendar",render:()=>(<CalendarAdmin call={call}/>)},
+  {path:"/sales",render:()=>(<SalesManager call={call}/>)},
+  {path:"/coupons",render:()=>(<CouponAdmin call={call}/>)},
+  {path:"/orders",render:()=>(<CommerceList key="orders" type="orders"/>)},
+  {path:"/notifications",render:()=>(<Notifications call={call}/>)},
+  {path:"/reporting",render:()=>(<Reporting call={call}/>)},
+  {path:"/payments",render:()=>(<Payments call={call}/>)},
+  {path:"/billing",render:()=>(<BillingAdmin call={call}/>)},
+  {path:"/returns",render:()=>(<ReturnsAdmin call={call}/>)},
+  {path:"/categories",render:()=>(<Taxonomy key="categories" type="categories" call={call}/>)},
+  {path:"/brands",render:()=>(<Taxonomy key="brands" type="brands" call={call}/>)},
+  {path:"/attributes",render:()=>(<Attributes call={call}/>)},
+  {path:"/reviews",render:()=>(<Reviews call={call}/>)},
+  {path:"/homepage",render:()=>(<HomepageAdmin call={call}/>)},
+  {path:"/configuration",render:()=>(<ConfigurationAdmin call={call}/>)},
+  {path:"/blog",render:()=>(<BlogAdmin call={call}/>)},
+  {path:"/cms-media",render:()=>(<MediaAdmin call={call}/>)},
+  {path:"/integrations",render:()=>(<IntegrationCenter call={call}/>)},
+  {path:"/enterprise/:service",render:()=>(<EnterpriseAdmin call={call}/>)},
+  {path:"*",render:()=>(<p><T>{"Page introuvable."}</T></p>)}
+]);
 function App(){return <BrowserRouter basename="/admin"><ScrollToTop/><AdminShell/></BrowserRouter>}
-function AdminShell(){const {t}=useLocale();const [navOpen,setNavOpen]=useState(false);const [collapsed,setCollapsed]=useState(()=>{try{return localStorage.getItem("bw-admin-nav-collapsed")==="true"}catch{return false}});useEffect(()=>{try{localStorage.setItem("bw-admin-nav-collapsed",String(collapsed))}catch{}},[collapsed]);return <div className="admin-shell" data-nav-open={navOpen} data-nav-collapsed={collapsed}><header className="bw-admin-header"><button type="button" className="bw-admin-menu secondary" aria-label={t("admin.navigation")} aria-expanded={navOpen} aria-controls="bw-admin-navigation" onClick={()=>setNavOpen(value=>!value)}><Menu size={20} aria-hidden="true"/></button><button type="button" className="secondary bw-admin-collapse" aria-label={t(collapsed?"admin.nav.expand":"admin.nav.collapse")} title={t(collapsed?"admin.nav.expand":"admin.nav.collapse")} aria-expanded={!collapsed} aria-controls="bw-admin-navigation" onClick={()=>setCollapsed(v=>!v)}>{collapsed?<PanelLeftOpen size={20}/>:<PanelLeftClose size={20}/>}</button><Link className="brand" to="/"><span className="brand-mark">B</span><span>Bro World <small><T>{"CONTROL CENTER"}</T></small></span></Link><nav><CommandPalette/><LanguageSelect/><ThemeToggle/><a className="bw-admin-shop-link" href="/"><ExternalLink size={16} aria-hidden="true"/><T>{"Shop ↗"}</T></a><button type="button" className="secondary bw-admin-logout" aria-label={t("Déconnexion")} title={t("Déconnexion")} onClick={()=>{resourceClient.clear();return kc.logout({redirectUri:location.origin+'/'})}}><LogOut size={18} aria-hidden="true"/></button></nav></header><main><AdminNavigation collapsed={collapsed} onExpand={()=>setCollapsed(false)} onNavigate={()=>setNavOpen(false)}/><section className="admin-content" data-scroll-container><RouteErrorBoundary><Suspense fallback={<TableSkeleton/>}><Routes><Route path="/" element={<Dashboard/>}/><Route path="/workspace" element={<Workspace call={call}/>}/><Route path="/products" element={<Products/>}/><Route path="/products/:id" element={<Product/>}/><Route path="/inventory" element={<Inventory/>}/><Route path="/inventory/:id" element={<Stock/>}/><Route path="/users" element={<Users/>}/><Route path="/users/:id" element={<UserDetail/>}/><Route path="/suppliers" element={<Suppliers/>}/><Route path="/calendar" element={<CalendarAdmin call={call}/>}/><Route path="/sales" element={<SalesManager call={call}/>}/><Route path="/coupons" element={<CouponAdmin call={call}/>}/><Route path="/orders" element={<CommerceList key="orders" type="orders"/>}/><Route path="/notifications" element={<Notifications call={call}/>}/><Route path="/reporting" element={<Reporting call={call}/>}/><Route path="/payments" element={<Payments call={call}/>}/><Route path="/billing" element={<BillingAdmin call={call}/>}/><Route path="/returns" element={<ReturnsAdmin call={call}/>}/><Route path="/categories" element={<Taxonomy key="categories" type="categories" call={call}/>}/><Route path="/brands" element={<Taxonomy key="brands" type="brands" call={call}/>}/><Route path="/attributes" element={<Attributes call={call}/>}/><Route path="/reviews" element={<Reviews call={call}/>}/><Route path="/homepage" element={<HomepageAdmin call={call}/>}/><Route path="/configuration" element={<ConfigurationAdmin call={call}/>}/><Route path="/blog" element={<BlogAdmin call={call}/>}/><Route path="/cms-media" element={<MediaAdmin call={call}/>}/><Route path="/integrations" element={<IntegrationCenter call={call}/>}/><Route path="/enterprise/:service" element={<EnterpriseAdmin call={call}/>}/><Route path="*" element={<p><T>{"Page introuvable."}</T></p>}/></Routes></Suspense></RouteErrorBoundary></section></main></div>}
+function AdminShell(){const {t}=useLocale();const [navOpen,setNavOpen]=useState(false);const [collapsed,setCollapsed]=useState(()=>{try{return localStorage.getItem("bw-admin-nav-collapsed")==="true"}catch{return false}});useEffect(()=>{try{localStorage.setItem("bw-admin-nav-collapsed",String(collapsed))}catch{}},[collapsed]);return <div className="admin-shell" data-nav-open={navOpen} data-nav-collapsed={collapsed}><header className="bw-admin-header"><button type="button" className="bw-admin-menu secondary" aria-label={t("admin.navigation")} aria-expanded={navOpen} aria-controls="bw-admin-navigation" onClick={()=>setNavOpen(value=>!value)}><Menu size={20} aria-hidden="true"/></button><button type="button" className="secondary bw-admin-collapse" aria-label={t(collapsed?"admin.nav.expand":"admin.nav.collapse")} title={t(collapsed?"admin.nav.expand":"admin.nav.collapse")} aria-expanded={!collapsed} aria-controls="bw-admin-navigation" onClick={()=>setCollapsed(v=>!v)}>{collapsed?<PanelLeftOpen size={20}/>:<PanelLeftClose size={20}/>}</button><Link className="brand" to="/"><span className="brand-mark">B</span><span>Bro World <small><T>{"CONTROL CENTER"}</T></small></span></Link><nav><CommandPalette/><LanguageSelect/><ThemeToggle/><a className="bw-admin-shop-link" href="/"><ExternalLink size={16} aria-hidden="true"/><T>{"Shop ↗"}</T></a><button type="button" className="secondary bw-admin-logout" aria-label={t("Déconnexion")} title={t("Déconnexion")} onClick={()=>{resourceClient.clear();return kc.logout({redirectUri:location.origin+'/'})}}><LogOut size={18} aria-hidden="true"/></button></nav></header><main><AdminNavigation collapsed={collapsed} onExpand={()=>setCollapsed(false)} onNavigate={()=>setNavOpen(false)}/><section className="admin-content" data-scroll-container><RouteErrorBoundary><Suspense fallback={<TableSkeleton/>}><Routes>{appRoutes.map(({path,render})=><Route key={path} path={path} element={render()}/>)}</Routes></Suspense></RouteErrorBoundary></section></main></div>}
 const root=createRoot(document.getElementById('root'));
 root.render(<main><T>{"Connexion à Keycloak..."}</T></main>);
 kc.init({locale:savedLocale(),onLoad:'login-required',pkceMethod:'S256',checkLoginIframe:false}).then(ok=>{if(!ok)return kc.login({locale:savedLocale()});if(!kc.hasRealmRole('platform.admin')){root.render(<main><h1><T>{"Accès refusé"}</T></h1><p><T>{"Le rôle platform.admin est requis."}</T></p><button onClick={()=>{resourceClient.clear();return kc.logout({redirectUri:location.origin+'/'})}}><T>{"Déconnexion"}</T></button></main>);return}root.render(<QueryClientProvider client={resourceClient}><LocaleProvider><ToastProvider><PremiumAlertProvider><App/></PremiumAlertProvider></ToastProvider></LocaleProvider></QueryClientProvider>)}).catch(e=>root.render(<main><h1><T>{"Connexion impossible"}</T></h1><p>{String(e)}</p><a href="/admin/"><T>{"Réessayer"}</T></a></main>));
