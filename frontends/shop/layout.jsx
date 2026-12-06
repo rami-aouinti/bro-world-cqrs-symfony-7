@@ -1,3 +1,4 @@
+import {motion,useReducedMotion,useAnimationControls} from 'motion/react';
 import React,{useEffect,useState} from 'react';
 import {ArrowUp} from 'lucide-react';
 import {useLocation} from 'react-router-dom';
@@ -21,8 +22,23 @@ export function StorefrontLayout({children}){
  return <div className="shop-shell" style={themeVariables(settings)} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
   <a className="bw-store-skip" href="#bw-store-main">{t('Skip to content')}</a>
   <StoreHeader/>
-  <main id="bw-store-main" data-scroll-container tabIndex={-1}>{children}</main>
+  <main id="bw-store-main" data-scroll-container tabIndex={-1}><RouteMotion pathname={path}>{children}</RouteMotion></main>
   {!catalog&&<StoreFooter/>}
   {showTop&&<button type="button" className="store-back-top bw-store-back-top" aria-label={t('Retour en haut')} onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}><ArrowUp size={20} aria-hidden="true"/></button>}
  </div>;
+}
+
+/** Animate the existing content in place: do not remount routes or checkout state. */
+function RouteMotion({pathname,children}){
+ const reduced=useReducedMotion(),controls=useAnimationControls();
+ const previous=React.useRef(pathname);
+ useEffect(()=>{
+  if(previous.current===pathname)return;
+  previous.current=pathname;
+  if(reduced||pathname==='/checkout'||pathname.startsWith('/orders/')){controls.set({opacity:1});return}
+  controls.set({opacity:.75});
+  void controls.start({opacity:1,transition:{duration:.16,ease:'easeOut'}});
+  return()=>controls.stop();
+ },[pathname,reduced,controls]);
+ return <motion.div className="bw-route-motion" initial={false} animate={controls}>{children}</motion.div>;
 }
