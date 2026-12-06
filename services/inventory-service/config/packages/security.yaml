@@ -15,6 +15,7 @@ security:
         ROLE_INVENTORY_WRITE: [ROLE_INVENTORY_READ]
     access_control:
         - { path: ^/health/, roles: PUBLIC_ACCESS }
+        - { path: '^/api/inventory/public/availability$', methods: [GET, HEAD], roles: PUBLIC_ACCESS }
         - { path: ^/api/inventory/, methods: [GET, HEAD], roles: ROLE_INVENTORY_READ }
         - { path: ^/api/inventory/, roles: ROLE_INVENTORY_WRITE }
         - { path: ^/, roles: ROLE_NO_ACCESS }
