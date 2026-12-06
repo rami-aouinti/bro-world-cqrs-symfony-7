@@ -1,5 +1,6 @@
+import {normalizeSearch} from './search-model.js';
 import {useEffect,useState} from 'react';
-import {useInfiniteQuery} from '@tanstack/react-query';
+import {useInfiniteQuery,useQuery} from '@tanstack/react-query';
 import {nextCatalogPage,mergeCatalogPages} from './infinite-catalog-model.js';
 import {api} from '../shared/api';
 import {catalogPaths} from '../shared/catalog-api';
@@ -17,21 +18,17 @@ export function useProduct(id){
  return useResource(api,id?catalogPaths.product(id):null);
 }
 export function useSuggestions(value,enabled){
- const query=value.trim();
- const [result,setResult]=useState({query:'',items:[],status:'idle'}),[revision,setRevision]=useState(0);
- useEffect(()=>{
-  if(!enabled||query.length<2)return;
-  const controller=new AbortController();
-  const timer=setTimeout(()=>{
-   setResult({query,items:[],status:'loading'});
-   api(catalogPaths.suggestions(query),{signal:controller.signal})
-    .then(d=>{if(!controller.signal.aborted)setResult({query,items:Array.isArray(d?.items)?d.items.slice(0,8):[],status:'ready'})})
-    .catch(()=>{if(!controller.signal.aborted)setResult({query,items:[],status:'error'})});
-  },250);
-  return()=>{clearTimeout(timer);controller.abort()};
- },[query,enabled,revision]);
- const current=enabled&&query.length>=2?(result.query===query?result:{query,items:[],status:'loading'}):{items:[],status:'idle'};
- return {...current,retry:()=>setRevision(v=>v+1)};
+ const query=normalizeSearch(value);
+ const [debounced,setDebounced]=useState('');
+ useEffect(()=>{const timer=setTimeout(()=>setDebounced(query),250);return()=>clearTimeout(timer)},[query]);
+ const active=enabled&&query.length>=2;
+ const result=useQuery({queryKey:['store-suggestions',debounced],enabled:active&&debounced===query,queryFn:async({signal})=>{
+  const data=await api(catalogPaths.suggestions(debounced),{signal});
+  return Array.isArray(data?.items)?data.items.filter(p=>p?.id).slice(0,8):[];
+ },staleTime:60000,gcTime:300000,retry:false});
+ if(!active)return {items:[],status:'idle',retry:result.refetch};
+ if(debounced!==query)return {items:[],status:'loading',retry:result.refetch};
+ return {items:result.data||[],status:result.isError?'error':result.isPending?'loading':'ready',retry:result.refetch};
 }
 export function useCatalogView(){
  const [view,setView]=useState(()=>{try{return localStorage.getItem('bro-world-catalog-view')==='list'?'list':'grid'}catch{return 'grid'}});
