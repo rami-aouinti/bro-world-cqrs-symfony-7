@@ -13,6 +13,7 @@ export function StorefrontLayout({children}){
  const [showTop,setShowTop]=useState(false);
  const path=pathname.replace(/\/$/,'')||'/';
  const catalog=path==='/catalog',checkout=path==='/checkout';
+ const hideFooter=catalog||path==='/sale';
  useEffect(()=>{
   let frame=0;
   const sync=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;setShowTop(window.scrollY>500)})};
@@ -23,7 +24,7 @@ export function StorefrontLayout({children}){
   <a className="bw-store-skip" href="#bw-store-main">{t('Skip to content')}</a>
   <StoreHeader/>
   <main id="bw-store-main" data-scroll-container tabIndex={-1}><RouteMotion pathname={path}>{children}</RouteMotion></main>
-  {!catalog&&<StoreFooter/>}
+  {!hideFooter&&<StoreFooter/>}
   {showTop&&<button type="button" className="store-back-top bw-store-back-top" aria-label={t('Retour en haut')} onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}><ArrowUp size={20} aria-hidden="true"/></button>}
  </div>;
 }
