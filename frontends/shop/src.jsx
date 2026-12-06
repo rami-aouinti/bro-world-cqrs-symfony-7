@@ -1,8 +1,8 @@
 import {StorefrontLayout} from './layout.jsx';
 import {defineRoutes} from '../shared/platform/routes.js';
 import {PremiumAlertProvider,usePremiumAlert} from '../shared/components/PremiumAlert';
-import {GiftCards} from './gift-cards';
-import {BrandDirectory} from './brand-directory';
+
+
 import {ProductQrCode} from './product-qr-code';
 import {ScrollToTop} from '../shared/components/ScrollToTop.jsx';
 import {QueryClientProvider} from '@tanstack/react-query';
@@ -32,11 +32,14 @@ import {CmsPage} from './footer';
 import {StoreIcon} from './store-header';
 import {CatalogSelect} from './catalog-select';
 import {useSearchParams} from 'react-router-dom';
-import {SandboxPaymentLab} from './sandbox-payment';
+
 import {CommerceProvider,CartLink,AddToCart,Cart,Checkout,Orders,OrderPage} from './commerce';
 import {CustomerReviews,ReviewPage} from './reviews';
 import {useProductSeo} from './seo';
 import {EmptyState} from '../shared/ui';
+const GiftCards=lazy(()=>import('./gift-cards').then(m=>({default:m.GiftCards})));
+const BrandDirectory=lazy(()=>import('./brand-directory').then(m=>({default:m.BrandDirectory})));
+const SandboxPaymentLab=lazy(()=>import('./sandbox-payment').then(m=>({default:m.SandboxPaymentLab})));
 const HomePage=lazy(()=>import('./home/HomePage').then(m=>({default:m.HomePage})));
 function HomeRoute(){const {search}=useLocation();return search&&[...new URLSearchParams(search).keys()].some(k=>['q','category','brand','currency','option','minCents','maxCents','sort','page'].includes(k))?<Navigate to={'/catalog'+search} replace/>:<HomePage/>}
 const Recommendations=lazy(()=>import('./recommendations').then(m=>({default:m.Recommendations})));
