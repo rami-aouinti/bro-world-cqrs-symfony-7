@@ -26,6 +26,9 @@ def compose(compact=False):
         releases = STATE / "registry-releases.json"
         if releases.is_file():
             cmd += ["-f", str(releases)]
+        frontend = STATE / "frontend-releases.json"
+        if frontend.is_file():
+            cmd += ["-f", str(frontend)]
     return cmd + ["--profile", "*"]
 
 def guarded_compose(args):
