@@ -31,6 +31,16 @@ for service in cart marketing procurement loyalty support fraud recommendation; 
     execute "$service" "$service-service" app:enterprise:outbox
 done
 execute procurement procurement-service app:procurement:publish-receipts
-execute "" inventory-service app:inventory:publish-availability
+# Skip the legacy availability relay only when the persistent replacement
+# is actually running. Fall back to the original relay if it is unavailable.
+persistent_running=false
+if [[ "$compact" == 1 ]]; then
+    if [[ "$(docker inspect --format '{{.State.Running}} {{json .Config.Cmd}}' bro-world-platform-inventory-adjustment-results-outbox-1 2>/dev/null || true)" == 'true ["app:inventory:integration-relay","--no-interaction"]' ]]; then
+        persistent_running=true
+    fi
+fi
+if [[ "$persistent_running" == false ]]; then
+    execute "" inventory-service app:inventory:publish-availability
+fi
 execute returns returns-service app:returns:publish-support
 exit "$failed"
