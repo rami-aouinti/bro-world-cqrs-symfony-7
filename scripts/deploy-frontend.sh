@@ -40,7 +40,13 @@ for app in shop admin; do
 done
 printf 'services:\n  shop:\n    image: bro-world/frontend-rollback-shop:%s\n  admin:\n    image: bro-world/frontend-rollback-admin:%s\n' "$stamp" "$stamp" > "$backup"
 log "START $tag backup=$backup"
+# Validate the actual images after pull, before changing running containers.
 if ! "${registry[@]}" pull shop admin; then log "ABORT image pull failed; existing containers unchanged"; exit 1; fi
+for app in shop admin; do
+ image="ghcr.io/rami-aouinti/bro-world-cqrs-symfony-7-$app:$tag"
+ revision="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")"
+ [[ "$revision" == "$tag" ]] || { log "ABORT unexpected image revision for $app"; exit 1; }
+done
 rollback(){
  log "ROLLBACK $tag using $backup"
  if "${base[@]}" -f "$backup" --profile '*' up -d --no-build --no-deps --pull never shop admin && smoke; then
