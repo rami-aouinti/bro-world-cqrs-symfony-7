@@ -73,7 +73,7 @@ def main():
                 if not re.fullmatch(r"[a-z0-9-]+-service",family) or not re.fullmatch(r"[a-f0-9]{40}",sha):
                     raise RuntimeError("Invalid candidate")
                 current=configured.get(family,{}).get("image","")
-                old=current.rsplit(":",1)[-1]
+                old=current.split("@",1)[0].rsplit(":",1)[-1]
                 if family not in active:
                     skipped[family]="inactive"
                     continue
