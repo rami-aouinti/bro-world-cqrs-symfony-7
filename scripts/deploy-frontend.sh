@@ -14,6 +14,12 @@ export FRONTEND_IMAGE_TAG="$tag"
 source scripts/deployment-compose.sh
 deployment_compose_init
 registry=("${base[@]}" -f compose.frontend-registry.yaml)
+compact_state="${BRO_WORLD_COMPACT_STATE:-/var/lib/bro-world-compact}"
+if [[ -f "$compact_state/ready" ]]; then
+ exec 8>"$compact_state/frontend-deploy.lock"
+ flock -n 8 || { echo "Another frontend operation is running" >&2; exit 1; }
+fi
+candidate="$state/candidate-$(date -u +%Y%m%dT%H%M%SZ)-$.json"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 backup="$state/rollback-$stamp.yaml"
 log(){ printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$state/history.log"; }
@@ -48,6 +54,26 @@ for app in shop admin; do
  revision="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")"
  [[ "$revision" == "$tag" ]] || { log "ABORT unexpected image revision for $app"; exit 1; }
 done
+python3 - "$tag" "$candidate" <<'PY'
+import json,subprocess,sys
+tag,path=sys.argv[1:]
+services={}
+for app in ("shop","admin"):
+    repo="ghcr.io/rami-aouinti/bro-world-cqrs-symfony-7-"+app
+    ref=repo+":"+tag
+    image=json.loads(subprocess.check_output(["docker","image","inspect",ref]))[0]
+    ds=[d for d in image.get("RepoDigests",[]) if d.startswith(repo+"@sha256:")]
+    if len(ds)!=1:
+        raise SystemExit("Missing or ambiguous digest: "+app)
+    pinned=ref+"@"+ds[0].split("@",1)[1]
+    actual=json.loads(subprocess.check_output(["docker","image","inspect",pinned]))[0]
+    if actual["Id"]!=image["Id"]:
+        raise SystemExit("Digest mismatch: "+app)
+    services[app]={"image":pinned}
+with open(path,"w") as f:
+    json.dump({"services":services},f,indent=2)
+PY
+registry=("${base[@]}" -f "$candidate")
 rollback(){
  log "ROLLBACK $tag using $backup"
  if "${base[@]}" -f "$backup" up -d --no-build --no-deps --pull never shop admin && smoke; then
@@ -59,6 +85,9 @@ rollback(){
 }
 if ! "${registry[@]}" up -d --no-build --no-deps --pull never shop admin; then rollback; fi
 if ! smoke; then rollback; fi
+if [[ -f "$compact_state/ready" ]]; then
+ if ! cp "$candidate" "$compact_state/frontend-releases.json.tmp" || ! mv "$compact_state/frontend-releases.json.tmp" "$compact_state/frontend-releases.json"; then rollback; fi
+fi
 printf '%s\n' "$tag" > "$state/current.tmp"
 mv "$state/current.tmp" "$state/current"
 log "SUCCESS $tag"
