@@ -25,6 +25,7 @@ final class InventoryRelayCommand extends Command implements SignalableCommandIn
     protected function configure(): void
     {
         $this->addOption('watch', null, InputOption::VALUE_NONE, 'Publish continuously in a bounded persistent process');
+        $this->addOption('max-cycles', null, InputOption::VALUE_REQUIRED, 'Stop after this many batches (watch mode only)');
     }
 
     public function getSubscribedSignals(): array
@@ -46,6 +47,15 @@ final class InventoryRelayCommand extends Command implements SignalableCommandIn
             $output->writeln('<error>Persistent mode requires PCNTL.</error>');
             return self::FAILURE;
         }
+        $limit = $input->getOption('max-cycles');
+        if ($limit !== null) {
+            $limit = filter_var($limit, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($limit === false || !$watch) {
+                $output->writeln('<error>--max-cycles requires --watch and a positive integer.</error>');
+                return self::INVALID;
+            }
+        }
+        $cycles = 0;
         $deadline = hrtime(true) + 3600 * 1_000_000_000;
         $delay = 2;
 
@@ -57,7 +67,8 @@ final class InventoryRelayCommand extends Command implements SignalableCommandIn
             if (!$watch || $count > 0) {
                 $output->writeln('Published: '.$count);
             }
-            if (!$watch || $this->stopping || hrtime(true) >= $deadline || memory_get_usage(true) >= 96 * 1024 * 1024) {
+            ++$cycles;
+            if (!$watch || ($limit !== null && $cycles >= $limit) || $this->stopping || hrtime(true) >= $deadline || memory_get_usage(true) >= 96 * 1024 * 1024) {
                 break;
             }
             $seconds = $count > 0 ? 2 : $delay;
