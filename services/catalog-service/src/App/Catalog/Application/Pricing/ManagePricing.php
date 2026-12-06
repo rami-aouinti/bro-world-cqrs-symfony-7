@@ -33,6 +33,8 @@ final readonly class ManagePricing {
   return ['id'=>$promotion]+$row;
  }
  public function effective(array $p,string $now):array{
+  // applyPromotions returns the input unchanged for non-positive base prices.
+  if((int)$p['cents']<1)return $p;
   return $this->applyPromotions($p,$this->db->fetchAllAssociative('SELECT id,name,kind,amount,ends_at,currency FROM catalog_promotions WHERE product_id=? AND currency=? AND active=1 AND starts_at<=? AND ends_at>? ORDER BY id',[$p['id'],$p['currency'],$now,$now]));
  }
  public function applyPromotions(array $p,array $promotions):array{
