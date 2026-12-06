@@ -8,7 +8,7 @@ const TYPES=['image/jpeg','image/png','image/webp'];
 const encode=(canvas,quality)=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Image encoding failed')),'image/webp',quality));
 
 async function prepareImage(file,ratio,zoom=1,x=50,y=50){
- if(!TYPES.includes(file.type)||file.size>MAX_INPUT)throw new Error('JPEG, PNG or WebP only; maximum source size 20 MiB');
+ if(!TYPES.includes(file.type)||file.size===0||file.size>MAX_INPUT)throw new Error('JPEG, PNG or WebP only; maximum source size 20 MiB');
  const url=URL.createObjectURL(file);
  try{
   const img=new Image();img.src=url;await img.decode();
@@ -42,17 +42,17 @@ export function ImageDropzone({file,onFile,disabled,aspectRatio,onProcessing}){
  useEffect(()=>{if(!file){setUrl('');return}const src=URL.createObjectURL(file);setUrl(src);return()=>URL.revokeObjectURL(src)},[file]);
  const choose=async(next,shouldCrop=crop,z=zoom,h=x,v=y)=>{
   const ticket=++sequence.current;setError('');
-  if(!next){setOriginal(null);onFile(null);return}
+  if(!next){setOriginal(null);setZoom(1);setX(50);setY(50);setProcessing(false);onProcessing?.(false);onFile(null);return}
   setProcessing(true);onProcessing?.(true);
   try{const ready=await prepareImage(next,shouldCrop?aspectRatio:undefined,z,h,v);if(ticket===sequence.current){setOriginal(next);onFile(ready)}}
-  catch(e){if(ticket===sequence.current)setError(e.message)}
+  catch(e){if(ticket===sequence.current){setError(e.message);setOriginal(null);onFile(null)}}
   finally{if(ticket===sequence.current){setProcessing(false);onProcessing?.(false)}}
  };
  const locked=disabled||processing;
- return <div className={'bw-image-dropzone'+(drag?' is-dragging':'')} onDragOver={e=>{e.preventDefault();if(!locked)setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);if(!locked&&e.dataTransfer.files[0])void choose(e.dataTransfer.files[0])}}>
+ return <div className={'bw-image-dropzone'+(drag?' is-dragging':'')} aria-busy={processing} onDragOver={e=>{e.preventDefault();if(!locked)setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);if(!locked&&e.dataTransfer.files[0])void choose(e.dataTransfer.files[0])}}>
  <input ref={input} id={id} disabled={locked} type="file" tabIndex={-1} aria-label={t('Glissez une image ou choisissez un fichier')} accept="image/jpeg,image/png,image/webp" onChange={e=>{if(e.target.files[0])void choose(e.target.files[0]);e.target.value=''}}/>
  <div className="bw-image-dropzone-prompt"><span className="bw-image-dropzone-icon"><ImagePlus size={22} aria-hidden="true"/></span><span className="bw-image-dropzone-copy"><strong>{t('Glissez une image ou choisissez un fichier')}</strong><small>JPEG · PNG · WebP · 20 MiB → 750 KB</small></span><button type="button" className="secondary" disabled={locked} onClick={()=>input.current?.click()}>{t('homepage.chooseFile')}</button></div>
- {aspectRatio&&<label className="bw-image-crop"><input type="checkbox" checked={crop} disabled={locked} onChange={e=>{const value=e.target.checked;setCrop(value);if(original)void choose(original,value)}}/> {t('Crop')} ({aspectRatio>1?'16:9':'4:5'})</label>}
+ {aspectRatio&&<label className="bw-image-crop"><input type="checkbox" checked={crop} disabled={locked} onChange={e=>{const value=e.target.checked;setCrop(value);if(original)void choose(original,value)}}/> {t('Crop')} ({Math.abs(aspectRatio-16/9)<.001?'16:9':Math.abs(aspectRatio-4/5)<.001?'4:5':String(aspectRatio)})</label>}
  {crop&&original&&<div className="bw-image-crop-controls">{[[t('Zoom'),zoom,setZoom,1,3,.1],[t('Horizontal'),x,setX,0,100,1],[t('Vertical'),y,setY,0,100,1]].map(([label,value,set,min,max,step],i)=><label key={i}>{label}<input type="range" min={min} max={max} step={step} value={value} disabled={locked} onChange={e=>set(Number(e.target.value))}/></label>)}<button type="button" className="secondary" disabled={locked} onClick={()=>void choose(original,true)}>{t('Apply')}</button></div>}
  {processing&&<div role="status" aria-busy="true"><progress/> {t('Traitement...')}</div>}
  {file&&<div className="bw-image-dropzone-preview">{url&&<img src={url} alt={t('Aperçu avant envoi')} onError={()=>setError('Aperçu impossible')}/>}<span>{file.name} · {Math.round(file.size/1024)} KiB {original&&original.size>file.size&&<small>({Math.round((1-file.size/original.size)*100)}% smaller)</small>}</span><button type="button" className="secondary" disabled={locked} aria-label={t('Retirer')} onClick={()=>void choose(null)}><X size={16}/></button></div>}
