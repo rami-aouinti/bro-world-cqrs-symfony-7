@@ -32,7 +32,7 @@ final class CartDiagnosticsCommand extends Command
         $row = $this->db->fetchAssociative(
             'SELECT COUNT(*) AS total,
              COALESCE(SUM(item_count>0),0) AS nonempty,
-             COALESCE(SUM(item_count=0),0) AS empty,
+             COALESCE(SUM(item_count=0),0) AS empty_carts,
              COALESCE(SUM(item_count),0) AS item_lines,
              COALESCE(MAX(version),0) AS max_version
              FROM customer_cart_snapshots'
