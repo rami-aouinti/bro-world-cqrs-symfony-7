@@ -1,3 +1,4 @@
+import {StorefrontLayout} from './layout.jsx';
 import {defineRoutes} from '../shared/platform/routes.js';
 import {PremiumAlertProvider,usePremiumAlert} from '../shared/components/PremiumAlert';
 import {GiftCards} from './gift-cards';
@@ -19,16 +20,16 @@ import {HistoryProvider,RecordProductView} from './history';
 import {SelectionProvider,SelectionActions} from './selection';
 import {ProductGallery} from './gallery';
 import {RouteErrorBoundary} from '../shared/components/ErrorBoundary';
-import {ShopConfigProvider, themeVariables, useShopConfig} from '../shared/shop-config';
+import {ShopConfigProvider, useShopConfig} from '../shared/shop-config';
 import React,{useEffect,useState,lazy,Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Routes,Route,Navigate,Link,useParams,useNavigate,useLocation} from 'react-router-dom';
 import {api,money} from '../shared/api';
 import '../shared/style.css';
 import './catalog.css';
-import {StoreFooter,CmsPage} from './footer';
+import {CmsPage} from './footer';
 
-import {StoreHeader,StoreIcon} from './store-header';
+import {StoreIcon} from './store-header';
 import {CatalogSelect} from './catalog-select';
 import {useSearchParams} from 'react-router-dom';
 import {SandboxPaymentLab} from './sandbox-payment';
@@ -90,6 +91,5 @@ function ShopTitle(){
  },[pathname,shopTitle]);
  return null;
 }
-function ConditionalFooter(){return useLocation().pathname.replace(/\/$/,'')==='/catalog'?null:<StoreFooter/>}
-function ShopApp(){const {t}=useLocale();const useBackTopLabel=t('Retour en haut');const settings=useShopConfig();return <BrowserRouter><ScrollToTop restoreCatalog/><ShopTitle/><CommerceProvider><SelectionProvider><HistoryProvider><div className="shop-shell" style={themeVariables(settings)}><StoreHeader/><main data-scroll-container><RouteErrorBoundary><Suspense fallback={<RouteSkeleton/>}><Routes>{appRoutes.map(({path,render})=><Route key={path} path={path} element={render()}/>)}</Routes></Suspense></RouteErrorBoundary></main><ConditionalFooter/><button type="button" className="store-back-top" aria-label={useBackTopLabel} onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}>↑</button></div></HistoryProvider></SelectionProvider></CommerceProvider></BrowserRouter>}
+function ShopApp(){return <BrowserRouter><ScrollToTop restoreCatalog/><ShopTitle/><CommerceProvider><SelectionProvider><HistoryProvider><StorefrontLayout><RouteErrorBoundary><Suspense fallback={<RouteSkeleton/>}><Routes>{appRoutes.map(({path,render})=><Route key={path} path={path} element={render()}/>)}</Routes></Suspense></RouteErrorBoundary></StorefrontLayout></HistoryProvider></SelectionProvider></CommerceProvider></BrowserRouter>}
 createRoot(document.getElementById('root')).render(<QueryClientProvider client={resourceClient}><LocaleProvider><PremiumAlertProvider><App/></PremiumAlertProvider></LocaleProvider></QueryClientProvider>);
