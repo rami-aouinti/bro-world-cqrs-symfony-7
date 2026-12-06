@@ -60,3 +60,16 @@
 .bw-dt-scroll{width:100%;min-width:0;box-sizing:border-box}
 .bw-dt-scroll table{min-width:100%}
 @media(max-width:600px){.bw-dt-settings-anchor>.bw-dt-settings{inset-inline-end:auto;inset-inline-start:0;width:min(320px,calc(100vw - 32px))}}
+
+/* Enterprise density and saved layouts */
+.bw-data-table[data-density=compact] .bw-dt-scroll :is(th,td){padding:6px 10px}
+.bw-data-table[data-density=comfortable] .bw-dt-scroll :is(th,td){padding:18px 16px}
+.bw-data-table .bw-dt-scroll{margin-block:0;border-radius:var(--bw-radius-md,12px);box-shadow:none}
+.bw-data-table .bw-dt-scroll th{font-size:11px;letter-spacing:.045em}
+.bw-data-table .bw-dt-scroll td[data-action-cell=true]{white-space:normal}
+.bw-dt-view-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-block:10px;border-block:1px solid var(--line)}
+.bw-dt-view-controls label{display:grid;margin:0;gap:4px;min-width:0;font-size:12px}
+.bw-dt-view-controls :is(input,select){width:100%;min-width:0;padding:7px 8px}
+.bw-dt-view-actions{display:flex;align-items:end;gap:6px;flex-wrap:wrap}
+.bw-dt-view-actions button{width:auto!important;height:auto!important;padding:7px 9px!important}
+@media(max-width:600px){.bw-dt-view-controls{grid-template-columns:minmax(0,1fr)}}
