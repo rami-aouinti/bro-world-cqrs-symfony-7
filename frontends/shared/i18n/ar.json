@@ -1302,5 +1302,7 @@
   "Sales ranking categories": "ترتيب الفئات",
   "Category totals may overlap.": "قد تتداخل إجماليات الفئات.",
   "Units": "الوحدات",
-  "News": "جديد"
+  "News": "جديد",
+  "alert.unsaved.title": "تغييرات غير محفوظة",
+  "alert.discard": "تجاهل التغييرات"
 }
