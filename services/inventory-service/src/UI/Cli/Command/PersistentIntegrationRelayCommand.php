@@ -9,6 +9,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Command\SignalableCommandInterface;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -22,6 +23,11 @@ final class PersistentIntegrationRelayCommand extends Command implements Signala
         private readonly StockAdjustmentResultsCommand $adjustments,
     ) {
         parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->addOption('max-cycles', null, InputOption::VALUE_REQUIRED, 'Stop after this many complete relay cycles');
     }
 
     public function getSubscribedSignals(): array
@@ -42,6 +48,15 @@ final class PersistentIntegrationRelayCommand extends Command implements Signala
             $output->writeln('<error>Persistent mode requires PCNTL.</error>');
             return self::FAILURE;
         }
+        $limit = $input->getOption('max-cycles');
+        if ($limit !== null) {
+            $limit = filter_var($limit, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($limit === false) {
+                $output->writeln('<error>--max-cycles must be a positive integer.</error>');
+                return self::INVALID;
+            }
+        }
+        $cycles = 0;
         // Recycle periodically to bound retained SDK and database state.
         $deadline = hrtime(true) + 3600 * 1_000_000_000;
         $delay = 2;
@@ -69,7 +84,8 @@ final class PersistentIntegrationRelayCommand extends Command implements Signala
                     $output->writeln($summary);
                 }
             }
-            if ($this->stopping) {
+            ++$cycles;
+            if ($this->stopping || ($limit !== null && $cycles >= $limit)) {
                 break;
             }
             $seconds = $published > 0 ? 2 : $delay;
