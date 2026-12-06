@@ -132,7 +132,7 @@ final readonly class Checkout {
    if($order['status']==='compensating')return $this->release($id,$owner,$token);
    if($order['status']!=='authorized'){
     // Do not reevaluate after reservation began: authorization may already have succeeded on a retry.
-    if($this->risk->enabled() && $order['status']==='pending' && !(int)$this->db->fetchOne("SELECT COUNT(*) FROM order_steps WHERE order_id=? AND status<>'new'",[$id])){
+    if($this->risk->enabled() && $order['status']==='pending' && !(int)$this->db->fetchOne("SELECT 1 FROM order_steps WHERE order_id=? AND status<>'new' LIMIT 1",[$id])){
      $risk=$this->risk->assess($id,(int)$order['cents'],$order['currency'],$token);
      if($risk==='manual_review')throw new \RuntimeException('Checkout requires manual review');
      if($risk==='rejected'){$this->status($id,'compensating','Checkout declined');return $this->release($id,$owner,$token);}
@@ -171,7 +171,7 @@ final readonly class Checkout {
    if(!in_array($order['status'],['pending','reserved','authorized'],true))throw new \DomainException('Unexpected checkout state');
    if($order['status']==='pending'){
     if(!$start)throw new \DomainException('Start checkout first');
-    if($this->risk->enabled()&&!(int)$this->db->fetchOne("SELECT COUNT(*) FROM order_steps WHERE order_id=? AND status<>'new'",[$id])){
+    if($this->risk->enabled()&&!(int)$this->db->fetchOne("SELECT 1 FROM order_steps WHERE order_id=? AND status<>'new' LIMIT 1",[$id])){
      $risk=$this->risk->assess($id,(int)$order['cents'],$order['currency'],$token);
      if($risk==='manual_review')throw new \RuntimeException('Checkout requires manual review');
      if($risk==='rejected'){$this->status($id,'compensating','Checkout declined');return $this->release($id,$owner,$token);}
