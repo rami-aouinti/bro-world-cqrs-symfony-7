@@ -24,7 +24,7 @@ final readonly class OrderController {
  public function quote(Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
   $headers=['Cache-Control'=>'private, no-store'];
   try{return new JsonResponse($this->checkout->quote($this->owner($u),$r->toArray()),200,$headers);}
-  catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e){return new JsonResponse(['error'=>'Cart or coupon is not eligible'],400,$headers);}
+  catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e){if($e->getMessage()==='Insufficient stock')return new JsonResponse(['error'=>'Insufficient stock','code'=>'INSUFFICIENT_STOCK'],409,$headers);return new JsonResponse(['error'=>'Cart or coupon is not eligible'],400,$headers);}
   catch(\RuntimeException|\Doctrine\DBAL\Exception){return new JsonResponse(['error'=>'Pricing temporarily unavailable'],503,$headers);}
  }
  #[Route('/orders/{id}',requirements:['id'=>'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],methods:['PUT'])]
@@ -35,6 +35,7 @@ final readonly class OrderController {
    return new JsonResponse(['error'=>'Invalid checkout request'],400);
   } catch (\InvalidArgumentException $e) {
    $message=$e->getMessage();
+   if($message==='Insufficient stock')return new JsonResponse(['error'=>'Insufficient stock','code'=>'INSUFFICIENT_STOCK'],409,['Cache-Control'=>'no-store']);
    $safe=['Billing policy does not cover this order','Invoice tax rounding requires manual review','Invalid billing address','Invalid invoice gross amount','Order ID conflict','Invalid cart','Invalid shipping address','Invalid cart line','Mixed currencies are not supported','Bundle unavailable','Expanded cart exceeds reservation limits'];
    return new JsonResponse(['error'=>in_array($message,$safe,true)?$message:'Invalid checkout request'],400);
   }
