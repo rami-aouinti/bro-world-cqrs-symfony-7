@@ -1,3 +1,4 @@
+import {normalizePalette} from '../shared/theme-model.js';
 import {useLocale} from '../shared/locale';
 import {T} from '../shared/locale';
 import {ActionBar} from '../shared/components/ActionBar';
@@ -107,11 +108,11 @@ export function ConfigurationAdmin({call}) {
               </label>)}
             </section>})}
             <section className="card" role="tabpanel" id={tabId+'-panel-theme'} aria-labelledby={tabId+'-theme'} hidden={tab!=='theme'}>
-              <h2><T>{"Thème"}</T></h2>
+              <h2><T>{"Thème"}</T></h2><div className="bw-theme-presets">{Object.keys(settings.themes||{}).map(name=>{const palette=normalizePalette({...settings,theme:name});return <button type="button" className="secondary bw-theme-preset" key={name} aria-pressed={settings.theme===name} onClick={()=>setField('theme',name)}><span className="bw-theme-swatches" aria-hidden="true">{Object.entries(palette).map(([key,color])=><i key={key} style={{backgroundColor:color}}/>)}</span><strong>{name}</strong></button>})}</div><div className="bw-theme-live-preview" style={themeVariables(settings)}><div className="bw-theme-preview-header">{settings.shopTitle}</div><div className="bw-theme-preview-body"><strong>{t('Aperçu de la boutique')}</strong><span className="bw-theme-preview-action">{t('Catalogue')}</span></div></div>
               <label><T>{"Palette"}</T><select value={settings.theme} onChange={event => setField('theme', event.target.value)}>
-                {Object.keys(settings.themes).map(name => <option key={name}>{name}</option>)}
+                {Object.keys(settings.themes||{}).map(name => <option key={name}>{name}</option>)}
               </select></label>
-              {Object.entries(settings.themes[settings.theme]).map(([key, color]) => <label key={key}>{key}
+              {Object.entries(normalizePalette(settings)).map(([key, color]) => <label key={key}>{key}
                 <input type="color" value={color} onChange={event => setField('themes', {
                   ...settings.themes, [settings.theme]: {...settings.themes[settings.theme], [key]: event.target.value},
                 })}/>
