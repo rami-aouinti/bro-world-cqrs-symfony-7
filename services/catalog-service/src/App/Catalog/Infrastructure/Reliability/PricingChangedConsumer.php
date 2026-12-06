@@ -12,7 +12,8 @@ final readonly class PricingChangedConsumer
  public function __invoke(PricingChanged $event):void
  {
   $this->db->transactional(function()use($event):void{
-   if(!$this->db->executeStatement('INSERT IGNORE INTO catalog_pricing_inbox(event_id,processed_at) VALUES(?,UTC_TIMESTAMP(6))',[$event->eventId]))return;
+   try{$this->db->executeStatement('INSERT INTO catalog_pricing_inbox(event_id,processed_at) VALUES(?,UTC_TIMESTAMP(6))',[$event->eventId]);}
+   catch(\Doctrine\DBAL\Exception\UniqueConstraintViolationException){return;}
    // Public search uses live SQL prices; ES remains a base-price index.
    $this->listings->invalidate('sql');$this->listings->invalidate('elastic');$this->candidates->invalidate();
   });

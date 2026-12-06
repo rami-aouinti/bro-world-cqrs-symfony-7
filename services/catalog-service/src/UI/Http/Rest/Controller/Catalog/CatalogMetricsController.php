@@ -16,6 +16,14 @@ final readonly class CatalogMetricsController {
   $lines[]='catalog_outbox_pending '.(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_outbox WHERE published_at IS NULL');
   $lines[]='# TYPE catalog_outbox_oldest_seconds gauge';
   $lines[]='catalog_outbox_oldest_seconds '.max(0,(int)$this->db->fetchOne('SELECT COALESCE(TIMESTAMPDIFF(SECOND,MIN(created_at),UTC_TIMESTAMP()),0) FROM catalog_outbox WHERE published_at IS NULL'));
+  $lines[]='# TYPE catalog_pricing_outbox_pending gauge';
+  $lines[]='catalog_pricing_outbox_pending '.(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_pricing_outbox WHERE published_at IS NULL');
+  $lines[]='# TYPE catalog_pricing_outbox_oldest_seconds gauge';
+  $lines[]='catalog_pricing_outbox_oldest_seconds '.max(0,(int)$this->db->fetchOne('SELECT COALESCE(TIMESTAMPDIFF(SECOND,MIN(created_at),UTC_TIMESTAMP()),0) FROM catalog_pricing_outbox WHERE published_at IS NULL'));
+  $lines[]='# TYPE catalog_promotions gauge';
+  foreach(['active'=>"active=1 AND starts_at<=UTC_TIMESTAMP() AND ends_at>UTC_TIMESTAMP()", 'scheduled'=>"active=1 AND starts_at>UTC_TIMESTAMP()", 'expired'=>"active=1 AND ends_at<=UTC_TIMESTAMP()", 'disabled'=>"active=0"] as $status=>$condition){
+   $lines[]='catalog_promotions{status="'.$status.'"} '.(int)$this->db->fetchOne('SELECT COUNT(*) FROM catalog_promotions WHERE '.$condition);
+  }
   $lines[]='# TYPE catalog_media_jobs gauge';
   foreach(['pending','processing','ready','failed'] as $s)$lines[]='catalog_media_jobs{status="'.$s.'"} '.(int)$this->db->fetchOne("SELECT COUNT(*) FROM catalog_media WHERE status='ready' AND processing_status=?",[$s]);
   $lines[]='# TYPE catalog_media_variant_bytes gauge';

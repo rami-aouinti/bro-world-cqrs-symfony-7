@@ -27,7 +27,7 @@ function refreshExpired(client,key){
 export function useSaleClock(product){
  const client=useQueryClient(),info=saleInfo(product),end=info?.endsAt;
  const [now,setNow]=useState(Date.now);
- useEffect(()=>{if(!end)return;setNow(Date.now());return subscribe(setNow)},[end]);
+ useEffect(()=>{if(!end||!remainingTime(end)?.seconds)return;setNow(Date.now());return subscribe(setNow)},[end]);
  const time=remainingTime(end,now);
  const expired=Boolean(info&&time&&time.seconds===0);
  useEffect(()=>{if(expired)refreshExpired(client,product.id+':'+end)},[expired,client,product.id,end]);
@@ -35,7 +35,7 @@ export function useSaleClock(product){
 }
 export function SaleCountdown({endsAt}){
  const {t}=useLocale(),[now,setNow]=useState(Date.now);
- useEffect(()=>{if(!endsAt)return;setNow(Date.now());return subscribe(setNow)},[endsAt]);
+ useEffect(()=>{if(!endsAt||!remainingTime(endsAt)?.seconds)return;setNow(Date.now());return subscribe(setNow)},[endsAt]);
  const time=remainingTime(endsAt,now);
  if(!time||time.seconds===0||time.seconds>86400)return null;
  return <span className="bw-sale-countdown" aria-label={t('Offer ends in')+' '+flashLabel(time)}><Clock3 size={14} aria-hidden="true"/><span>{t('Offer ends in')} <b>{flashLabel(time)}</b></span></span>;

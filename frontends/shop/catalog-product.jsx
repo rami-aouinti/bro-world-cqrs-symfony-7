@@ -9,7 +9,6 @@ import {Feedback} from '../shared/components/Feedback';
 import {useProduct} from './catalog-hooks';
 import {AddToCart} from './commerce';
 import './smart-storefront.css';
-import {saleInfo} from './sale-model';
 import {useSaleClock,SaleCountdown} from './sale-countdown';
 import './sale.css';
 
