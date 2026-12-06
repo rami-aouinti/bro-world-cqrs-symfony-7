@@ -52,6 +52,7 @@ final readonly class CheckoutPricingController
             $byId = array_column($rows,null,'id');
             if (count($byId)!==count($ids)) return null;
             $groups = $this->batch->load($ids,$now,true);
+            $definitions = $this->bundles->publicDefinitions(array_column($rows,'currency','id'));
             $result = [];
             foreach ($ids as $id) {
                 if (!isset($byId[$id])) return null;
@@ -62,7 +63,7 @@ final readonly class CheckoutPricingController
                 $p['price_tiers'] = array_map(static fn(array $r):array=>[
                     'min_quantity'=>(int)$r['min_quantity'],'cents'=>(int)$r['cents']
                 ],$g['tiers']??[]);
-                $p['bundle'] = $this->bundles->publicDefinition($id,$p['currency']);
+                $p['bundle'] = $definitions[$id];
                 $result[] = $this->pricing->applyPromotions($p,$g['promotions']??[]);
             }
             return $result;
