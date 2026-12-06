@@ -43,3 +43,11 @@
 .bw-card-rating-popover>a{display:block;padding-top:12px;border-top:1px solid var(--line);color:var(--accent);text-align:center}
 .shop-shell .catalog-content .is-list .bw-product-card>a.bw-card-product-link{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px}
 @media(max-width:600px){.shop-shell .bw-product-card .store-product-info h3{font-size:13px}.bw-card-footer{gap:4px}.bw-card-footer button{min-height:36px}.bw-card-rating-trigger{gap:2px}.shop-shell .catalog-content .is-list .bw-product-card>a.bw-card-product-link{grid-template-columns:108px minmax(0,1fr)}}
+
+/* Compact rating on cards only; keep review popover readable. */
+.bw-card-rating-trigger{font-size:11px;gap:3px;line-height:1.25}
+.bw-card-rating-trigger .bw-review-star,.bw-card-rating-trigger .bw-review-star svg{width:13px;height:13px}
+.bw-card-rating-trigger .bw-review-star-fill svg{min-width:13px}
+.bw-card-rating-trigger>svg{width:11px;height:11px}
+.bw-card-footer .bw-card-cart{font-size:12px;font-weight:650;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){.bw-card-footer .bw-card-cart{font-size:11px}.bw-card-rating-trigger{gap:2px}}
