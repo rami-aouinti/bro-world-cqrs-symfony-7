@@ -7,7 +7,7 @@ use Ramsey\Uuid\Uuid;
 
 final readonly class DigitalPaymentOrchestrator
 {
-    public function __construct(private Connection $db, private StripeGiftCardProvider $stripe, private PayPalGiftCardProvider $paypal) {}
+    public function __construct(private Connection $db, private StripeGiftCardProvider $stripe, private PayPalGiftCardProvider $paypal,private SandboxGiftCardProvider $sandbox) {}
 
     private function locked(string $id,string $owner,callable $work): array
     {
@@ -33,12 +33,12 @@ final readonly class DigitalPaymentOrchestrator
     public function providers(): array
     {
         if (getenv('GIFT_CARD_PURCHASE_ENABLED')!=='1' || !preg_match('/^[a-f0-9]{64}$/D',getenv('GIFT_CARD_CODE_KEY')?:'')) return [];
-        return array_values(array_filter(['stripe','paypal'],fn(string $name):bool=>$this->provider($name)->enabled()));
+        return array_values(array_filter(['stripe','paypal','sandbox'],fn(string $name):bool=>$this->provider($name)->enabled()));
     }
 
-    private function provider(string $name): StripeGiftCardProvider|PayPalGiftCardProvider
+    private function provider(string $name): StripeGiftCardProvider|PayPalGiftCardProvider|SandboxGiftCardProvider
     {
-        return match($name){'stripe'=>$this->stripe,'paypal'=>$this->paypal,default=>throw new \InvalidArgumentException('Unsupported payment provider')};
+        return match($name){'stripe'=>$this->stripe,'paypal'=>$this->paypal,'sandbox'=>$this->sandbox,default=>throw new \InvalidArgumentException('Unsupported payment provider')};
     }
 
     private function key(): string
@@ -108,7 +108,7 @@ final readonly class DigitalPaymentOrchestrator
                 if ($payment['expired']) $this->db->update('gift_card_purchases',['status'=>'payment_expired'],['id'=>$id]);
                 return ['status'=>$payment['expired']?'payment_expired':'pending_payment'];
             }
-            return $this->db->transactional(function()use($id,$purchase):array {
+            return $this->db->transactional(function()use($id,$purchase,$session):array {
                 $current=$this->db->fetchAssociative('SELECT * FROM gift_card_purchases WHERE id=? FOR UPDATE',[$id]);
                 if ($current['status']==='activated') return $this->activated($id,$purchase['owner_hash']);
                 if ($current['status']!=='pending_payment') throw new \DomainException('Purchase not activatable');
@@ -117,7 +117,7 @@ final readonly class DigitalPaymentOrchestrator
                 if ($amount!==$config['amount_cents'] || $current['currency']!=='EUR') throw new \DomainException('Purchase amount mismatch');
                 $cardId=Uuid::uuid4()->toString();
                 $now=gmdate('Y-m-d H:i:s');
-                $this->db->insert('gift_cards',['id'=>$cardId,'purchase_id'=>$id,'owner_hash'=>$current['owner_hash'],'code_hash'=>hash('sha256',$this->code($id)),'currency'=>'EUR','initial_cents'=>$amount,'balance_cents'=>$amount,'status'=>'active','design'=>$config['design'],'sender'=>$config['sender'],'recipient'=>$config['recipient'],'message'=>$config['message'],'created_at'=>$now,'expires_at'=>null]);
+                $this->db->insert('gift_cards',['id'=>$cardId,'purchase_id'=>$id,'owner_hash'=>$current['owner_hash'],'code_hash'=>hash('sha256',$this->code($id)),'currency'=>'EUR','initial_cents'=>$amount,'balance_cents'=>$amount,'status'=>$session['provider']==='sandbox'?'demo':'active','design'=>$config['design'],'sender'=>$config['sender'],'recipient'=>$config['recipient'],'message'=>$config['message'],'created_at'=>$now,'expires_at'=>null]);
                 $this->db->insert('gift_card_operations',['id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'gift-card:'.$id.':activation')->toString(),'card_id'=>$cardId,'kind'=>'credit','cents'=>$amount,'balance_after'=>$amount,'created_at'=>$now]);
                 $this->db->update('gift_card_purchases',['status'=>'activated'],['id'=>$id]);
                 return $this->activated($id,$current['owner_hash']);
@@ -129,9 +129,9 @@ final readonly class DigitalPaymentOrchestrator
     {
         $row=$this->db->fetchAssociative('SELECT id,code_hash,status,balance_cents,currency FROM gift_cards WHERE purchase_id=? AND owner_hash=?',[$id,$owner]);
         if (!$row) throw new \RuntimeException('Activated card missing');
-        if (!in_array($row['status'],['active','depleted'],true)) return ['status'=>'payment_review','card_status'=>$row['status']];
+        if (!in_array($row['status'],['active','depleted','demo'],true)) return ['status'=>'payment_review','card_status'=>$row['status']];
         $code=$this->code($id);
         if (!hash_equals($row['code_hash'],hash('sha256',$code))) throw new \RuntimeException('Gift card key mismatch');
-        return ['status'=>'activated','card_id'=>$row['id'],'card_status'=>$row['status'],'balance_cents'=>(int)$row['balance_cents'],'currency'=>$row['currency'],'code'=>$code];
+        return ['status'=>'activated','card_id'=>$row['id'],'card_status'=>$row['status'],'sandbox'=>$row['status']==='demo','balance_cents'=>(int)$row['balance_cents'],'currency'=>$row['currency'],'code'=>$code];
     }
 }
