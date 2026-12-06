@@ -99,7 +99,13 @@ final readonly class Checkout {
    if($coupon===''&&getenv('ORDER_CAMPAIGN_PRICING_ENABLED')==='1'){
     $rules=$this->http->call('http://marketing-service:8080/api/marketing/public/campaigns?mode=pricing');
     if(!is_array($rules['items']??null))throw new \RuntimeException('Campaign pricing unavailable');
-    $hasPaidOrder=(bool)$this->db->fetchOne("SELECT 1 FROM shop_orders WHERE owner_hash=? AND status='paid' LIMIT 1",[$owner]);
+    $hasPaidOrder=null;
+    foreach($rules['items'] as $rule){
+     if(is_array($rule)&&in_array($rule['customer_segment']??'all',['new','returning'],true)){
+      $hasPaidOrder=(bool)$this->db->fetchOne("SELECT 1 FROM shop_orders WHERE owner_hash=? AND status='paid' LIMIT 1",[$owner]);
+      break;
+     }
+    }
     $campaigns=CampaignDiscount::candidates($rules['items'],$lines,$currency,$total,gmdate('Y-m-d\TH:i:s\Z'),$hasPaidOrder);
    }
   return [$lines,$total,$currency,$stock,$campaigns];
