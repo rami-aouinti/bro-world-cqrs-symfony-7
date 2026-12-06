@@ -42,10 +42,13 @@ final class InventoryProjection
 
     private function appendAvailability(string $id): void
     {
-        $row=$this->connection->fetchAssociative('SELECT product_id,version,on_hand-reserved AS available,closed FROM inventory_stock WHERE id=?',[$id]);
-        if ($row===false) throw new \RuntimeException('Missing inventory projection');
-        $this->connection->insert('inventory_availability_outbox',[
-            'product_id'=>$row['product_id'],'version'=>$row['version'],'available'=>$row['available'],'closed'=>$row['closed'],
-        ]);
+        $inserted = $this->connection->executeStatement(
+            'INSERT INTO inventory_availability_outbox (product_id,version,available,closed)
+             SELECT product_id,version,on_hand-reserved,closed FROM inventory_stock WHERE id=?',
+            [$id]
+        );
+        if ($inserted !== 1) {
+            throw new \RuntimeException('Missing inventory projection');
+        }
     }
 }
