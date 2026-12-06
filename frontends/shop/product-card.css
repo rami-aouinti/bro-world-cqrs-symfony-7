@@ -63,3 +63,25 @@
 .shop-shell .bw-product-card a:focus-visible,.shop-shell .bw-product-card button:focus-visible{outline:2px solid var(--bw-focus,var(--accent));outline-offset:3px}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.shop-shell .bw-product-card>a:hover .store-product-photo img{transform:scale(1.035)}}
 @media(prefers-reduced-motion:reduce){.shop-shell .bw-product-card .store-product-photo img{transition:none;transform:none!important}}
+
+/* Product imagery: no panel in any storefront section or theme. Keep image
+   blending scoped to light mode; dark-mode photography retains its colors. */
+.shop-shell article.store-product.bw-product-card .store-product-photo,
+:root[data-theme=dark] .shop-shell article.store-product.bw-product-card .store-product-photo {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.shop-shell article.store-product.bw-product-card .store-product-photo > .shop-image,
+.shop-shell article.store-product.bw-product-card .store-product-photo > .product-art {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root:not([data-theme=dark]) .shop-shell article.store-product.bw-product-card .store-product-photo > img.shop-image {
+  mix-blend-mode: multiply;
+}
+:root[data-theme=dark] .shop-shell article.store-product.bw-product-card .store-product-photo > img.shop-image {
+  mix-blend-mode: normal;
+}
