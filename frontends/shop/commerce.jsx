@@ -150,19 +150,26 @@ export function CardCartButton({product,expired=false,onConfigure}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const exists=cart.find(x=>x.id===product.id);
  const incompatible=cart.some(x=>x.currency!==product.currency),full=(!exists&&cart.length>=10)||(exists?.quantity||0)>=99;
- const label=t('Ajouter au panier');
+ const stock=useStockAvailability(product);
+ const known=Object.hasOwn(product,'bundle');
+ const stockBlocked=known&&(stock.pending||stock.error||stock.available===null||stock.available<=(exists?.quantity||0));
+ const label=t(stock.pending?'Checking current prices…':stock.error?'Page indisponible.':known&&stock.available!==null&&stock.available<=(exists?.quantity||0)?'Insufficient stock':'Ajouter au panier');
  async function submit(){
-  if(busy||expired||!editable||incompatible||full)return;
+  if(busy||expired||!editable||incompatible||full||stockBlocked)return;
   setBusy(true);setError('');
   try{
    const detail=await api('/api/catalog/public/products/'+encodeURIComponent(product.id));
    if(detail.bundle||detail.variants?.items?.length){onConfigure();return}
    if(detail.id!==product.id||!['EUR','USD','GBP'].includes(detail.currency)||!Number.isFinite(Number(detail.cents))||Number(detail.cents)<0)throw new Error('Invalid product');
    if(cart.some(x=>x.currency!==detail.currency)){setError(t('Une seule devise par commande.'));return}
+   const availability=await api('/api/inventory/public/availability?ids='+encodeURIComponent(detail.id));
+   const available=availability.items?.find(x=>x.id===detail.id)?.available;
+   if(!Number.isInteger(available)||available<0)throw new Error('Invalid availability');
+   if(available<=(exists?.quantity||0)){setError(t('Insufficient stock'));return}
    add(detail,1);
   }catch{setError(t('Page indisponible.'))}finally{setBusy(false)}
  }
- return <div className="bw-card-cart-wrap"><button type="button" className="bw-card-cart" aria-label={label+' — '+product.name} title={incompatible?t('Une seule devise par commande.'):full?t('Limite du panier atteinte.'):label} disabled={busy||expired||!editable||incompatible||full} aria-busy={busy} onClick={submit}>{label}</button><span className="bw-card-cart-status" role="status">{error||(exists?t('Panier')+' · '+exists.quantity:'')}</span></div>
+ return <div className="bw-card-cart-wrap"><button type="button" className="bw-card-cart" aria-label={label+' — '+product.name} title={incompatible?t('Une seule devise par commande.'):full?t('Limite du panier atteinte.'):label} disabled={busy||expired||!editable||incompatible||full||stockBlocked} aria-busy={busy} onClick={submit}>{label}</button><span className="bw-card-cart-status" role="status">{error||(exists?t('Panier')+' · '+exists.quantity:'')}</span></div>
 }
 export function AddToCart({product,sticky=false}){
  const {t}=useLocale(),{cart,add,editable,sync}=useContext(CartContext);
