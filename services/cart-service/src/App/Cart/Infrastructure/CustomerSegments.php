@@ -24,7 +24,9 @@ final readonly class CustomerSegments {
   $args=[$currency,...$params];
   return $this->db->transactional(function()use($source,$filter,$args,$currency,$segment,$page,$limit):array{
    $total=(int)$this->db->fetchOne("SELECT COUNT(*) FROM ($source) p WHERE $filter",$args);
-   $rows=$this->db->fetchAllAssociative("SELECT order_count,gross_minor,first_paid_at,last_paid_at FROM ($source) p WHERE $filter ORDER BY last_paid_at DESC,owner_hash ASC LIMIT ".$limit.' OFFSET '.(($page-1)*$limit),$args);
+   $offset=($page-1)*$limit;
+   // The count and page read share the existing transaction snapshot.
+   $rows=$offset>=$total?[]:$this->db->fetchAllAssociative("SELECT order_count,gross_minor,first_paid_at,last_paid_at FROM ($source) p WHERE $filter ORDER BY last_paid_at DESC,owner_hash ASC LIMIT ".$limit.' OFFSET '.$offset,$args);
    return ['items'=>array_map(static fn(array $r):array=>['order_count'=>(int)$r['order_count'],'gross_minor'=>(int)$r['gross_minor'],'first_paid_at'=>$r['first_paid_at'],'last_paid_at'=>$r['last_paid_at']],$rows),'total'=>$total,'page'=>$page,'limit'=>$limit,'currency'=>$currency,'segment'=>$segment];
   });
  }
