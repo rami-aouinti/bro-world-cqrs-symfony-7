@@ -642,3 +642,10 @@
 .shop-shell .bw-catalog-dropdown .bw-catalog-all svg:last-child,.shop-shell .bw-catalog-dropdown .bw-catalog-more svg:last-child{margin-inline-start:auto}
 @media(min-width:901px){.shop-shell .catalog-sidebar{top:var(--bw-header-offset,150px);max-height:calc(100dvh - var(--bw-header-offset,150px) - 16px);align-self:start;overscroll-behavior:contain;scrollbar-width:thin}}
 @media(max-width:600px){.shop-shell .bw-store-primary-nav{gap:12px;flex-wrap:wrap}.shop-shell .bw-mega-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-shell .bw-catalog-dropdown{padding:10px}}
+
+/* Desktop filters are fixed from the first paint, not sticky after scrolling. */
+@media(min-width:1050px){
+ .shop-shell .catalog-workspace{--catalog-sidebar-width:240px;--catalog-workspace-gutter:clamp(16px,3vw,48px);grid-template-columns:var(--catalog-sidebar-width) minmax(0,1fr);padding-block-start:12px}
+ .shop-shell .catalog-sidebar{position:fixed;inset-block-start:var(--bw-header-offset,150px);inset-inline-start:calc(max(0px,(100% - 1800px)/2) + var(--catalog-workspace-gutter));width:var(--catalog-sidebar-width);box-sizing:border-box;max-height:calc(100dvh - var(--bw-header-offset,150px) - 16px);margin:0;z-index:20;overflow-y:auto;overscroll-behavior:contain}
+ .shop-shell .catalog-content{grid-column:2;min-width:0}
+}
