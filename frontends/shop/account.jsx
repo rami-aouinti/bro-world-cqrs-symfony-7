@@ -167,13 +167,11 @@ function AccountEntries({kind}) {
     {(error || loadError) && <p className="error" role="alert">{t(error || loadError)}</p>}
     <div className="bw-account-heading bw-entry-heading"><span className="bw-account-symbol">{addresses?<MapPin size={24}/>:<CreditCard size={24}/>}</span><h2>{t(addresses?'Mes adresses':'Mes cartes de démonstration')}</h2><button type="button" disabled={busy||loading||!!loadError} onClick={()=>edit(null,empty)}><Plus size={17}/>{t(addresses?'Ajouter une adresse':'Ajouter une carte de test')}</button></div>
     {!loading&&!loadError&&!items.length&&<div className="bw-account-empty">{addresses?<MapPin size={32}/>:<CreditCard size={32}/>}<p>{t('No saved entries')}</p></div>}
-    <ul className="account-entries bw-entry-grid">{items.map(({id, ...item}) => <li key={id} className="bw-entry-card">
-      <strong>{item.label}</strong>
-      <p>{addresses ? [item.name, item.address, item.postalCode + ' ' + item.city, item.country].join(' · ')
-        : t(item.scenario === 'approve' ? 'Paiement accepté' : 'Paiement refusé')}</p>
-      <div className="row">
-        <button type="button" className="secondary" disabled={busy} onClick={()=>edit(id,item)}><Pencil size={15}/><T>{"Modifier"}</T></button>
-        <button type="button" className="danger" disabled={busy} onClick={()=>{setError('');setDeleteTarget(id)}}><Trash2 size={15}/><T>{"Supprimer"}</T></button>
+    <ul className={'account-entries bw-entry-grid'+(addresses?' bw-address-grid':'')}>{items.map(({id, ...item}) => <li key={id} className={'bw-entry-card'+(addresses?' bw-address-card':'')}>
+      {addresses?<><div className="bw-address-top"><span className="bw-address-icon"><MapPin size={22} aria-hidden="true"/></span><strong>{item.label}</strong></div><address className="bw-address-body"><strong>{item.name}</strong><span>{item.address}</span><span>{[item.postalCode,item.city].filter(Boolean).join(' ')}</span><span>{item.country}</span></address></>:<><strong>{item.label}</strong><p>{t(item.scenario === 'approve' ? 'Paiement accepté' : 'Paiement refusé')}</p></>}
+      <div className={addresses?'bw-address-actions':'row'}>
+        <button type="button" className="secondary" aria-label={t('Modifier')+' — '+item.label} title={t('Modifier')} disabled={busy} onClick={()=>edit(id,item)}><Pencil size={17} aria-hidden="true"/>{!addresses&&<T>{"Modifier"}</T>}</button>
+        <button type="button" className="danger" aria-label={t('Supprimer')+' — '+item.label} title={t('Supprimer')} disabled={busy} onClick={()=>{setError('');setDeleteTarget(id)}}><Trash2 size={17} aria-hidden="true"/>{!addresses&&<T>{"Supprimer"}</T>}</button>
       </div>
     </li>)}</ul>
     {editing&&<Modal open onClose={close} closeDisabled={busy} title={id?'Modifier l’entrée':addresses?'Ajouter une adresse':'Ajouter une carte de test'} wide><form onSubmit={save}>
