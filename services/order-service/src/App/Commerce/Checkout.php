@@ -139,7 +139,8 @@ final readonly class Checkout {
    if($gift&&(int)$gift['reserved_cents']<(int)$order['cents'])throw new \InvalidArgumentException('Use real payment checkout');
    if($gift&&($gift['status']!=='reserved'||(int)$gift['reserved_cents']!==(int)$order['cents']||$gift['currency']!==$order['currency']))throw new \RuntimeException('Gift card reservation inconsistent');
    if($order['payment_choice']!==null&&$order['payment_choice']!==$choice)throw new \InvalidArgumentException('Payment attempt already chosen');
-   $this->db->update('shop_orders',['payment_choice'=>$choice],['id'=>$id]);
+   // Retries with the same payment choice do not need another write.
+   if($order['payment_choice']===null)$this->db->update('shop_orders',['payment_choice'=>$choice],['id'=>$id]);
    $token=$this->http->machineToken();
    if($order['status']==='compensating')return $this->release($id,$owner,$token);
    if($order['status']!=='authorized'){
