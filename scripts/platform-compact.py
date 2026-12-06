@@ -94,6 +94,14 @@ def prepare():
             block += '    entrypoint: ["/bin/sh", "/opt/bro-world/catalog-pricing-observer.sh"]\n'
             block += '    command: []\n'
             block += "    volumes:\n      - ./scripts/catalog-pricing-observer.sh:/opt/bro-world/catalog-pricing-observer.sh:ro\n"
+        if name == "cart-recovery-worker":
+            # Disabled recovery needs no Symfony bootstrap.
+            old_loop = "while true; do php bin/console app:cart:recover"
+            new_loop = 'while true; do if [ "$${CART_RECOVERY_ENABLED:-0}" != 1 ]; then sleep 60; continue; fi; php bin/console app:cart:recover'
+            new_loop = new_loop.replace('"', '\\"')
+            if block.count(old_loop) != 1:
+                raise RuntimeError("Unexpected cart recovery worker layout")
+            block = block.replace(old_loop, new_loop)
         if name in ("catalog-media-worker", "catalog-export-worker"):
             block = block.replace("sleep 5; done", "sleep 15; done")
             if (STATE / "catalog-batch-jobs").is_file():
