@@ -1244,5 +1244,7 @@
   "Units": "Unités",
   "News": "Nouveautés",
   "alert.unsaved.title": "Modifications non enregistrées",
-  "alert.discard": "Abandonner les modifications"
+  "alert.discard": "Abandonner les modifications",
+  "admin.nav.expand": "Développer la barre latérale",
+  "admin.nav.collapse": "Réduire la barre latérale"
 }
