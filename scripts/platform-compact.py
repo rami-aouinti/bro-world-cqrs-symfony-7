@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Generate and validate compact Compose from the existing production model."""
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+STATE = Path(os.environ.get("BRO_WORLD_COMPACT_STATE", "/var/lib/bro-world-compact"))
+BASE = ROOT / "compose.microservices.yaml"
+CONFIG = STATE / "compose.compact.yaml"
+ENV = STATE / "compact.env"
+
+def compose(compact=False):
+    cmd = ["docker", "compose", "--project-directory", str(ROOT), "-p", "bro-world-platform",
+           "--env-file", str(ROOT / ".env.microservices"), "--env-file", str(ROOT / ".env.production")]
+    if compact:
+        cmd += ["--env-file", str(ENV)]
+    return cmd + ["-f", str(CONFIG if compact else BASE), "-f", str(ROOT / "compose.production.yaml"), "--profile", "*"]
+
+def model(compact=False):
+    return json.loads(subprocess.check_output(compose(compact) + ["config", "--format", "json"]))
+
+def write(path, content):
+    with open(path, "w") as f:
+        f.write(content)
+    path.chmod(0o600)
+
+def prepare():
+    os.umask(0o077)
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not ENV.exists():
+        write(ENV, "COMPACT_MYSQL_ROOT_PASSWORD=" + secrets.token_hex(32) + "\n")
+    original = model()
+    names = sorted(n for n, s in original["services"].items()
+                   if n.startswith("mysql-") and s.get("image", "").startswith("mysql:"))
+    if not names:
+        raise RuntimeError("No dedicated databases")
+    services, volumes = BASE.read_text().split("\nvolumes:", 1)
+    for name in names:
+        services, count = re.subn(r"(?ms)^  " + re.escape(name) + r":\n.*?(?=^  [A-Za-z0-9_-]+:\s*$|\Z)", "", services)
+        if count != 1:
+            raise RuntimeError("Unexpected service layout: " + name)
+    names_re = "|".join(map(re.escape, names))
+    services = re.sub(r"(?m)(DATABASE_HOST: |ADMINER_DEFAULT_SERVER: )(?:" + names_re + r")$", r"\1mysql-shared", services)
+    services = re.sub(r"(?m)^( {6})(?:" + names_re + r"):(?= )", r"\1mysql-shared:", services)
+    services = re.sub(r"(?m)^      interval: (5|10)s$", "      interval: 60s", services)
+    parts = re.split(r"(?m)(^  [A-Za-z0-9_-]+:[ \t]*\n)", services)
+    for i in range(1, len(parts), 2):
+        name = parts[i].strip().rstrip(":")
+        if name not in original["services"]:
+            continue
+        block = parts[i+1].rstrip() + "\n"
+        if "    logging:" not in block:
+            block += "    logging: {driver: json-file, options: {max-size: '10m', max-file: '3'}}\n"
+        if name.endswith("-outbox"):
+            match = re.search(r"php bin/console ([A-Za-z0-9:_-]+) --no-interaction", block)
+            if not match:
+                match = re.search(r'command: \["([A-Za-z0-9:_-]+)"\]', block)
+            if not match or re.search(r"(?m)^    volumes:", block):
+                raise RuntimeError("Unexpected outbox layout: " + name)
+            command = match.group(1)
+            block = re.sub(r"(?m)^    (entrypoint|command):.*\n", "", block)
+            block += '    entrypoint: ["/bin/sh", "/opt/bro-world/compact-outbox.sh"]\n'
+            block += '    command: ["' + command + '"]\n'
+            block += "    volumes:\n      - ./scripts/compact-outbox.sh:/opt/bro-world/compact-outbox.sh:ro\n"
+        if name in ("catalog-media-worker", "catalog-export-worker"):
+            block = block.replace("sleep 5; done", "sleep 15; done")
+        parts[i+1] = block
+    shared = """
+  mysql-shared:
+    image: mysql:8.0.33
+    environment:
+      MYSQL_ROOT_PASSWORD: ${COMPACT_MYSQL_ROOT_PASSWORD:?set compact root secret}
+    command: ["--innodb-buffer-pool-size=256M", "--innodb-log-buffer-size=16M", "--max-connections=150", "--performance-schema=OFF", "--table-open-cache=1000", "--thread-cache-size=16", "--tmp-table-size=16M", "--max-heap-table-size=16M", "--skip-name-resolve=ON"]
+    volumes: [mysql-shared-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -h127.0.0.1 -Nse 'SELECT 1'"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: '10m', max-file: '3'}}
+"""
+    write(CONFIG, "".join(parts).rstrip() + "\n" + shared + "\nvolumes:" + volumes.rstrip() + "\n  mysql-shared-data:\n")
+    compact = model(True)
+    expected = (set(original["services"]) - set(names)) | {"mysql-shared"}
+    if set(compact["services"]) != expected:
+        raise RuntimeError("Unexpected compact service set")
+    for n, old in original["services"].items():
+        if n in names:
+            continue
+        new = compact["services"][n]
+        for k, v in old.get("environment", {}).items():
+            target = "mysql-shared" if k in ("DATABASE_HOST", "ADMINER_DEFAULT_SERVER") and v in names else v
+            if new.get("environment", {}).get(k) != target:
+                raise RuntimeError("Unexpected environment change: " + n + "/" + k)
+        deps = {("mysql-shared" if k in names else k) for k in old.get("depends_on", {})}
+        if set(new.get("depends_on", {})) != deps:
+            raise RuntimeError("Unexpected dependency change: " + n)
+    print("Validated compact model:", len(names), "MySQL services -> 1.")
+
+if __name__ == "__main__":
+    try:
+        if sys.argv[1:] == ["prepare"]:
+            prepare()
+        elif len(sys.argv) > 2 and sys.argv[1] == "compose":
+            if sys.argv[2] not in ("config", "ps", "logs") and not (STATE / "ready").exists():
+                raise RuntimeError("Migration not ready. Follow compact migration procedure.")
+            subprocess.run(compose(True) + sys.argv[2:], check=True)
+        else:
+            raise RuntimeError("Usage: platform-compact.py prepare | compose [args]")
+    except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
+        print("Compact operation failed:", type(e).__name__, file=sys.stderr)
+        if isinstance(e, RuntimeError):
+            print(str(e), file=sys.stderr)
+        sys.exit(1)
