@@ -33,7 +33,23 @@ final readonly class ManageBundles {
   });}finally{$this->db->fetchOne("SELECT RELEASE_LOCK('catalog-bundles')");}
  }
  public function publicDefinition(string $id,string $currency):?array{
-  $rows=$this->definition($id);if(!$rows)return null;
+  return self::presentDefinition($this->definition($id),$currency);
+ }
+ /** @param array<string,string> $currencies Product ID to currency */
+ public function publicDefinitions(array $currencies):array{
+  if(!$currencies)return [];
+  if(count($currencies)>10)throw new \InvalidArgumentException('Batch too large');
+  $ids=array_keys($currencies);
+  $in=implode(',',array_fill(0,count($ids),'?'));
+  $rows=$this->db->fetchAllAssociative("SELECT b.bundle_id,b.component_id AS id,b.quantity,p.name,p.status,p.currency FROM catalog_bundle_components b LEFT JOIN catalog_products p ON p.id=b.component_id WHERE b.bundle_id IN ($in) ORDER BY b.bundle_id,b.component_id",$ids);
+  $groups=[];
+  foreach($rows as $row){$row['quantity']=(int)$row['quantity'];$groups[$row['bundle_id']][]=$row;}
+  $result=[];
+  foreach($currencies as $id=>$currency)$result[$id]=self::presentDefinition($groups[$id]??[],$currency);
+  return $result;
+ }
+ private static function presentDefinition(array $rows,string $currency):?array{
+  if(!$rows)return null;
   $available=true;$items=[];
   foreach($rows as $r){if($r['status']!=='published'||$r['currency']!==$currency){$available=false;continue;}$items[]=['id'=>$r['id'],'name'=>$r['name'],'quantity'=>$r['quantity']];}
   return ['components'=>$items,'configuration_available'=>$available];
