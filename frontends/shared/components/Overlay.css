@@ -9,3 +9,11 @@
 .bw-modal[open],.bw-overlay-drawer[open]{animation:bw-overlay-enter .18s ease-out}
 @keyframes bw-overlay-enter{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){.bw-modal[open],.bw-overlay-drawer[open]{animation:none}}
+
+/* Native dialogs retain their top-layer focus and dismissal behavior. */
+.bw-overlay-drawer[open]{--bw-drawer-offset:24px;animation:bw-drawer-enter 200ms ease-out}
+.bw-overlay-drawer[data-side=start][open]{--bw-drawer-offset:-24px}
+[dir=rtl] .bw-overlay-drawer[open]{--bw-drawer-offset:-24px}
+[dir=rtl] .bw-overlay-drawer[data-side=start][open]{--bw-drawer-offset:24px}
+@keyframes bw-drawer-enter{from{opacity:0;translate:var(--bw-drawer-offset) 0}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.bw-overlay-drawer[open]{animation:none}}
