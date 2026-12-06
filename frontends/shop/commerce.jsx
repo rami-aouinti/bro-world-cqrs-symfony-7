@@ -13,7 +13,7 @@ import {T} from '../shared/locale';
 import React,{createContext,useContext,useState,useEffect,useRef} from 'react';
 import {Link,useNavigate,useParams,useLocation} from 'react-router-dom';
 import {Drawer} from '../shared/components/Drawer';
-import {motion,useReducedMotion} from 'motion/react';
+import {motion,useReducedMotion,useAnimationControls} from 'motion/react';
 import {OrderProgress} from './OrderProgress';
 import {useVisibleRefresh} from '../shared/hooks/useVisibleRefresh';
 import './smart-storefront.css';
@@ -100,8 +100,15 @@ export function CartLink(){
  const {t}=useLocale(),{cart}=useContext(CartContext);
  const [open,setOpen]=useState(false),location=useLocation();
  const count=cart.reduce((n,x)=>n+x.quantity,0);
+ const reduced=useReducedMotion(),countControls=useAnimationControls(),previousCount=useRef(count);
+ useEffect(()=>{
+  const increased=count>previousCount.current;previousCount.current=count;
+  if(reduced||!increased){countControls.set({scale:1});return}
+  void countControls.start({scale:[1,1.18,1],transition:{duration:.24,ease:'easeOut'}});
+  return()=>countControls.stop();
+ },[count,reduced,countControls]);
  useEffect(()=>setOpen(false),[location.key]);
- return <><button type="button" className="store-icon cart-icon" aria-haspopup="dialog" aria-expanded={open} aria-label={t('Panier')+' ('+t('cart.items',{count})+')'} onClick={()=>setOpen(true)}><ShoppingBag size={24} aria-hidden="true"/>{count>0&&<span className="cart-count">{count}</span>}</button>{open&&<SmartCartDrawer onClose={()=>setOpen(false)}/>}</>;
+ return <><button type="button" className="store-icon cart-icon" aria-haspopup="dialog" aria-expanded={open} aria-label={t('Panier')+' ('+t('cart.items',{count})+')'} onClick={()=>setOpen(true)}><ShoppingBag size={24} aria-hidden="true"/>{count>0&&<motion.span className="cart-count" initial={false} animate={countControls}>{count}</motion.span>}</button>{open&&<SmartCartDrawer onClose={()=>setOpen(false)}/>}</>;
 }
 function SmartCartDrawer({onClose}){
  const {t}=useLocale(),{cart,quantity,remove,editable,sync,retry}=useContext(CartContext);
