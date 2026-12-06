@@ -150,7 +150,7 @@ export function CardCartButton({product,expired=false,onConfigure}){
    add(detail,1);
   }catch{setError(t('Page indisponible.'))}finally{setBusy(false)}
  }
- return <div className="bw-card-cart-wrap"><button type="button" className="bw-card-cart" aria-label={label+' — '+product.name} title={incompatible?t('Une seule devise par commande.'):full?t('Limite du panier atteinte.'):label} disabled={busy||expired||!editable||incompatible||full} aria-busy={busy} onClick={submit}><ShoppingBag size={20} aria-hidden="true"/></button><span className="bw-card-cart-status" role="status">{error||(exists?t('Panier')+' · '+exists.quantity:'')}</span></div>
+ return <div className="bw-card-cart-wrap"><button type="button" className="bw-card-cart" aria-label={label+' — '+product.name} title={incompatible?t('Une seule devise par commande.'):full?t('Limite du panier atteinte.'):label} disabled={busy||expired||!editable||incompatible||full} aria-busy={busy} onClick={submit}>{label}</button><span className="bw-card-cart-status" role="status">{error||(exists?t('Panier')+' · '+exists.quantity:'')}</span></div>
 }
 export function AddToCart({product,sticky=false}){
  const {t}=useLocale(),{cart,add,editable,sync}=useContext(CartContext);
