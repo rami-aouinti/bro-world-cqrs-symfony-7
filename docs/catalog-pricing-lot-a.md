@@ -15,3 +15,6 @@ Order Checkout already reads catalog effective price and excludes discounted lin
 Audit records are not a continuous advertised-price history: scheduled boundaries and base-price changes are not captured as effective-price transitions. No 30-day lowest-price compliance claim is made. Full effective-price timeline, cross-service contract tests and production validation remain outstanding.
 
 Before deployment run migration, catalog PHPUnit and Symfony container lint. No rebuild or migration was run by this change.
+
+## Observed effective-price history
+Migration Version20261206011000 adds change-only observations. Run app:catalog:pricing:observe periodically (e.g. every minute using a single scheduler); the command traverses published products with bounded keyset pages and locks each product while observing. GET /api/catalog/pricing/{id}/effective-history exposes cursor-paginated observations. First execution creates a baseline, repeated identical observations are deduplicated. A promotion that starts and expires between scans can be missed; observed_at is the observation time, not an asserted exact transition time. This does not constitute a complete advertised-price history or legal reference price. No scheduler is installed by this commit; configure at deployment. Run integration and migration tests before enabling the scheduler.
