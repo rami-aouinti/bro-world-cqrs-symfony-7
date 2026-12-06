@@ -23,10 +23,10 @@ function Hero({slides}){
 function useRelated(seeds,enabled){const ids=[...new Set(seeds)].slice(0,4);return useQuery({queryKey:['home-related',ids],enabled:enabled&&ids.length>0,staleTime:60000,queryFn:async({signal})=>{const responses=await Promise.all(ids.map(id=>api('/api/recommendation/public/products/'+encodeURIComponent(id),{signal}).catch(()=>null)));const related=[...new Set(responses.flatMap(items))].filter(id=>typeof id==='string'&&!ids.includes(id)).slice(0,10);if(!related.length)return [];return items(await api('/api/catalog/public/products/batch?'+new URLSearchParams({ids:related.join(',')}),{signal}))}})}
 export function HomePage(){
  const {t,locale}=useLocale(),selection=useSelection(),history=useHistory();
- const home=useQuery({queryKey:['homepage'],queryFn:({signal})=>api('/api/homepage/public',{signal}),staleTime:15000,refetchInterval:15000,retry:1});
+ const home=useQuery({queryKey:['homepage'],queryFn:({signal})=>api('/api/homepage/public',{signal}),staleTime:30000,refetchInterval:30000,refetchIntervalInBackground:false,retry:1});
  const catalog=useQuery({queryKey:['home-fallback-catalog'],enabled:home.isError,queryFn:({signal})=>api(catalogPaths.products('',10),{signal})});
- const deals=useQuery({queryKey:['home-hot-deals'],queryFn:({signal})=>api(catalogPaths.products('sale=1',10),{signal}),staleTime:15000,refetchInterval:30000,retry:1});
- const sectionEnabled=id=>!Array.isArray(home.data?.sections)||home.data.sections.includes(id);
+ const deals=useQuery({queryKey:['home-hot-deals'],queryFn:({signal})=>api(catalogPaths.products('sale=1',10),{signal}),staleTime:15000,refetchInterval:30000,refetchIntervalInBackground:false,retry:1});
+ const sectionEnabled=id=>(home.isSuccess||home.isError)&&(!Array.isArray(home.data?.sections)||home.data.sections.includes(id));
  const favorites=useRelated(selection.favorites,sectionEnabled('favorites')),comparisons=useRelated(selection.compare,sectionEnabled('comparisons'));
  const recent=useQuery({queryKey:['home-recent',history.ids.slice(0,10)],enabled:sectionEnabled('recent')&&history.ids.length>0,queryFn:async({signal})=>items(await api('/api/catalog/public/products/batch?'+new URLSearchParams({ids:history.ids.slice(0,10).join(',')}),{signal}))});
  if(home.isPending)return <StoreSkeleton kind="home"/>;
