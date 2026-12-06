@@ -1304,5 +1304,7 @@
   "Units": "الوحدات",
   "News": "جديد",
   "alert.unsaved.title": "تغييرات غير محفوظة",
-  "alert.discard": "تجاهل التغييرات"
+  "alert.discard": "تجاهل التغييرات",
+  "admin.nav.expand": "توسيع الشريط الجانبي",
+  "admin.nav.collapse": "طي الشريط الجانبي"
 }
