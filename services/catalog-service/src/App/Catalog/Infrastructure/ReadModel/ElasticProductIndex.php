@@ -47,6 +47,40 @@ final class ElasticProductIndex implements ProductSearchInterface
         }
     }
 
+    /** Index a bounded maintenance batch; never acknowledge partial failures. */
+    public function putBatch(array $rows): void
+    {
+        if ($rows === []) { return; }
+        if (count($rows) > 250) {
+            throw new \InvalidArgumentException('Catalog bulk batch exceeds 250 documents.');
+        }
+        $this->ensureIndex();
+        $body = [];
+        foreach ($rows as $row) {
+            $row['version'] = (int) $row['version'];
+            $row['cents'] = (int) $row['cents'];
+            $body[] = ['index' => [
+                '_index' => self::INDEX,
+                '_id' => $row['id'],
+                'version' => $row['version'] + 1,
+                'version_type' => 'external_gte',
+            ]];
+            $body[] = $row;
+        }
+        $result = $this->client->bulk(['body' => $body, 'refresh' => 'false']);
+        $items = $result['items'] ?? [];
+        if (count($items) !== count($rows)) {
+            throw new \RuntimeException('Incomplete Elasticsearch bulk response.');
+        }
+        foreach ($items as $item) {
+            $status = (int) ($item['index']['status'] ?? 0);
+            if ($status === 409) { continue; } // Preserve newer external versions.
+            if ($status < 200 || $status >= 300 || isset($item['index']['error'])) {
+                throw new \RuntimeException('Catalog bulk indexing failed (HTTP '.$status.').');
+            }
+        }
+    }
+
     // Only IDs are consumed publicly; MySQL rechecks visibility and supplies current prices.
     public function publicCandidates(string $term): array
     {
