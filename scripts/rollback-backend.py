@@ -61,6 +61,7 @@ def main():
         if not detail["migrations"]:
             raise RuntimeError("No migration safety runner")
         current = read(deploy.RELEASES)
+        detail["image"] = record.get("image",detail["image"])
         if any(current["services"].get(n,{}).get("image")!=detail["image"] for n in groups[family]):
             raise RuntimeError("Current release does not match history")
         saved = read(folder/"rollback.json")["services"]
