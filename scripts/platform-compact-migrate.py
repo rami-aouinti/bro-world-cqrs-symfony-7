@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import runpy
 import subprocess
+import shutil
 import sys
 
 module = runpy.run_path(str(Path(__file__).with_name("platform-compact.py")))
@@ -87,6 +88,7 @@ def migrate():
     if PROJECT + "_mysql-shared-data" in output(["docker", "volume", "ls", "-q"]).splitlines():
         raise RuntimeError("Shared volume already exists; refusing to overwrite")
     sources = {}
+    estimated_bytes = 0
     for n in names:
         e = env(running[n])
         db, user, password = ident(e["MYSQL_DATABASE"]), ident(e["MYSQL_USER"]), e["MYSQL_PASSWORD"]
@@ -97,9 +99,17 @@ def migrate():
             if v.get("DATABASE_NAME") == db and v.get("DATABASE_HOST") == "mysql-shared":
                 if v.get("DATABASE_USER") != user or v.get("DATABASE_PASSWORD") != password:
                     raise RuntimeError("Application credential mismatch: " + n)
+        cid = running[n]["Id"]
+        if int(mysql(cid, "SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA=" + quote(db) + ";").strip()):
+            raise RuntimeError("Scheduled MySQL events require manual maintenance planning: " + db)
+        estimated_bytes += int(mysql(cid, "SELECT COALESCE(SUM(DATA_LENGTH+INDEX_LENGTH),0) FROM information_schema.TABLES WHERE TABLE_SCHEMA=" + quote(db) + ";").strip())
         sources[n] = (db, user, password)
     if len({v[0] for v in sources.values()}) != len(names) or len({v[1] for v in sources.values()}) != len(names):
         raise RuntimeError("Duplicate database or application user")
+    # Conservative disk headroom for logical dumps and restored data, not a guarantee.
+    docker_root = Path(output(["docker", "info", "--format", "{{.DockerRootDir}}"]).strip())
+    if shutil.disk_usage(STATE).free < estimated_bytes * 2 + 1024**3 or shutil.disk_usage(docker_root).free < estimated_bytes * 2 + 1024**3:
+        raise RuntimeError("Insufficient estimated free disk space for backup and restore")
     apps = sorted(set(running) - set(names))
     data = {"phase": "stopping", "active": sorted(running), "applications": apps, "backups": {}}
     backup = STATE / "backups"
@@ -135,13 +145,13 @@ def migrate():
         path = backup / (db + ".sql")
         if digest(path) != record["sha256"]:
             raise RuntimeError("Backup checksum mismatch")
-        with path.open("rb") as f:
-            run(sqlcmd(target, "mysql -uroot"), stdin=f)
         # SQL quoting with NO_BACKSLASH_ESCAPES, and exact database grant pattern.
         grant_db = db.replace("_", r"\_")
         mysql(target, "SET SESSION sql_mode='NO_BACKSLASH_ESCAPES'; CREATE USER " +
               quote(user) + "@'%' IDENTIFIED BY " + quote(password) + "; GRANT ALL PRIVILEGES ON " +
               chr(96) + grant_db + chr(96) + ".* TO " + quote(user) + "@'%';")
+        with path.open("rb") as f:
+            run(sqlcmd(target, "mysql -uroot"), stdin=f)
         if tables(target, db) != record["tables"]:
             raise RuntimeError("Table manifest mismatch: " + db)
         run(["docker", "exec", "-i", target, "sh", "-ec",
