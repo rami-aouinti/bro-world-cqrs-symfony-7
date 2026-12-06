@@ -1,7 +1,7 @@
 import {useEffect,useCallback} from 'react';
-import {useLocale} from '../locale';
+import {usePremiumAlert} from '../components/PremiumAlert';
 export function useUnsavedChanges(dirty){
- const {t}=useLocale();
+ const ask=usePremiumAlert();
  useEffect(()=>{
   if(!dirty)return;
   const guard=event=>{event.preventDefault();event.returnValue=''};
@@ -9,6 +9,7 @@ export function useUnsavedChanges(dirty){
   return()=>window.removeEventListener('beforeunload',guard);
  },[dirty]);
  return useCallback(action=>{
-  if(!dirty||window.confirm(t('Abandonner les modifications non enregistrées ?')))action();
- },[dirty,t]);
+  if(!dirty)return action();
+  return ask({title:'alert.unsaved.title',message:'Abandonner les modifications non enregistrées ?',variant:'warning',confirmLabel:'alert.discard'}).then(accepted=>{if(accepted)return action()});
+ },[dirty,ask]);
 }
