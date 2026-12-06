@@ -649,3 +649,10 @@
  .shop-shell .catalog-sidebar{position:fixed;inset-block-start:var(--bw-header-offset,150px);inset-inline-start:calc(max(0px,(100% - 1800px)/2) + var(--catalog-workspace-gutter));width:var(--catalog-sidebar-width);box-sizing:border-box;max-height:calc(100dvh - var(--bw-header-offset,150px) - 16px);margin:0;z-index:20;overflow-y:auto;overscroll-behavior:contain}
  .shop-shell .catalog-content{grid-column:2;min-width:0}
 }
+
+/* Account dropdown: theme toggle uses the same typography and layout as menu links. */
+.shop-shell .account-menu a,.shop-shell .account-menu button{font-size:14px;font-weight:600;line-height:1.4}
+.shop-shell .account-menu .theme-toggle{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:auto;min-height:44px;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.4;box-shadow:none}
+.shop-shell .account-menu .theme-toggle span{font:inherit}
+.shop-shell .account-menu .theme-toggle svg{width:22px;height:22px;flex:none}
+.shop-shell .account-menu .theme-toggle:hover{background:var(--surface2);color:var(--ink)}
