@@ -94,14 +94,21 @@ final readonly class Checkout {
    }
    if(count($stock)>30||max($stock)>9900)throw new \InvalidArgumentException('Expanded cart exceeds reservation limits');
    ksort($stock);
-   // Advisory preflight before campaign claims, order writes or payment.
-   // Inventory reservation remains the authoritative concurrency guard.
-   $token=$this->http->machineToken();
+   // Authoritative stock preflight; final reservation still guards concurrent purchases.
+   $required=[];
    foreach($stock as $productId=>$quantity){
-    $state=$this->http->call('http://inventory-service:8080/api/inventory/products/'.$productId,'GET',null,$token);
-    if(!isset($state['available'],$state['closed'])||!is_numeric($state['available']))throw new \RuntimeException('Inventory availability unavailable');
-    if((bool)$state['closed']||(int)$state['available']<$quantity)throw new \InvalidArgumentException('Insufficient stock');
+    $key=strtolower($productId);$required[$key]=($required[$key]??0)+$quantity;
    }
+   $response=$this->http->call('http://inventory-service:8080/api/inventory/integrations/checkout-availability','POST',['ids'=>array_keys($required)],$this->http->machineToken());
+   $states=$response['items']??null;
+   if(!is_array($states)||!array_is_list($states)||count($states)!==count($required))throw new \RuntimeException('Inventory availability unavailable');
+   $seen=[];$insufficient=false;
+   foreach($states as $state){
+    if(!is_array($state)||!is_string($state['id']??null)||!isset($required[$state['id']])||isset($seen[$state['id']])||!is_int($state['available']??null)||!is_bool($state['closed']??null))throw new \RuntimeException('Invalid inventory availability response');
+    $seen[$state['id']]=true;
+    if($state['closed']||$state['available']<$required[$state['id']])$insufficient=true;
+   }
+   if($insufficient)throw new \InvalidArgumentException('Insufficient stock');
    $campaigns=[];
    // Explicit opt-in at deployment; never silently change pricing if the service fails.
    if($coupon===''&&getenv('ORDER_CAMPAIGN_PRICING_ENABLED')==='1'){
