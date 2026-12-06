@@ -59,7 +59,8 @@ services:
     depends_on:
       homepage-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
-    command: ["sh","-c","while true; do php bin/console app:enterprise:outbox --no-interaction; sleep 5; done"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["delay=2; max=${OUTBOX_IDLE_MAX_SECONDS:-8}; while true; do if output=$(php bin/console app:enterprise:outbox --no-interaction 2>&1); then printf '%s\\n' \"$output\"; case \"$output\" in *\"Published: 0\"|*\"Published enterprise events: 0\") sleep \"$delay\"; if [ \"$delay\" -lt \"$max\" ]; then delay=$((delay * 2)); if [ \"$delay\" -gt \"$max\" ]; then delay=$max; fi; fi ;; *) delay=2; sleep 2 ;; esac; else printf '%s\\n' \"$output\" >&2; delay=2; sleep 5; fi; done"]
     restart: unless-stopped
   homepage-migrate:
     profiles: [homepage-maintenance]
@@ -320,7 +321,7 @@ services:
     depends_on:
       mysql-billing: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
-    command: ["sh", "-ec", "while true; do php bin/console app:billing:publish-outbox --no-interaction; sleep 5; done"]
+    command: ["sh", "-ec", "while true; do php bin/console app:billing:publish-outbox --no-interaction; sleep ${OUTBOX_FIXED_INTERVAL_SECONDS:-8}; done"]
     restart: unless-stopped
   billing-order-worker:
     image: bro-world/billing-service:local
@@ -955,7 +956,8 @@ services:
     profiles: [integration]
     image: bro-world/integration-service:local
     environment: *integration-env
-    command: ["sh", "-ec", "while true; do php bin/console app:enterprise:outbox --no-interaction; sleep 5; done"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["delay=2; max=${OUTBOX_IDLE_MAX_SECONDS:-8}; while true; do if output=$(php bin/console app:enterprise:outbox --no-interaction 2>&1); then printf '%s\\n' \"$output\"; case \"$output\" in *\"Published: 0\"|*\"Published enterprise events: 0\") sleep \"$delay\"; if [ \"$delay\" -lt \"$max\" ]; then delay=$((delay * 2)); if [ \"$delay\" -gt \"$max\" ]; then delay=$max; fi; fi ;; *) delay=2; sleep 2 ;; esac; else printf '%s\\n' \"$output\" >&2; delay=2; sleep 5; fi; done"]
     depends_on:
       integration-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -964,7 +966,7 @@ services:
     profiles: [integration]
     image: bro-world/integration-service:local
     environment: *integration-env
-    command: ["sh", "-ec", "while true; do php bin/console integration:imports:publish --no-interaction; sleep 5; done"]
+    command: ["sh", "-ec", "while true; do php bin/console integration:imports:publish --no-interaction; sleep ${OUTBOX_FIXED_INTERVAL_SECONDS:-8}; done"]
     depends_on:
       integration-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -1258,7 +1260,7 @@ services:
     profiles: [integration]
     image: bro-world/catalog-service:local
     environment: *catalog-env
-    command: ["sh", "-ec", "while true; do php bin/console catalog:imports:publish-results --no-interaction; sleep 5; done"]
+    command: ["sh", "-ec", "while true; do php bin/console catalog:imports:publish-results --no-interaction; sleep ${OUTBOX_FIXED_INTERVAL_SECONDS:-8}; done"]
     depends_on:
       catalog-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -1289,8 +1291,8 @@ services:
   catalog-outbox:
     image: bro-world/catalog-service:local
     environment: *catalog-env
-    entrypoint: ["/bin/sh", "/app/platform-outbox.sh"]
-    command: ["app:catalog:outbox"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["delay=2; max=${OUTBOX_IDLE_MAX_SECONDS:-8}; while true; do if output=$(php bin/console app:catalog:outbox --no-interaction 2>&1); then printf '%s\\n' \"$output\"; case \"$output\" in *\"Published: 0\"|*\"Published enterprise events: 0\") sleep \"$delay\"; if [ \"$delay\" -lt \"$max\" ]; then delay=$((delay * 2)); if [ \"$delay\" -gt \"$max\" ]; then delay=$max; fi; fi ;; *) delay=2; sleep 2 ;; esac; else printf '%s\\n' \"$output\" >&2; delay=2; sleep 5; fi; done"]
     restart: unless-stopped
     stop_grace_period: 45s
   catalog-pricing-worker:
@@ -1302,8 +1304,8 @@ services:
   catalog-pricing-outbox:
     image: bro-world/catalog-service:local
     environment: *catalog-env
-    entrypoint: ["/bin/sh", "/app/platform-outbox.sh"]
-    command: ["app:catalog:pricing:outbox"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["delay=2; max=${OUTBOX_IDLE_MAX_SECONDS:-8}; while true; do if output=$(php bin/console app:catalog:pricing:outbox --no-interaction 2>&1); then printf '%s\\n' \"$output\"; case \"$output\" in *\"Published: 0\"|*\"Published enterprise events: 0\") sleep \"$delay\"; if [ \"$delay\" -lt \"$max\" ]; then delay=$((delay * 2)); if [ \"$delay\" -gt \"$max\" ]; then delay=$max; fi; fi ;; *) delay=2; sleep 2 ;; esac; else printf '%s\\n' \"$output\" >&2; delay=2; sleep 5; fi; done"]
     restart: unless-stopped
     stop_grace_period: 45s
   catalog-pricing-observer:
@@ -1395,7 +1397,7 @@ services:
     profiles: [integration]
     image: bro-world/inventory-service:local
     environment: *inventory-env
-    command: ["sh", "-ec", "while true; do php bin/console inventory:adjustments:publish-results --no-interaction; sleep 5; done"]
+    command: ["sh", "-ec", "while true; do php bin/console inventory:adjustments:publish-results --no-interaction; sleep ${OUTBOX_FIXED_INTERVAL_SECONDS:-8}; done"]
     depends_on:
       inventory-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -1772,7 +1774,7 @@ services:
     profiles: [commerce]
     environment: *shipping-env
     entrypoint: ["/bin/sh", "-c"]
-    command: ["while true; do php bin/console app:shipping:outbox --no-interaction || sleep 5; sleep 2; done"]
+    command: ["delay=2; max=${OUTBOX_IDLE_MAX_SECONDS:-8}; while true; do if output=$(php bin/console app:shipping:outbox --no-interaction 2>&1); then printf '%s\\n' \"$output\"; case \"$output\" in *\"Published: 0\"|*\"Published enterprise events: 0\") sleep \"$delay\"; if [ \"$delay\" -lt \"$max\" ]; then delay=$((delay * 2)); if [ \"$delay\" -gt \"$max\" ]; then delay=$max; fi; fi ;; *) delay=2; sleep 2 ;; esac; else printf '%s\\n' \"$output\" >&2; delay=2; sleep 5; fi; done"]
     depends_on:
       shipping-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -1855,7 +1857,7 @@ services:
     profiles: [commerce]
     environment: *payment-env
     entrypoint: ["/bin/sh", "-c"]
-    command: ["while true; do php bin/console app:payment:outbox --no-interaction || sleep 5; sleep 2; done"]
+    command: ["delay=2; max=${OUTBOX_IDLE_MAX_SECONDS:-8}; while true; do if output=$(php bin/console app:payment:outbox --no-interaction 2>&1); then printf '%s\\n' \"$output\"; case \"$output\" in *\"Published: 0\"|*\"Published enterprise events: 0\") sleep \"$delay\"; if [ \"$delay\" -lt \"$max\" ]; then delay=$((delay * 2)); if [ \"$delay\" -gt \"$max\" ]; then delay=$max; fi; fi ;; *) delay=2; sleep 2 ;; esac; else printf '%s\\n' \"$output\" >&2; delay=2; sleep 5; fi; done"]
     depends_on:
       payment-service: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
