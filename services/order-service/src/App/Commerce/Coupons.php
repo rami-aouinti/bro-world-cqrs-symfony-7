@@ -56,7 +56,9 @@ final readonly class Coupons {
   if($code==='')return 0;
   $r=$this->db->fetchAssociative('SELECT * FROM order_coupons WHERE code=?',[$code]);$now=gmdate('Y-m-d H:i:s');
   if(!$r||!(int)$r['active']||$r['currency']!==$currency||$now<$r['starts_at']||$now>=$r['ends_at']||$total<(int)$r['minimum_cents'])throw new \InvalidArgumentException('Coupon unavailable');
-  if((int)$this->db->fetchOne('SELECT COUNT(*) FROM order_coupon_claims WHERE code=?',[$code])>=(int)$r['max_uses']||(int)$this->db->fetchOne('SELECT COUNT(*) FROM order_coupon_claims WHERE code=? AND owner_hash=?',[$code,$owner])>=(int)$r['per_customer'])throw new \InvalidArgumentException('Coupon usage limit reached');
+  // Preview is advisory: one consistent aggregate is sufficient; claim retains its locking path.
+  $usage=$this->db->fetchAssociative('SELECT COUNT(*) AS total_uses,COALESCE(SUM(owner_hash=?),0) AS customer_uses FROM order_coupon_claims WHERE code=?',[$owner,$code]);
+  if((int)$usage['total_uses']>=(int)$r['max_uses']||(int)$usage['customer_uses']>=(int)$r['per_customer'])throw new \InvalidArgumentException('Coupon usage limit reached');
   $eligible=json_decode($r['eligible_products'],true,512,JSON_THROW_ON_ERROR);$subtotal=0;
   foreach($lines as $l)if(!$l['discounted']&&(!$eligible||in_array(strtolower($l['id']),$eligible,true)))$subtotal+=$l['cents']*$l['quantity'];
   $discount=CouponDiscount::calculate($subtotal,$r['kind'],(int)$r['amount']);
