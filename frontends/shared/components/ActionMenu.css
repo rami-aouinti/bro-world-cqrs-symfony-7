@@ -1,0 +1,5 @@
+.bw-action-menu{display:inline-flex;position:relative}
+.bw-action-menu-panel{position:absolute;inset-inline-end:0;inset-block-start:calc(100% + 6px);z-index:15;display:grid;gap:4px;padding:6px;min-width:150px;background:var(--surface);border:1px solid var(--line);border-radius:var(--bw-radius-md,12px);box-shadow:0 10px 24px #0002}
+.bw-action-menu-panel button{justify-content:flex-start;background:transparent;color:var(--ink);white-space:nowrap;box-shadow:none}
+.bw-action-menu-panel button:hover:not(:disabled){background:var(--surface2);transform:none}
+.bw-action-menu-panel button[data-danger=true]{color:var(--danger)}
