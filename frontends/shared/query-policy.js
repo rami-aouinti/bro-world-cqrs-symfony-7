@@ -24,3 +24,12 @@ const relatedGroups={
 export function affectedResourceGroups(group){
  return Object.hasOwn(relatedGroups,group)?[...relatedGroups[group]]:[group];
 }
+
+/** Never cache authenticated resources through this public policy. */
+export function publicCatalogCache(path){
+ if(typeof path!=='string')return null;
+ const pathname=path.split('?')[0];
+ if(['/api/catalog/public/categories','/api/catalog/public/brands'].includes(pathname))return {staleTime:120000,gcTime:300000};
+ if(/^\/api\/catalog\/public\/products\/[^/]+$/.test(pathname)&&!pathname.endsWith('/batch'))return {staleTime:15000,gcTime:120000};
+ return null;
+}
