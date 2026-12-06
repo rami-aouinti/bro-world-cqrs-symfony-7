@@ -21,7 +21,18 @@ final readonly class PublicProductBatch {
    'promotions'=>"SELECT product_id,id,name,kind,amount,ends_at,currency FROM catalog_promotions WHERE product_id IN ($in) AND active=1 AND starts_at<=? AND ends_at>? ORDER BY id",
   ];
   foreach($queries as $group=>$sql){
-   foreach($this->db->fetchAllAssociative($sql,$group==='promotions'?[...$ids,$now,$now]:$ids) as $row){
+   // A responsive image is exposed only for products with ready uploaded media.
+   // Avoid querying image variants for pages without any uploaded images.
+   $queryIds=$ids;
+   $queryParams=$ids;
+   if($group==='responsive'){
+    $queryIds=array_values(array_filter($ids,static fn(string $id):bool=>!empty($out[$id]['media'])));
+    if($queryIds===[])continue;
+    $sql=str_replace("IN ($in)",'IN ('.implode(',',array_fill(0,count($queryIds),'?')).')',$sql);
+    $queryParams=$queryIds;
+   }
+   if($group==='promotions')$queryParams=[...$ids,$now,$now];
+   foreach($this->db->fetchAllAssociative($sql,$queryParams) as $row){
     $id=$row['product_id'];unset($row['product_id']);$out[$id][$group][]=$row;
    }
   }
