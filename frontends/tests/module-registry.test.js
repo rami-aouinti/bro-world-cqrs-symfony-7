@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {modules,navigationGroups,validateModules} from '../admin/module-registry.js';
+test('all modules have unique IDs and registered route patterns',()=>{
+ const routes=[...new Set(modules.map(m=>m.route))].map(path=>({path}));
+ assert.equal(validateModules(modules,routes),true);
+ assert.equal(modules.length,31);
+ assert.equal(navigationGroups().length,5);
+ assert.equal(modules.find(m=>m.path==='/enterprise/cart').route,'/enterprise/:service');
+});
+test('rejects duplicate modules and missing routes',()=>{
+ const m=modules[0];
+ assert.throws(()=>validateModules([m,m],[{path:m.route}]),/Duplicate/);
+ assert.throws(()=>validateModules([m],[]),/Missing/);
+});
