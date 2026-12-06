@@ -1242,5 +1242,7 @@
   "Sales ranking categories": "Sales ranking categories",
   "Category totals may overlap.": "Category totals may overlap.",
   "Units": "Units",
-  "News": "News"
+  "News": "News",
+  "alert.unsaved.title": "Unsaved changes",
+  "alert.discard": "Discard changes"
 }
