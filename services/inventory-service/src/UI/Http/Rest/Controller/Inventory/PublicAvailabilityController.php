@@ -24,7 +24,7 @@ final readonly class PublicAvailabilityController
         $rows=$this->db->fetchAllAssociative("SELECT product_id,on_hand-reserved AS available,closed FROM inventory_stock WHERE product_id IN ($in)",$ids);
         $items=[];
         foreach($rows as $row){
-            $items[$row['product_id']]=['id'=>$row['product_id'],'available'=>(bool)$row['closed']?0:max(0,min(99,(int)$row['available']))];
+            $items[$row['product_id']]=['id'=>$row['product_id'],'available'=>(bool)$row['closed']?0:max(0,min(9900,(int)$row['available']))];
         }
         return new JsonResponse(['items'=>array_map(static fn(string $id):array=>$items[$id]??['id'=>$id,'available'=>0],$ids)],200,$headers);
     }
