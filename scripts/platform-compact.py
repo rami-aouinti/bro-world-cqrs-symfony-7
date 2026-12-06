@@ -67,6 +67,12 @@ def prepare():
             block += '    entrypoint: ["/bin/sh", "/opt/bro-world/compact-outbox.sh"]\n'
             block += '    command: ["' + command + '"]\n'
             block += "    volumes:\n      - ./scripts/compact-outbox.sh:/opt/bro-world/compact-outbox.sh:ro\n"
+        if '"messenger:consume"' in block:
+            # Symfony Messenger sleep is in seconds; only change idle polling.
+            if '"--sleep=1"' in block:
+                block = block.replace('"--sleep=1"', '"--sleep=2"')
+            elif '"--sleep=' not in block:
+                block = block.replace('"--no-interaction"]', '"--sleep=2", "--no-interaction"]')
         if name in ("catalog-media-worker", "catalog-export-worker"):
             block = block.replace("sleep 5; done", "sleep 15; done")
         parts[i+1] = block
