@@ -27,6 +27,7 @@ final class StockAdjustmentResultsCommand extends Command
             });
             if(!$sent)break;
         }
+        $output->writeln('Published adjustment results: '.$n);
         return self::SUCCESS;
     }
 }
