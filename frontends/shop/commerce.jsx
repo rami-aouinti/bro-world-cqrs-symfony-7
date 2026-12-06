@@ -1,3 +1,4 @@
+import {usePremiumAlert} from '../shared/components/PremiumAlert';
 import {GiftCardPayment} from './gift-card-payment';
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
 import {CartRecoveryConsent} from './cart-recovery-consent';
@@ -28,12 +29,13 @@ const cartSignature=items=>JSON.stringify(items.map(({id,quantity})=>({id,quanti
 const readDirty=account=>{try{return localStorage.getItem(accountCartKey(account)+':dirty')==='1'}catch{return false}};
 const saveAccountCart=(account,items,dirty)=>{try{localStorage.setItem(accountCartKey(account),JSON.stringify(items));localStorage.setItem(accountCartKey(account)+':dirty',dirty?'1':'0')}catch{}};
 export function CommerceProvider({children}){
+ const ask=usePremiumAlert();
  const [cart,setCart]=useState(readCart);
  const auth=useShopAuth();
  const [sync,setSync]=useState({phase:'loading',account:null}),[revision,setRevision]=useState(0);
  const syncState=useRef(null),latestCart=useRef(cart);latestCart.current=cart;
  const reloadRequested=useRef(false);
- const retry=()=>{if(auth.account&&readDirty(auth.account)&&!window.confirm('Reload the server cart and discard unsynchronized local changes?'))return;reloadRequested.current=true;setRevision(v=>v+1)};
+ const retry=async()=>{if(auth.account&&readDirty(auth.account)&&!await ask({title:'alert.unsaved.title',message:'Reload the server cart and discard unsynchronized local changes?',confirmLabel:'alert.discard'}))return;reloadRequested.current=true;setRevision(v=>v+1)};
  useEffect(()=>{if(auth.ready&&auth.account&&sync.account===auth.account&&['ready','error','conflict'].includes(sync.phase)){
   const state=syncState.current;
   saveAccountCart(auth.account,cart,sync.phase!=='ready'||!state||state.baseline!==cartSignature(cart));
