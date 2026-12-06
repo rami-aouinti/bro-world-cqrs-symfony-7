@@ -42,8 +42,15 @@ final readonly class AnalyticsExport
                 continue;
             }
 
-            foreach ($dimensions as $section => $key) {
-                foreach ($period[$section] as $entry) {
+            $sections = $period;
+            $keys = $dimensions;
+            foreach (['series'=>'bucket','products'=>'id','promotions'=>'id','brands'=>'id','categories'=>'id'] as $section=>$key) {
+                $nameKey='sales_'.$section;
+                $sections[$nameKey]=$period['sales'][$section]??[];
+                $keys[$nameKey]=$key;
+            }
+            foreach ($keys as $section => $key) {
+                foreach ($sections[$section] ?? [] as $entry) {
                     $prefix = [$name, $period['from'], $period['to'], $section, $entry[$key], $entry['currency']];
                     unset($entry[$key], $entry['currency']);
                     foreach ($entry as $metric => $value) {

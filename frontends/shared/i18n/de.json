@@ -1236,5 +1236,10 @@
   "Product and quantity discounts before order-level reductions. New pricing events only.": "Produkt- und Mengenrabatte vor Bestellrabatten. Nur neue Preisereignisse.",
   "Discounted line revenue": "Umsatz rabattierter Positionen",
   "Discounted lines": "Rabattierte Positionen",
-  "Top discounted products": "Meistverkaufte rabattierte Produkte"
+  "Top discounted products": "Meistverkaufte rabattierte Produkte",
+  "Sales ranking promotions": "Aktionsrangliste",
+  "Sales ranking brands": "Markenrangliste",
+  "Sales ranking categories": "Kategorierangliste",
+  "Category totals may overlap.": "Kategoriesummen können sich überschneiden.",
+  "Units": "Einheiten"
 }

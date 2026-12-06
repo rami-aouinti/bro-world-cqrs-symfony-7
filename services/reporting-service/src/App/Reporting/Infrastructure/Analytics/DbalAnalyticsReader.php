@@ -106,7 +106,32 @@ final readonly class DbalAnalyticsReader implements AnalyticsReader
         $series=$this->db->fetchAllAssociative("SELECT $group AS bucket,currency,COUNT(*) AS pricedLines,SUM(IF(base_minor>charged_minor,1,0)) AS discountedLines,CAST(SUM(base_minor-charged_minor) AS CHAR) AS savingsMinor,CAST(SUM(IF(base_minor>charged_minor,charged_minor,0)) AS CHAR) AS discountedRevenueMinor".$from." GROUP BY bucket,currency ORDER BY bucket,currency",$args);
         $promotions=$this->db->fetchAllAssociative("SELECT promotion_id AS id,currency,SUM(units) AS units,CAST(SUM(base_minor-charged_minor) AS CHAR) AS savingsMinor,CAST(SUM(charged_minor) AS CHAR) AS revenueMinor".$from." AND promotion_id IS NOT NULL AND base_minor>charged_minor GROUP BY promotion_id,currency ORDER BY units DESC,promotion_id LIMIT 20",$args);
         $products=$this->db->fetchAllAssociative("SELECT product_id AS id,currency,SUM(units) AS units,CAST(SUM(base_minor-charged_minor) AS CHAR) AS savingsMinor,CAST(SUM(charged_minor) AS CHAR) AS revenueMinor".$from." AND base_minor>charged_minor GROUP BY product_id,currency ORDER BY units DESC,product_id LIMIT 20",$args);
-        return ['series'=>$series,'promotions'=>$promotions,'products'=>$products];
+        $brands=$this->salesDimension($conditions,$args,"brand_id CHAR(36) PATH '$.brandId' NULL ON EMPTY",'brand_id');
+        $categories=$this->salesDimension($conditions,$args,"NESTED PATH '$.categoryIds[*]' COLUMNS (category_id CHAR(36) PATH '
+    }
+
+    private function rank(string $conditions, array $params, string $dimension): array
+    {
+        return $this->db->fetchAllAssociative(
+            "SELECT line.id, currency, SUM(line.units) AS units
+             FROM reporting_commerce_fact
+             CROSS JOIN JSON_TABLE(line_items, '$[*]' COLUMNS (units INT PATH '$.units', $dimension)) AS line
+             WHERE $conditions AND type = ? AND line.id IS NOT NULL
+             GROUP BY line.id, currency ORDER BY units DESC, currency, line.id LIMIT 20",
+            [...$params, CommerceReported::ORDER],
+        );
+    }
+}
+)",'category_id');
+        return ['series'=>$series,'promotions'=>$promotions,'products'=>$products,'brands'=>$brands,'categories'=>$categories];
+    }
+
+    private function salesDimension(string $conditions,array $args,string $dimension,string $id):array
+    {
+        return $this->db->fetchAllAssociative("SELECT line.$id AS id,currency,SUM(units) AS units,CAST(SUM(base_minor-charged_minor) AS CHAR) AS savingsMinor,CAST(SUM(charged_minor) AS CHAR) AS revenueMinor
+          FROM reporting_commerce_fact CROSS JOIN JSON_TABLE(line_items, '$[*]' COLUMNS (base_minor BIGINT PATH '$.pricing.baseMinor' NULL ON EMPTY, charged_minor BIGINT PATH '$.pricing.chargedMinor' NULL ON EMPTY, units INT PATH '$.units', $dimension)) AS line
+          WHERE $conditions AND type=? AND line.$id IS NOT NULL AND base_minor>charged_minor
+          GROUP BY line.$id,currency ORDER BY units DESC,line.$id,currency LIMIT 20",$args);
     }
 
     private function rank(string $conditions, array $params, string $dimension): array

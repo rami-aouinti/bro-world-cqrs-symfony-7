@@ -46,6 +46,14 @@ final readonly class PromotionManagementController
         $items=$this->db->fetchAllAssociative('SELECT r.*,p.name AS product_name,p.sku,p.cents AS base_cents,p.status AS product_status'.$from.' ORDER BY r.starts_at DESC,r.id LIMIT '.$limit.' OFFSET '.(($page-1)*$limit),$params);
         return new JsonResponse(['items'=>$items,'total'=>$total,'page'=>$page,'limit'=>$limit],200,['Cache-Control'=>'private,no-store']);
     }
+    #[Route('/catalog/pricing/promotions/references',methods:['GET'])]
+    public function references(Request $r):JsonResponse
+    {
+        $ids=array_values(array_unique(explode(',',$r->query->getString('ids',''))));
+        if(count($ids)>100||array_filter($ids,static fn(string $id):bool=>!Uuid::isValid($id)))return new JsonResponse(['error'=>'Invalid promotion references'],400);
+        $items=$this->db->fetchAllAssociative('SELECT id,name FROM catalog_promotions WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids);
+        return new JsonResponse(['items'=>$items],200,['Cache-Control'=>'private,no-store']);
+    }
     #[Route('/catalog/pricing/promotions/bulk',methods:['PATCH'])]
     public function bulk(Request $r):JsonResponse
     {
