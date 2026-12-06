@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import {SalesAnalytics} from './sales-analytics';
 import {useLocale} from '../shared/locale';
 import {useSearchParams} from 'react-router-dom';
 import './reporting.css';
@@ -88,7 +89,7 @@ export function Reporting({call}) {
         if (!period) return null;
         const currencies = [...new Set(period.series.map(row => row.currency))];
         return <section className="card reporting-period">
-            <h2>{t(label)} <small>{formatDate(period.from,locale,false)} → {formatDate(period.to,locale,false)}</small></h2>
+            <SalesAnalytics sales={period.sales} call={call}/><h2>{t(label)} <small>{formatDate(period.from,locale,false)} → {formatDate(period.to,locale,false)}</small></h2>
             {!period.series.length && <p>{t('reporting.empty')}</p>}
             {currencies.map(currency => {
                 const rows = period.series.filter(row => row.currency === currency);

@@ -1231,5 +1231,10 @@
   "Regular subtotal": "Zwischensumme vor Rabatt",
   "Product savings": "Produktrabatte",
   "Checkout price changed; review the new quote": "Preis geändert; bitte neues Angebot prüfen",
-  "Review current prices before ordering": "Aktuelle Preise vor Bestellung prüfen"
+  "Review current prices before ordering": "Aktuelle Preise vor Bestellung prüfen",
+  "Sales analytics": "Aktionsanalyse",
+  "Product and quantity discounts before order-level reductions. New pricing events only.": "Produkt- und Mengenrabatte vor Bestellrabatten. Nur neue Preisereignisse.",
+  "Discounted line revenue": "Umsatz rabattierter Positionen",
+  "Discounted lines": "Rabattierte Positionen",
+  "Top discounted products": "Meistverkaufte rabattierte Produkte"
 }

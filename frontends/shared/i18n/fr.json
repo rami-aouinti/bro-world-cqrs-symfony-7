@@ -1231,5 +1231,10 @@
   "Regular subtotal": "Sous-total avant remise",
   "Product savings": "Économies sur les produits",
   "Checkout price changed; review the new quote": "Le prix a changé ; vérifiez le nouveau devis",
-  "Review current prices before ordering": "Vérifiez les prix actuels avant de commander"
+  "Review current prices before ordering": "Vérifiez les prix actuels avant de commander",
+  "Sales analytics": "Analyse des promotions",
+  "Product and quantity discounts before order-level reductions. New pricing events only.": "Remises produits et quantité avant les réductions de commande. Nouveaux événements uniquement.",
+  "Discounted line revenue": "Chiffre d’affaires des lignes remisées",
+  "Discounted lines": "Lignes remisées",
+  "Top discounted products": "Produits remisés les plus vendus"
 }

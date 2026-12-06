@@ -54,6 +54,11 @@ final readonly class CommerceConsumer
                 'brandId' => $brand === null ? null : strtolower($brand),
                 'categoryIds' => $categories,
             ];
+            if (isset($line['pricing'])) {
+                $price=$line['pricing'];
+                if(!is_array($price)||!is_int($price['baseMinor']??null)||!is_int($price['chargedMinor']??null)||$price['chargedMinor']<0||$price['baseMinor']<$price['chargedMinor']||$price['baseMinor']>1000000000000||(($price['promotionId']??null)!==null&&(!is_string($price['promotionId'])||!Uuid::isValid($price['promotionId']))))throw new UnrecoverableMessageHandlingException('Invalid reporting line pricing.');
+                $lines[array_key_last($lines)]['pricing']=['baseMinor'=>$price['baseMinor'],'chargedMinor'=>$price['chargedMinor'],'promotionId'=>$price['promotionId']??null];
+            }
         }
 
         $fact = [

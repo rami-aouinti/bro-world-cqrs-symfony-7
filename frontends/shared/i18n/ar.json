@@ -1291,5 +1291,10 @@
   "Regular subtotal": "المجموع قبل الخصم",
   "Product savings": "خصومات المنتجات",
   "Checkout price changed; review the new quote": "تغير السعر؛ راجع العرض الجديد",
-  "Review current prices before ordering": "راجع الأسعار الحالية قبل الطلب"
+  "Review current prices before ordering": "راجع الأسعار الحالية قبل الطلب",
+  "Sales analytics": "تحليل العروض",
+  "Product and quantity discounts before order-level reductions. New pricing events only.": "خصومات المنتجات والكميات قبل خصومات الطلب. الأحداث الجديدة فقط.",
+  "Discounted line revenue": "إيرادات البنود المخفضة",
+  "Discounted lines": "البنود المخفضة",
+  "Top discounted products": "أفضل المنتجات المخفضة مبيعاً"
 }

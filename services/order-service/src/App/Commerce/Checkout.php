@@ -250,6 +250,7 @@ final readonly class Checkout {
     $lines = array_map(static fn (array $line): array => [
      'productId' => (string) $line['id'], 'units' => (int) $line['quantity'],
      'brandId' => $line['brand_id'] ?? null, 'categoryIds' => $line['category_ids'] ?? [],
+     'pricing' => ['baseMinor'=>(int)($line['base_cents']??$line['cents'])*(int)$line['quantity'],'chargedMinor'=>(int)$line['cents']*(int)$line['quantity'],'promotionId'=>$line['promotion']['id']??null],
     ], json_decode((string) $order['items'], true, 32, JSON_THROW_ON_ERROR));
     $this->db->insert('order_integration_outbox', [
      'event_id' => Uuid::uuid5(Uuid::NAMESPACE_URL, 'bro-world:order:'.$id.':reporting-paid')->toString(),

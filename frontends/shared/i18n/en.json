@@ -1231,5 +1231,10 @@
   "Regular subtotal": "Regular subtotal",
   "Product savings": "Product savings",
   "Checkout price changed; review the new quote": "Checkout price changed; review the new quote",
-  "Review current prices before ordering": "Review current prices before ordering"
+  "Review current prices before ordering": "Review current prices before ordering",
+  "Sales analytics": "Sales analytics",
+  "Product and quantity discounts before order-level reductions. New pricing events only.": "Product and quantity discounts before order-level reductions. New pricing events only.",
+  "Discounted line revenue": "Discounted line revenue",
+  "Discounted lines": "Discounted lines",
+  "Top discounted products": "Top discounted products"
 }
