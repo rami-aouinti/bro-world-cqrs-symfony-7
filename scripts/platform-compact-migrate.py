@@ -42,9 +42,15 @@ def sqlcmd(cid, command):
     return ["docker", "exec", "-i", cid, "sh", "-ec",
             'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec ' + command]
 
-def mysql(cid, sql):
-    return run(sqlcmd(cid, "mysql -uroot --batch --skip-column-names"),
-               input=sql, text=True, stdout=subprocess.PIPE).stdout
+def mysql(cid, sql, sensitive=False):
+    try:
+        return run(sqlcmd(cid, "mysql -uroot --batch --skip-column-names"),
+                   input=sql, text=True, stdout=subprocess.PIPE,
+                   stderr=subprocess.PIPE if sensitive else None).stdout
+    except subprocess.CalledProcessError:
+        if sensitive:
+            raise RuntimeError("SQL credential provisioning failed; inspect securely") from None
+        raise
 
 def quote(value):
     return "'" + value.replace("'", "''") + "'"
@@ -160,7 +166,7 @@ def migrate():
         grant_db = db.replace("_", r"\_")
         mysql(target, "SET SESSION sql_mode='NO_BACKSLASH_ESCAPES'; CREATE USER " +
               quote(user) + "@'%' IDENTIFIED BY " + quote(password) + "; GRANT ALL PRIVILEGES ON " +
-              chr(96) + grant_db + chr(96) + ".* TO " + quote(user) + "@'%';")
+              chr(96) + grant_db + chr(96) + ".* TO " + quote(user) + "@'%';", sensitive=True)
         with path.open("rb") as f:
             run(sqlcmd(target, "mysql -uroot"), stdin=f)
         if tables(target, db) != record["tables"]:
