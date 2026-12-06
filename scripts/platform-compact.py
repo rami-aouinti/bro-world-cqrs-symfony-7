@@ -23,6 +23,9 @@ def compose(compact=False):
     cmd += ["-f", str(CONFIG if compact else BASE), "-f", str(ROOT / "compose.production.yaml")]
     if compact:
         cmd += ["-f", str(TUNING)]
+        releases = STATE / "registry-releases.json"
+        if releases.is_file():
+            cmd += ["-f", str(releases)]
     return cmd + ["--profile", "*"]
 
 def model(compact=False):
