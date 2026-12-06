@@ -6,6 +6,8 @@ import {ProductCard} from '../catalog-product';
 import {useLocale} from '../../shared/locale';
 import './home.css';
 
+const campaignBandTitles=new Set(["Featured products","Récemment consultés","Recently viewed","New arrivals","Best sellers"]);
+
 export function ProductCarousel({title,products=[],kicker,action}){
  const {t,locale}=useLocale(),id=useId(),reduced=useReducedMotion();
  const rows=[...new Map((Array.isArray(products)?products:[]).filter(p=>p?.id).map(p=>[p.id,p])).values()].slice(0,10);
@@ -17,7 +19,7 @@ export function ProductCarousel({title,products=[],kicker,action}){
  const Previous=rtl?ChevronRight:ChevronLeft,Next=rtl?ChevronLeft:ChevronRight;
  const move=delta=>delta<0?embla?.scrollPrev(Boolean(reduced)):embla?.scrollNext(Boolean(reduced));
  return <section className="bw-home-section bw-home-carousel" aria-labelledby={id}>
- <div className="bw-home-carousel-heading bw-embla-heading"><div>{kicker&&<span className="store-kicker">{t(kicker)}</span>}<h2 id={id}>{t(title)}</h2></div>{action}</div>
+ <div className={"bw-home-carousel-heading bw-embla-heading"+(campaignBandTitles.has(title)&&!action?" bw-home-campaign-band":"")}><div>{kicker&&<span className="store-kicker">{t(kicker)}</span>}<h2 id={id}>{t(title)}</h2></div>{action}</div>
  <div className="bw-home-carousel-shell">
  <button type="button" className="bw-home-side-arrow bw-home-side-arrow--previous" aria-label={t('Previous')} aria-controls={id+'-track'} disabled={edges.start} onClick={()=>move(-1)}><Previous aria-hidden="true"/></button>
  <div className="bw-embla-viewport" ref={viewport} dir={rtl?'rtl':'ltr'} tabIndex={0} role="group" aria-labelledby={id} onKeyDown={e=>{if(e.target!==e.currentTarget||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();move((e.key==='ArrowRight'?1:-1)*(rtl?-1:1))}}>
