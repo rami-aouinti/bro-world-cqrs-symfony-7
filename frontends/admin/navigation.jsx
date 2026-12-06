@@ -8,7 +8,7 @@ export const moduleIcons={'/':LayoutDashboard,'/workspace':PanelsTopLeft,'/repor
 export function ModuleIcon({path,size=18}){const Icon=moduleIcons[path]||Package;return <Icon size={size} aria-hidden="true"/>}
 const groupIcons=[LayoutDashboard,Package,ShoppingCart,Settings,Layers];
 const activeGroup=pathname=>groups.find(([,items])=>items.some(([path])=>pathname===path||(path!=='/'&&pathname.startsWith(path+'/'))))?.[0];
-export function AdminNavigation({onNavigate}){
+export function AdminNavigation({onNavigate,collapsed=false,onExpand}){
   const {t}=useLocale();
   const {pathname}=useLocation();
   const currentGroup=activeGroup(pathname);
@@ -24,11 +24,11 @@ export function AdminNavigation({onNavigate}){
       const Icon=groupIcons[index]||Layers;
       const id='bw-nav-children-'+index;
       return <div key={group} className="bw-nav-group">
-        <button type="button" className="bw-nav-parent" aria-expanded={open} aria-controls={id} data-active={currentGroup===group} onClick={()=>{if(query)setFilter('');setExpanded(open&&!query?null:group)}}>
+        <button type="button" className="bw-nav-parent" aria-label={t(group)} title={t(group)} aria-expanded={open} aria-controls={id} data-active={currentGroup===group} onClick={()=>{if(query)setFilter('');if(collapsed&&window.matchMedia('(min-width:1001px)').matches){onExpand?.();setExpanded(group);return}setExpanded(open&&!query?null:group)}}>
           <Icon size={19} aria-hidden="true"/><span>{t(group)}</span><ChevronDown size={16} aria-hidden="true" className="bw-nav-chevron"/>
         </button>
         <div id={id} className="bw-nav-children" hidden={!open}>
-          {items.map(([path,label])=><NavLink end={path==='/'} to={path} key={path} onClick={onNavigate}><span className="bw-nav-icon"><ModuleIcon path={path} size={16}/></span><span>{t(label)}</span></NavLink>)}
+          {items.map(([path,label])=><NavLink end={path==='/'} to={path} key={path} title={t(label)} aria-label={t(label)} onClick={onNavigate}><span className="bw-nav-icon"><ModuleIcon path={path} size={16}/></span><span>{t(label)}</span></NavLink>)}
         </div>
       </div>
     })}
