@@ -11,8 +11,9 @@ mkdir -p "$state"
 exec 9>"$state/lock"
 flock -n 9 || { echo "Another frontend deployment is running" >&2; exit 1; }
 export FRONTEND_IMAGE_TAG="$tag"
-base=(docker compose --env-file .env.microservices --env-file .env.production -f compose.microservices.yaml -f compose.production.yaml)
-registry=("${base[@]}" -f compose.frontend-registry.yaml --profile '*')
+source scripts/deployment-compose.sh
+deployment_compose_init
+registry=("${base[@]}" -f compose.frontend-registry.yaml)
 stamp="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 backup="$state/rollback-$stamp.yaml"
 log(){ printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$state/history.log"; }
@@ -32,7 +33,7 @@ smoke(){
 # Preserve exact currently running images even when the previous release was local.
 declare -A old
 for app in shop admin; do
- cid="$("${base[@]}" --profile '*' ps -q "$app")"
+ cid="$("${base[@]}" ps -q "$app")"
  [[ -n "$cid" ]] || { log "ABORT missing running $app"; exit 1; }
  [[ "$(docker inspect --format '{{.State.Running}}' "$cid")" == true ]] || { log "ABORT $app not running"; exit 1; }
  old[$app]="$(docker inspect --format '{{.Image}}' "$cid")"
@@ -49,7 +50,7 @@ for app in shop admin; do
 done
 rollback(){
  log "ROLLBACK $tag using $backup"
- if "${base[@]}" -f "$backup" --profile '*' up -d --no-build --no-deps --pull never shop admin && smoke; then
+ if "${base[@]}" -f "$backup" up -d --no-build --no-deps --pull never shop admin && smoke; then
   log "ROLLBACK_OK $tag"
  else
   log "ROLLBACK_FAILED manual intervention required: $backup"
