@@ -1,3 +1,5 @@
+import {AccountNavigation,AccountSectionHeading,AccountEmpty} from './account-ui.jsx';
+import {activeAccountTab,accountReturnPath} from './account-model.js';
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
 import {UserRound,MapPin,CreditCard,ReceiptText,Heart,Gift,Camera,Upload,Trash2,Pencil,Plus} from 'lucide-react';
 import {T,useLocale} from '../shared/locale';
@@ -165,8 +167,8 @@ function AccountEntries({kind}) {
     {!addresses && <p><T>{"Choisissez un scénario de test pour chaque carte. Aucun numéro de carte n’est demandé."}</T></p>}
     {loading && <StoreSkeleton kind={addresses?'addresses':'rows'}/>}
     {(error || loadError) && <p className="error" role="alert">{t(error || loadError)}</p>}
-    <div className="bw-account-heading bw-entry-heading"><span className="bw-account-symbol">{addresses?<MapPin size={24}/>:<CreditCard size={24}/>}</span><h2>{t(addresses?'Mes adresses':'Mes cartes de démonstration')}</h2><button type="button" disabled={busy||loading||!!loadError} onClick={()=>edit(null,empty)}><Plus size={17}/>{t(addresses?'Ajouter une adresse':'Ajouter une carte de test')}</button></div>
-    {!loading&&!loadError&&!items.length&&<div className="bw-account-empty">{addresses?<MapPin size={32}/>:<CreditCard size={32}/>}<p>{t('No saved entries')}</p></div>}
+    <AccountSectionHeading title={addresses?'Mes adresses':'Mes cartes de démonstration'} icon={addresses?MapPin:CreditCard} actions={<button type="button" disabled={busy||loading||!!loadError} onClick={()=>edit(null,empty)}><Plus size={17} aria-hidden="true"/>{t(addresses?'Ajouter une adresse':'Ajouter une carte de test')}</button>}/>
+    {!loading&&!loadError&&!items.length&&<AccountEmpty icon={addresses?MapPin:CreditCard} title="No saved entries"/>}
     <ul className={'account-entries bw-entry-grid'+(addresses?' bw-address-grid':'')}>{items.map(({id, ...item}) => <li key={id} className={'bw-entry-card'+(addresses?' bw-address-card':'')}>
       {addresses?<><div className="bw-address-top"><span className="bw-address-icon"><MapPin size={22} aria-hidden="true"/></span><strong>{item.label}</strong></div><address className="bw-address-body"><strong>{item.name}</strong><span>{item.address}</span><span>{[item.postalCode,item.city].filter(Boolean).join(' ')}</span><span>{item.country}</span></address></>:<><strong>{item.label}</strong><p>{t(item.scenario === 'approve' ? 'Paiement accepté' : 'Paiement refusé')}</p></>}
       <div className={addresses?'bw-address-actions':'row'}>
@@ -202,13 +204,11 @@ export function AccountPage() {
  const {t}=useLocale();
  const [params]=useSearchParams();
  const requested=params.get('tab');
- const active=tabs.some(([id])=>id===requested)?requested:'information';
+ const active=activeAccountTab(requested);
  const returnTo=params.get('return');
- const validReturn=returnTo==='/checkout'||/^\/orders\/[a-f0-9-]{36}$/.test(returnTo||'');
+ const validReturn=accountReturnPath(returnTo);
  return <Authenticated skeleton="profile"><section className="customer-account customer-page account-tab-layout" aria-label={t('Mon profil')}>
-  <nav className="account-navigation account-tabs" aria-label={t('account.navigation')}>
-   {tabs.map(([id,label,Icon])=>{const next=new URLSearchParams(params);next.set('tab',id);return <Link key={id} to={{search:'?'+next.toString()}} aria-current={active===id?'page':undefined}><Icon size={18} aria-hidden="true"/><span>{t(label)}</span></Link>})}
-  </nav>
+  <AccountNavigation tabs={tabs} active={active} params={params}/>
   {validReturn&&<div className="account-return-link"><Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link></div>}
   <div className="account-tab-content" key={active}>
    {active==='information'&&<ProfileDetails/>}
