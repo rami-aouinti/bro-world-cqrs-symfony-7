@@ -37,6 +37,10 @@ final readonly class AutomaticInvoiceSnapshot
             }
         }
         $input = ['owner_hash'=>$owner,'currency'=>$currency,'expected_gross_minor'=>$gross,'seller'=>$policy['seller'],'buyer'=>$buyer,'lines'=>$lines];
+        $summary = \App\Commerce\PriceBreakdown::summarize($items, $gross);
+        if ($summary['total_discount_cents'] > 0) {
+            $input['regular_gross_minor'] = $summary['base_subtotal_cents'];
+        }
         InvoiceSnapshotPayload::fromArray($id, $input);
         return $input;
     }

@@ -49,4 +49,12 @@ final class RefundCalculatorTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         (new RefundCalculator())->quote(['a' => ['unit_cents' => 100, 'quantity' => 1]], 101, ['a' => 1]);
     }
+    public function testDiscountedOrderRefundNeverExceedsCapturedTotal(): void
+    {
+        $calculator = new \App\Returns\Domain\RefundCalculator();
+        $purchased = ['a'=>['unit_cents'=>700,'quantity'=>2], 'b'=>['unit_cents'=>1000,'quantity'=>1]];
+        $first = $calculator->quote($purchased, 2101, ['a'=>1]);
+        $second = $calculator->quote($purchased, 2101, ['a'=>1,'b'=>1], ['a'=>1]);
+        self::assertSame(2101, $first['cents'] + $second['cents']);
+    }
 }

@@ -70,6 +70,11 @@ final readonly class InvoiceSnapshotPayload
             throw new InvalidArgumentException('Invoice gross total does not match the snapshot');
         }
 
+        $discount = [];
+        if (array_key_exists('regular_gross_minor', $input)) {
+            $regular = self::integer($input, 'regular_gross_minor', $net + $tax, 400000000000);
+            $discount = ['regular_gross_minor' => $regular, 'discount_gross_minor' => $regular - $net - $tax];
+        }
         return new self(strtolower($orderId), $owner, [
             'currency' => $currency,
             'seller' => self::party($input['seller'] ?? null),
@@ -78,7 +83,7 @@ final readonly class InvoiceSnapshotPayload
             'net_minor' => $net,
             'tax_minor' => $tax,
             'gross_minor' => $net + $tax,
-        ]);
+        ] + $discount);
     }
 
     public static function taxFromGross(int $gross, int $rate): int

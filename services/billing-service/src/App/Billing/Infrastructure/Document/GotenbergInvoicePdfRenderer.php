@@ -67,6 +67,13 @@ final readonly class GotenbergInvoicePdfRenderer implements InvoicePdfRenderer
         $tax = $this->decimal((int) $snapshot['tax_minor'], $digits);
         $gross = $this->decimal((int) $snapshot['gross_minor'], $digits);
 
+        $savings = '';
+        if (($snapshot['discount_gross_minor'] ?? 0) > 0) {
+            $regular = $this->decimal((int) $snapshot['regular_gross_minor'], $digits);
+            $discount = $this->decimal((int) $snapshot['discount_gross_minor'], $digits);
+            $savings = "<div class=\"total-row\"><span>Before discounts (incl. VAT)</span><strong>$regular $currency</strong></div><div class=\"total-row\"><span>Discounts (incl. VAT)</span><strong>− $discount $currency</strong></div>";
+        }
+
         return <<<HTML
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><title>Invoice $number</title>
@@ -97,7 +104,7 @@ footer { margin-top: 32px; border-top: 1px solid #d5dde7; padding-top: 12px; col
 <p class="order">Order reference: $order</p>
 <section><div><h2>Issued by</h2>$seller</div><div><h2>Bill to</h2>$buyer</div></section>
 <table><thead><tr><th>Item / description</th><th>Qty</th><th>Net ($currency)</th><th>VAT rate</th><th>VAT ($currency)</th><th>Total ($currency)</th></tr></thead><tbody>$rows</tbody></table>
-<div class="totals"><div class="total-row"><span>Subtotal (excl. VAT)</span><strong>$net $currency</strong></div><div class="total-row"><span>VAT</span><strong>$tax $currency</strong></div><div class="total-row grand"><span>Invoice total</span><span>$gross $currency</span></div></div>
+<div class="totals">$savings<div class="total-row"><span>Subtotal (excl. VAT)</span><strong>$net $currency</strong></div><div class="total-row"><span>VAT</span><strong>$tax $currency</strong></div><div class="total-row grand"><span>Invoice total</span><span>$gross $currency</span></div></div>
 <footer>Thank you for your order.<br>Please retain this invoice for your records. All amounts are stated in $currency.</footer>
 </html>
 HTML;
