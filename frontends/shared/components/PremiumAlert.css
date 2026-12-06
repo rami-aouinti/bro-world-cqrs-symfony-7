@@ -1,0 +1,21 @@
+dialog.bw-premium-alert{position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px #0005;overflow:auto;--alert-tone:var(--accent)}
+dialog.bw-premium-alert[data-variant=warning]{--alert-tone:#a16207}
+dialog.bw-premium-alert[data-variant=danger]{--alert-tone:var(--danger)}
+dialog.bw-premium-alert[data-variant=success]{--alert-tone:#16734b}
+:root[data-theme=dark] dialog.bw-premium-alert[data-variant=warning]{--alert-tone:#fbbf24}
+:root[data-theme=dark] dialog.bw-premium-alert[data-variant=success]{--alert-tone:#6ee7a2}
+dialog.bw-premium-alert::backdrop{background:#0b122080;backdrop-filter:blur(4px)}
+.bw-alert-content{padding:28px 28px 22px;display:grid;justify-items:start;gap:12px}
+.bw-alert-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:17px;color:var(--alert-tone);background:color-mix(in srgb,var(--alert-tone) 13%,var(--surface))}
+.bw-alert-content h2{margin:0;font-size:23px;line-height:1.2;letter-spacing:-.03em;color:var(--ink)}
+.bw-alert-content p{margin:0;color:var(--muted);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.bw-alert-actions{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--line);background:var(--surface2)}
+.bw-alert-actions button{min-height:42px;padding:10px 18px;font-size:13px;font-weight:650;border-radius:10px;box-shadow:none}
+.bw-alert-actions .bw-alert-cancel{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.bw-alert-actions .bw-alert-confirm{background:#3156d3;color:#fff;border:1px solid transparent}
+.bw-premium-alert[data-variant=danger] .bw-alert-confirm{background:#b4233c;color:#fff}
+.bw-alert-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bw-premium-alert[open]{animation:bw-alert-enter .16s ease-out}
+@keyframes bw-alert-enter{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:480px){.bw-alert-content{padding:22px}.bw-alert-actions{padding:14px;flex-wrap:wrap}.bw-alert-actions button{flex:1}}
+@media(prefers-reduced-motion:reduce){.bw-premium-alert[open]{animation:none}}
