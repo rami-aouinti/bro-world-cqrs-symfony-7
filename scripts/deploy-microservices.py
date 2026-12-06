@@ -31,10 +31,13 @@ def write(path, obj):
 def inspect(cid):
     return json.loads(run(["docker","inspect",cid], True))[0]
 
-def wait_running(names, expected, timeout=180):
+def wait_running(names, expected, timeout=180, stable_seconds=15):
     deadline = time.monotonic()+timeout
+    stable_since = None
+    baseline = None
     while time.monotonic()<deadline:
         ok = True
+        observed = {}
         for name in names:
             cid = run(compose("ps","-q",name), True)
             if not cid:
@@ -42,10 +45,18 @@ def wait_running(names, expected, timeout=180):
                 continue
             info = inspect(cid)
             status = info["State"]
-            if not status["Running"] or info["Image"] != expected[name] or status.get("Health",{}).get("Status","healthy") != "healthy":
+            observed[name] = (info["Id"], info.get("RestartCount",0), status.get("StartedAt"))
+            if status.get("OOMKilled") or status.get("Restarting") or not status["Running"] or info["Image"] != expected[name] or status.get("Health",{}).get("Status","healthy") != "healthy":
                 ok = False
-        if ok:
-            return
+        if ok and len(observed)==len(names):
+            if observed != baseline or stable_since is None:
+                baseline = observed
+                stable_since = time.monotonic()
+            if time.monotonic()-stable_since >= stable_seconds:
+                return
+        else:
+            baseline = None
+            stable_since = None
         time.sleep(3)
     raise RuntimeError("Containers did not become ready")
 
