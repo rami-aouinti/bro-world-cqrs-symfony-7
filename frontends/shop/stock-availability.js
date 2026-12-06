@@ -20,7 +20,7 @@ async function flush(){
    for(const [id,listeners] of batch){
     const value=items.get(id);
     for(const listener of listeners){
-     if(Number.isInteger(value)&&value>=0&&value<=99)listener.resolve(value);
+     if(Number.isInteger(value)&&value>=0&&value<=9900)listener.resolve(value);
      else listener.reject(new Error('Invalid availability response'));
     }
    }
@@ -28,6 +28,7 @@ async function flush(){
  }
 }
 export function stockRequirements(product){
+ if(!Object.hasOwn(product,'bundle'))return null;
  if(product.bundle){
   if(product.bundle.configuration_available!==true||!Array.isArray(product.bundle.components)||product.bundle.components.length<2)return [];
   return product.bundle.components.map(x=>({id:x.id,quantity:x.quantity}));
@@ -41,7 +42,7 @@ export function sellableQuantity(requirements,values){
 }
 export function useStockAvailability(product){
  const requirements=stockRequirements(product);
- const ids=[...new Set(requirements.map(x=>x.id))].sort();
+ const ids=[...new Set((requirements||[]).map(x=>x.id))].sort();
  const query=useQuery({queryKey:['stock-availability',ids],enabled:ids.length>0,queryFn:async()=>Object.fromEntries(await Promise.all(ids.map(async id=>[id,await requestStock(id)]))),staleTime:15000,refetchInterval:30000,refetchIntervalInBackground:false,retry:1});
- return {available:requirements.length?sellableQuantity(requirements,query.data||{}):0,pending:ids.length>0&&query.isPending,error:query.isError};
+ return {available:requirements===null?null:requirements.length?sellableQuantity(requirements,query.data||{}):0,pending:ids.length>0&&query.isPending,error:query.isError};
 }
