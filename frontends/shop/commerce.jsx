@@ -84,10 +84,22 @@ export function CommerceProvider({children}){
   return()=>clearTimeout(timer);
  },[cart,auth.account,sync.phase]);
  const editable=auth.ready&&sync.account===auth.account&&['guest','ready','error','conflict'].includes(sync.phase);
+ // Hydrate legacy cart metadata without changing quantities or the server cart version.
+ const missingBundleIds=editable?cart.filter(x=>!Object.hasOwn(x,'bundle')).map(x=>x.id).sort().join(','):'';
+ useEffect(()=>{
+  if(!missingBundleIds)return;
+  const controller=new AbortController();let alive=true;
+  api('/api/catalog/public/products/batch?ids='+encodeURIComponent(missingBundleIds),{signal:controller.signal}).then(response=>{
+   if(!alive)return;
+   const byId=new Map((response.items||[]).filter(p=>Object.hasOwn(p,'bundle')).map(p=>[p.id,p]));
+   setCart(old=>old.map(x=>!Object.hasOwn(x,'bundle')&&byId.has(x.id)?{...x,bundle:byId.get(x.id).bundle}:x));
+  }).catch(()=>{});
+  return()=>{alive=false;controller.abort()};
+ },[missingBundleIds,auth.account]);
  const add=(p,count=1)=>{if(!editable)return;setCart(old=>{
   if(!Number.isInteger(count)||count<1||count>99||old.some(x=>x.currency!==p.currency))return old;
   const exists=old.find(x=>x.id===p.id);
-  if(exists)return exists.quantity+count>99?old:old.map(x=>x.id===p.id?{...x,quantity:x.quantity+count}:x);
+  if(exists)return exists.quantity+count>99?old:old.map(x=>x.id===p.id?{...x,quantity:x.quantity+count,bundle:p.bundle}:x);
   if(old.length>=10)return old;
   return [...old,{id:p.id,name:p.name,cents:Number(p.cents),currency:p.currency,thumbnail:p.thumbnail,bundle:p.bundle,quantity:count}];
  });};
