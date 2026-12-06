@@ -94,6 +94,14 @@ final readonly class Checkout {
    }
    if(count($stock)>30||max($stock)>9900)throw new \InvalidArgumentException('Expanded cart exceeds reservation limits');
    ksort($stock);
+   // Advisory preflight before campaign claims, order writes or payment.
+   // Inventory reservation remains the authoritative concurrency guard.
+   $token=$this->http->machineToken();
+   foreach($stock as $productId=>$quantity){
+    $state=$this->http->call('http://inventory-service:8080/api/inventory/products/'.$productId,'GET',null,$token);
+    if(!isset($state['available'],$state['closed'])||!is_numeric($state['available']))throw new \RuntimeException('Inventory availability unavailable');
+    if((bool)$state['closed']||(int)$state['available']<$quantity)throw new \InvalidArgumentException('Insufficient stock');
+   }
    $campaigns=[];
    // Explicit opt-in at deployment; never silently change pricing if the service fails.
    if($coupon===''&&getenv('ORDER_CAMPAIGN_PRICING_ENABLED')==='1'){
