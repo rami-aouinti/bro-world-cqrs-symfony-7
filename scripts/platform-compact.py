@@ -87,10 +87,11 @@ def prepare():
     image: mysql:8.0.33
     environment:
       MYSQL_ROOT_PASSWORD: ${COMPACT_MYSQL_ROOT_PASSWORD:?set compact root secret}
+      MYSQL_ROOT_HOST: localhost
     command: ["--innodb-buffer-pool-size=256M", "--innodb-log-buffer-size=16M", "--max-connections=150", "--performance-schema=OFF", "--table-open-cache=1000", "--thread-cache-size=16", "--tmp-table-size=16M", "--max-heap-table-size=16M", "--skip-name-resolve=ON"]
     volumes: [mysql-shared-data:/var/lib/mysql]
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -h127.0.0.1 -Nse 'SELECT 1'"]
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 --silent && MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot -Nse 'SELECT 1'"]
       interval: 30s
       timeout: 10s
       retries: 10
