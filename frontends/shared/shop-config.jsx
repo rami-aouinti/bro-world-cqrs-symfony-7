@@ -1,6 +1,7 @@
 import {createContext, useContext, useEffect, useState} from 'react';
 import {api} from './api';
 import {defaultShopConfig} from './shop-config-defaults';
+import {normalizePalette,readableInk} from './theme-model.js';
 
 const ShopConfig = createContext(defaultShopConfig);
 
@@ -51,6 +52,6 @@ export function useShopConfig() {
 }
 
 export function themeVariables(settings) {
-  const colors = settings.themes?.[settings.theme] || defaultShopConfig.themes.midnight;
-  return {'--shop-primary': colors.primary, '--shop-secondary': colors.secondary, '--shop-accent': colors.accent};
+  const colors = normalizePalette(settings);
+  return {'--shop-primary': colors.primary, '--shop-secondary': colors.secondary, '--shop-accent': colors.accent, '--shop-accent-ink':readableInk(colors.accent), '--shop-primary-ink':readableInk(colors.primary)};
 }
