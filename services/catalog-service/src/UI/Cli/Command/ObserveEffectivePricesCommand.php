@@ -16,7 +16,13 @@ final class ObserveEffectivePricesCommand extends Command
     {
         $batch=filter_var($input->getOption('batch'),FILTER_VALIDATE_INT);
         if($batch===false||$batch<1||$batch>500)return Command::INVALID;
-        $output->writeln(json_encode($this->history->scan($batch),JSON_THROW_ON_ERROR));
+        $started=hrtime(true);
+        $result=$this->history->scan($batch);
+        $elapsed=(hrtime(true)-$started)/1_000_000_000;
+        $result['duration_ms']=(int)round($elapsed*1000);
+        $result['products_per_second']=$elapsed>0?round($result['scanned']/$elapsed,2):0;
+        $result['peak_memory_bytes']=memory_get_peak_usage(true);
+        $output->writeln(json_encode($result,JSON_THROW_ON_ERROR));
         return Command::SUCCESS;
     }
 }
