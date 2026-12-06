@@ -34,7 +34,8 @@ final readonly class CartRecovery {
   try{
    $origin=rtrim((string)getenv('CART_RECOVERY_ORIGIN'),'/');
    if(!preg_match('~^https://[a-zA-Z0-9.-]+(?::[0-9]+)?$~D',$origin))throw new \RuntimeException('Recovery HTTPS origin required');
-   $this->prepare();
+   // No consent means no new reminders. Existing due deliveries must still be reconciled.
+   if($this->db->fetchOne('SELECT 1 FROM cart_recovery_consents WHERE enabled=1 LIMIT 1'))$this->prepare();
    $rows=$this->db->fetchAllAssociative("SELECT d.*,c.email,c.locale FROM cart_recovery_deliveries d JOIN cart_recovery_consents c ON c.owner_hash=d.owner_hash WHERE d.status IN ('prepared','queued','unknown') AND d.next_attempt_at<=UTC_TIMESTAMP(6) ORDER BY d.next_attempt_at LIMIT 20");
    if(!$rows)return 0;
    $token=self::token();
