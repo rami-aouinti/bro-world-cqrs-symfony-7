@@ -1,0 +1,6 @@
+# Opt-in overlay for validated GHCR images. Use --no-build when deploying.
+services:
+  shop:
+    image: ghcr.io/rami-aouinti/bro-world-cqrs-symfony-7-shop:${FRONTEND_IMAGE_TAG:?set FRONTEND_IMAGE_TAG}
+  admin:
+    image: ghcr.io/rami-aouinti/bro-world-cqrs-symfony-7-admin:${FRONTEND_IMAGE_TAG:?set FRONTEND_IMAGE_TAG}
