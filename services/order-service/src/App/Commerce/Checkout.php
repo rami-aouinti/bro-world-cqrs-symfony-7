@@ -129,9 +129,20 @@ final readonly class Checkout {
  public function read(string $id,string $owner):array {
   $row=$this->db->fetchAssociative('SELECT id,status,cents,currency,items,shipping,payment_choice,last_error,created_at FROM shop_orders WHERE id=? AND owner_hash=?',[$id,$owner]);
   if(!$row)return [];
-  $row['pricing']=$this->db->fetchAssociative('SELECT code AS coupon,discount_cents FROM order_coupon_claims WHERE order_id=?',[$id])?:null;
-  if($row['pricing']===null)$row['pricing']=$this->db->fetchAssociative('SELECT campaign_id,campaign_version,campaign_name,discount_cents FROM order_campaign_claims WHERE order_id=?',[$id])?:null;
-  $gift=$this->db->fetchAssociative('SELECT reserved_cents,currency,status FROM gift_card_reservations WHERE order_id=?',[$id]);
+  // One bounded lookup for optional order benefits; preserve coupon precedence.
+  $benefits=$this->db->fetchAssociative(
+   'SELECT c.code AS coupon,c.discount_cents AS coupon_discount,
+           m.campaign_id,m.campaign_version,m.campaign_name,m.discount_cents AS campaign_discount,
+           g.reserved_cents,g.currency AS gift_currency,g.status AS gift_status
+    FROM shop_orders o
+    LEFT JOIN order_coupon_claims c ON c.order_id=o.id
+    LEFT JOIN order_campaign_claims m ON m.order_id=o.id
+    LEFT JOIN gift_card_reservations g ON g.order_id=o.id
+    WHERE o.id=? AND o.owner_hash=?',[$id,$owner]);
+  $row['pricing']=null;
+  if($benefits && $benefits['coupon']!==null)$row['pricing']=['coupon'=>$benefits['coupon'],'discount_cents'=>$benefits['coupon_discount']];
+  elseif($benefits && $benefits['campaign_id']!==null)$row['pricing']=['campaign_id'=>$benefits['campaign_id'],'campaign_version'=>$benefits['campaign_version'],'campaign_name'=>$benefits['campaign_name'],'discount_cents'=>$benefits['campaign_discount']];
+  $gift=$benefits && $benefits['reserved_cents']!==null?['reserved_cents'=>$benefits['reserved_cents'],'currency'=>$benefits['gift_currency'],'status'=>$benefits['gift_status']]:null;
   if($gift)$row['gift_card']=['applied_cents'=>(int)$gift['reserved_cents'],'currency'=>$gift['currency'],'status'=>$gift['status'],'payable_cents'=>(int)$row['cents']-(int)$gift['reserved_cents']];
   $row['items']=json_decode($row['items'],true,512,JSON_THROW_ON_ERROR);$row['shipping']=json_decode($row['shipping'],true,512,JSON_THROW_ON_ERROR);$row['price_breakdown']=PriceBreakdown::summarize($row['items'],(int)$row['cents']);return $row;
  }
