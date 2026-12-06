@@ -61,6 +61,23 @@ jobs:
           SERVICE: ${{ matrix.service }}
         run: find "services/$SERVICE" -type f -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -r -n1 php -l
       - uses: docker/setup-buildx-action@v3
+      - name: Symfony PHPUnit quality gate
+        if: matrix.service != 'feed-import-service'
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          docker build --target toolchain -f infrastructure/platform/Dockerfile -t bro-world/ci-toolchain .
+          docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
+            -v "$PWD:/workspace" -w "/workspace/services/$SERVICE" bro-world/ci-toolchain sh -ec '
+              test -f composer.lock
+              composer install --no-scripts --no-interaction --prefer-dist
+              if [ -f phpunit.xml.dist ] || [ -f phpunit.xml ]; then
+                vendor/bin/phpunit --fail-on-warning --fail-on-risky
+              else
+                test -d tests || { echo "No test suite configured"; exit 1; }
+                vendor/bin/phpunit --bootstrap vendor/autoload.php --fail-on-warning --fail-on-risky tests
+              fi
+            '
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
