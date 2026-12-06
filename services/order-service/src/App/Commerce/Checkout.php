@@ -61,10 +61,8 @@ final readonly class Checkout {
    foreach($quantities as $p=>$q){
     $product=$this->http->call('http://catalog-service:8080/api/catalog/public/products/'.$p);$c=(int)$product['cents'];$cur=$product['currency'];
     if($c<1||($currency!==null&&$currency!==$cur))throw new \InvalidArgumentException('Mixed currencies are not supported');
-    $base=(int)($product['base_cents']??$c);
-    foreach($product['price_tiers']??[] as $tier){if($q>=(int)$tier['min_quantity'])$c=min($c,(int)$tier['cents']);}
-    if($c<1)throw new \RuntimeException('Invalid tier price');
-    $currency=$cur;$total+=$c*$q;$line=['id'=>$p,'name'=>$product['name'],'cents'=>$c,'quantity'=>$q,'base_cents'=>$base,'discounted'=>$c<$base];
+    $price=PriceBreakdown::line($product,$q);$c=$price['cents'];
+    $currency=$cur;$total+=$c*$q;$line=['id'=>$p,'name'=>$product['name'],'quantity'=>$q]+$price;
     $line['brand_id'] = $product['brand_details']['id'] ?? null;
     $line['category_ids'] = array_values(array_filter(array_column($product['categories'] ?? [], 'id'), 'is_string'));
     $bundle=$product['bundle']??null;
@@ -98,7 +96,7 @@ final readonly class Checkout {
   $discount=$this->coupons->preview($coupon,$owner,$currency,$lines,$subtotal);
   $pricing=$campaign===null?($coupon===''?null:['coupon'=>$coupon,'discount_cents'=>$discount]):array_intersect_key($campaign,array_flip(['campaign_id','campaign_version','campaign_name','discount_cents','eligible_product_ids']));
   $gross=$subtotal-($pricing['discount_cents']??0);
-  $result=['items'=>$lines,'currency'=>$currency,'subtotal_cents'=>$subtotal,'cents'=>$gross,'pricing'=>$pricing,'quoted_at'=>gmdate('Y-m-d\TH:i:s\Z')];
+  $result=['items'=>$lines,'currency'=>$currency,'subtotal_cents'=>$subtotal,'cents'=>$gross,'pricing'=>$pricing,'quoted_at'=>gmdate('Y-m-d\TH:i:s\Z'),'price_breakdown'=>PriceBreakdown::summarize($lines,$gross)];
   $code=$data['gift_card_code']??'';
   if($code!==''){
    if(getenv('GIFT_CARD_QUOTE_ENABLED')!=='1'||!is_string($code))throw new \InvalidArgumentException('Gift card quote unavailable');
@@ -114,7 +112,7 @@ final readonly class Checkout {
   if($row['pricing']===null)$row['pricing']=$this->db->fetchAssociative('SELECT campaign_id,campaign_version,campaign_name,discount_cents FROM order_campaign_claims WHERE order_id=?',[$id])?:null;
   $gift=$this->db->fetchAssociative('SELECT reserved_cents,currency,status FROM gift_card_reservations WHERE order_id=?',[$id]);
   if($gift)$row['gift_card']=['applied_cents'=>(int)$gift['reserved_cents'],'currency'=>$gift['currency'],'status'=>$gift['status'],'payable_cents'=>(int)$row['cents']-(int)$gift['reserved_cents']];
-  $row['items']=json_decode($row['items'],true,512,JSON_THROW_ON_ERROR);$row['shipping']=json_decode($row['shipping'],true,512,JSON_THROW_ON_ERROR);return $row;
+  $row['items']=json_decode($row['items'],true,512,JSON_THROW_ON_ERROR);$row['shipping']=json_decode($row['shipping'],true,512,JSON_THROW_ON_ERROR);$row['price_breakdown']=PriceBreakdown::summarize($row['items'],(int)$row['cents']);return $row;
  }
  public function advance(string $id,string $owner,string $choice):array {
   if(!Uuid::isValid($id)||!in_array($choice,['approve','decline'],true))throw new \InvalidArgumentException('Invalid simulation choice');
