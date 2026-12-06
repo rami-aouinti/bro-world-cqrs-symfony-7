@@ -59,7 +59,7 @@ final class PersistentIntegrationRelayCommand extends Command implements Signala
         $cycles = 0;
         // Recycle periodically to bound retained SDK and database state.
         $deadline = hrtime(true) + 3600 * 1_000_000_000;
-        $delay = 2;
+        $delay = 1;
         while (!$this->stopping && hrtime(true) < $deadline && memory_get_usage(true) < 96 * 1024 * 1024) {
             $published = 0;
             foreach ([$this->availability, $this->adjustments] as $command) {
@@ -88,9 +88,9 @@ final class PersistentIntegrationRelayCommand extends Command implements Signala
             if ($this->stopping || ($limit !== null && $cycles >= $limit)) {
                 break;
             }
-            $seconds = $published > 0 ? 2 : $delay;
-            $delay = $published > 0 ? 2 : min(30, $delay * 2);
-            $until = hrtime(true) + ($seconds + random_int(0, 3)) * 1_000_000_000;
+            $seconds = $published > 0 ? 1 : $delay;
+            $delay = $published > 0 ? 1 : min(5, $delay * 2);
+            $until = hrtime(true) + ($seconds + random_int(0, 1)) * 1_000_000_000;
             while (!$this->stopping && hrtime(true) < $until) {
                 usleep(100_000);
             }
