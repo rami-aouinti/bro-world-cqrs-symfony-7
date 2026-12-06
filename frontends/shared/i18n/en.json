@@ -1244,5 +1244,7 @@
   "Units": "Units",
   "News": "News",
   "alert.unsaved.title": "Unsaved changes",
-  "alert.discard": "Discard changes"
+  "alert.discard": "Discard changes",
+  "admin.nav.expand": "Expand sidebar",
+  "admin.nav.collapse": "Collapse sidebar"
 }
