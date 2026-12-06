@@ -28,6 +28,35 @@ def compose(compact=False):
             cmd += ["-f", str(releases)]
     return cmd + ["--profile", "*"]
 
+def guarded_compose(args):
+    # Production is pull-only. Keep build definitions for model generation, but
+    # never let Compose implicitly rebuild a registry-tagged image.
+    # Require explicit local development Compose outside this wrapper.
+    args = list(args)
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg in ("-f", "--file"):
+            index += 2
+        elif arg.startswith("--file="):
+            index += 1
+        else:
+            break
+    if index >= len(args):
+        raise RuntimeError("Missing Compose command")
+    command = args[index]
+    if command not in ("config", "ps", "logs", "exec", "top", "images", "stats",
+                       "events", "port", "ls", "pull", "up", "run", "start",
+                       "stop", "restart", "kill", "wait", "version"):
+        raise RuntimeError("Unsupported production Compose command: " + command)
+    if command in ("up", "run"):
+        tail = args[index+1:]
+        if any(a == "--build" or a.startswith("--build=") for a in tail):
+            raise RuntimeError("Production is pull-only; --build is forbidden")
+        if "--no-build" not in tail:
+            args.insert(index+1, "--no-build")
+    return args
+
 def model(compact=False):
     return json.loads(subprocess.check_output(compose(compact) + ["config", "--format", "json"]))
 
@@ -174,7 +203,7 @@ if __name__ == "__main__":
         elif len(sys.argv) > 2 and sys.argv[1] == "compose":
             if sys.argv[2] not in ("config", "ps", "logs") and not (STATE / "ready").exists():
                 raise RuntimeError("Migration not ready. Follow compact migration procedure.")
-            subprocess.run(compose(True) + sys.argv[2:], check=True)
+            subprocess.run(compose(True) + guarded_compose(sys.argv[2:]), check=True)
         else:
             raise RuntimeError("Usage: platform-compact.py prepare | compose [args]")
     except KeyboardInterrupt:
