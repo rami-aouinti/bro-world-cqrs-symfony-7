@@ -14,8 +14,9 @@ final readonly class CustomerCart {
   if(!is_int($version)||$version<0)throw new \InvalidArgumentException('Version required');
   return $this->db->transactional(function()use($owner,$items,$version):array{
    $this->db->executeStatement("INSERT INTO customer_cart_snapshots(owner_hash,items,version,updated_at,item_count) VALUES(?,'[]',0,UTC_TIMESTAMP(6),0) ON DUPLICATE KEY UPDATE owner_hash=owner_hash",[$owner]);
-   $row=$this->db->fetchAssociative('SELECT items,version FROM customer_cart_snapshots WHERE owner_hash=? FOR UPDATE',[$owner]);
-   if(json_decode($row['items'],true,32,JSON_THROW_ON_ERROR)===$items)return $this->read($owner);
+   $row=$this->db->fetchAssociative('SELECT items,version,updated_at FROM customer_cart_snapshots WHERE owner_hash=? FOR UPDATE',[$owner]);
+   // Reuse the locked snapshot for idempotent writes; no additional SQL read.
+   if(json_decode($row['items'],true,32,JSON_THROW_ON_ERROR)===$items)return ['items'=>$items,'version'=>(int)$row['version'],'updated_at'=>$row['updated_at']];
    if((int)$row['version']!==$version)throw new \DomainException('Cart version conflict');
    $this->db->executeStatement('UPDATE customer_cart_snapshots SET items=?,version=version+1,updated_at=UTC_TIMESTAMP(6),item_count=? WHERE owner_hash=?',[json_encode($items,JSON_THROW_ON_ERROR),count($items),$owner]);
    return $this->read($owner);
