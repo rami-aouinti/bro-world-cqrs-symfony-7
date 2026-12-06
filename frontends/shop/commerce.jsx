@@ -1,3 +1,4 @@
+import {createAuthenticatedCall,keycloakConfig} from '../shared/platform/auth-client.js';
 import {usePremiumAlert} from '../shared/components/PremiumAlert';
 import {GiftCardPayment} from './gift-card-payment';
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
@@ -221,7 +222,7 @@ function currentAccount(){
 function notifyAuth(){for(const listener of authListeners)listener(currentAccount())}
 function initializeAuth(){
  if(!init){
-  kc=new Keycloak({url:(import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8081'),realm:'bro-world',clientId:'platform-web'});
+  kc=new Keycloak(keycloakConfig(import.meta.env.VITE_KEYCLOAK_URL));
   kc.onAuthSuccess=notifyAuth;kc.onAuthLogout=notifyAuth;kc.onAuthRefreshError=notifyAuth;
   init=kc.init({onLoad:'check-sso',pkceMethod:'S256',checkLoginIframe:false,silentCheckSsoRedirectUri:location.origin+'/silent-check-sso.html',silentCheckSsoFallback:false}).then(value=>{notifyAuth();return value}).catch(e=>{init=null;notifyAuth();throw e});
  }
@@ -242,7 +243,7 @@ export function useShopAuth(){
  return {authenticated:account!==null,account,ready,error,action};
 }
 async function session(){await initializeAuth();if(!kc.authenticated){await kc.login({redirectUri:location.origin+location.pathname+location.search,locale:savedLocale()});throw new Error('Connexion requise')}await kc.updateToken(30);return kc;}
-export async function call(path,opts={}){const k=await session();return api(path,{...opts,token:k.token})}
+export const call=createAuthenticatedCall({request:api,getSession:session});
 export async function callForAccount(account,path,opts={}){
  if(!account||currentAccount()!==account)throw new Error('Session changed');
  await kc.updateToken(30);
