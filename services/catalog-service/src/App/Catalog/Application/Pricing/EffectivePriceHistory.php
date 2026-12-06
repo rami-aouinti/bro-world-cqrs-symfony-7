@@ -33,17 +33,38 @@ final readonly class EffectivePriceHistory
             && $previous['promotion_id']===$current['promotion_id'];
     }
 
-    public function scan(int $batch=100): array
+    public function scan(int $batch=100, bool $targeted=false): array
     {
         if ($batch<1 || $batch>500) throw new \InvalidArgumentException('Batch must be between 1 and 500');
         $cursor='';$scanned=0;$changes=0;
+        $now=gmdate('Y-m-d H:i:s');
         do {
-            $ids=$this->db->fetchFirstColumn("SELECT id FROM catalog_products WHERE status='published' AND id>? ORDER BY id LIMIT ".$batch,[$cursor]);
+            if ($targeted) {
+                // Conservative candidate selection: active promotions are always
+                // re-evaluated in PHP; an expired/disabled previous winner is
+                // also a candidate. Missing history and base changes are included.
+                $ids=$this->db->fetchFirstColumn(
+                    "SELECT p.id FROM catalog_products p
+                     LEFT JOIN catalog_effective_price_observations h
+                       ON h.id=(SELECT x.id FROM catalog_effective_price_observations x
+                                WHERE x.product_id=p.id ORDER BY x.id DESC LIMIT 1)
+                     WHERE p.status='published' AND p.id>? AND (
+                        h.id IS NULL OR h.base_cents<>p.cents OR h.currency<>p.currency
+                        OR h.effective_cents<>p.cents OR h.promotion_id IS NOT NULL
+                        OR EXISTS (SELECT 1 FROM catalog_promotions promo
+                                   WHERE promo.product_id=p.id AND promo.currency=p.currency
+                                     AND promo.active=1 AND promo.starts_at<=? AND promo.ends_at>?)
+                     ) ORDER BY p.id LIMIT ".$batch,
+                    [$cursor,$now,$now]
+                );
+            } else {
+                $ids=$this->db->fetchFirstColumn("SELECT id FROM catalog_products WHERE status='published' AND id>? ORDER BY id LIMIT ".$batch,[$cursor]);
+            }
             foreach ($ids as $id) {
                 $cursor=$id;++$scanned;
                 if ($this->observe($id)) ++$changes;
             }
         } while (count($ids)===$batch);
-        return ['scanned'=>$scanned,'changes'=>$changes];
+        return ['scanned'=>$scanned,'changes'=>$changes,'mode'=>$targeted?'targeted':'full'];
     }
 }
