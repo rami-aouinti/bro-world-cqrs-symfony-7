@@ -20,72 +20,10 @@ security:
         - path: '^/health/'
           roles: PUBLIC_ACCESS
         # Read-only bounded pricing lookup, same public data as product detail.
-        - path: '^/api/catalog/public/products/checkout-pricing
-          roles: PUBLIC_ACCESS
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/public/(?:categories|brands|suggestions|sitemap\.xml|robots\.txt)$'
-          roles: PUBLIC_ACCESS
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/public/reviews/[^/]+$'
-          roles: PUBLIC_ACCESS
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/reviews/admin(?:/|$)'
-          roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/catalog/reviews/products/[^/]+/mine$'
-          roles: ROLE_USER
-        - path: '^/api/catalog/public/media/[^/]+$'
-          roles: PUBLIC_ACCESS
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/(attributes|variants|content|pricing|media|bundles|lifecycle)(?:/|$)'
-          roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/catalog/taxonomy(?:/|$)'
-          roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/catalog/feeds(?:/|$)'
-          roles: ROLE_CATALOG_WRITE
-        - path: '^/api/catalog/suppliers(?:/|$)'
-          roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/catalog/'
-          roles: ROLE_CATALOG_READ
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/'
-          roles: ROLE_CATALOG_WRITE
-        - path: '^/'
-          roles: ROLE_NO_ACCESS
-
+        - path: '^/api/catalog/public/products/checkout-pricing$'
           roles: PUBLIC_ACCESS
           methods: [POST]
-        - path: '^/api/catalog/public/products(?:/[^/]+)?
-          roles: PUBLIC_ACCESS
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/public/(?:categories|brands|suggestions|sitemap\.xml|robots\.txt)$'
-          roles: PUBLIC_ACCESS
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/public/reviews/[^/]+$'
-          roles: PUBLIC_ACCESS
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/reviews/admin(?:/|$)'
-          roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/catalog/reviews/products/[^/]+/mine$'
-          roles: ROLE_USER
-        - path: '^/api/catalog/public/media/[^/]+$'
-          roles: PUBLIC_ACCESS
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/(attributes|variants|content|pricing|media|bundles|lifecycle)(?:/|$)'
-          roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/catalog/taxonomy(?:/|$)'
-          roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/catalog/feeds(?:/|$)'
-          roles: ROLE_CATALOG_WRITE
-        - path: '^/api/catalog/suppliers(?:/|$)'
-          roles: ROLE_PLATFORM_ADMIN
-        - path: '^/api/catalog/'
-          roles: ROLE_CATALOG_READ
-          methods: [GET, HEAD]
-        - path: '^/api/catalog/'
-          roles: ROLE_CATALOG_WRITE
-        - path: '^/'
-          roles: ROLE_NO_ACCESS
-
+        - path: '^/api/catalog/public/products(?:/[^/]+)?$'
           roles: PUBLIC_ACCESS
           methods: [GET, HEAD]
         - path: '^/api/catalog/public/(?:categories|brands|suggestions|sitemap\.xml|robots\.txt)$'
