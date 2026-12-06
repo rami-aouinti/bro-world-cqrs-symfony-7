@@ -5,7 +5,7 @@ use Doctrine\DBAL\Connection;
 final readonly class PublicProductBatch {
  public function __construct(private Connection $db){}
  /** Hydrate at most one bounded page. Each enrichment query runs once per page. */
- public function load(array $ids,string $now):array{
+ public function load(array $ids,string $now,bool $pricingOnly=false):array{
   if(!$ids)return [];
   $ids=array_values(array_unique($ids));if(count($ids)>50)throw new \InvalidArgumentException('Page too large');
   $in=implode(',',array_fill(0,count($ids),'?'));
@@ -20,6 +20,7 @@ final readonly class PublicProductBatch {
    'tiers'=>"SELECT product_id,min_quantity,cents FROM catalog_price_tiers WHERE product_id IN ($in) ORDER BY min_quantity",
    'promotions'=>"SELECT product_id,id,name,kind,amount,ends_at,currency FROM catalog_promotions WHERE product_id IN ($in) AND active=1 AND starts_at<=? AND ends_at>? ORDER BY id",
   ];
+  if($pricingOnly)$queries=array_intersect_key($queries,array_flip(['categories','brands','tiers','promotions']));
   foreach($queries as $group=>$sql){
    // A responsive image is exposed only for products with ready uploaded media.
    // Avoid querying image variants for pages without any uploaded images.
