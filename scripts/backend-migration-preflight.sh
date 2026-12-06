@@ -10,7 +10,9 @@ tmp="$(mktemp -d "$state/preflight.XXXXXXXX")"
 trap 'rm -rf -- "$tmp"' EXIT
 python3 scripts/backend-registry-plan.py "$@" > "$tmp/plan.json"
 python3 scripts/backend-registry-plan.py --overlay "$@" > "$tmp/compose.json"
-base=(docker compose --env-file .env.microservices --env-file .env.production -f compose.microservices.yaml -f compose.production.yaml -f "$tmp/compose.json" --profile '*')
+source scripts/deployment-compose.sh
+deployment_compose_init
+base=("${base[@]}" -f "$tmp/compose.json")
 python3 - "$tmp/plan.json" <<'PY' > "$tmp/families"
 import json,sys
 for row in json.load(open(sys.argv[1]))["families"]:
