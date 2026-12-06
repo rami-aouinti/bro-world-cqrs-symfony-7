@@ -1,3 +1,4 @@
+import {createAuthenticatedCall,keycloakConfig} from '../shared/platform/auth-client.js';
 import {modules as businessModules,validateModules} from './module-registry.js';
 import {defineRoutes} from '../shared/platform/routes.js';
 import {PremiumAlertProvider,usePremiumAlert} from '../shared/components/PremiumAlert';
@@ -59,8 +60,8 @@ const BillingAdmin=lazy(()=>import('./billing').then(m=>({default:m.BillingAdmin
 const Notifications=lazy(()=>import('./notifications').then(m=>({default:m.Notifications})));
 const Reporting=lazy(()=>import('./reporting').then(m=>({default:m.Reporting})));
 const Payments=lazy(()=>import('./payments').then(m=>({default:m.Payments})));
-const kc=new Keycloak({url:(import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8081'),realm:'bro-world',clientId:'platform-web'});
-const call=async(path,opts={})=>{try{await kc.updateToken(30)}catch(error){resourceClient.clear();throw error}return api(path,{...opts,token:kc.token})};
+const kc=new Keycloak(keycloakConfig(import.meta.env.VITE_KEYCLOAK_URL));
+const call=createAuthenticatedCall({request:api,getSession:async()=>{await kc.updateToken(30);return kc},onSessionError:()=>resourceClient.clear()});
 const catalog='/api/catalog/products', suppliers='/api/catalog/suppliers', profiles='/api/users/admin/profiles', stock='/api/inventory/products/';
 function useData(path){return useResource(call,path)}
 function State({data,error}){return error?<p className="error" role="alert"><T>{error}</T></p>:!data?<LoadingState label="Chargement des données…"/>:null}
