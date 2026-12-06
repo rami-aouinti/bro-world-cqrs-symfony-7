@@ -10,26 +10,27 @@ import {useProduct} from './catalog-hooks';
 import {AddToCart} from './commerce';
 import './smart-storefront.css';
 import {saleInfo} from './sale-model';
+import {useSaleClock,SaleCountdown} from './sale-countdown';
 import './sale.css';
 
 export const image=url=>{if(typeof url==='string'&&/^\/api\/(?:catalog|blog)\/public\/media\/[0-9a-f-]{36}$/i.test(url))return url;try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
 export function Photo({url,name,metadata,detail=false}){const [failed,setFailed]=useState(false);const src=image(url);const sizes=[...new Map((metadata?.variants||[]).filter(v=>src&&v.url.startsWith(src+'?size=')&&['thumbnail','medium','large'].includes(v.url.split('=')[1])&&Number.isInteger(v.width)&&v.width>0).map(v=>[v.width,v])).values()];const srcSet=sizes.map(v=>v.url+' '+v.width+'w').join(', ');return src&&!failed?<img className="shop-image" src={src} srcSet={srcSet||undefined} sizes={srcSet?(detail?'(max-width: 700px) 95vw, 600px':'(max-width: 600px) 90vw, 300px'):undefined} alt={metadata?.alt_text||name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<div className="product-art">◇</div>}
 export function Rating({value}){return value!=null?<span className="rating">★ {Number(value).toFixed(1)} / 5</span>:null}
-export function Price({product:p}){const {t}=useLocale();const sale=saleInfo(p);return <div className={sale?'bw-sale-price':undefined}>{sale&&<div className="row"><span className="pill">{sale.name}</span><del className="muted">{money({...p,cents:p.base_cents})}</del></div>}<p className="price">{money(p)}</p>{sale&&<small className="bw-sale-saving">{t('You save')} {money({...p,cents:sale.savings})}</small>}</div>}
+export function Price({product:p}){const {t}=useLocale();const {sale,expired}=useSaleClock(p);if(expired)return <p className="bw-sale-saving" role="status">{t('Offer ended — refreshing price')}</p>;return <div className={sale?'bw-sale-price':undefined}>{sale&&<div className="row"><span className="pill">{sale.name}</span><del className="muted">{money({...p,cents:p.base_cents})}</del></div>}<p className="price">{money(p)}</p>{sale&&<><small className="bw-sale-saving">{t('You save')} {money({...p,cents:sale.savings})}</small><SaleCountdown endsAt={sale.endsAt}/></>}</div>}
 
 export function ProductCard({product:p}){
  const {locale,t}=useLocale();
  const [preview,setPreview]=useState(false);
  const name=p.content?.translations?.[locale]?.name||p.name;
  const url=p.thumbnail||p.images?.[0];
- const sale=saleInfo(p);
+ const {sale,expired}=useSaleClock(p);
  return <article className="store-product">
   <Link to={p.canonical_path||'/products/'+p.id}>
-   <div className="store-product-photo">{sale&&<span className="store-product-promo bw-sale-badge" title={sale.name}>{sale.percent>0?\x27-\x27+sale.percent+\x27%\x27:t("Sale")}</span>}<Photo key={url} url={url} name={name} metadata={p.responsive_images?.[url]}/></div>
+   <div className="store-product-photo">{sale&&<span className="store-product-promo bw-sale-badge" title={sale.name}>{sale.percent>0?'-'+sale.percent+'%':t("Sale")}</span>}<Photo key={url} url={url} name={name} metadata={p.responsive_images?.[url]}/></div>
    <div className="store-product-info">
     <div className="store-product-meta"><span>{p.brand||p.category||'BRO WORLD'}</span></div>
     <h3>{name}</h3>
-    <div className="store-product-foot"><strong className={sale?"bw-sale-current":undefined}>{money(p)}{sale&&<del>{money({...p,cents:p.base_cents})}</del>}</strong></div>
+    <div className="store-product-foot"><strong className={sale?"bw-sale-current":undefined}>{expired?t("Offer ended — refreshing price"):money(p)}{sale&&<del>{money({...p,cents:p.base_cents})}</del>}</strong></div>{sale&&<SaleCountdown endsAt={sale.endsAt}/>}
    </div>
   </Link>
   <SelectionActions id={p.id} compact/>
