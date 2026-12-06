@@ -12,17 +12,17 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class FeedController
 {
     public function __construct(private Connection $db,private ProductRepositoryInterface $products,private \App\Catalog\Infrastructure\Repository\TaxonomyStore $taxonomy) {}
-    #[Route('/catalog/feeds/dummyjson/{externalId}', methods:['PUT'])]
-    public function import(string $externalId,Request $request): JsonResponse
+    #[Route('/catalog/feeds/{source}/{externalId}', requirements:['source'=>'dummyjson|fakestore|platzi|dummyjson-expanded'], methods:['PUT'])]
+    public function import(string $source,string $externalId,Request $request): JsonResponse
     {
         $p=$request->toArray();
         if (!ctype_digit($externalId)||strlen($externalId)>12||!is_int($p['id']??null)||(string)$p['id']!==$externalId||!is_string($p['title']??null)||!is_string($p['description']??null)||!is_numeric($p['price']??null)||!is_string($p['sku']??null)) { throw new \InvalidArgumentException('Invalid DummyJSON product'); }
-        $id=Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:dummyjson:'.$externalId)->toString();
+        $id=Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:'.$source.':'.$externalId)->toString();
         $json=json_encode($p,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         $hash=hash('sha256',$json);
-        $result=$this->db->transactional(function () use ($id,$externalId,$p,$json,$hash): string {
+        $result=$this->db->transactional(function () use ($id,$source,$externalId,$p,$json,$hash): string {
             // Reserve the external identity and serialize concurrent imports in this transaction.
-            $this->db->executeStatement("INSERT INTO catalog_feed_products(product_id,source,external_id,payload,payload_hash,imported_at) VALUES(?,'dummyjson',?,?,'',UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE product_id=product_id",[$id,$externalId,$json]);
+            $this->db->executeStatement("INSERT INTO catalog_feed_products(product_id,source,external_id,payload,payload_hash,imported_at) VALUES(?,?,?,?,'',UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE product_id=product_id",[$id,$source,$externalId,$json]);
             $previous=$this->db->fetchOne('SELECT payload_hash FROM catalog_feed_products WHERE product_id=? FOR UPDATE',[$id]);
             if ($previous===$hash) { return 'unchanged'; }
             $price=new Money((int)round((float)$p['price']*100), 'USD');
@@ -39,10 +39,10 @@ final readonly class FeedController
         });
         return new JsonResponse(['id'=>$id,'result'=>$result]);
     }
-    #[Route('/catalog/feeds/dummyjson/{externalId}', methods:['GET'])]
-    public function raw(string $externalId): JsonResponse
+    #[Route('/catalog/feeds/{source}/{externalId}', requirements:['source'=>'dummyjson|fakestore|platzi|dummyjson-expanded'], methods:['GET'])]
+    public function raw(string $source,string $externalId): JsonResponse
     {
-        $row=$this->db->fetchAssociative("SELECT product_id,payload,imported_at FROM catalog_feed_products WHERE source='dummyjson' AND external_id=?",[$externalId]);
+        $row=$this->db->fetchAssociative("SELECT product_id,payload,imported_at FROM catalog_feed_products WHERE source=? AND external_id=?",[$source,$externalId]);
         if ($row===false) { return new JsonResponse(['error'=>'Feed product not found'],404); }
         $row['payload']=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
         return new JsonResponse($row);

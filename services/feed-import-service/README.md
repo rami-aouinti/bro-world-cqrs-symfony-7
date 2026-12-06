@@ -1,0 +1,5 @@
+# Demo catalog feeds
+
+Sources: dummyjson (existing identities preserved), fakestore, platzi, dummyjson-expanded (explicit --expand). Only synthetic/demo catalogs. External images are referenced by HTTPS URL, not downloaded; verify image reuse rights before public display. Missing/invalid image URLs are skipped. FakeStore and Platzi stocks are synthetic metadata; inventory stock requires the normal inventory workflow. Prices use USD under the existing feed contract, not currency conversion. Open Food Facts is deliberately excluded from this shared catalog because its ODbL reuse obligations need a separate licensing review.
+
+Run FIXTURE_CONFIRM_PUBLIC_DEMO=YES bash scripts/platform-import-feed.sh fakestore; platzi 100; dummyjson 1000 --expand. Expansion count is total expanded identities, not additional per invocation. Use increasing limits for incremental load. Existing source IDs are stable; repeat runs may update the product. No automatic deletion. Import throttles writes to one every 300ms. No extra DB migration required if catalog_feed_products.source supports these values.
