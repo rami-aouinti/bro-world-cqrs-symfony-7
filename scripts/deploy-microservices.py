@@ -6,6 +6,7 @@ import fcntl
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -84,6 +85,20 @@ def main():
         image = json.loads(run(["docker","image","inspect",detail["image"]],True))[0]
         if image["Config"]["Labels"].get("org.opencontainers.image.revision") != sha:
             raise RuntimeError("OCI revision mismatch")
+        repository = detail["image"].rsplit(":",1)[0]
+        digests = sorted(d for d in image.get("RepoDigests",[]) if d.startswith(repository+"@sha256:"))
+        if len(digests)!=1:
+            raise RuntimeError("Expected exactly one registry digest for candidate")
+        pinned = detail["image"]+"@"+digests[0].split("@",1)[1]
+        if json.loads(run(["docker","image","inspect",pinned],True))[0]["Id"] != image["Id"]:
+            raise RuntimeError("Pinned image does not match inspected candidate")
+        for member in row["overlay"]["services"].values():
+            member["image"] = pinned
+        for name, old_id in active.items():
+            try:
+                run(["docker","image","inspect",old_id],True)
+            except subprocess.CalledProcessError:
+                raise RuntimeError("Missing rollback image for "+name+": "+old_id)
         stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+"-"+str(os.getpid())
         folder = STATE/"backend-history"/stamp
         folder.mkdir(parents=True)
@@ -115,12 +130,17 @@ def main():
                 run(compose("-f",str(overlay),"up","-d","--no-build","--no-deps","--pull","never",*workers))
                 wait_running(workers,{n:image["Id"] for n in workers})
             write(RELEASES,candidate)
-            write(folder/"result.json",{"status":"success","family":family,"sha":sha})
+            write(folder/"result.json",{"status":"success","family":family,"sha":sha,"image":pinned,"image_id":image["Id"]})
             print("SUCCESS",family,sha)
         except (Exception, KeyboardInterrupt):
             print("Deployment failed; restoring previous images",file=sys.stderr)
             # Restore configuration as well as running images.
-            write(RELEASES,previous)
+            restored = json.loads(json.dumps(previous))
+            restored["services"].update(backup["services"])
+            if len(set(active.values())) == 1:
+                for runner in detail["migrations"]:
+                    restored["services"][runner] = backup["services"][family]
+            write(RELEASES,restored)
             try:
                 run(compose("-f",str(folder/"rollback.json"),"up","-d","--no-build","--no-deps","--pull","never",*active))
                 wait_running(list(active),active)
