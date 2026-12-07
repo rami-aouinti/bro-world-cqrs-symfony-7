@@ -15,11 +15,27 @@ final readonly class SmtpTransport implements Transport {
  }
  public function send(Notification $notification,string $id):void{
   if(!$notification instanceof EmailNotification||!filter_var($this->sender,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$this->sender))throw new \RuntimeException('Email transport unavailable');
-  $url=parse_url($this->dsn);if(!is_array($url)||!in_array($url['scheme']??'',['smtp','smtps'],true)||empty($url['host']))throw new \RuntimeException('Invalid SMTP settings');
+  $url=parse_url($this->dsn);
+  if(!is_array($url)||!in_array($url['scheme']??'',['smtp','smtps'],true)||empty($url['host'])||isset($url['query'])||isset($url['fragment'])||!in_array($url['path']??'',['','/'],true)||isset($url['pass'])&&!isset($url['user']))throw new \RuntimeException('Invalid SMTP settings');
   $pdf=$notification->invoiceId===null?null:$this->attachments->read($notification->invoiceId,$notification->sha256??'');
   $message=MimeMessageBuilder::build($notification,$this->sender,$id,$pdf);
-  $stream=fopen('php://temp','w+');if($stream===false)throw new \RuntimeException('SMTP stream unavailable');fwrite($stream,$message);rewind($stream);
-  $ch=curl_init($url['scheme'].'://'.$url['host'].':'.($url['port']??($url['scheme']==='smtps'?465:587)));if($ch===false){fclose($stream);throw new \RuntimeException('SMTP unavailable');}
-  try{$opts=[CURLOPT_MAIL_FROM=>'<'.$this->sender.'>',CURLOPT_MAIL_RCPT=>['<'.$notification->recipient.'>'],CURLOPT_UPLOAD=>true,CURLOPT_INFILE=>$stream,CURLOPT_INFILESIZE=>strlen($message),CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>20,CURLOPT_RETURNTRANSFER=>true,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2];if(isset($url['user'])){$opts[CURLOPT_USERNAME]=rawurldecode($url['user']);$opts[CURLOPT_PASSWORD]=rawurldecode($url['pass']??'');$opts[CURLOPT_USE_SSL]=CURLUSESSL_ALL;}if(!curl_setopt_array($ch,$opts)||curl_exec($ch)===false)throw new \RuntimeException('SMTP delivery failed');}finally{curl_close($ch);fclose($stream);}
+  $stream=fopen('php://temp','w+');
+  if($stream===false)throw new \RuntimeException('SMTP stream unavailable');
+  $ch=null;
+  try {
+   if(fwrite($stream,$message)!==strlen($message)||!rewind($stream))throw new \RuntimeException('SMTP message preparation failed');
+   $ch=curl_init($url['scheme'].'://'.$url['host'].':'.($url['port']??($url['scheme']==='smtps'?465:587)));
+   if($ch===false)throw new \RuntimeException('SMTP unavailable');
+   $opts=[CURLOPT_MAIL_FROM=>'<'.$this->sender.'>',CURLOPT_MAIL_RCPT=>['<'.$notification->recipient.'>'],CURLOPT_UPLOAD=>true,CURLOPT_INFILE=>$stream,CURLOPT_INFILESIZE=>strlen($message),CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>20,CURLOPT_RETURNTRANSFER=>true,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_PROTOCOLS=>CURLPROTO_SMTP|CURLPROTO_SMTPS,CURLOPT_FOLLOWLOCATION=>false];
+   if(isset($url['user'])){
+    $opts[CURLOPT_USERNAME]=rawurldecode($url['user']);
+    $opts[CURLOPT_PASSWORD]=rawurldecode($url['pass']??'');
+    $opts[CURLOPT_USE_SSL]=CURLUSESSL_ALL;
+   }
+   if(!curl_setopt_array($ch,$opts)||curl_exec($ch)===false)throw new \RuntimeException('SMTP delivery failed');
+  } finally {
+   if($ch instanceof \CurlHandle)curl_close($ch);
+   fclose($stream);
+  }
  }
 }
