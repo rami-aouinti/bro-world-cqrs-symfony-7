@@ -53,7 +53,11 @@ final class ProductStore extends EventSourcingRepository implements ProductRepos
         });
         // Do not call parent::save(): its event bus would publish outside the outbox.
         // Snapshot is derived data, written only after the authoritative append.
-        if (($product->getPlayhead() + 1) % 5 === 0) {
+        // Detect a crossed interval even when one command appends multiple events.
+        // No additional database query is needed on the command path.
+        $eventCount = $product->getPlayhead() + 1;
+        $previousCount = $eventCount - count($messages);
+        if (intdiv($eventCount, 5) > intdiv($previousCount, 5)) {
             try {
                 $this->snapshots->save($product);
             } catch (\Exception $e) {
