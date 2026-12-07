@@ -73,13 +73,34 @@ function control(string $secret,array $payload): void {
     curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Content-Type: application/json','Authorization: Bearer '.$secret],CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>5,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'']);
     try {curl_exec($c);check(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200,'Fixture mutation failed');}finally{curl_close($c);}
 }
+// Real Symfony AMQP transport, isolated broker and queue.
+$transport=(new \Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpTransportFactory())->createTransport(
+    'amqp://contract:contract-only@sync-test-broker:5672/%2f/saas_contract',
+    ['exchange'=>['name'=>'saas_contract','type'=>'direct','default_publish_routing_key'=>'sync'],'queues'=>['saas_contract'=>['binding_keys'=>['sync']]],'auto_setup'=>true],
+    new \Symfony\Component\Messenger\Transport\Serialization\PhpSerializer()
+);
+$transport->setup();
+function deliver($transport,$runner,TenantSyncMessage $message,bool $duplicate=false): void {
+    $transport->send(new \Symfony\Component\Messenger\Envelope($message));
+    $received=null;
+    for($i=0;$i<30;$i++){
+        foreach($transport->get() as $envelope){$received=$envelope;break;}
+        if($received)break;
+        usleep(100000);
+    }
+    check($received!==null,'AMQP delivery missing');
+    $m=$received->getMessage();
+    check($m instanceof TenantSyncMessage&&$m->organizationId===$message->organizationId&&$m->draftId===$message->draftId&&$m->jobId===$message->jobId,'AMQP scope mismatch');
+    $runner->run($m);
+    $transport->ack($received);
+}
 $a=reserve($jobs,$db,$fixtures,'tenant-a');
 $b=reserve($jobs,$db,$fixtures,'tenant-b');
 foreach ([$a,$b] as $m) {
-    $runner->run($m);
+    deliver($transport,$runner,$m);
     $r=detail($db,$m);
     check($r['status']==='completed'&&(int)$r['added_count']===250,'Full sync failed');
-    $runner->run($m);
+    deliver($transport,$runner,$m);
     check((int)detail($db,$m)['attempt_count']===1,'Duplicate delivery executed');
 }
 check((int)$db->fetchOne('SELECT COUNT(*) FROM saas_sync_product_registry')===500,'Registry count mismatch');
@@ -108,4 +129,15 @@ check(!$execution->heartbeat($m,$token),'Expired lease renewed');
 check((new TenantSyncRecovery($db))->tick()['requeued']===1,'Recovery failed');
 check(!$execution->finish($m,true,$token),'Stale worker completed job');
 check((int)$db->fetchOne('SELECT COUNT(*) FROM saas_sync_product_registry WHERE organization_id=? AND missing_since IS NULL',[$b->organizationId])===250,'Foreign registry changed');
-echo "MySQL synchronization contracts passed.\n";
+// A provider 503 must requeue, then a later delivery succeeds.
+$retry=reserve($jobs,$db,$fixtures,'tenant-b');
+control($secret,['tenant'=>'tenant-b','action'=>'fault','code'=>503,'count'=>1]);
+deliver($transport,$runner,$retry);
+$row=detail($db,$retry);
+check($row['status']==='queued'&&$row['last_error_code']==='provider_unavailable'&&(int)$row['attempt_count']===1,'Temporary failure not retried');
+check($row['retry_at']!==null&&$row['execution_token']===null,'Retry metadata missing');
+check($execution->claim($retry)===null,'Premature retry accepted');
+$db->executeStatement('UPDATE saas_sync_jobs SET retry_at=UTC_TIMESTAMP()-INTERVAL 1 SECOND WHERE id=?',[$retry->jobId]);
+deliver($transport,$runner,$retry);
+check(detail($db,$retry)['status']==='completed'&&(int)detail($db,$retry)['attempt_count']===2,'Retry delivery failed');
+echo "MySQL and AMQP synchronization contracts passed.\n";
