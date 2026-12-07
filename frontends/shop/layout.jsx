@@ -7,6 +7,7 @@ import {themeVariables,useShopConfig} from '../shared/shop-config';
 import {StoreHeader} from './store-header';
 import {LuxuryHeader} from './themes/luxury/Header.jsx';
 import {MarketplaceHeader} from './themes/marketplace/Header.jsx';
+import {NextHeader} from './themes/next/Header.jsx';
 import {StoreFooter} from './footer';
 import './layout.css';
 import {PREVIEW_READY,readPreview} from '../shared/theme-preview.js';
@@ -50,7 +51,7 @@ export function StorefrontLayout({children}){
  const tokens=themeTokens(activeTheme,custom);
  return <StorefrontThemeProvider theme={activeTheme}><div className="shop-shell" data-storefront-theme={activeTheme} data-custom-tokens={custom?true:undefined} style={{...themeVariables(settings),...(custom?{...tokenVariables(tokens),'--bw-custom-ink':readableInk(tokens.accent)}:{})}} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
   <a className="bw-store-skip" href="#bw-store-main">{t('Skip to content')}</a>
-  <ThemeSlot name="header" fallback={activeTheme==='luxury'?LuxuryHeader:activeTheme==='marketplace'&&path!=='/connect'&&!path.startsWith('/connect/')?MarketplaceHeader:StoreHeader}/>
+  <ThemeSlot name="header" fallback={activeTheme==='luxury'?LuxuryHeader:activeTheme==='marketplace'&&path!=='/connect'&&!path.startsWith('/connect/')?MarketplaceHeader:activeTheme==='next'?NextHeader:StoreHeader}/>
   <main id="bw-store-main" data-scroll-container tabIndex={-1}><RouteMotion pathname={path}>{children}</RouteMotion></main>
   {!hideFooter&&<ThemeSlot name="footer" fallback={StoreFooter}/>}
   {showTop&&<button type="button" className="store-back-top bw-store-back-top" aria-label={t('Retour en haut')} onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}><ArrowUp size={20} aria-hidden="true"/></button>}
