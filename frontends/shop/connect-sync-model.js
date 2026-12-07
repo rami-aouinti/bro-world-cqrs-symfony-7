@@ -9,8 +9,18 @@ export function syncPath(org,draft,job=null,products=false,offset=0){
 }
 export function syncActive(status){return status==='queued'||status==='running'}
 export function syncStatus(status){
- return ({queued:{label:'Queued',tone:'neutral'},running:{label:'Running',tone:'warning'},completed:{label:'Completed',tone:'success'},failed:{label:'Failed',tone:'danger'}})[status]||{label:'Unknown',tone:'neutral'};
+ return ({queued:{label:'Queued',tone:'neutral'},running:{label:'Running',tone:'warning'},completed:{label:'Completed',tone:'success'},failed:{label:'Failed',tone:'danger'},cancelled:{label:'Cancelled',tone:'neutral'}})[status]||{label:'Unknown',tone:'neutral'};
 }
 export function syncError(status){
- return status===409?'A synchronization is already pending. Refresh the history.':status===403?'Synchronization permission unavailable.':'Request not confirmed. Refresh before retrying.';
+ return status===409?'Synchronization requirements are not met. Refresh the history.':status===403?'Synchronization permission unavailable.':'Request not confirmed. Refresh before retrying.';
+}
+
+export function syncActionPath(org,draft,job,action){
+ if(!['retry','cancel'].includes(action)||job===null||job===undefined)throw new Error('Invalid job action');
+ return syncPath(org,draft,job)+'/'+action;
+}
+export function canSyncAction(job,action,flags){
+ if(action==='cancel')return flags?.cancel_enabled===true&&syncActive(job?.status);
+ if(action==='retry')return flags?.start_enabled===true&&['failed','cancelled'].includes(job?.status);
+ return false;
 }
