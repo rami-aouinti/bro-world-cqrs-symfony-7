@@ -1,8 +1,9 @@
 import React,{useEffect,useState} from 'react';
 import {Activity,Eye,MousePointerClick,Target,RefreshCw,Users,BrainCircuit} from 'lucide-react';
 import {Modal} from '../shared/components/Modal';
-import {Button,LoadingState} from '../shared/ui';
+import {Button} from '../shared/ui';
 import {useLocale} from '../shared/locale';
+import {IntelligenceSkeleton} from './intelligence-skeleton';
 import {formatMinor} from './business-display.js';
 import {JourneyMonitoring} from './journey-monitoring';
 
@@ -23,7 +24,7 @@ function useRead(call,path,revision){
 const actions={vip_rewards:'VIP rewards',loyalty_and_cross_sell:'Loyalty and cross-selling',welcome_journey:'Welcome journey',second_purchase:'Second purchase campaign',reactivation:'Reactivation campaign',win_back:'Win-back campaign',collect_more_data:'Collect more data',review_tracking_quality:'Review tracking quality',review_creative_and_call_to_action:'Review creative and call to action',establish_baseline:'Establish baseline',review_declining_engagement:'Review declining engagement',evaluate_improving_engagement:'Evaluate improving engagement',monitor_engagement:'Monitor engagement'};
 const segments={champions:'Champions',loyal:'Loyal',new_buyer:'New buyers',at_risk:'At risk',inactive:'Inactive',occasional:'Occasional'};
 function ReadSection({state,t,children}){
- if(state.loading)return <LoadingState/>;
+ if(state.loading)return <IntelligenceSkeleton/>;
  if(state.error)return <p className="error" role="alert">{t(state.error)}</p>;
  return children(state.data);
 }
