@@ -4,6 +4,7 @@ import {Modal} from '../shared/components/Modal';
 import {Button,LoadingState} from '../shared/ui';
 import {useLocale} from '../shared/locale';
 import {formatMinor} from './business-display.js';
+import {JourneyMonitoring} from './journey-monitoring';
 
 function useRead(call,path,revision){
  const [state,setState]=useState({loading:true});
@@ -55,6 +56,7 @@ export function MarketingIntelligence({call,onClose}){
    }}</ReadSection>
    <div className="bw-intelligence-heading"><div><h3><Users size={20}/> {t('Customer intelligence')}</h3><p className="muted">{t('Gross paid purchases by currency, before refund adjustments.')}</p></div><label>{t('Currency')}<select value={currency} onChange={e=>setCurrency(e.target.value)}>{['EUR','USD','GBP'].map(v=><option key={v}>{v}</option>)}</select></label></div>
    <ReadSection state={rfm} t={t}>{data=><><div className="bw-intelligence-cohorts">{(data.items||[]).map(row=><article className="card" key={row.segment}><small>{t(segments[row.segment]||row.segment)}</small><strong>{count(row.customers)}</strong><progress aria-label={t(segments[row.segment]||row.segment)} value={row.customers} max={Math.max(1,data.total_customers)}/><small>{formatMinor(row.gross_minor,currency,locale)}</small></article>)}</div><h3><BrainCircuit size={20}/> {t('Smart recommendations')}</h3><p className="muted">{t('Advisory only. Marketing consent is required before sending messages.')}</p><div className="bw-intelligence-actions">{(data.recommendations||[]).filter(row=>row.customers>0).map(row=><article className="card" key={row.segment}><strong>{action(row.action)}</strong><small>{t(segments[row.segment]||row.segment)} · {count(row.customers)} · {percent(row.share_percent)}</small></article>)}{!data.recommendations?.some(row=>row.customers>0)&&<p className="muted">{t('No customer cohorts available')}</p>}</div></>}</ReadSection>
+   <JourneyMonitoring call={call} revision={revision}/>
   </div>
  </Modal>;
 }
