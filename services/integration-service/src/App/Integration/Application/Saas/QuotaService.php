@@ -32,7 +32,7 @@ final readonly class QuotaService
                 throw new AccessDeniedException('Organization unavailable.');
             }
             $plan = $this->entitlements->requireConnectionPlan($lockedId, $issuer, $subject, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
-            $count = (int) $this->db->fetchOne('SELECT COUNT(*) FROM saas_connection_ownership WHERE organization_id = ?', [$lockedId]);
+            $count = (int) $this->db->fetchOne('SELECT (SELECT COUNT(*) FROM saas_connection_ownership WHERE organization_id = ?)+(SELECT COUNT(*) FROM saas_connector_drafts WHERE organization_id = ?)', [$lockedId,$lockedId]);
             if (!$plan->permitsAnotherConnection($count)) {
                 throw new ConnectionQuotaExceeded('Connection quota exceeded.');
             }

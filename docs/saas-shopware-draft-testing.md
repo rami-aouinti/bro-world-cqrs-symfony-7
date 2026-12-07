@@ -1,0 +1,5 @@
+# Shopware draft authentication test
+
+Internal service only. The caller must be an authenticated owner or admin of an active organization with eligible subscription. The credential query scopes membership, subscription, organization and draft ID. The dedicated SaaS policy must exclude the platform sandbox; construct the existing ShopwareConnectionTester with that same policy. The result establishes OAuth token issuance only, not product or order permissions. No connector is activated and no job is created.
+
+QuotaService now counts both isolated drafts and legacy owned connections. Before HTTP exposure: configure separate key and allowlist, implement per-tenant and global rate limits, test concurrent revocation and quota checks, redact HTTP exception traces and confirm no tokens or payloads are logged. Revocation cannot cancel an already-started outbound request. Add a read-only permission probe and durable test attempt tracking before activation.
