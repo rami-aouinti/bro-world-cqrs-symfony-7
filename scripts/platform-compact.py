@@ -29,6 +29,9 @@ def compose(compact=False):
         frontend = STATE / "frontend-releases.json"
         if frontend.is_file():
             cmd += ["-f", str(frontend)]
+        sandbox = STATE / "saas-admin-sandbox.json"
+        if sandbox.is_file():
+            cmd += ["-f", str(sandbox)]
     return cmd + ["--profile", "*"]
 
 def guarded_compose(args):
