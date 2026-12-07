@@ -242,3 +242,9 @@ services:
             $allowedHosts: '%env(default:integration.saas_directory_empty:SAAS_CONNECTOR_ALLOWED_HOSTS)%'
             $platformKey: '%env(INTEGRATION_CREDENTIAL_KEY)%'
         tags: ['controller.service_arguments']
+
+    App\Integration\Application\Saas\TenantSyncRecovery: ~
+    UI\Console\TenantSyncRecoveryCommand:
+        arguments:
+            $syncEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_TENANT_SYNC_ENABLED)%'
+            $recoveryEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_TENANT_SYNC_RECOVERY_ENABLED)%'
