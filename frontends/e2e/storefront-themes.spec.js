@@ -16,20 +16,21 @@ for(const [theme,hero] of themes){
   await page.locator(hero).getByRole('link').first().click();
   await expect(page).toHaveURL(/\/catalog(?:\?|$)/);
   await expect(page.locator('.shop-shell')).toHaveAttribute('data-storefront-theme',theme);
-  await expect(page.locator('.bw-footer,.lx-footer,.mp-footer')).toHaveCount(0);
-  if(theme==='marketplace'){
-   await expect(page.locator('.mp-header')).toBeVisible();
-   await expect(page.locator('.mp-catalog')).toBeVisible();
-   await page.locator('.mp-mega-trigger').click();
-   await expect(page.locator('.mp-mega-panel')).toBeVisible();
+  await expect(page.locator('.bw-footer,.lx-footer,.mp-footer,.nx-footer')).toHaveCount(0);
+  if(theme==='marketplace'||theme==='next'){
+   const prefix=theme==='next'?'nx':'mp';
+   await expect(page.locator('.'+prefix+'-header')).toBeVisible();
+   await expect(page.locator('.'+prefix+'-catalog')).toBeVisible();
+   await page.locator('.'+prefix+'-mega-trigger').click();
+   await expect(page.locator('.'+prefix+'-mega-panel')).toBeVisible();
    await page.keyboard.press('Escape');
-   await expect(page.locator('.mp-mega-panel')).toHaveCount(0);
-   await expect(page.locator('.mp-mega-trigger')).toBeFocused();
+   await expect(page.locator('.'+prefix+'-mega-panel')).toHaveCount(0);
+   await expect(page.locator('.'+prefix+'-mega-trigger')).toBeFocused();
    await page.setViewportSize({width:1440,height:900});
-   await expect(page.locator('.mp-catalog .catalog-sidebar')).toBeVisible();
-   await expect(page.locator('.mp-catalog .catalog-sidebar')).toHaveCSS('position','fixed');
+   await expect(page.locator('.'+prefix+'-catalog .catalog-sidebar')).toBeVisible();
+   await expect(page.locator('.'+prefix+'-catalog .catalog-sidebar')).toHaveCSS('position','fixed');
    await page.setViewportSize({width:390,height:900});
-   await page.locator('.mp-catalog .store-filter-button').click();
+   await page.locator('.'+prefix+'-catalog .store-filter-button').click();
    await expect(page.locator('.store-drawer')).toBeVisible();
    await page.keyboard.press('Escape');
    await expect(page.locator('.store-drawer')).not.toBeVisible();
