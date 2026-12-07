@@ -11,7 +11,7 @@ final class CatalogWorkerMetrics
     private ?\Redis $redis = null;
     private int $retryAfter = 0;
     private const WORKERS = ['media', 'export'];
-    private const FIELDS = ['heartbeat', 'memory_bytes', 'backoff_seconds', 'attempts_total', 'batches_total', 'technical_errors_total', 'duration_seconds_total'];
+    private const FIELDS = ['heartbeat', 'memory_bytes', 'backoff_seconds', 'attempts_total', 'batches_total', 'technical_errors_total', 'duration_seconds_total', 'permanent_job_failures_total', 'technical_job_failures_total', 'lease_losses_total'];
 
     public function __construct(private readonly string $redisDsn) {}
 
@@ -59,6 +59,30 @@ final class CatalogWorkerMetrics
         }
     }
 
+    public function jobFailure(string $worker, string $kind): void
+    {
+        $field = match ($kind) {
+            'permanent' => 'permanent_job_failures_total',
+            'technical' => 'technical_job_failures_total',
+            'lease_lost' => 'lease_losses_total',
+            default => null,
+        };
+        if ($field === null || !in_array($worker, self::WORKERS, true) || time() < $this->retryAfter) {
+            return;
+        }
+        try {
+            $redis = $this->connection();
+            $key = 'catalog:worker:metrics:v1:'.$worker;
+            $redis->eval(
+                "redis.call('HINCRBY',KEYS[1],ARGV[1],1) redis.call('EXPIRE',KEYS[1],86400) return 1",
+                [$key, $field], 1
+            );
+        } catch (\Throwable) {
+            $this->redis = null;
+            $this->retryAfter = time() + 30;
+        }
+    }
+
     /** @return list<string> */
     public function prometheusLines(): array
     {
@@ -66,13 +90,16 @@ final class CatalogWorkerMetrics
             $values = [];
             foreach (self::WORKERS as $worker) {
                 $values[$worker] = $this->connection()->hGetAll('catalog:worker:metrics:v1:'.$worker);
+                if (!is_array($values[$worker])) {
+                    throw new \RuntimeException('Worker telemetry read failed');
+                }
             }
             $lines = ['# TYPE catalog_worker_metrics_available gauge', 'catalog_worker_metrics_available 1'];
             foreach (self::FIELDS as $field) {
                 $name = 'catalog_worker_'.$field;
                 $lines[] = '# TYPE '.$name.' '.(str_ends_with($field, '_total') ? 'counter' : 'gauge');
                 foreach ($values as $worker => $fields) {
-                    if (is_array($fields) && isset($fields['heartbeat'])) {
+                    if (is_array($fields) && (isset($fields['heartbeat']) || (str_ends_with($field, '_total') && isset($fields[$field])))) {
                         $value = $fields[$field] ?? 0;
                         if (is_numeric($value) && is_finite((float) $value) && (float) $value >= 0) {
                             $lines[] = $name.'{worker="'.$worker.'"} '.$value;
