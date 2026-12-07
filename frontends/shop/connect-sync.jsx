@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
-import {RefreshCw,Play,Database,Ban,RotateCcw,Check,X,History,BarChart3,GitCompare} from 'lucide-react';
+import {RefreshCw,Play,Database,Ban,RotateCcw,Check,X,History,BarChart3,GitCompare,PackageSearch} from 'lucide-react';
 import {callForAccount} from './commerce';
 import {Feedback,TableSkeleton} from '../shared/components/Feedback.jsx';
 import {syncPath,syncStatus,syncActive,syncError,syncActionPath,canSyncAction} from './connect-sync-model.js';
@@ -8,6 +8,7 @@ import {syncPath,syncStatus,syncActive,syncError,syncActionPath,canSyncAction} f
 import {SyncJobHistory} from './connect-sync-history.jsx';
 import {SyncAnalytics} from './connect-sync-analytics.jsx';
 import {SyncProductChanges} from './connect-sync-changes.jsx';
+import {SyncPresence} from './connect-sync-presence.jsx';
 
 function Status({value}){
  const s=syncStatus(value);
@@ -19,7 +20,7 @@ function Products({account,id,draft,job}){
  return <section aria-label="Staged products"><h4>Staged products</h4>{q.isPending?<TableSkeleton rows={3} columns={4}/>:q.isError?<Feedback title="Products unavailable" onRetry={()=>q.refetch()}/>:<><div className="connect-members-scroll"><table className="connect-members-table"><thead><tr><th>SKU</th><th>Name</th><th>Stock</th><th>Active</th></tr></thead><tbody>{q.data.items.map(p=><tr key={p.external_id}><td>{String(p.payload?.productNumber??'—')}</td><td>{String(p.payload?.name??'—')}</td><td>{String(p.payload?.stock??'—')}</td><td>{p.payload?.active===true?'Yes':p.payload?.active===false?'No':'—'}</td></tr>)}</tbody></table></div>{!q.data.items.length&&<p>No products on this page.</p>}<div className="connect-draft-actions"><button type="button" className="secondary" disabled={!offset} onClick={()=>setOffset(x=>x-50)}>Previous</button><button type="button" className="secondary" disabled={q.data.items.length<50||offset>=10000} onClick={()=>setOffset(x=>x+50)}>Next</button></div></>}</section>;
 }
 export function ConnectorSyncDashboard({account,id,draft}){
- const [offset,setOffset]=useState(0),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirmation,setConfirmation]=useState(null),[historyJob,setHistoryJob]=useState(null),[analyticsOpen,setAnalyticsOpen]=useState(false),[changesJob,setChangesJob]=useState(null);
+ const [offset,setOffset]=useState(0),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirmation,setConfirmation]=useState(null),[historyJob,setHistoryJob]=useState(null),[analyticsOpen,setAnalyticsOpen]=useState(false),[changesJob,setChangesJob]=useState(null),[presenceOpen,setPresenceOpen]=useState(false);
  const lock=useRef(false),controller=useRef(null),client=useQueryClient();
  const key=['connect-customer',account,id,'sync-jobs',draft];
  useEffect(()=>()=>controller.current?.abort(),[]);
@@ -28,7 +29,7 @@ export function ConnectorSyncDashboard({account,id,draft}){
  const completed=q.data?.items?.find(j=>j.status==='completed');
  const latestCompleted=offset===0?completed:null;
  async function refresh(){
-  await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-history',draft]}),client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-schedule',draft]})]);
+  await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-presence',draft]}),client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-history',draft]}),client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-schedule',draft]})]);
  }
  // Refresh schedule eligibility when a previously active job completes.
  const observed=useRef(null);
@@ -38,6 +39,7 @@ export function ConnectorSyncDashboard({account,id,draft}){
   if(observed.current!==stamp){
    observed.current=stamp;
    void client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-schedule',draft]});
+   void client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-presence',draft]});
   }
  },[offset,q.data,latestCompleted?.id,client,account,id,draft]);
  async function mutate(action,jobId){
@@ -62,10 +64,11 @@ export function ConnectorSyncDashboard({account,id,draft}){
  return <section className="connect-diagnostic-history connect-sync-dashboard" aria-label="Synchronization dashboard">
  <header><h4><Database size={16}/> Synchronization</h4><button type="button" className="secondary" aria-label="Refresh synchronization history" disabled={q.isFetching||busy} onClick={refresh}><RefreshCw size={15}/></button></header>
  {q.isPending?<TableSkeleton rows={3} columns={4}/>:q.isError?<Feedback title="Synchronization unavailable" onRetry={()=>q.refetch()}/>:<>
- <div className="connect-draft-actions"><button type="button" className="secondary" disabled={busy||q.data.start_enabled!==true||offset!==0||active} onClick={()=>mutate('start')}><Play size={16}/> Start full synchronization</button><button type="button" className="secondary" aria-expanded={analyticsOpen} onClick={()=>setAnalyticsOpen(v=>!v)}><BarChart3 size={16}/> Analytics</button></div>
+ <div className="connect-draft-actions"><button type="button" className="secondary" disabled={busy||q.data.start_enabled!==true||offset!==0||active} onClick={()=>mutate('start')}><Play size={16}/> Start full synchronization</button><button type="button" className="secondary" aria-expanded={analyticsOpen} onClick={()=>setAnalyticsOpen(v=>!v)}><BarChart3 size={16}/> Analytics</button><button type="button" className="secondary" aria-expanded={presenceOpen} onClick={()=>setPresenceOpen(v=>!v)}><PackageSearch size={16}/> Presence</button></div>
+ {presenceOpen&&<SyncPresence account={account} id={id} draft={draft} onClose={()=>setPresenceOpen(false)}/>}
  {analyticsOpen&&<SyncAnalytics account={account} id={id} draft={draft} onClose={()=>setAnalyticsOpen(false)}/>}
  {q.data.start_enabled!==true&&<p>New synchronization jobs are disabled.</p>}
- {latestCompleted&&<><small>Latest completed job on this page</small><div className="connect-draft-summary">{[['Processed','processed_count'],['Added','added_count'],['Modified','changed_count'],['Unchanged','unchanged_count']].map(([label,field])=><article key={field}><small>{label}</small><strong>{latestCompleted[field]??'—'}</strong></article>)}</div></>}
+ {latestCompleted&&<><small>Latest completed job on this page</small><div className="connect-draft-summary">{[['Processed','processed_count'],['Added','added_count'],['Modified','changed_count'],['Unchanged','unchanged_count'],['Newly missing','newly_missing_count'],['Reappeared','reappeared_count']].map(([label,field])=><article key={field}><small>{label}</small><strong>{latestCompleted[field]??'—'}</strong></article>)}</div></>}
  {error&&<p role="alert">{error}</p>}
  {confirmation&&<form className="connect-setup-form connect-member-confirm" onSubmit={e=>{e.preventDefault();void mutate(confirmation.action,confirmation.jobId)}}>
  <p>{confirmation.action==='cancel'?'Cancel this synchronization and discard its incomplete staging data?':'Create a new synchronization using the current committed cursor?'}</p>
