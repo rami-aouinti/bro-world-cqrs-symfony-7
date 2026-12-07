@@ -13,6 +13,7 @@ flock -n 9 || { echo "Another frontend deployment is running" >&2; exit 1; }
 export FRONTEND_IMAGE_TAG="$tag"
 source scripts/deployment-compose.sh
 deployment_compose_init
+python3 scripts/deployment-safety.py
 registry=("${base[@]}" -f compose.frontend-registry.yaml)
 compact_state="${BRO_WORLD_COMPACT_STATE:-/var/lib/bro-world-compact}"
 if [[ -f "$compact_state/ready" ]]; then
