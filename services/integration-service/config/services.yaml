@@ -125,3 +125,9 @@ services:
         arguments:
             $enabled: '%env(bool:default:integration.saas_registration_default:SAAS_REGISTRATION_ENABLED)%'
         tags: ['controller.service_arguments']
+
+    App\Integration\Application\Saas\TenantTeamReader: ~
+    UI\Http\Rest\Controller\SaasTeamController:
+        arguments:
+            $enabled: '%env(bool:default:integration.saas_customer_read_default:SAAS_CUSTOMER_READ_ENABLED)%'
+        tags: ['controller.service_arguments']
