@@ -1366,5 +1366,10 @@
   "sms.state.undeliverable": "Nicht zugestellt",
   "sms.state.pending": "Ausstehend",
   "sms.state.applied": "Verarbeitet",
-  "sms.state.review": "Prüfung"
+  "sms.state.review": "Prüfung",
+  "sms.operations.updated": "Aktualisiert",
+  "sms.operations.outcome": "Zustellergebnis",
+  "sms.operations.received": "Empfangen",
+  "sms.operations.next": "Nächster Versuch",
+  "sms.operations.processed": "Verarbeitet"
 }
