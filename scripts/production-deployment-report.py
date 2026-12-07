@@ -75,6 +75,39 @@ def topology(containers, integrity):
              for n in members if not n.endswith("-migrate")]}
             for family,members in sorted(groups.items()) if family in active_families]
 
+def ci_snapshot(integrity):
+    try:
+        data=json.loads((STATE/"deployment-ci.json").read_text())
+        if data.get("schema")!=1:
+            return None
+        age=(dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(data["generated_at"])).total_seconds()
+        head=run("git","rev-parse","HEAD").strip()
+        stale=age>2700 or age<0 or head!=data["head"]
+        candidates=(data.get("discovery") or {}).get("candidates",{})
+        comparison=[]
+        for row in integrity["families"]:
+            family=row["family"]
+            if family in ("shop","admin"):
+                continue
+            candidate=candidates.get(family)
+            deployed=row.get("revision")
+            sha=candidate["sha"] if candidate else None
+            status="unknown"
+            if not stale and sha and deployed and not row["problems"]:
+                if sha==deployed:
+                    status="current"
+                elif subprocess.run(["git","merge-base","--is-ancestor",deployed,sha],
+                                    cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+                    status="candidate"
+                else:
+                    status="review"
+            comparison.append({"family":family,"deployed":deployed,"candidate":sha,
+                               "status":status,"job_id":candidate["job_id"] if candidate else None})
+        return {"generated_at":data["generated_at"],"stale":stale,"runs":data["runs"],
+                "discovery_available":data.get("discovery") is not None,"comparison":comparison}
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
+        return None
+
 def history():
     rows=[]
     for kind in ("backend-history","continuous-history"):
@@ -117,6 +150,7 @@ def main():
         report["resources"]=None
     report["rabbitmq"]=rabbit_metrics()
     report["topology"]=topology(containers,integrity)
+    report["ci"]=ci_snapshot(integrity)
     payload=json.dumps(report,indent=2)+"\n"
     if args.output:
         with tempfile.NamedTemporaryFile(mode="w",dir=args.output.parent,delete=False) as handle:
