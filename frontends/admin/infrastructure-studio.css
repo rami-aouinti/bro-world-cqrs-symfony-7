@@ -7,3 +7,5 @@
 .infra-trace-panel{display:grid;gap:12px}.infra-trace-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.infra-trace-toolbar label{display:grid;gap:4px}.infra-trace-track{height:12px;position:relative;background:#64748b22;border-radius:4px;overflow:hidden}.infra-trace-track span{position:absolute;height:100%;background:#16a34a;min-width:2px}.infra-trace-track span[data-error=true]{background:#dc2626}.infra-trace-table{overflow:auto}.infra-trace-table table{width:100%;white-space:nowrap}
 
 .infra-ops{display:grid;gap:12px}.infra-ops h2,.infra-ops h4{display:flex;align-items:center;gap:8px}.infra-ops-detail{border:1px solid #64748b55;border-radius:12px;padding:14px;display:grid;gap:8px}.infra-ops-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:#64748b16;border-radius:8px}
+
+.infra-intelligence{display:grid;gap:12px}.infra-intelligence h2,.infra-intelligence article strong{display:flex;align-items:center;gap:8px}.infra-coverage{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem}
