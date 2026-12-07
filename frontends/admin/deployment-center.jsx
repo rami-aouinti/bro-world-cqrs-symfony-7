@@ -1,15 +1,26 @@
 import React,{useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {Server,ShieldCheck,History,AlertTriangle,RefreshCw,Search,Layers} from 'lucide-react';
+import {Server,ShieldCheck,History,AlertTriangle,RefreshCw,Search,Layers,Cpu,MemoryStick,HardDrive,Eye,Copy,CheckCircle2,Clock} from 'lucide-react';
 import {Button,PageHeader,LoadingState} from '../shared/ui';
 import {MetricCard} from '../shared/components/AdminPrimitives.jsx';
+import {Modal} from '../shared/components/Modal';
 import './deployment-center.css';
 
 const endpoint='/api/configuration/admin/deployments';
 function Status({good,children}){return <span className="deploy-status" data-good={good}>{children}</span>}
 function date(value){return value?new Date(value).toLocaleString():'—'}
+function Resource({label,value,detail,icon:Icon}){
+ const valid=Number.isFinite(value),pct=valid?Math.max(0,Math.min(100,value)):0;
+ return <article className="deploy-resource"><div><Icon size={20}/><span>{label}</span><strong>{valid?pct.toFixed(1)+'%':'—'}</strong></div><div className="deploy-meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={valid?pct:undefined}><span data-high={pct>=85} style={{width:pct+'%'}}/></div><small>{detail||'Not collected'}</small></article>
+}
+const gib=n=>Number.isFinite(n)?(n/1073741824).toFixed(2)+' GiB':'—';
+const percent=m=>m?.total>0?100*m.used/m.total:null;
+function Resources({data}){
+ const rows=[['Memory',data?.memory,MemoryStick],['Swap',data?.swap,MemoryStick],['Disk',data?.disk,HardDrive]];
+ return <section className="card deploy-panel"><h2>Host resources</h2><p className="muted">Point-in-time Linux host measurements · not a historical trend</p><div className="deploy-resource-grid"><Resource label="CPU" value={data?.cpu_percent} icon={Cpu} detail={data?data.cpu_count+' logical CPUs · load '+data.load_1m.toFixed(2):null}/>{rows.map(([label,m,icon])=><Resource key={label} label={label} icon={icon} value={percent(m)} detail={m?gib(m.used)+' / '+gib(m.total):null}/>)}</div></section>
+}
 export function DeploymentCenter({call}){
- const [tab,setTab]=useState('releases'),[filter,setFilter]=useState('');
+ const [tab,setTab]=useState('releases'),[filter,setFilter]=useState(''),[selected,setSelected]=useState(null),[copyState,setCopyState]=useState('');
  const query=useQuery({queryKey:['deployment-center'],queryFn:({signal})=>call(endpoint,{signal}),refetchInterval:60000,retry:1});
  const r=query.data;
  const families=r?.integrity?.families||[],containers=r?.containers||[],history=r?.history||[],alerts=r?.alerts||[];
@@ -28,14 +39,17 @@ export function DeploymentCenter({call}){
  <MetricCard label="Image drift" value={r.integrity.problem_families} icon={<ShieldCheck size={20}/>}/>
  <MetricCard label="Alerts" value={alerts.length} icon={<AlertTriangle size={20}/>}/>
  </div>
+ <Resources data={r.resources}/>
  <section className="card deploy-panel">
  <div className="deploy-toolbar"><div role="group" aria-label="Deployment views">{[['releases','Releases'],['containers','Containers'],['history','History'],['alerts','Alerts']].map(([key,label])=><button type="button" className="secondary" aria-pressed={tab===key} key={key} onClick={()=>{setTab(key);setFilter('')}}>{label}</button>)}</div><label className="deploy-search"><Search size={16}/><input aria-label="Filter results" placeholder="Filter…" value={filter} onChange={e=>setFilter(e.target.value)}/></label></div>
  <div className="deploy-table-wrap">
- {tab==='releases'&&<table><thead><tr><th>Family</th><th>Revision / digest</th><th>Active</th><th>Integrity</th></tr></thead><tbody>{families.filter(f=>matches(f.family)||matches(f.revision)).map(f=><tr key={f.family}><td><strong>{f.family}</strong></td><td><code title={f.revision}>{f.revision?.slice(0,12)||'—'}</code><details><summary>Digest</summary><code className="deploy-digest">{f.pinned?.split('@')[1]||'—'}</code></details></td><td>{f.active}</td><td><Status good={!f.problems.length}>{f.problems.length?'Attention':'Verified'}</Status>{f.problems.map(p=><small key={p}>{p}</small>)}</td></tr>)}</tbody></table>}
+ {tab==='releases'&&<table><thead><tr><th>Family</th><th>Revision / digest</th><th>Active</th><th>Integrity</th><th>Actions</th></tr></thead><tbody>{families.filter(f=>matches(f.family)||matches(f.revision)).map(f=><tr key={f.family}><td><strong>{f.family}</strong></td><td><code title={f.revision}>{f.revision?.slice(0,12)||'—'}</code><details><summary>Digest</summary><code className="deploy-digest">{f.pinned?.split('@')[1]||'—'}</code></details></td><td>{f.active}</td><td><Status good={!f.problems.length}>{f.problems.length?'Attention':'Verified'}</Status>{f.problems.map(p=><small key={p}>{p}</small>)}</td><td><button type="button" className="secondary" aria-label={'View '+f.family} title="Release details" onClick={()=>{setSelected(f.family);setCopyState('')}}><Eye size={16}/></button></td></tr>)}</tbody></table>}
  {tab==='containers'&&<table><thead><tr><th>Service</th><th>State</th><th>Health</th><th>Restarts</th><th>OOM</th></tr></thead><tbody>{containers.filter(c=>matches(c.service)||matches(c.status)).map((c,i)=><tr key={c.service+'-'+i}><td>{c.service}</td><td><Status good={c.running}>{c.status}</Status></td><td>{c.health}</td><td>{c.restarts}</td><td>{c.oom?'Yes':'No'}</td></tr>)}</tbody></table>}
- {tab==='history'&&<table><thead><tr><th>Deployment</th><th>Family / type</th><th>Revision</th><th>Status</th></tr></thead><tbody>{history.filter(h=>matches(h.family)||matches(h.status)||matches(h.id)).map(h=><tr key={h.kind+h.id}><td><code>{h.id}</code></td><td>{h.family||h.kind}</td><td>{h.sha?.slice(0,12)||h.head?.slice(0,12)||'—'}</td><td><Status good={['success','manual_rollback_success','planned'].includes(h.status)}>{h.status}</Status></td></tr>)}</tbody></table>}
+ {tab==='history'&&<div className="deploy-timeline">{history.filter(h=>matches(h.family)||matches(h.status)||matches(h.id)).map(h=><article key={h.kind+h.id}><span className="deploy-timeline-icon">{h.status==='success'?<CheckCircle2 size={18}/>:<Clock size={18}/>}</span><div><strong>{h.family||h.kind}</strong><small>{h.id} · {h.sha?.slice(0,12)||h.head?.slice(0,12)||'—'}</small></div><Status good={['success','manual_rollback_success','planned'].includes(h.status)}>{h.status}</Status></article>)}</div>}
+
  {tab==='alerts'&&<>{!alerts.length?<p>No active container alerts in this snapshot.</p>:alerts.filter(a=>matches(a.service)).map((a,i)=><p role="alert" key={i}><AlertTriangle size={16}/> {a.service} · {a.status} · {a.health} {a.oom?'· OOM':''}</p>)}</>}
  </div></section>
+ <Modal open={!!selected} onClose={()=>setSelected(null)} title="Release details">{families.filter(f=>f.family===selected).map(f=><div key={f.family} className="deploy-release-details"><h3>{f.family}</h3><Status good={!f.problems.length}>{f.problems.length?'Attention':'Verified'}</Status><p>Active containers: {f.active}</p><label>Git revision</label><code>{f.revision||'—'}</code><label>Immutable image</label><code>{f.pinned||'—'}</code><Button variant="secondary" disabled={!f.pinned} onClick={async()=>{try{await navigator.clipboard.writeText(f.pinned);setCopyState('Copied')}catch{setCopyState('Copy unavailable')}}}><Copy size={16}/> Copy image reference</Button><small role="status">{copyState}</small>{f.problems.map(p=><p className="error" key={p}>{p}</p>)}</div>)}</Modal>
  </>}
  </section>
 }
