@@ -55,6 +55,35 @@ final readonly class TenantSyncReader
         return $this->db->fetchAllAssociative('SELECT '.self::FIELDS.self::SCOPE.' AND j.retry_of_job_id=? ORDER BY j.created_at DESC,j.id DESC LIMIT 50 OFFSET '.$offset,[$org,$draft,$issuer,$subject,$job]);
     }
 
+    /** Bounded daily terminal-job statistics, with no product or actor identifiers. */
+    public function analytics(string $org,string $issuer,string $subject,string $draft,int $days): array
+    {
+        $this->authorize($org,$issuer,$subject,$draft);
+        if (!in_array($days,[7,14,30],true)) throw new \InvalidArgumentException('Unsupported reporting period.');
+        $end=new \DateTimeImmutable('today',new \DateTimeZone('UTC'));
+        $start=$end->modify('-'.$days.' days');
+        $scope=" FROM saas_sync_jobs j WHERE j.organization_id=? AND j.draft_id=? AND EXISTS (SELECT 1 FROM saas_connector_drafts d JOIN saas_organizations o ON o.id=d.organization_id JOIN saas_memberships m ON m.organization_id=o.id JOIN saas_subscriptions s ON s.organization_id=o.id WHERE d.organization_id=j.organization_id AND d.id=j.draft_id AND d.deleted_at IS NULL AND o.status='active' AND m.issuer=? AND m.subject=? AND m.role IN ('owner','admin') AND s.status IN ('active','trialing') AND s.access_until>UTC_TIMESTAMP())";
+        $sql="SELECT DATE(j.finished_at) AS day, SUM(j.status='completed') AS completed, SUM(j.status='failed') AS failed, SUM(j.status='cancelled') AS cancelled, SUM(CASE WHEN j.status='completed' THEN j.processed_count ELSE 0 END) AS processed, SUM(CASE WHEN j.status='completed' THEN j.added_count ELSE 0 END) AS added, SUM(CASE WHEN j.status='completed' THEN j.changed_count ELSE 0 END) AS changed, SUM(CASE WHEN j.status='completed' THEN j.unchanged_count ELSE 0 END) AS unchanged, SUM(CASE WHEN j.status='completed' AND j.started_at IS NOT NULL THEN GREATEST(0,TIMESTAMPDIFF(SECOND,j.started_at,j.finished_at)) ELSE 0 END) AS duration_seconds, SUM(j.status='completed' AND j.started_at IS NOT NULL) AS duration_samples";
+        $rows=$this->db->fetchAllAssociative($sql.$scope." AND j.finished_at>=? AND j.finished_at<? AND j.status IN ('completed','failed','cancelled') GROUP BY DATE(j.finished_at) ORDER BY day",[$org,$draft,$issuer,$subject,$start->format('Y-m-d H:i:s'),$end->format('Y-m-d H:i:s')]);
+        $fields=['completed','failed','cancelled','processed','added','changed','unchanged','duration_seconds','duration_samples'];
+        $totals=array_fill_keys($fields,0);
+        $byDay=array_column($rows,null,'day');
+        $series=[];
+        for ($date=$start;$date<$end;$date=$date->modify('+1 day')) {
+            $day=$date->format('Y-m-d');
+            $item=['day'=>$day];
+            foreach ($fields as $field) {
+                $item[$field]=(int)($byDay[$day][$field]??0);
+                $totals[$field]+=$item[$field];
+            }
+            $series[]=$item;
+        }
+        $terminal=$totals['completed']+$totals['failed'];
+        $totals['success_rate']=$terminal>0?round(100*$totals['completed']/$terminal,2):null;
+        $totals['mean_successful_attempt_seconds']=$totals['duration_samples']>0?round($totals['duration_seconds']/$totals['duration_samples'],2):null;
+        return ['from'=>$start->format('Y-m-d'),'until_exclusive'=>$end->format('Y-m-d'),'timezone'=>'UTC','totals'=>$totals,'series'=>$series];
+    }
+
     public function products(string $org,string $issuer,string $subject,string $draft,string $job,int $offset=0): array
     {
         $this->detail($org,$issuer,$subject,$draft,$job);
