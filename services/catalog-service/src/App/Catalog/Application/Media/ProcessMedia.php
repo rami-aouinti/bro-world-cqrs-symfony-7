@@ -3,10 +3,11 @@ declare(strict_types=1);
 namespace App\Catalog\Application\Media;
 use App\Catalog\Infrastructure\Storage\S3MediaStorage;
 use App\Catalog\Application\Worker\PermanentJobFailure;
+use App\Catalog\Infrastructure\Monitoring\CatalogWorkerMetrics;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 final readonly class ProcessMedia {
- public function __construct(private Connection $db,private S3MediaStorage $storage,private ImageProcessor $processor,private LoggerInterface $logger){}
+ public function __construct(private Connection $db,private S3MediaStorage $storage,private ImageProcessor $processor,private LoggerInterface $logger,private ?CatalogWorkerMetrics $metrics=null){}
  public function next():bool{
   // Named lock also used by uploads and deletes; a crashed worker releases it with its connection.
   $candidate=$this->db->fetchAssociative("SELECT id,product_id FROM catalog_media WHERE status='ready' AND processing_status IN ('pending','processing') ORDER BY created_at,id LIMIT 1");
@@ -26,6 +27,7 @@ final readonly class ProcessMedia {
     $this->db->transactional(function()use($row,$variants){$this->db->delete('catalog_media_variants',['media_id'=>$row['id']]);foreach($variants as $v)$this->db->insert('catalog_media_variants',$v);$this->db->update('catalog_media',['processing_status'=>'ready','processing_error'=>null],['id'=>$row['id']]);});
    }catch(\Exception $e){
     $permanent=$e instanceof PermanentJobFailure;
+    $this->metrics?->jobFailure('media',$permanent?'permanent':'technical');
     $terminal=$permanent||(int)$row['processing_attempts']>=2;
     $this->logger->warning('Media processing failed',['media_id'=>$row['id'],'exception_class'=>$e::class,'failure_kind'=>$permanent?'permanent':'technical','terminal'=>$terminal,'attempt'=>(int)$row['processing_attempts']+1]);
     $this->db->update('catalog_media',['processing_status'=>$terminal?'failed':'pending','processing_error'=>$permanent?'Invalid source image':'Image processing failed'],['id'=>$row['id']]);
