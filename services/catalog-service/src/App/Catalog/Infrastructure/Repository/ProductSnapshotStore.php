@@ -16,8 +16,17 @@ final class ProductSnapshotStore
         $row = $this->connection->fetchAssociative('SELECT playhead, state FROM catalog_product_snapshots WHERE product_id = ?', [$id]);
         if ($row === false) { return null; }
         $state = json_decode($row['state'], true, 512, JSON_THROW_ON_ERROR);
-        if ($state['id'] !== $id || $state['playhead'] !== (int) $row['playhead']) {
-            throw new \RuntimeException('Snapshot identity/version mismatch.');
+        if (!is_array($state)
+            || ($state['id'] ?? null) !== $id
+            || ($state['playhead'] ?? null) !== (int) $row['playhead']
+            || !is_string($state['name'] ?? null)
+            || !is_int($state['cents'] ?? null)
+            || !is_string($state['currency'] ?? null)
+            || !is_string($state['status'] ?? null)
+            || (isset($state['sku']) && !is_string($state['sku']))
+            || (isset($state['description']) && !is_string($state['description']))
+            || (array_key_exists('legacy', $state) && !is_bool($state['legacy']))) {
+            throw new \RuntimeException('Invalid snapshot identity, version or state structure.');
         }
         return Product::fromSnapshot($state);
     }
