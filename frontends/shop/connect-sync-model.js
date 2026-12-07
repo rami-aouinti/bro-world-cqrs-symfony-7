@@ -24,3 +24,9 @@ export function canSyncAction(job,action,flags){
  if(action==='retry')return flags?.start_enabled===true&&['failed','cancelled'].includes(job?.status);
  return false;
 }
+
+export function syncHistoryPath(org,draft,job,kind,offset=0){
+ if(!['audit','retries'].includes(kind)||typeof job!=='string')throw new Error('Invalid history reference');
+ if(!Number.isInteger(offset)||offset<0||offset>10000)throw new Error('Invalid offset');
+ return syncPath(org,draft,job)+'/'+kind+(offset?'?offset='+offset:'');
+}
