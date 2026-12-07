@@ -13,7 +13,7 @@ import './luxury-header.css';
 export function LuxuryHeader(){
  const {headerRef,t,settings,query,q,setQ,search}=useStoreHeader();
  return <header ref={headerRef} className="store-appbar lx-header">
- <div className="lx-header-edition"><span>THE EDIT / BRO WORLD</span><Link to="/brands">{t('Brands')} <ArrowUpRight size={12}/></Link></div>
+ <div className="lx-header-edition"><span>{t('luxury.edit')} / BRO WORLD</span><Link to="/brands">{t('Brands')} <ArrowUpRight size={12}/></Link></div>
  <div className="store-left lx-header-brand"><Link to="/" className="store-brand">{settings.logo&&<img className="configured-shop-logo" src={settings.logo} alt="" referrerPolicy="no-referrer"/>}<span>{settings.shopTitle}</span></Link></div>
  <form className="store-search lx-header-search" role="search" onSubmit={e=>{e.preventDefault();search(q)}}><button className="store-search-button" aria-label={t('search')} type="submit"><StoreIcon name="search"/></button><SearchSuggestions value={q} onSearch={search} onChange={v=>{setQ(v);if(!v&&query)search('')}}/><span className="bw-desktop-command"><CategoryCommand/></span></form>
  <div className="store-right lx-header-actions"><SelectionLinks/><CartLink/><LanguageSelect/><Account/></div>
