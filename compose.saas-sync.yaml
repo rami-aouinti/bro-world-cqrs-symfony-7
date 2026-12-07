@@ -46,3 +46,19 @@ services:
     mem_limit: 192m
     cpus: 0.25
     stop_grace_period: 30s
+
+  integration-saas-sync-recovery:
+    extends:
+      file: compose.microservices.yaml
+      service: integration-import-outbox
+    profiles: [saas-sync]
+    environment:
+      SAAS_TENANT_SYNC_ENABLED: ${SAAS_TENANT_SYNC_ENABLED:-0}
+      SAAS_TENANT_SYNC_RECOVERY_ENABLED: ${SAAS_TENANT_SYNC_RECOVERY_ENABLED:-0}
+    command:
+      - sh
+      - -ec
+      - 'if [ "$$SAAS_TENANT_SYNC_ENABLED" != 1 ] || [ "$$SAAS_TENANT_SYNC_RECOVERY_ENABLED" != 1 ]; then exec sleep infinity; fi; while true; do php bin/console integration:saas:sync:recovery:tick --no-interaction; sleep 60; done'
+    mem_limit: 192m
+    cpus: 0.25
+    stop_grace_period: 30s
