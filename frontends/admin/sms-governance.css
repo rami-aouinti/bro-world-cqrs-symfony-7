@@ -10,3 +10,11 @@
 .bw-sms-safety,.bw-sms-review{padding:10px;border-radius:8px;background:color-mix(in srgb,#d97706 13%,transparent)}
 .bw-sms-safety[data-live=true]{background:color-mix(in srgb,#dc2626 16%,transparent)}
 .bw-sms-loading{padding:20px;opacity:.8}
+
+.bw-sms-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.bw-sms-tabs button[aria-pressed=true]{background:var(--bw-primary-fill);color:var(--bw-primary-text)}
+.bw-sms-status{display:inline-flex;max-width:100%;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:600;background:color-mix(in srgb,currentColor 10%,transparent)}
+.bw-sms-status[data-status=delivered],.bw-sms-status[data-status=applied]{color:#15803d;background:#dcfce7}
+.bw-sms-status[data-status=unknown],.bw-sms-status[data-status=pending],.bw-sms-status[data-status=review]{color:#92400e;background:#fef3c7}
+.bw-sms-status[data-status=rejected],.bw-sms-status[data-status=undeliverable]{color:#991b1b;background:#fee2e2}
+.bw-sms-status[data-status=accepted],.bw-sms-status[data-status=dispatching]{color:#1e40af;background:#dbeafe}
