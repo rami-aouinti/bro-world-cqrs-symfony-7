@@ -57,3 +57,26 @@
 .bw-newsletter-delivery{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}.bw-newsletter-delivery>.row{flex-wrap:wrap}.bw-newsletter-delivery>.row h3{flex:1}.bw-newsletter-delivery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}.bw-newsletter-delivery-grid article{display:grid;gap:8px}.bw-newsletter-delivery-grid strong{font-size:1.6rem}.bw-newsletter-delivery-grid progress{width:100%;height:8px;accent-color:#5275d5}
 
 .bw-email-designer{display:grid;gap:12px;margin:12px 0}.bw-email-designer>.row,.bw-email-block>.row{flex-wrap:wrap}.bw-email-block{display:grid;gap:10px;padding:14px}.bw-email-block>.row strong{flex:1}.bw-email-block label{display:grid;gap:6px}
+
+
+/* Marketing intelligence uses existing theme tokens and shared controls. */
+.bw-intelligence-modal{width:min(1200px,96vw)}
+.bw-intelligence{display:grid;gap:18px;min-width:0}
+.bw-intelligence-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bw-intelligence h3{display:flex;align-items:center;gap:8px;margin:0;font-size:1.05rem}
+.bw-intelligence h3 svg{color:var(--accent);flex-shrink:0}
+.bw-intelligence-heading p{margin:6px 0 0}
+.bw-intelligence-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.bw-intelligence label{display:grid;gap:6px;font-size:.85rem}
+.bw-intelligence-table{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.bw-intelligence-table table{width:100%;border-collapse:collapse;font-size:.875rem}
+.bw-intelligence-table th,.bw-intelligence-table td{padding:12px;text-align:start;border-bottom:1px solid var(--line)}
+.bw-intelligence-table th{background:var(--surface2);white-space:nowrap}
+.bw-intelligence-table tr:last-child td{border-bottom:0}
+.bw-intelligence-table>p{padding:12px;margin:0}
+.bw-intelligence-pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.bw-intelligence-cohorts,.bw-intelligence-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.bw-intelligence-cohorts>.card,.bw-intelligence-actions>.card{display:grid;gap:10px;padding:14px;margin:0;min-width:0;overflow-wrap:anywhere}
+.bw-intelligence-cohorts strong{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.bw-intelligence-cohorts progress{width:100%;height:8px;accent-color:var(--accent)}
+@media(max-width:600px){.bw-intelligence-pagination{justify-content:center}.bw-intelligence-modal{width:100%}}
