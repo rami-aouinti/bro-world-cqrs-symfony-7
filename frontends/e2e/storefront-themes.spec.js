@@ -9,12 +9,23 @@ for(const [theme,hero] of themes){
   await page.goto('/?themePreview='+theme);
   await expect(page.locator('.shop-shell')).toHaveAttribute('data-storefront-theme',theme);
   await expect(page.locator(hero)).toBeVisible();
-  for(const width of [1440,390]){
+  for(const width of [1440,1024,768,390,320]){
    await page.setViewportSize({width,height:900});
    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
   }
-  await page.goto('/catalog?themePreview='+theme);
+  await page.locator(hero).getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/catalog(?:\?|$)/);
   await expect(page.locator('.shop-shell')).toHaveAttribute('data-storefront-theme',theme);
-  await expect(page.locator('.bw-footer')).toHaveCount(0);
+  await expect(page.locator('.bw-footer,.lx-footer')).toHaveCount(0);
+  if(theme==='luxury'){
+   await expect(page.locator('.lx-header')).toBeVisible();
+   await expect(page.locator('.lx-catalog')).toBeVisible();
+   await page.locator('.lx-filter-trigger').click();
+   await expect(page.locator('.store-drawer')).toBeVisible();
+   await page.keyboard.press('Escape');
+   await expect(page.locator('.store-drawer')).not.toBeVisible();
+   await expect(page.locator('.lx-filter-trigger')).toBeFocused();
+  }
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
  });
 }
