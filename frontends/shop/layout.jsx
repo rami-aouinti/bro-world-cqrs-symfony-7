@@ -14,6 +14,7 @@ import './themes/variants.css';
 import './themes/premium-chrome.css';
 import './themes/premium-catalog.css';
 import './themes/custom-tokens.css';
+import './themes/luxury/accessibility.css';
 import {themeTokens,tokenVariables} from '../shared/storefront-tokens.js';
 import {readableInk} from '../shared/theme-model.js';
 import {StorefrontThemeProvider,ThemeSlot} from './themes/context.jsx';
