@@ -37,6 +37,16 @@ final readonly class TenantSyncJobStore
             if ($this->db->fetchOne("SELECT id FROM saas_sync_jobs WHERE organization_id=? AND draft_id=? AND status IN ('queued','running') LIMIT 1 FOR UPDATE", [$locked, $row['id']])) {
                 throw new \DomainException('A synchronization is already pending.');
             }
+            // The organization lock serializes admission across all its connectors.
+            $hourly = (int) $this->db->fetchOne('SELECT COUNT(*) FROM saas_sync_jobs WHERE organization_id=? AND created_at>=UTC_TIMESTAMP()-INTERVAL 1 HOUR', [$locked]);
+            $pending = (int) $this->db->fetchOne("SELECT COUNT(*) FROM saas_sync_jobs WHERE organization_id=? AND status IN ('queued','running')", [$locked]);
+            $recent = (int) $this->db->fetchOne('SELECT COUNT(*) FROM saas_sync_jobs WHERE organization_id=? AND draft_id=? AND created_at>=UTC_TIMESTAMP()-INTERVAL 60 SECOND', [$locked,$row['id']]);
+            if ($hourly >= 10 || $pending >= 2 || $recent > 0) {
+                throw new \DomainException('Synchronization admission limit reached.');
+            }
+            if ($this->db->fetchOne("SELECT id FROM saas_connector_diagnostic_attempts WHERE organization_id=? AND draft_id=? AND status='started' LIMIT 1 FOR UPDATE", [$locked,$row['id']])) {
+                throw new \DomainException('A diagnostic is already running.');
+            }
             $id = Uuid::uuid4()->toString();
             $this->db->insert('saas_sync_jobs', [
                 'id' => $id,
