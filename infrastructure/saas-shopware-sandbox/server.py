@@ -111,6 +111,10 @@ class Handler(BaseHTTPRequestHandler):
             if tenant not in TENANTS:
                 raise ValueError()
             with connect() as db:
+                if body["action"]=="inspect":
+                    rows=db.execute("SELECT * FROM products WHERE tenant=? ORDER BY sku",(tenant,)).fetchall()
+                    fault=db.execute("SELECT code,remaining FROM faults WHERE tenant=? AND remaining>0",(tenant,)).fetchone()
+                    return self.reply(200,{"items":[{**catalog.product(row),"visible":bool(row["visible"]),"updatedAt":iso(row["modified"])} for row in rows],"fault":dict(fault) if fault else None})
                 if body["action"]=="fault":
                     code,count=body["code"],body["count"]
                     if code not in (401,403,429,503) or type(count) is not int or not 0<=count<=10:
