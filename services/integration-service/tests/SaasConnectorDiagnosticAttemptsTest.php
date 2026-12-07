@@ -18,16 +18,17 @@ final class SaasConnectorDiagnosticAttemptsTest extends TestCase
         return new TenantConnectorDiagnosticAttempts($db,new EntitlementService(new TenantAccessGuard(new MembershipRepository($db)),new SubscriptionStore($db)));
     }
 
-    private function db(int $hour,int $recent,bool $owned=true): Connection
+    private function db(int $hour,int $recent,bool $owned=true,bool $syncPending=false): Connection
     {
         $db=$this->createMock(Connection::class);
         $db->method('isTransactionActive')->willReturn(false);
         $db->method('transactional')->willReturnCallback(static fn(callable $fn)=>$fn());
         $db->method('fetchAssociative')->willReturn(['plan'=>'starter','status'=>'active','access_until'=>'2099-01-01 00:00:00']);
-        $db->method('fetchOne')->willReturnCallback(static function(string $sql) use ($hour,$recent,$owned) {
+        $db->method('fetchOne')->willReturnCallback(static function(string $sql) use ($hour,$recent,$owned,$syncPending) {
             if (str_contains($sql,'FROM saas_connector_drafts')) return $owned?self::DRAFT:false;
             if (str_contains($sql,'COUNT(*)')) return str_contains($sql,'draft_id=?')?$recent:$hour;
             if (str_contains($sql,"status='started'")) return false;
+            if (str_contains($sql,'FROM saas_sync_jobs')) return $syncPending?self::DRAFT:false;
             if (str_contains($sql,'FOR UPDATE')) return self::ORG;
             return 'owner';
         });
@@ -55,6 +56,15 @@ final class SaasConnectorDiagnosticAttemptsTest extends TestCase
         $db=$this->db(0,0,false);
         $db->expects(self::never())->method('insert');
         $this->expectException(AccessDeniedException::class);
+        $this->service($db)->reserve(self::ORG,'issuer','owner',self::DRAFT);
+    }
+
+    public function testPendingSyncBlocksReservation(): void
+    {
+        $db=$this->db(0,0,true,true);
+        $db->expects(self::never())->method('insert');
+        $this->expectException(ConnectorDiagnosticLimitExceeded::class);
+        $this->expectExceptionMessage('Synchronization already pending.');
         $this->service($db)->reserve(self::ORG,'issuer','owner',self::DRAFT);
     }
 
