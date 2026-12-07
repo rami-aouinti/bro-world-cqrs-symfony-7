@@ -17,7 +17,7 @@ export function MarketplaceCart({count,items,consent,syncNotice,summary,campaign
  <strong className="mp-cart-line-total">{item.total}</strong>
  </article>)}
  </section>
- <aside className="mp-cart-aside"><div className="mp-cart-summary"><h2>{t('Récapitulatif')}</h2>{summary}{checkout}<p className="mp-cart-security"><ShieldCheck size={18} aria-hidden="true"/>{t('Prix définitifs vérifiés par le serveur avant paiement.')}</p></div><div className="mp-cart-campaigns">{campaigns}</div></aside>
+ <aside className="mp-cart-aside"><div className="mp-cart-summary">{summary}{checkout}<p className="mp-cart-security"><ShieldCheck size={18} aria-hidden="true"/>{t('Prix définitifs vérifiés par le serveur avant paiement.')}</p></div><div className="mp-cart-campaigns">{campaigns}</div></aside>
  </div>}
  </section>;
 }
