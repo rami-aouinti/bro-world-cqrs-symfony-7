@@ -3,12 +3,13 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller;
 use App\Notification\Application\{CommandHandler,QueryHandler,SendNotification};
 use App\Notification\Domain\NotificationFactory;
-use Doctrine\DBAL\Connection;
+use App\Notification\Infrastructure\DeliveryMetrics;
+use Doctrine\DBAL\Exception;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request,Response};
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Bundle\SecurityBundle\Security;
 final readonly class NotificationController {
- public function __construct(private CommandHandler $commands,private QueryHandler $queries,private Security $security,private Connection $db){}
+ public function __construct(private CommandHandler $commands,private QueryHandler $queries,private Security $security,private DeliveryMetrics $deliveryMetrics){}
  private function actor():string{return hash('sha256',$this->security->getUser()?->getUserIdentifier()??throw new \LogicException('Unauthorized'));}
  #[Route('/notifications/{id}',methods:['PUT'])]
  public function send(string $id,Request $r):JsonResponse{
@@ -20,8 +21,10 @@ final readonly class NotificationController {
  public function list(Request $r):JsonResponse{return new JsonResponse(['items'=>$this->queries->list($this->actor(),max(1,min(1000,$r->query->getInt('page',1))))]);}
  #[Route('/internal/notification/metrics',methods:['GET'])]
  public function metrics():Response{
-  $lines=['# TYPE notification_jobs gauge'];foreach(['email','push'] as $c)foreach(['queued','processing','sent','failed'] as $s){$count=$this->db->fetchOne('SELECT COUNT(*) FROM notifications WHERE channel=? AND status=?',[$c,$s]);$lines[]='notification_jobs{channel="'.$c.'",status="'.$s.'"} '.$count;}
-  $lines[]='# TYPE notification_events_total counter';foreach(['queued','processing','retry_scheduled','sent','failed'] as $e){$lines[]='notification_events_total{event="'.$e.'"} '.$this->db->fetchOne('SELECT COUNT(*) FROM notification_events WHERE event_type=?',[$e]);}
-  return new Response(implode("\n",$lines)."\n",200,['Content-Type'=>'text/plain; version=0.0.4']);
+  try {
+   return new Response($this->deliveryMetrics->render(),200,['Content-Type'=>'text/plain; version=0.0.4; charset=utf-8','Cache-Control'=>'no-store']);
+  } catch (Exception) {
+   return new Response("Metrics unavailable\n",503,['Content-Type'=>'text/plain','Cache-Control'=>'no-store']);
+  }
  }
 }

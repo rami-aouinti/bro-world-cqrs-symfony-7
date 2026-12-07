@@ -6,6 +6,7 @@ services:
     App\Notification\Application\QueryHandler: ~
     App\Notification\Infrastructure\Queue: ~
     App\Notification\Infrastructure\DeliveryMonitoring: ~
+    App\Notification\Infrastructure\DeliveryMetrics: ~
     UI\Http\Rest\Controller\DeliveryMonitoringController:
         tags: ['controller.service_arguments']
     App\Notification\Infrastructure\InvoiceAttachmentReader:
