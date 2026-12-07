@@ -74,3 +74,7 @@ services:
     App\Marketing\Infrastructure\JourneyPurchaseConsumer: ~
 
     UI\Cli\Command\JourneyInboxStatusCommand: ~
+
+    App\Marketing\Infrastructure\JourneyInboxReadModel: ~
+    UI\Http\Rest\Controller\JourneyMonitoringController:
+        tags: ['controller.service_arguments']
