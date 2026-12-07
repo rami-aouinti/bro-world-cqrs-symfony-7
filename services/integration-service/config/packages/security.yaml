@@ -41,20 +41,13 @@ security:
         - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/connector-drafts/[a-fA-F0-9-]{36}$'
           roles: IS_AUTHENTICATED_FULLY
           methods: [PATCH, DELETE]
-        - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/connector-drafts/[a-fA-F0-9-]{36}/sync-jobs IS_AUTHENTICATED_FULLY
-          methods: [POST]
-        - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/connector-drafts/[a-fA-F0-9-]{36}/sync-schedule
-
+        - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/connector-drafts/[a-fA-F0-9-]{36}/sync-jobs$'
           roles: IS_AUTHENTICATED_FULLY
           methods: [POST]
-        - path: '^/'
-          roles: ROLE_NO_ACCESS
-
+        - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/connector-drafts/[a-fA-F0-9-]{36}/sync-schedule$'
           roles: IS_AUTHENTICATED_FULLY
           methods: [PUT]
-        - path: '^/'
-          roles: ROLE_NO_ACCESS
-
+        - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/connector-drafts/[a-fA-F0-9-]{36}/sync-jobs/[a-fA-F0-9-]{36}/(retry|cancel)$'
           roles: IS_AUTHENTICATED_FULLY
           methods: [POST]
         - path: '^/'
