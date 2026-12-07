@@ -30,6 +30,20 @@ final readonly class SmsOperationsController
         return $this->respond($request, true);
     }
 
+    #[Route('/notifications/operations/sms/attempts/{id}/{attempt}', requirements: ['attempt'=>'[1-9][0-9]{0,9}'], methods: ['GET'])]
+    public function detail(string $id, string $attempt): JsonResponse
+    {
+        $headers = ['Cache-Control'=>'private, no-store'];
+        try {
+            $result = $this->reader->detail($id, (int) $attempt);
+            return new JsonResponse($result ?? ['error'=>'SMS attempt not found'], $result === null ? 404 : 200, $headers);
+        } catch (\InvalidArgumentException) {
+            return new JsonResponse(['error'=>'Invalid SMS attempt identity'],400,$headers);
+        } catch (Exception) {
+            return new JsonResponse(['error'=>'SMS operations unavailable'],503,$headers);
+        }
+    }
+
     private function respond(Request $request, bool $inbox): JsonResponse
     {
         $headers = ['Cache-Control'=>'private, no-store'];
