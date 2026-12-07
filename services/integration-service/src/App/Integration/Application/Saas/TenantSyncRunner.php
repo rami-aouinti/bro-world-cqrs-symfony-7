@@ -13,23 +13,27 @@ final readonly class TenantSyncRunner
 
     public function run(TenantSyncMessage $message): void
     {
-        if (!$this->execution->claim($message)) {
+        $token = $this->execution->claim($message);
+        if ($token === null) {
             return;
         }
 
         try {
-            foreach ($this->source->batches($message) as $batch) {
-                $this->staging->stage($message, $batch);
+            foreach ($this->source->batches($message, $token) as $batch) {
+                if (!$this->execution->heartbeat($message, $token)) return;
+                $this->staging->stage($message, $batch, $token);
+                if (!$this->execution->heartbeat($message, $token)) return;
             }
         } catch (\Throwable) {
             // Do not propagate provider exceptions that might contain credentials or payloads.
-            if (!$this->execution->finish($message, false)) {
+            if (!$this->execution->finish($message, false, $token)) {
                 throw new \RuntimeException('Synchronization failure state could not be persisted.');
             }
             return;
         }
 
-        if (!$this->execution->finish($message, true)) {
+        if (!$this->execution->heartbeat($message, $token)) return;
+        if (!$this->execution->finish($message, true, $token)) {
             throw new \RuntimeException('Synchronization terminal state could not be persisted.');
         }
     }
