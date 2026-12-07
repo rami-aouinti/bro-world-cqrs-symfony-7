@@ -7,9 +7,12 @@ import {themeVariables,useShopConfig} from '../shared/shop-config';
 import {StoreHeader} from './store-header';
 import {StoreFooter} from './footer';
 import './layout.css';
+import {resolveTheme} from './themes/registry.js';
+import './themes/variants.css';
 
 export function StorefrontLayout({children}){
- const {t}=useLocale(),settings=useShopConfig(),{pathname}=useLocation();
+ const {t}=useLocale(),settings=useShopConfig(),{pathname,search}=useLocation();
+ const storefrontTheme=resolveTheme({preview:new URLSearchParams(search).get('themePreview'),configured:settings.storefrontTheme});
  const [showTop,setShowTop]=useState(false);
  const path=pathname.replace(/\/$/,'')||'/';
  const catalog=path==='/catalog',checkout=path==='/checkout';
@@ -20,7 +23,7 @@ export function StorefrontLayout({children}){
   sync();window.addEventListener('scroll',sync,{passive:true});
   return()=>{window.removeEventListener('scroll',sync);if(frame)cancelAnimationFrame(frame)};
  },[]);
- return <div className="shop-shell" style={themeVariables(settings)} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
+ return <div className="shop-shell" data-storefront-theme={pathname==='/connect'||pathname.startsWith('/connect/')?'marketplace':storefrontTheme} style={themeVariables(settings)} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
   <a className="bw-store-skip" href="#bw-store-main">{t('Skip to content')}</a>
   <StoreHeader/>
   <main id="bw-store-main" data-scroll-container tabIndex={-1}><RouteMotion pathname={path}>{children}</RouteMotion></main>

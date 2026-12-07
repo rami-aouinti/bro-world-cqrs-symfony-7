@@ -1,0 +1,37 @@
+/* Opt-in storefront variants. Marketplace deliberately retains existing styles. */
+.shop-shell[data-storefront-theme="luxury"] {
+  --bw-theme-heading: Georgia, 'Times New Roman', serif;
+  --bw-theme-radius: 2px;
+}
+.shop-shell[data-storefront-theme="next"] {
+  --bw-theme-heading: system-ui, sans-serif;
+  --bw-theme-radius: 20px;
+}
+.shop-shell:is([data-storefront-theme="luxury"],[data-storefront-theme="next"]) main :is(h1,h2) {
+  font-family: var(--bw-theme-heading);
+}
+.shop-shell:is([data-storefront-theme="luxury"],[data-storefront-theme="next"]) .bw-product-card .store-product-photo {
+  border-radius: var(--bw-theme-radius);
+}
+.shop-shell[data-storefront-theme="luxury"] .bw-product-card .store-product-info h3 {
+  font-family: var(--bw-theme-heading);
+  font-weight: 400;
+}
+.shop-shell[data-storefront-theme="luxury"] .bw-product-card .bw-card-footer button {
+  border-radius: 2px;
+}
+.shop-shell[data-storefront-theme="next"] article.store-product.bw-product-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 10px;
+}
+.shop-shell[data-storefront-theme="next"] .bw-product-card .bw-card-footer button {
+  border-radius: 12px;
+}
+@media(min-width:1200px) {
+  .shop-shell[data-storefront-theme="luxury"] .store-product-grid:not(.is-list) {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 32px;
+  }
+}
