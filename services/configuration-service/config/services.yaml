@@ -9,3 +9,5 @@ services:
     App\Configuration\ConfigurationValidator: ~
     UI\Http\Rest\Controller\ConfigurationController:
         tags: ['controller.service_arguments']
+    UI\Http\Rest\Controller\DeploymentController:
+        tags: ['controller.service_arguments']
