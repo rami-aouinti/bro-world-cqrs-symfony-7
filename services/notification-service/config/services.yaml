@@ -20,6 +20,12 @@ services:
         arguments:
             $url: '%env(NOTIFICATION_MERCURE_URL)%'
             $secret: '%env(NOTIFICATION_MERCURE_PUBLISHER_KEY)%'
+    App\Notification\Infrastructure\TransportRegistry:
+        arguments:
+            $transports:
+                email: '@App\Notification\Infrastructure\SmtpTransport'
+                push: '@App\Notification\Infrastructure\MercureTransport'
+    App\Notification\Infrastructure\DeliveryConsent: ~
     App\Notification\Infrastructure\Worker: ~
     App\Notification\Infrastructure\NewsletterConsentCheck: ~
     App\Notification\Infrastructure\ConsumeCommand: ~
