@@ -1,0 +1,41 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Integration\Application\Saas;
+
+use Doctrine\DBAL\Connection;
+
+final readonly class TenantSyncRecovery
+{
+    public const MAX_ATTEMPTS=3;
+
+    public function __construct(private Connection $db) {}
+
+    /** @return array{requeued:int,failed:int} */
+    public function tick(): array
+    {
+        $result=['requeued'=>0,'failed'=>0];
+        $due=$this->db->fetchAllAssociative("SELECT organization_id,draft_id,id FROM saas_sync_jobs WHERE status='running' AND (lease_until<=UTC_TIMESTAMP() OR (lease_until IS NULL AND started_at<=UTC_TIMESTAMP()-INTERVAL 120 SECOND)) ORDER BY lease_until,id LIMIT 20");
+        foreach ($due as $candidate) {
+            $outcome=$this->db->transactional(function () use ($candidate): ?string {
+                $scope=[$candidate['organization_id'],$candidate['draft_id'],$candidate['id']];
+                $org=$this->db->fetchAssociative('SELECT id,status FROM saas_organizations WHERE id=? FOR UPDATE',[$scope[0]]);
+                if (!$org) return null;
+                $job=$this->db->fetchAssociative("SELECT attempt_count,credential_version FROM saas_sync_jobs WHERE organization_id=? AND draft_id=? AND id=? AND status='running' AND (lease_until<=UTC_TIMESTAMP() OR (lease_until IS NULL AND started_at<=UTC_TIMESTAMP()-INTERVAL 120 SECOND)) FOR UPDATE",$scope);
+                if (!$job) return null;
+                $draft=$this->db->fetchAssociative('SELECT credential_version,deleted_at FROM saas_connector_drafts WHERE organization_id=? AND id=? FOR UPDATE',[$scope[0],$scope[1]]);
+                $retry=$org['status']==='active'&&$draft&&$draft['deleted_at']===null&&(int)$draft['credential_version']===(int)$job['credential_version']&&(int)$job['attempt_count']<self::MAX_ATTEMPTS;
+                $criteria=['organization_id'=>$scope[0],'draft_id'=>$scope[1],'id'=>$scope[2]];
+                if (!$retry) {
+                    $this->db->update('saas_sync_jobs',['status'=>'failed','finished_at'=>gmdate('Y-m-d H:i:s'),'execution_token'=>null,'lease_until'=>null],$criteria);
+                    return 'failed';
+                }
+                $this->db->executeStatement('DELETE FROM saas_sync_staged_products WHERE organization_id=? AND draft_id=? AND job_id=?',$scope);
+                $this->db->update('saas_sync_jobs',['status'=>'queued','started_at'=>null,'finished_at'=>null,'dispatched_at'=>null,'execution_token'=>null,'lease_until'=>null,'heartbeat_at'=>null,'processed_count'=>0,'added_count'=>0,'changed_count'=>0,'unchanged_count'=>0],$criteria);
+                return 'requeued';
+            });
+            if ($outcome!==null) ++$result[$outcome];
+        }
+        return $result;
+    }
+}
