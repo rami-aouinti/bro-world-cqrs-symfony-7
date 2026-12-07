@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import subprocess
 import uuid
+import time
+from contextlib import ExitStack, contextmanager
 
 PROJECT="bro-world-platform"
 STATE=Path(os.environ.get("BRO_WORLD_COMPACT_STATE","/var/lib/bro-world-compact"))
@@ -65,15 +67,53 @@ def audit_snapshot(state=STATE):
     except (OSError,ValueError):
         return {"available":False,"entries":[]}
 
-def restart_worker(service,confirmation):
+@contextmanager
+def maintenance_locks(state):
+    """Match continuous deployment's outer lock before its backend child lock."""
+    with ExitStack() as stack:
+        for name in ("operations.lock","continuous-deploy.lock","backend-deploy.lock","frontend-deploy.lock"):
+            handle=stack.enter_context((state/name).open("a"))
+            try:
+                fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise RuntimeError("Maintenance blocked: "+name) from None
+        yield
+
+def recovery_status(state):
+    if not state.get("Running") or state.get("Restarting") or state.get("Paused") or state.get("Dead"):
+        return "pending"
+    health=(state.get("Health") or {}).get("Status")
+    if health=="healthy":
+        return "healthy"
+    if health is None:
+        return "running_unverified"
+    return "pending"
+
+def verify_recovery(ident,timeout=60):
+    deadline=time.monotonic()+timeout
+    while True:
+        try:
+            state=json.loads(docker("inspect",ident))[0]["State"]
+            outcome=recovery_status(state)
+            if outcome!="pending":
+                return outcome
+        except (OSError,ValueError,KeyError,IndexError,subprocess.SubprocessError):
+            return "verification_unavailable"
+        if time.monotonic()>=deadline:
+            return "verification_timeout"
+        time.sleep(3)
+
+def restart_worker(service,confirmation,dry_run=False):
     if not eligible(service) or confirmation!="restart "+service:
         raise RuntimeError("Worker allowlist or exact confirmation failed")
     if not (STATE/"ready").is_file():
         raise RuntimeError("Compact production not ready")
     os.umask(0o077)
-    with (STATE/"operations.lock").open("a") as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    with maintenance_locks(STATE):
         ident=find_container(service)
+        if dry_run:
+            print("Preflight passed; no restart executed. Confirm active work separately.")
+            return
         path=STATE/"operations-audit.jsonl"
         op=str(uuid.uuid4())
         def record(status):
@@ -86,14 +126,19 @@ def restart_worker(service,confirmation):
             record("failed_or_unknown")
             raise RuntimeError("Restart failed or outcome unknown; inspect on host")
         record("completed")
-        print("Restart command completed; verify health and queue processing separately.")
+        outcome=verify_recovery(ident)
+        record(outcome)
+        print("Post-restart verification: "+outcome+". Verify queue processing separately.")
+        if outcome not in ("healthy","running_unverified"):
+            raise RuntimeError("Recovery not verified; inspect on host")
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("service")
     parser.add_argument("--confirm",required=True)
+    parser.add_argument("--dry-run",action="store_true")
     args=parser.parse_args()
-    restart_worker(args.service,args.confirm)
+    restart_worker(args.service,args.confirm,args.dry_run)
 
 if __name__=="__main__":
     try:

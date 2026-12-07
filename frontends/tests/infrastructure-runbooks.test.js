@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {diagnosticExport,runbooks} from '../admin/infrastructure-runbooks.js';
+test('diagnostic export excludes raw health output and environment',()=>{const r=diagnosticExport({containers:[{service:'worker',env:'secret',diagnostics:{health_checks:[{exit_code:1,Output:'secret'}]}}]},true);assert.equal(r.stale,true);assert.equal(r.containers[0].env,undefined);assert.equal(r.containers[0].diagnostics.health_checks[0].Output,undefined);assert.ok(runbooks.length>=4)});
