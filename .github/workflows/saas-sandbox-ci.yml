@@ -11,10 +11,10 @@ permissions:
 jobs:
   contracts:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     env:
       SAAS_SANDBOX_SECRET: ci-synthetic-fixture-secret-not-for-production
-      SAAS_SANDBOX_READER_IMAGE: bro-world/unused-reader:ci
+      SAAS_SANDBOX_READER_IMAGE: bro-world/sandbox-reader:ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,6 +30,44 @@ jobs:
           curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8098/ -o /tmp/sandbox.html
           grep -q 'Connector Sandbox' /tmp/sandbox.html
           curl --fail -H 'Origin: http://127.0.0.1:8098' -H 'X-Sandbox-Operator: 1' -H 'Content-Type: application/json' -d '{"tenant":"tenant-a"}' http://127.0.0.1:8098/api/catalog | python -c 'import json,sys; assert len(json.load(sys.stdin)["items"]) == 250'
+      - name: Build integration test runtime
+        run: docker build -f infrastructure/platform/Dockerfile --build-arg SERVICE=integration --target runtime -t bro-world/sandbox-reader:ci .
+      - name: Symfony reader and database contracts
+        run: |
+          docker compose -f compose.saas-sandbox.yaml --profile contract run --rm reader-contract
+          docker compose -f compose.saas-sandbox.yaml --profile sync-contract run --rm sync-contract
       - name: Cleanup test stack
         if: always()
-        run: docker compose -f compose.saas-sandbox.yaml --profile dashboard down -v
+        run: docker compose -f compose.saas-sandbox.yaml --profile '*' down -v
+
+  publish:
+    needs: contracts
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: infrastructure/saas-shopware-sandbox
+          file: infrastructure/saas-shopware-sandbox/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/rami-aouinti/bro-world-cqrs-symfony-7-saas-sandbox:${{ github.sha }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: infrastructure/saas-shopware-sandbox
+          file: infrastructure/saas-shopware-sandbox/Dockerfile.dashboard
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/rami-aouinti/bro-world-cqrs-symfony-7-saas-dashboard:${{ github.sha }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
