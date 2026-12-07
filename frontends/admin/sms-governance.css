@@ -27,3 +27,10 @@
 .bw-sms-history li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:var(--bw-radius-md,12px)}
 .bw-sms-history li div{display:grid;gap:6px;min-width:0}
 .bw-sms-history small{opacity:.8;overflow-wrap:anywhere}
+
+.bw-sms-consent-form{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+.bw-sms-consent-form label{display:grid;gap:6px;flex:1 1 220px;min-width:0}
+.bw-sms-consent-form input{width:100%;min-width:0}
+.bw-sms-consent-form button{min-height:40px}
+.bw-sms-consent-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-block-start:18px}
+.bw-sms-revoke{display:inline-flex;align-items:center;gap:8px;background:var(--bw-danger-fill);color:var(--bw-danger-text)}
