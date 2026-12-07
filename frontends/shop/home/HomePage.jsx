@@ -12,7 +12,8 @@ import {CampaignCard} from './CampaignCard';
 import {ProductCarousel} from './ProductCarousel';
 import {image} from '../catalog-product';
 import './home.css';
-import {ThemeSlot} from '../themes/context.jsx';
+import {ThemeSlot,useStorefrontTheme} from '../themes/context.jsx';
+const LuxuryHomePage=React.lazy(()=>import('../themes/luxury/HomePage.jsx').then(m=>({default:m.LuxuryHomePage})));
 import {StoreSkeleton,ProductGridSkeleton,ProductSectionSkeleton} from '../skeletons';
 const fallback=[{title:'Discover our collection',subtitle:'Find your next favorite product',target:'/catalog'}];
 const items=x=>Array.isArray(x?.items)?x.items:[];
@@ -23,7 +24,7 @@ function Hero({slides}){
 }
 function useRelated(seeds,enabled){const ids=[...new Set(seeds)].slice(0,4);return useQuery({queryKey:['home-related',ids],enabled:enabled&&ids.length>0,staleTime:60000,queryFn:async({signal})=>{const responses=await Promise.all(ids.map(id=>api('/api/recommendation/public/products/'+encodeURIComponent(id),{signal}).catch(()=>null)));const related=[...new Set(responses.flatMap(items))].filter(id=>typeof id==='string'&&!ids.includes(id)).slice(0,10);if(!related.length)return [];return items(await api('/api/catalog/public/products/batch?'+new URLSearchParams({ids:related.join(',')}),{signal}))}})}
 export function HomePage(){
- const {t,locale}=useLocale(),selection=useSelection(),history=useHistory();
+ const {t,locale}=useLocale(),selection=useSelection(),history=useHistory(),theme=useStorefrontTheme();
  const home=useQuery({queryKey:['homepage'],queryFn:({signal})=>api('/api/homepage/public',{signal}),staleTime:30000,refetchInterval:30000,refetchIntervalInBackground:false,retry:1});
  const catalog=useQuery({queryKey:['home-fallback-catalog'],enabled:home.isError,queryFn:({signal})=>api(catalogPaths.products('',10),{signal})});
  const deals=useQuery({queryKey:['home-hot-deals'],queryFn:({signal})=>api(catalogPaths.products('sale=1',10),{signal}),staleTime:15000,refetchInterval:30000,refetchIntervalInBackground:false,retry:1});
@@ -33,6 +34,7 @@ export function HomePage(){
  if(home.isPending)return <StoreSkeleton kind="home"/>;
  const data=home.data||{},campaigns=Array.isArray(data.campaigns)?data.campaigns.filter(c=>(!c.starts_at||Date.parse(c.starts_at)<=Date.now())&&(!c.ends_at||Date.parse(c.ends_at)>Date.now())):[],featured=Array.isArray(data.products)?data.products:items(catalog.data);
  const sections={campaigns:campaigns.length>0?<section className="bw-home-section"><div className="bw-home-campaign-band"><h2>{t('Campaigns')}</h2></div><div className="bw-home-campaigns">{campaigns.map(c=><CampaignCard key={c.id} campaign={c}/>)}</div></section>:null,best_sellers:<ProductCarousel title="Best sellers" products={data.best_sellers}/>,new_arrivals:<ProductCarousel title="New arrivals" products={data.new_arrivals}/>,featured:<ProductCarousel title="Featured products" products={featured}/>,favorites:selection.favorites.length>0&&favorites.isPending?<ProductSectionSkeleton title="Inspired by your favorites" carousel/>:<ProductCarousel title="Inspired by your favorites" products={favorites.data}/>,comparisons:selection.compare.length>0&&comparisons.isPending?<ProductSectionSkeleton title="Based on your comparisons" carousel/>:<ProductCarousel title="Based on your comparisons" products={comparisons.data}/>,recent:history.ids.length>0&&recent.isPending?<ProductSectionSkeleton title="Récemment consultés" carousel/>:<ProductCarousel title="Récemment consultés" products={recent.data}/>};
+ if(theme==='luxury')return <React.Suspense fallback={<StoreSkeleton kind="home"/>}><LuxuryHomePage data={data} featured={featured} campaigns={campaigns} deals={items(deals.data)} sections={sections} enabled={sectionEnabled} loadingFallback={home.isError&&catalog.isPending} error={home.isError&&catalog.isError} onRetry={()=>home.refetch()}/></React.Suspense>;
  const registry=createSectionRegistry(Object.fromEntries(Object.entries(sections).map(([id,node])=>[id,()=>node])));
  return <div className="bw-home"><ThemeSlot name="hero" fallback={Hero} slides={Array.isArray(data.slides)?data.slides:[]}/>{home.isError&&catalog.isPending&&<ProductGridSkeleton count={5}/>}<ProductCarousel title="Hot deals" products={items(deals.data)} action={<Link className="btn secondary" to="/sale">{t('View all deals')} <ArrowRight size={16}/></Link>}/>{resolveSections(registry,data.sections).map(section=><React.Fragment key={section.id}>{section.render()}</React.Fragment>)}{home.isError&&catalog.isError&&<p role="alert">{t('Une erreur est survenue.')} <button onClick={()=>home.refetch()}>{t('Réessayer')}</button></p>}</div>
 }
