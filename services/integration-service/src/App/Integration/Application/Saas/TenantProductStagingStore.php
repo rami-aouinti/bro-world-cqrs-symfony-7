@@ -33,11 +33,13 @@ final readonly class TenantProductStagingStore
                 if (!is_string($id) || $id === '' || strlen($id) > 191 || !is_array($product['payload'])) {
                     throw new \InvalidArgumentException('Invalid staged product.');
                 }
-                $payload = json_encode($product['payload'], JSON_THROW_ON_ERROR);
+                $normalized = TenantProductFingerprint::normalize($product['payload']);
+                $fingerprint = TenantProductFingerprint::hash($normalized);
+                $payload = json_encode($normalized, JSON_THROW_ON_ERROR);
                 if (strlen($payload) > 262144) {
                     throw new \InvalidArgumentException('Staged product exceeds size limit.');
                 }
-                $this->db->executeStatement('INSERT INTO saas_sync_staged_products (organization_id,draft_id,job_id,external_id,payload,updated_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE payload=?,updated_at=UTC_TIMESTAMP()', [$org,$message->draftId,$message->jobId,$id,$payload,$payload]);
+                $this->db->executeStatement('INSERT INTO saas_sync_staged_products (organization_id,draft_id,job_id,external_id,payload,fingerprint,updated_at) VALUES (?,?,?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE payload=?,fingerprint=?,updated_at=UTC_TIMESTAMP()', [$org,$message->draftId,$message->jobId,$id,$payload,$fingerprint,$payload,$fingerprint]);
             }
             $this->db->executeStatement('UPDATE saas_sync_jobs SET processed_count=(SELECT COUNT(*) FROM saas_sync_staged_products WHERE organization_id=? AND draft_id=? AND job_id=?) WHERE organization_id=? AND draft_id=? AND id=?', [$org,$message->draftId,$message->jobId,$org,$message->draftId,$message->jobId]);
         });
