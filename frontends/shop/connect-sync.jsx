@@ -1,9 +1,11 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
-import {RefreshCw,Play,Database,Ban,RotateCcw,Check,X} from 'lucide-react';
+import {RefreshCw,Play,Database,Ban,RotateCcw,Check,X,History} from 'lucide-react';
 import {callForAccount} from './commerce';
 import {Feedback,TableSkeleton} from '../shared/components/Feedback.jsx';
 import {syncPath,syncStatus,syncActive,syncError,syncActionPath,canSyncAction} from './connect-sync-model.js';
+
+import {SyncJobHistory} from './connect-sync-history.jsx';
 
 function Status({value}){
  const s=syncStatus(value);
@@ -15,7 +17,7 @@ function Products({account,id,draft,job}){
  return <section aria-label="Staged products"><h4>Staged products</h4>{q.isPending?<TableSkeleton rows={3} columns={4}/>:q.isError?<Feedback title="Products unavailable" onRetry={()=>q.refetch()}/>:<><div className="connect-members-scroll"><table className="connect-members-table"><thead><tr><th>SKU</th><th>Name</th><th>Stock</th><th>Active</th></tr></thead><tbody>{q.data.items.map(p=><tr key={p.external_id}><td>{String(p.payload?.productNumber??'—')}</td><td>{String(p.payload?.name??'—')}</td><td>{String(p.payload?.stock??'—')}</td><td>{p.payload?.active===true?'Yes':p.payload?.active===false?'No':'—'}</td></tr>)}</tbody></table></div>{!q.data.items.length&&<p>No products on this page.</p>}<div className="connect-draft-actions"><button type="button" className="secondary" disabled={!offset} onClick={()=>setOffset(x=>x-50)}>Previous</button><button type="button" className="secondary" disabled={q.data.items.length<50||offset>=10000} onClick={()=>setOffset(x=>x+50)}>Next</button></div></>}</section>;
 }
 export function ConnectorSyncDashboard({account,id,draft}){
- const [offset,setOffset]=useState(0),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirmation,setConfirmation]=useState(null);
+ const [offset,setOffset]=useState(0),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirmation,setConfirmation]=useState(null),[historyJob,setHistoryJob]=useState(null);
  const lock=useRef(false),controller=useRef(null),client=useQueryClient();
  const key=['connect-customer',account,id,'sync-jobs',draft];
  useEffect(()=>()=>controller.current?.abort(),[]);
@@ -24,7 +26,7 @@ export function ConnectorSyncDashboard({account,id,draft}){
  const completed=q.data?.items?.find(j=>j.status==='completed');
  const latestCompleted=offset===0?completed:null;
  async function refresh(){
-  await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-schedule',draft]})]);
+  await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-history',draft]}),client.invalidateQueries({queryKey:['connect-customer',account,id,'sync-schedule',draft]})]);
  }
  // Refresh schedule eligibility when a previously active job completes.
  const observed=useRef(null);
@@ -50,7 +52,7 @@ export function ConnectorSyncDashboard({account,id,draft}){
    if(action==='start')request.body={mode:'full'};
    const result=await callForAccount(account,path,request);
    if(action==='cancel'?result?.status!=='cancelled'||result?.id!==jobId:result?.status!=='queued'||typeof result?.id!=='string')throw new Error('Unconfirmed operation');
-   if(!abort.signal.aborted){setConfirmation(null);setOffset(0);setSelected(null);await refresh();}
+   if(!abort.signal.aborted){setConfirmation(null);setOffset(0);setSelected(null);setHistoryJob(null);await refresh();}
   }catch(e){if(!abort.signal.aborted){setError(syncError(e.status));setConfirmation(null);await refresh();}}
   finally{lock.current=false;if(!abort.signal.aborted)setBusy(false);}
  }
@@ -67,12 +69,14 @@ export function ConnectorSyncDashboard({account,id,draft}){
  <div className="connect-draft-actions"><button type="submit" className={confirmation.action==='cancel'?'danger':'secondary'} disabled={busy||!canSyncAction(confirmedJob,confirmation.action,q.data)||(confirmation.action==='retry'&&(active||offset!==0))}><Check size={16}/>{busy?'Working…':'Confirm'}</button><button type="button" className="secondary" disabled={busy} onClick={()=>setConfirmation(null)}><X size={16}/> Close</button></div></form>}
  <div className="connect-members-scroll"><table className="connect-members-table connect-sync-table"><thead><tr><th>Created (UTC)</th><th>Status</th><th>Products</th><th>Execution</th><th>Actions</th></tr></thead><tbody>
  {q.data.items.map(j=><tr key={j.id}><td>{j.created_at}<small className="connect-sync-meta">{j.mode}</small></td><td><Status value={j.status}/></td><td>{j.processed_count}</td><td><small className="connect-sync-meta">Attempts: {j.attempt_count??'—'} · Published: {j.publication_count??'—'}</small>{j.retry_at&&<small className="connect-sync-meta">Retry (UTC): {j.retry_at}</small>}{j.last_error_code&&<small className="connect-sync-meta">{String(j.last_error_code).replaceAll('_',' ')}</small>}</td><td><div className="connect-draft-actions">
+ <button type="button" className="secondary" disabled={busy} aria-label="View job history" title="View job history" onClick={()=>setHistoryJob(j.id)}><History size={15}/></button>
  {j.status==='completed'&&<button type="button" className="secondary" aria-label="View staged products" title="View staged products" onClick={()=>setSelected(j.id)}><Database size={15}/></button>}
  {syncActive(j.status)&&<button type="button" className="danger" disabled={busy||!canSyncAction(j,'cancel',q.data)} aria-label="Cancel synchronization" title="Cancel synchronization" onClick={()=>setConfirmation({action:'cancel',jobId:j.id})}><Ban size={15}/></button>}
  {['failed','cancelled'].includes(j.status)&&<button type="button" className="secondary" disabled={busy||active||offset!==0||!canSyncAction(j,'retry',q.data)} aria-label="Retry synchronization" title="Retry synchronization" onClick={()=>setConfirmation({action:'retry',jobId:j.id})}><RotateCcw size={15}/></button>}
  </div></td></tr>)}</tbody></table></div>
  {!q.data.items.length&&<p>No synchronization jobs recorded.</p>}
- <div className="connect-draft-actions"><button type="button" className="secondary" disabled={!offset||busy} onClick={()=>{setSelected(null);setConfirmation(null);setOffset(x=>x-50)}}>Previous</button><button type="button" className="secondary" disabled={busy||q.data.items.length<50||offset>=10000} onClick={()=>{setSelected(null);setConfirmation(null);setOffset(x=>x+50)}}>Next</button></div>
+ <div className="connect-draft-actions"><button type="button" className="secondary" disabled={!offset||busy} onClick={()=>{setSelected(null);setHistoryJob(null);setConfirmation(null);setOffset(x=>x-50)}}>Previous</button><button type="button" className="secondary" disabled={busy||q.data.items.length<50||offset>=10000} onClick={()=>{setSelected(null);setHistoryJob(null);setConfirmation(null);setOffset(x=>x+50)}}>Next</button></div>
+ {historyJob&&q.data.items.some(j=>j.id===historyJob)&&<SyncJobHistory key={historyJob} account={account} id={id} draft={draft} job={q.data.items.find(j=>j.id===historyJob)} onClose={()=>setHistoryJob(null)}/>}
  {selected&&q.data.items.some(j=>j.id===selected&&j.status==='completed')&&<Products key={selected} account={account} id={id} draft={draft} job={selected}/>}
  </>}</section>;
 }
