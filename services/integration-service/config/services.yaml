@@ -248,3 +248,5 @@ services:
         arguments:
             $syncEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_TENANT_SYNC_ENABLED)%'
             $recoveryEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_TENANT_SYNC_RECOVERY_ENABLED)%'
+
+    App\Integration\Application\Saas\TenantSyncJobManager: ~
