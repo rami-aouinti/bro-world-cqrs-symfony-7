@@ -8,17 +8,21 @@ import unittest
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
-import test_contracts as contracts
-server=contracts.server
-spec=importlib.util.spec_from_file_location("dashboard_api",os.path.join(os.path.dirname(__file__),"dashboard-api.py"))
-gateway=importlib.util.module_from_spec(spec)
-spec.loader.exec_module(gateway)
 
 class DashboardContracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp=tempfile.TemporaryDirectory()
-        server.DB=cls.tmp.name+"/catalog.db"
+        os.environ["SAAS_SANDBOX_SECRET"]="synthetic-dashboard-contract-secret-123456"
+        os.environ["SAAS_SANDBOX_DB"]=cls.tmp.name+"/catalog.db"
+        global server,gateway
+        def load(name,file):
+            spec=importlib.util.spec_from_file_location(name,os.path.join(os.path.dirname(__file__),file))
+            module=importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+        server=load("dashboard_provider","server.py")
+        gateway=load("dashboard_gateway","dashboard-api.py")
         server.init()
         cls.provider=server.ThreadingHTTPServer(("127.0.0.1",0),server.Handler)
         gateway.ORIGIN="http://127.0.0.1:"+str(cls.provider.server_port)
@@ -57,6 +61,9 @@ class DashboardContracts(unittest.TestCase):
             self.assertTrue(all(p["productNumber"].startswith(tenant.upper()+"-") for p in data["items"]))
             self.assertNotIn(server.KEY,json.dumps(data))
             self.assertNotIn("access_token",json.dumps(data))
+            self.assertEqual(len({p["category"] for p in data["items"]}),8)
+            self.assertEqual(len({p["brand"] for p in data["items"]}),4)
+            self.assertTrue(all(p["priceCents"]>0 for p in data["items"]))
 
     def test_cross_origin_denied(self):
         for headers in ({"Origin":"https://evil.example"},{"Host":"evil.example"},{"X-Sandbox-Operator":"0"},{"Content-Type":"text/plain"}):
