@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace App\Notification\Infrastructure;
 use App\Notification\Application\SendNotification;
+use App\Notification\Domain\NotificationStatus;
+use App\Notification\Domain\RetryPolicy;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class Queue {
@@ -21,17 +23,18 @@ final readonly class Queue {
   return $this->db->transactional(function(){
    $row=$this->db->fetchAssociative("SELECT * FROM notifications WHERE (status='queued' AND available_at<=UTC_TIMESTAMP(6)) OR (status='processing' AND lease_until<UTC_TIMESTAMP(6)) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED");
    if(!$row)return null;
-   if((int)$row['attempts']>=5){$this->db->executeStatement("UPDATE notifications SET status='failed',lease_token=NULL,lease_until=NULL,completed_at=UTC_TIMESTAMP(6),payload=JSON_OBJECT() WHERE id=?",[$row['id']]);$this->event($row['id'],'failed');return null;}
+   if((int)$row['attempts']>=RetryPolicy::MAX_ATTEMPTS){$this->db->executeStatement("UPDATE notifications SET status='failed',lease_token=NULL,lease_until=NULL,completed_at=UTC_TIMESTAMP(6),payload=JSON_OBJECT() WHERE id=?",[$row['id']]);$this->event($row['id'],'failed');return null;}
    $token=Uuid::uuid4()->toString();
-   $this->db->executeStatement("UPDATE notifications SET status='processing',attempts=attempts+1,lease_token=?,lease_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 90 SECOND) WHERE id=?",[$token,$row['id']]);$this->event($row['id'],'processing');$row['lease_token']=$token;$row['attempts']=(int)$row['attempts']+1;return $row;
+   $this->db->executeStatement("UPDATE notifications SET status='processing',attempts=attempts+1,lease_token=?,lease_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL ".RetryPolicy::LEASE_SECONDS." SECOND) WHERE id=?",[$token,$row['id']]);$this->event($row['id'],'processing');$row['lease_token']=$token;$row['attempts']=(int)$row['attempts']+1;return $row;
   });
  }
  public function finish(array $job,bool $success,bool $cancelled=false):void{
   $this->db->transactional(function()use($job,$success,$cancelled){
-   $status=$cancelled?'failed':($success?'sent':($job['attempts']>=5?'failed':'queued'));
-   $terminal=$status!=='queued';$delay=min(300,10*(2**($job['attempts']-1)));
+   $outcome=RetryPolicy::outcome((int)$job['attempts'],$success,$cancelled);
+   $status=$outcome->value;
+   $terminal=$outcome->isTerminal();$delay=$terminal?0:RetryPolicy::delaySeconds((int)$job['attempts']);
    $sql="UPDATE notifications SET status=?,lease_token=NULL,lease_until=NULL,available_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL ".$delay." SECOND)".($terminal?',completed_at=UTC_TIMESTAMP(6),payload=JSON_OBJECT()':'')." WHERE id=? AND lease_token=? AND status='processing'";
-   if($this->db->executeStatement($sql,[$status,$job['id'],$job['lease_token']]))$this->event($job['id'],$status==='queued'?'retry_scheduled':$status);
+   if($this->db->executeStatement($sql,[$status,$job['id'],$job['lease_token']]))$this->event($job['id'],$outcome===NotificationStatus::Queued?'retry_scheduled':$status);
   });
  }
  private function event(string $id,string $type):void{$this->db->executeStatement('INSERT INTO notification_events(notification_id,event_type,occurred_at) VALUES(?,?,UTC_TIMESTAMP(6))',[$id,$type]);}
