@@ -1,0 +1,35 @@
+name: SaaS Sandbox CI
+on:
+  push:
+    paths:
+      - 'infrastructure/saas-shopware-sandbox/**'
+      - 'compose.saas-sandbox.yaml'
+      - '.github/workflows/saas-sandbox-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SAAS_SANDBOX_SECRET: ci-synthetic-fixture-secret-not-for-production
+      SAAS_SANDBOX_READER_IMAGE: bro-world/unused-reader:ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: HTTP contracts
+        working-directory: infrastructure/saas-shopware-sandbox
+        run: python -m unittest -v test_contracts test_dashboard
+      - name: Build and verify standalone stack
+        run: |
+          docker compose -f compose.saas-sandbox.yaml --profile dashboard config --quiet
+          docker compose -f compose.saas-sandbox.yaml --profile dashboard up -d --build --wait --wait-timeout 120 shopware-sandbox dashboard
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8098/ -o /tmp/sandbox.html
+          grep -q 'Connector Sandbox' /tmp/sandbox.html
+          curl --fail -H 'Origin: http://127.0.0.1:8098' -H 'X-Sandbox-Operator: 1' -H 'Content-Type: application/json' -d '{"tenant":"tenant-a"}' http://127.0.0.1:8098/api/catalog | python -c 'import json,sys; assert len(json.load(sys.stdin)["items"]) == 250'
+      - name: Cleanup test stack
+        if: always()
+        run: docker compose -f compose.saas-sandbox.yaml --profile dashboard down -v
