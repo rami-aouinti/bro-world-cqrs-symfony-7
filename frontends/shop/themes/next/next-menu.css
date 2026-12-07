@@ -1,0 +1,34 @@
+.nx-header .nx-mega{position:static;flex:none;min-width:0}
+.nx-header .nx-mega-trigger{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid #c4b5fd66;border-radius:999px;color:#fff;background:#ffffff16;box-shadow:none;font:inherit;font-weight:650}
+.nx-header .nx-mega-trigger[aria-expanded=true]{background:#e9ddff;color:#211641}
+.nx-header .nx-mega-panel{position:absolute;inset-inline:0;inset-block-start:calc(100% + 8px);z-index:60;box-sizing:border-box;max-height:min(72dvh,max(140px,calc(100dvh - var(--bw-header-offset,150px) - 12px)));overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:clamp(12px,2vw,24px);box-shadow:0 20px 60px #21164144;text-align:start}
+.nx-mega-panel>header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.nx-mega-panel h2,.nx-mega-panel h3{margin:0;color:inherit;overflow-wrap:anywhere}
+.nx-mega-panel>header>button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:50%;box-shadow:none}
+.nx-mega-bento{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,.8fr);gap:12px;align-items:start}
+.nx-mega-bento>*{min-width:0;box-sizing:border-box;border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--surface2);overflow-wrap:anywhere}
+.nx-mega-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nx-mega-categories>button{display:flex;flex-direction:column;align-items:start;gap:8px;min-width:0;min-height:90px;padding:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:none;text-align:start;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+.nx-mega-categories>button[aria-pressed=true]{background:#5031a0;color:white;border-color:#5031a0}
+.nx-mega-categories>button>svg:last-child{align-self:end;margin-top:auto}
+.nx-mega-all{display:flex;align-items:center;gap:8px;color:var(--accent);font-weight:650;padding:10px 0}
+.nx-mega-categories>.nx-mega-all{grid-column:1/-1}
+.nx-mega-detail ul{list-style:none;padding:0;margin:0}
+.nx-mega-detail li{padding-block:5px;border-bottom:1px solid var(--line)}
+.nx-mega-detail li:last-child{border-bottom:0}
+.nx-mega-detail li>a,.nx-mega-brands>a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;color:var(--ink);text-decoration:none;font-size:13px}
+.nx-mega-detail li>a[aria-current=page]{font-weight:750;text-decoration:underline}
+.nx-mega-detail details>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;font-size:12px;cursor:pointer;color:var(--muted)}
+.nx-mega-detail details>ul{padding-inline-start:12px;border-inline-start:1px solid var(--line)}
+.nx-mega-detail details[open]>summary>svg{transform:rotate(180deg)}
+.nx-mega-brands{display:grid;gap:4px}
+.nx-mega-promos{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:transparent;padding:0;border:0}
+.nx-mega-promos>a{display:flex;align-items:center;gap:12px;padding:18px;background:linear-gradient(130deg,#30205b,#5031a0);color:#fff;border-radius:18px;text-decoration:none;min-width:0}
+.nx-mega-promos>a:last-child{background:linear-gradient(130deg,#164e63,#235b74)}
+.nx-mega-promos>a>svg:last-child{margin-inline-start:auto}
+.nx-mega-panel :is(a,button,summary):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.nx-mega-panel svg{flex:none}
+[dir=rtl] .nx-mega-panel a>svg:last-child{transform:scaleX(-1)}
+@media(prefers-reduced-motion:no-preference){.nx-mega-panel{animation:nx-menu-enter .16s ease-out}@keyframes nx-menu-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}}
+@media(max-width:900px){.nx-mega-bento{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-mega-brands{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.nx-mega-brands h3{grid-column:1/-1}}
+@media(max-width:560px){.nx-mega-bento{grid-template-columns:minmax(0,1fr)}.nx-mega-bento>*{padding:10px}.nx-mega-categories>button{min-height:70px}.nx-mega-promos{padding:0;gap:8px}.nx-mega-promos>a{padding:12px;gap:6px;font-size:12px}.nx-mega-promos>a>svg:first-child{width:18px}.nx-header .nx-mega-trigger{font-size:12px;padding:6px 10px}}
