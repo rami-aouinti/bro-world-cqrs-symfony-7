@@ -44,6 +44,12 @@ foreach (['marketplace', 'luxury', 'next'] as $theme) {
 foreach (['unknown', null, [], 1] as $invalid) {
     rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['storefrontTheme' => $invalid])));
 }
+$tokens = $defaults['storefrontTokens'];
+$tokens['luxury']['radius'] = 7;
+check($validator->validate(array_replace($defaults, ['storefrontTokens' => $tokens]))['storefrontTokens']['luxury']['radius'] === 7, 'Design tokens were not preserved');
+foreach ([['radius' => 33], ['accent' => 'url(evil)'], ['density' => 'invalid'], ['typography' => 'invalid'], ['css' => 'arbitrary']] as $invalid) {
+    rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['storefrontTokens' => ['next' => $invalid]])));
+}
 $live = new ShopConfiguration();
 $import = new ConfigurationEvent(12, ConfigurationEventType::Imported, $defaults, 'migration', '2026-12-02 00:00:00');
 $live->apply($import);
