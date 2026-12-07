@@ -1431,5 +1431,10 @@
   "sms.operations.outcome": "نتيجة التسليم",
   "sms.operations.received": "تم الاستلام",
   "sms.operations.next": "المحاولة التالية",
-  "sms.operations.processed": "تمت المعالجة"
+  "sms.operations.processed": "تمت المعالجة",
+  "sms.detail.title": "تفاصيل تسليم الرسائل القصيرة",
+  "sms.detail.unknown": "نتيجة التسليم غير مؤكدة. يجب إجراء التسوية قبل أي محاولة جديدة.",
+  "sms.detail.segments": "أجزاء الرسالة",
+  "sms.detail.receipts": "سجل تأكيدات التسليم",
+  "sms.detail.truncated": "يتم عرض أول 100 سجل فقط."
 }
