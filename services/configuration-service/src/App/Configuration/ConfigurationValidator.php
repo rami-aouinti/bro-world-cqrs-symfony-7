@@ -23,6 +23,7 @@ final class ConfigurationValidator {
    throw new \InvalidArgumentException('Unknown storefront theme');
   }
   $out['storefrontTheme'] = $storefrontTheme;
+  $out['storefrontTokens'] = \App\Configuration\Domain\StorefrontThemeTokens::normalize(array_key_exists('storefrontTokens', $input) ? $input['storefrontTokens'] : []);
   foreach(['paymentMethods','shippingCarriers'] as $key){
    $items=$input[$key]??$defaults[$key];
    if(!is_array($items)||count($items)>20)throw new \InvalidArgumentException('Invalid '.$key);
