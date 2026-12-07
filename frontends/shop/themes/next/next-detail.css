@@ -1,0 +1,40 @@
+.shop-shell[data-storefront-theme=next] .nx-detail{box-sizing:border-box;max-width:1800px;margin:auto;padding:clamp(12px,3vw,48px);min-width:0}
+.nx-detail-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:clamp(16px,3vw,40px)}
+.nx-detail-layout>*{min-width:0}
+.nx-detail-visual{position:sticky;inset-block-start:var(--bw-header-offset,150px);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--bw-custom-radius,28px);padding:clamp(12px,2vw,24px);background:var(--surface)}
+.nx-detail-visual>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-block-end:16px;font-weight:650;overflow-wrap:anywhere}
+.nx-detail-visual>header>small{color:var(--muted);font-weight:400}
+.shop-shell[data-storefront-theme=next] .nx-detail .product-gallery{position:static;min-width:0}
+.nx-detail .product-gallery-main{min-width:0;overflow:hidden}
+.shop-shell[data-storefront-theme=next] .nx-detail .product-gallery:not(:has(.product-gallery-thumbs))>.bw-gallery-controls{grid-column:1}
+.shop-shell[data-storefront-theme=next] .nx-detail-panel{display:flex;flex-direction:column;gap:18px;border-radius:var(--bw-custom-radius,28px);min-width:0;padding:clamp(16px,3vw,32px)}
+.nx-detail-kicker{font-size:11px;font-weight:650;letter-spacing:.14em;color:var(--accent)}
+.nx-detail-panel h1{font-size:clamp(26px,3vw,44px);line-height:1.15;margin:0;overflow-wrap:anywhere}
+.nx-detail-rating{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.nx-detail-rating>a,.nx-detail-link{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-size:13px;font-weight:650;text-decoration:none}
+.nx-detail-offer{display:grid;gap:12px;border:1px solid var(--line);border-radius:var(--bw-custom-radius,20px);padding:18px;background:linear-gradient(145deg,var(--surface),var(--surface2));min-width:0}
+.nx-detail-offer-heading{display:flex;align-items:center;gap:8px;font-size:14px}
+.nx-detail-offer .product-detail-price,.nx-detail-offer .product-stock-note{margin:0;min-width:0;overflow-wrap:anywhere}
+.nx-detail-actions{display:grid;gap:12px;min-width:0}
+.nx-detail-actions .product-purchase{margin:0}
+.nx-detail-actions :is(form,fieldset,input,select){min-width:0;max-width:100%;box-sizing:border-box}
+.nx-detail-actions .product-purchase button[type=submit]:not(:disabled){background:linear-gradient(125deg,#5031a0,#6946bd);color:white;border-radius:var(--bw-custom-radius,14px)}
+.shop-shell[data-custom-tokens] .nx-detail-actions .product-purchase button[type=submit]:not(:disabled){background:var(--bw-custom-accent);color:var(--bw-custom-ink)}
+.nx-detail-security{display:flex;gap:8px;align-items:start;margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.nx-detail-security svg{flex:none}
+.nx-detail-bento{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start;gap:16px;margin-block:32px;scroll-margin-block-start:calc(var(--bw-header-offset,150px) + 12px)}
+.nx-detail-description,.nx-detail-reviews{box-sizing:border-box;border:1px solid var(--line);background:var(--surface);border-radius:var(--bw-custom-radius,24px);padding:clamp(14px,2.5vw,28px);min-width:0}
+.nx-detail-description>svg,.nx-detail-reviews>header>svg{color:var(--accent)}
+.nx-detail-description h2,.nx-detail-reviews>header h2{margin:12px 0;font-size:clamp(21px,2.5vw,30px)}
+.nx-detail-description>p{line-height:1.75;white-space:pre-line;overflow-wrap:anywhere}
+.nx-detail-description .product-assurances{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-block-start:20px}
+.nx-detail-specs,.nx-detail-section{min-width:0}
+.nx-detail-specs .product-spec-grid>div{border:1px solid var(--line);border-radius:var(--bw-custom-radius,14px);padding:12px;min-width:0;overflow-wrap:anywhere;background:var(--surface2)}
+.nx-detail-section{margin-block:28px;scroll-margin-block-start:calc(var(--bw-header-offset,150px) + 12px)}
+.nx-detail-reviews>header{display:flex;align-items:center;gap:10px}
+.nx-detail-source{padding:14px;border:1px solid var(--line);border-radius:16px}
+.nx-detail-source>summary{cursor:pointer;font-weight:650}
+.nx-detail :is(a,button,summary,input,select):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+[dir=rtl] .nx-detail :is(.nx-detail-link,.nx-detail-rating>a)>svg{transform:scaleX(-1)}
+@media(max-width:900px){.nx-detail-layout,.nx-detail-bento{grid-template-columns:minmax(0,1fr)}.nx-detail-visual{position:static}}
+@media(max-width:480px){.nx-detail .product-spec-grid{grid-template-columns:minmax(0,1fr)}.nx-detail-panel{gap:12px}.nx-detail-section{margin-block:20px}}
