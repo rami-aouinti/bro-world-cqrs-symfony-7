@@ -253,3 +253,8 @@ services:
             $recoveryEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_TENANT_SYNC_RECOVERY_ENABLED)%'
 
     App\Integration\Application\Saas\TenantSyncJobManager: ~
+
+    UI\Http\Rest\Controller\SaasSandboxController:
+        arguments:
+            $secret: '%env(default:integration.sandbox_token_default:SAAS_SANDBOX_SECRET)%'
+        tags: ['controller.service_arguments']
