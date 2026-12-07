@@ -1,4 +1,5 @@
 parameters:
+    integration.saas_invitation_write_default: '0'
     integration.saas_registration_default: '0'
     integration.saas_customer_read_default: '0'
     integration.sandbox_token_default: ''
@@ -136,4 +137,10 @@ services:
     UI\Http\Rest\Controller\SaasTeamActivityController:
         arguments:
             $enabled: '%env(bool:default:integration.saas_customer_read_default:SAAS_CUSTOMER_READ_ENABLED)%'
+        tags: ['controller.service_arguments']
+
+    App\Integration\Application\Saas\TenantInvitationManager: ~
+    UI\Http\Rest\Controller\SaasInvitationController:
+        arguments:
+            $enabled: '%env(bool:default:integration.saas_invitation_write_default:SAAS_INVITATION_WRITE_ENABLED)%'
         tags: ['controller.service_arguments']
