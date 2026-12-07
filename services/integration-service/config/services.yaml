@@ -1,4 +1,5 @@
 parameters:
+    integration.saas_registration_default: '0'
     integration.saas_customer_read_default: '0'
     integration.sandbox_token_default: ''
 
@@ -116,4 +117,11 @@ services:
     UI\Http\Rest\Controller\SaasCustomerController:
         arguments:
             $enabled: '%env(bool:default:integration.saas_customer_read_default:SAAS_CUSTOMER_READ_ENABLED)%'
+        tags: ['controller.service_arguments']
+
+    App\Integration\Application\Saas\OrganizationManager: ~
+    App\Integration\Application\Saas\OrganizationOnboarding: ~
+    UI\Http\Rest\Controller\SaasRegistrationController:
+        arguments:
+            $enabled: '%env(bool:default:integration.saas_registration_default:SAAS_REGISTRATION_ENABLED)%'
         tags: ['controller.service_arguments']
