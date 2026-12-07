@@ -106,3 +106,7 @@ services:
     UI\Console\SandboxSmokeCommand:
         arguments:
             $token: '%env(default:integration.sandbox_token_default:SANDBOX_TOKEN)%'
+
+    App\Integration\Application\Saas\SaasAdminOverview: ~
+    UI\Http\Rest\Controller\SaasAdminController:
+        tags: ['controller.service_arguments']
