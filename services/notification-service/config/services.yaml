@@ -11,6 +11,8 @@ services:
     App\Notification\Infrastructure\SmsReceiptRepository: ~
     App\Notification\Infrastructure\SmsMultipartLedger: ~
     App\Notification\Infrastructure\SmsWebhookInbox: ~
+    App\Notification\Infrastructure\SmsCallbackNormalizer: ~
+    App\Notification\Infrastructure\SmsReconciliationCommand: ~
     App\Notification\Infrastructure\SmsIdentityKey:
         arguments:
             $secret: '%env(NOTIFICATION_SMS_IDENTITY_SECRET)%'
