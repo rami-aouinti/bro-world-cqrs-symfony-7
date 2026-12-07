@@ -49,6 +49,7 @@ def collect(containers, limit=500):
         offset=int(dt.datetime.now(dt.timezone.utc).timestamp()//60)%len(candidates)
         candidates=candidates[offset:]+candidates[:offset]
     failed=0
+    tail_limited=False
     for c in candidates[:30]:
         try:
             p=subprocess.run(["docker","logs","--since","10m","--tail","200",c["name"]],
@@ -56,7 +57,9 @@ def collect(containers, limit=500):
             if p.returncode:
                 failed+=1
                 continue
-            for line in (p.stdout+"\n"+p.stderr).splitlines():
+            lines=(p.stdout+"\n"+p.stderr).splitlines()
+            tail_limited=tail_limited or len(lines)>=200
+            for line in lines:
                 item=parse_observation(line,c["service"])
                 if item:
                     rows.append(item)
@@ -64,5 +67,6 @@ def collect(containers, limit=500):
             failed+=1
     rows.sort(key=lambda r:dt.datetime.fromisoformat(r["timestamp"]),reverse=True)
     return {"available":bool(candidates) and failed<min(30,len(candidates)),
-            "partial":failed>0 or len(candidates)>30 or len(rows)>limit,
+            "partial":failed>0 or len(candidates)>30 or len(rows)>limit or tail_limited,
+            "eligible_containers":len(candidates),"sampled_containers":min(30,len(candidates))-failed,
             "window_minutes":10,"observations":rows[:limit]}
