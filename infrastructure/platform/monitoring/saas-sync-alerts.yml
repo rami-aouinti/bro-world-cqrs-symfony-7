@@ -134,3 +134,26 @@ groups:
           severity: warning
         annotations:
           summary: "Terminal notification failure ratio exceeds ten percent"
+
+      - alert: NotificationWorkerTelemetryUnavailable
+        expr: notification_worker_metrics_available{job="notification"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Notification worker Redis telemetry unavailable"
+      - alert: NotificationNoObservedDeliveryWorker
+        expr: sum by(job,instance) (notification_workers{job="notification",state=~"idle|busy"}) == 0
+          and on(job,instance) notification_worker_metrics_available{job="notification"} == 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No fresh notification delivery worker observation"
+      - alert: NotificationWorkerLoopErrors
+        expr: increase(notification_worker_errors_total{job="notification"}[15m]) >= 3
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Repeated notification worker loop errors"

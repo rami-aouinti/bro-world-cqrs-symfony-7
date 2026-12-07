@@ -6,7 +6,12 @@ services:
     App\Notification\Application\QueryHandler: ~
     App\Notification\Infrastructure\Queue: ~
     App\Notification\Infrastructure\DeliveryMonitoring: ~
-    App\Notification\Infrastructure\DeliveryMetrics: ~
+    App\Notification\Infrastructure\DeliveryMetrics:
+        arguments:
+            $telemetry: '@App\Notification\Infrastructure\WorkerTelemetry'
+    App\Notification\Infrastructure\WorkerTelemetry:
+        arguments:
+            $redisDsn: '%env(REDIS_DSN)%'
     UI\Http\Rest\Controller\DeliveryMonitoringController:
         tags: ['controller.service_arguments']
     App\Notification\Infrastructure\InvoiceAttachmentReader:
@@ -52,3 +57,4 @@ parameters:
     env(NOTIFICATION_INVOICE_S3_REGION): us-east-1
     env(NOTIFICATION_INVOICE_S3_ACCESS_KEY): ''
     env(NOTIFICATION_INVOICE_S3_SECRET_KEY): ''
+    env(REDIS_DSN): 'redis://redis:6379'

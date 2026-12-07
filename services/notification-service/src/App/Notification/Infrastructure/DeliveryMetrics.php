@@ -9,7 +9,7 @@ use Doctrine\DBAL\Connection;
 
 final readonly class DeliveryMetrics
 {
-    public function __construct(private Connection $db)
+    public function __construct(private Connection $db, private ?WorkerTelemetry $telemetry = null)
     {
     }
 
@@ -76,6 +76,6 @@ final readonly class DeliveryMetrics
         foreach (['sent','failed','retry_scheduled'] as $event) {
             $lines[] = sprintf('notification_processing_seconds_last_hour{event="%s"} %.6F', $event, ($durations[$event]['sum'] ?? 0)/1000);
         }
-        return implode("\n", $lines)."\n";
+        return implode("\n", array_merge($lines, $this->telemetry?->prometheusLines() ?? []))."\n";
     }
 }

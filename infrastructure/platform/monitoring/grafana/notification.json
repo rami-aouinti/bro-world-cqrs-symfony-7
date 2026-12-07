@@ -2,7 +2,7 @@
   "uid": "notification-overview",
   "title": "Notification Overview",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "30s",
   "time": {
     "from": "now-1h",
@@ -142,6 +142,91 @@
         {
           "expr": "notification_processing_measured_last_hour",
           "legendFormat": "{{event}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Delivery worker fleet (observed)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "notification_workers",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Worker PHP allocated memory",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 42,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "notification_worker_memory_bytes",
+          "legendFormat": "bytes"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Handled loop jobs per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "rate(notification_worker_handled_total[5m])*60",
+          "legendFormat": "handled/min"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Worker telemetry health",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 50,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "notification_worker_metrics_available",
+          "legendFormat": "available"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Worker loop errors per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "rate(notification_worker_errors_total[5m])*60",
+          "legendFormat": "errors/min"
         }
       ]
     }
