@@ -9,6 +9,11 @@ final readonly class StripeTestHttpGateway implements StripeTestGateway
 {
     public function __construct(private StripeSandboxConfig $config) {}
 
+    public function retrieveSubscription(string $subscriptionId): array
+    {
+        return $this->request('GET', '/subscriptions/'.$this->identifier($subscriptionId, 'sub_'));
+    }
+
     public function retrievePrice(string $priceId): array
     {
         return $this->request('GET', '/prices/'.$this->identifier($priceId, 'price_'));
