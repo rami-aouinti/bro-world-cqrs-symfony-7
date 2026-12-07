@@ -26,7 +26,7 @@ final class SaasInvitationAcceptanceTest extends TestCase
         $token=TeamInvitationToken::issue();
         $db->method('fetchOne')->willReturnOnConsecutiveCalls(self::ORG,false);
         $db->expects(self::once())->method('fetchAssociative')->with(self::stringContains('target_issuer=? AND target_subject=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>? FOR UPDATE'),[self::ORG,hash('sha256',$token),'issuer','recipient','2026-12-07 01:00:00'])->willReturn(['id'=>self::INV,'role'=>'member']);
-        $db->expects(self::once())->method('insert')->with('saas_memberships',['organization_id'=>self::ORG,'issuer'=>'issuer','subject'=>'recipient','role'=>'member','created_at'=>'2026-12-07 01:00:00'])->willReturn(1);
+        $db->expects(self::once())->method('insert')->with('saas_memberships',self::callback(static function(array $row):bool { $id=$row['member_id']??null; unset($row['member_id']); return is_string($id)&&\Ramsey\Uuid\Uuid::isValid($id)&&$row===['organization_id'=>self::ORG,'issuer'=>'issuer','subject'=>'recipient','role'=>'member','created_at'=>'2026-12-07 01:00:00']; }))->willReturn(1);
         $db->expects(self::once())->method('executeStatement')->with(self::stringContains('SET accepted_at=?'),['2026-12-07 01:00:00',self::INV,self::ORG])->willReturn(1);
         (new TenantInvitationManager($db))->accept(self::ORG,'issuer','recipient',$token,new \DateTimeImmutable('2026-12-07T01:00:00Z'));
     }

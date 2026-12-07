@@ -50,7 +50,7 @@ final readonly class TenantInvitationManager
             if ($role===null||$role===TenantRole::Owner||$this->membership($org,$issuer,$subject)!==false) {
                 throw new AccessDeniedException('Invitation unavailable.');
             }
-            $this->db->insert('saas_memberships',['organization_id'=>$org,'issuer'=>$issuer,'subject'=>$subject,'role'=>$role->value,'created_at'=>$at]);
+            $this->db->insert('saas_memberships',['organization_id'=>$org,'issuer'=>$issuer,'subject'=>$subject,'role'=>$role->value,'created_at'=>$at,'member_id'=>Uuid::uuid4()->toString()]);
             $this->db->executeStatement('UPDATE saas_team_invitations SET accepted_at=? WHERE id=? AND organization_id=?',[$at,$row['id'],$org]);
         });
     }

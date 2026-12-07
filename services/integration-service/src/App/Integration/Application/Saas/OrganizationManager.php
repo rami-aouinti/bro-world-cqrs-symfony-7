@@ -29,6 +29,7 @@ final readonly class OrganizationManager
             $this->db->insert('saas_memberships', [
                 'organization_id' => $id, 'issuer' => $issuer, 'subject' => $subject,
                 'role' => TenantRole::Owner->value, 'created_at' => $now,
+                'member_id' => Uuid::uuid4()->toString(),
             ]);
         });
 
