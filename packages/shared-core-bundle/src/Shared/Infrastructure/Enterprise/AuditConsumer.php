@@ -16,12 +16,15 @@ final readonly class AuditConsumer
     public function __invoke(RecordChanged $event): void
     {
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z', $event->occurredAt, new \DateTimeZone('UTC'));
-        if (!in_array($event->service,['cart','marketing','procurement','loyalty','support','fraud','recommendation'],true)
-            || !Uuid::isValid($event->recordId) || $event->version < 1
-            || !preg_match('/^[a-z_]{1,32}$/D',$event->status)
-            || $date === false || $date->format('Y-m-d\TH:i:s\Z') !== $event->occurredAt
-            || $event->eventId !== Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:enterprise:'.$event->service.':'.$event->recordId.':'.$event->version)->toString()) {
-            throw new UnrecoverableMessageHandlingException('Invalid enterprise audit event');
+        $invalid = [];
+        if (!in_array($event->service,['cart','marketing','procurement','loyalty','support','fraud','recommendation','integration'],true)) $invalid[] = 'service';
+        if (!Uuid::isValid($event->recordId)) $invalid[] = 'recordId';
+        if ($event->version < 1) $invalid[] = 'version';
+        if (!preg_match('/^[a-z_]{1,32}$/D',$event->status)) $invalid[] = 'status';
+        if ($date === false || $date->format('Y-m-d\TH:i:s\Z') !== $event->occurredAt) $invalid[] = 'occurredAt';
+        if ($event->eventId !== Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:enterprise:'.$event->service.':'.$event->recordId.':'.$event->version)->toString()) $invalid[] = 'eventId';
+        if ($invalid !== []) {
+            throw new UnrecoverableMessageHandlingException('Invalid enterprise audit event: '.implode(', ', $invalid));
         }
         $fingerprint = hash('sha256',json_encode($event,JSON_THROW_ON_ERROR));
         $this->inbox->process($event->eventId,$fingerprint,function () use ($event,$date): void {
