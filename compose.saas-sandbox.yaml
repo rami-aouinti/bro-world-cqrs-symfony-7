@@ -34,6 +34,7 @@ services:
     networks: [sandbox]
     volumes:
       - ./infrastructure/saas-shopware-sandbox/reader-contract.php:/contract/reader-contract.php:ro
+      - ./infrastructure/saas-shopware-sandbox/demo-fixtures.php:/contract/demo-fixtures.php:ro
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
