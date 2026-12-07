@@ -32,6 +32,18 @@ jobs:
         run: npm run build -- --mode shop --outDir ../dist-shop
       - name: Build administration
         run: npm run build -- --mode admin --outDir ../dist-admin
+      - name: Install Chromium for storefront regression tests
+        run: npx playwright install --with-deps chromium
+      - name: Storefront theme regression tests
+        run: npm run test:e2e -- storefront-themes.spec.js --browser=chromium
+      - name: Upload browser test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storefront-browser-results
+          path: frontends/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload validated builds
         uses: actions/upload-artifact@v4
         with:
