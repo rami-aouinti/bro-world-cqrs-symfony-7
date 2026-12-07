@@ -1371,5 +1371,10 @@
   "sms.operations.outcome": "Zustellergebnis",
   "sms.operations.received": "Empfangen",
   "sms.operations.next": "Nächster Versuch",
-  "sms.operations.processed": "Verarbeitet"
+  "sms.operations.processed": "Verarbeitet",
+  "sms.detail.title": "SMS-Zustelldetails",
+  "sms.detail.unknown": "Das Zustellergebnis ist unklar. Vor einem erneuten Versuch ist ein Abgleich erforderlich.",
+  "sms.detail.segments": "Zustellsegmente",
+  "sms.detail.receipts": "Verlauf der Zustellbestätigungen",
+  "sms.detail.truncated": "Nur die ersten 100 Einträge werden angezeigt."
 }
