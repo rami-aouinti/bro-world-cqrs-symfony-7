@@ -11,6 +11,7 @@ import tempfile
 import shutil
 import time
 import importlib.util
+import fcntl
 
 ROOT=Path(__file__).resolve().parents[1]
 STATE=Path(os.environ.get("BRO_WORLD_COMPACT_STATE","/var/lib/bro-world-compact"))
@@ -109,6 +110,57 @@ def ci_snapshot(integrity):
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
         return None
 
+def metric_history(report):
+    """Five-minute buckets, seven days, atomic bounded local storage."""
+    path=STATE/"deployment-metrics.json"
+    now=int(dt.datetime.fromisoformat(report["generated_at"]).timestamp())
+    bucket=now//300*300
+    resources=report.get("resources") or {}
+    broker=report.get("rabbitmq") or {}
+    def pct(key):
+        m=resources.get(key)
+        return round(100*m["used"]/m["total"],1) if m and m["total"] else None
+    point={"ts":bucket,"cpu":resources.get("cpu_percent"),"ram":pct("memory"),
+           "swap":pct("swap"),"disk":pct("disk"),
+           "ready":broker.get("ready") if broker.get("available") else None}
+    with (STATE/"deployment-metrics.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        try:
+            old=json.loads(path.read_text())
+        except (FileNotFoundError,ValueError):
+            old=[]
+        rows={p["ts"]:p for p in old if now-604800<=p["ts"]<=bucket}
+        rows[bucket]=point
+        result=[rows[k] for k in sorted(rows)][-2016:]
+        with tempfile.NamedTemporaryFile(mode="w",dir=STATE,delete=False) as handle:
+            json.dump(result,handle,separators=(",",":"))
+            tmp=Path(handle.name)
+        tmp.replace(path)
+        return result
+
+def monitoring_alerts(report):
+    result=[]
+    for a in report["alerts"]:
+        result.append({"severity":"critical" if a["oom"] or a["health"]=="unhealthy" else "warning",
+                       "source":"container","subject":a["service"],"message":a["status"]+" / "+a["health"]})
+    for f in report["integrity"]["families"]:
+        for problem in f["problems"]:
+            result.append({"severity":"warning","source":"integrity","subject":f["family"],"message":str(problem)})
+    broker=report["rabbitmq"]
+    if not broker["available"]:
+        result.append({"severity":"warning","source":"rabbitmq","subject":"RabbitMQ","message":"Metrics unavailable"})
+    else:
+        for q in broker["queues"]:
+            if q["messages_ready"] and q["name"].endswith("_failed"):
+                result.append({"severity":"warning","source":"rabbitmq","subject":q["name"],
+                               "message":str(q["messages_ready"])+" messages in failure queue"})
+    for g in report["topology"]:
+        for m in g["members"]:
+            if m["state"]!="running":
+                result.append({"severity":"info","source":"topology","subject":m["service"],
+                               "message":"Configured member: "+m["state"]+"; verify intended activation"})
+    return result
+
 def history():
     rows=[]
     for kind in ("backend-history","continuous-history"):
@@ -152,6 +204,10 @@ def main():
     report["rabbitmq"]=rabbit_metrics()
     report["topology"]=topology(containers,integrity)
     report["ci"]=ci_snapshot(integrity)
+    report["monitoring_alerts"]=monitoring_alerts(report)
+    if any(a["severity"] in ("critical","warning") for a in report["monitoring_alerts"]):
+        report["status"]="attention"
+    report["metrics_history"]=metric_history(report)
     payload=json.dumps(report,indent=2)+"\n"
     if args.output:
         with tempfile.NamedTemporaryFile(mode="w",dir=args.output.parent,delete=False) as handle:
