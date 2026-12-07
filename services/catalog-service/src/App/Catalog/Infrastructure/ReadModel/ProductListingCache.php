@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Infrastructure\ReadModel;
 
+use App\Catalog\Infrastructure\Monitoring\CatalogCacheMetrics;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
 
@@ -64,6 +65,7 @@ final class ProductListingCache
         $lock = null;
         $owner = null;
         $owned = false;
+        $contended = false;
         $generationKey = $this->generationKey($scope);
         try {
             $redis = $this->connection();
@@ -72,6 +74,7 @@ final class ProductListingCache
                 $key = self::PREFIX.'data:'.hash('sha256', serialize([$scope, $token, $criteria]));
                 $cached = $this->read($redis, $generationKey, $key, $token);
                 if ($cached !== null) {
+                    CatalogCacheMetrics::record($redis, $scope, ...($contended ? ['hits', 'contentions'] : ['hits']));
                     return $cached;
                 }
                 $lock = $key.':lock';
@@ -82,16 +85,19 @@ final class ProductListingCache
                     $cached = $this->read($redis, $generationKey, $key, $token);
                     if ($cached !== null) {
                         $this->release($redis, $lock, $owner);
-                        return $cached;
+                        CatalogCacheMetrics::record($redis, $scope, ...($contended ? ['hits', 'contentions'] : ['hits']));
+                    return $cached;
                     }
                 } else {
+                    $contended = true;
                     // Limit contention delay: four short waits, then load directly.
                     $deadline = hrtime(true) + 120_000_000;
                     for ($i = 0; $i < 4 && hrtime(true) < $deadline; ++$i) {
                         usleep(random_int(15000, 30000));
                         $cached = $this->read($redis, $generationKey, $key, $token);
                         if ($cached !== null) {
-                            return $cached;
+                            CatalogCacheMetrics::record($redis, $scope, ...($contended ? ['hits', 'contentions'] : ['hits']));
+                    return $cached;
                         }
                     }
                 }
@@ -107,6 +113,16 @@ final class ProductListingCache
 
         try {
             // Loader exceptions propagate once. Contenders can fall back without publishing.
+            if ($redis !== null) {
+                $events = ['misses'];
+                if ($contended) {
+                    $events[] = 'contentions';
+                }
+                if (!$owned) {
+                    $events[] = 'fallbacks';
+                }
+                CatalogCacheMetrics::record($redis, $scope, ...$events);
+            }
             $data = $load();
             if ($owned && $redis !== null && $token !== null && $key !== null) {
                 try {
@@ -144,9 +160,11 @@ final class ProductListingCache
     public function invalidate(string $scope): void
     {
         try {
-            if (!$this->connection()->set($this->generationKey($scope), bin2hex(random_bytes(16)))) {
+            $redis = $this->connection();
+            if (!$redis->set($this->generationKey($scope), bin2hex(random_bytes(16)))) {
                 throw new \RuntimeException('Redis generation update failed');
             }
+            CatalogCacheMetrics::record($redis, $scope, 'invalidations');
         } catch (\Throwable $e) {
             $this->redis = null;
             $this->logger->warning('Catalog listing cache invalidation unavailable', ['scope'=>$scope,'exception_class'=>$e::class]);
