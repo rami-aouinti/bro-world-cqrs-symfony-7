@@ -9,7 +9,7 @@ import {LuxuryHeader} from './themes/luxury/Header.jsx';
 import {StoreFooter} from './footer';
 import './layout.css';
 import {PREVIEW_READY,readPreview} from '../shared/theme-preview.js';
-import {resolveTheme} from './themes/registry.js';
+import {resolveTheme,isTheme} from './themes/registry.js';
 import './themes/variants.css';
 import './themes/premium-chrome.css';
 import './themes/premium-catalog.css';
@@ -23,6 +23,8 @@ export function StorefrontLayout({children}){
  const {t}=useLocale(),settings=useShopConfig(),{pathname,search}=useLocation();
  const queryPreview=new URLSearchParams(search).get('themePreview');
  const [draftPreview,setDraftPreview]=useState(null);
+ const [navigationPreview,setNavigationPreview]=useState(()=>isTheme(queryPreview)?queryPreview:null);
+ useEffect(()=>{if(isTheme(queryPreview))setNavigationPreview(queryPreview);else if(queryPreview!==null)setNavigationPreview(null)},[queryPreview]);
  useEffect(()=>{
   if(window.parent===window)return;
   const receive=event=>{const message=readPreview(event,window.location.origin,window.parent);if(message)setDraftPreview(message)};
@@ -30,7 +32,7 @@ export function StorefrontLayout({children}){
   window.parent.postMessage({type:PREVIEW_READY},window.location.origin);
   return()=>window.removeEventListener('message',receive);
  },[]);
- const storefrontTheme=resolveTheme({preview:draftPreview?.theme||queryPreview,configured:settings.storefrontTheme});
+ const storefrontTheme=resolveTheme({preview:draftPreview?.theme||(isTheme(queryPreview)?queryPreview:queryPreview===null?navigationPreview:null),configured:settings.storefrontTheme});
  const [showTop,setShowTop]=useState(false);
  const path=pathname.replace(/\/$/,'')||'/';
  const catalog=path==='/catalog',checkout=path==='/checkout';
