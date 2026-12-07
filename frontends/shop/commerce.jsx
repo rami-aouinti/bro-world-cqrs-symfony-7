@@ -245,7 +245,7 @@ function CartThumbnail({item}){
 }
 export function Cart(){
  const {t}=useLocale();const {cart,quantity,remove,editable,sync,retry}=useContext(CartContext);const auth=useShopAuth();const quote=useCartQuote(cart,'',auth.ready&&auth.authenticated);
- if(!editable)return <StoreSkeleton kind="cart"/>;
+ if(!editable)return <section className="customer-page customer-cart" aria-label={t("Mon panier")} aria-busy="true"><div className="bw-cart-heading"><div><h1>{t("Mon panier")}</h1></div></div><StoreSkeleton kind="cart"/></section>;
  return <section className="customer-page customer-cart" aria-label={t("Mon panier")}><div className="bw-cart-heading"><div><h1>{t("Mon panier")}</h1><p>{t("cart.items",{count:cart.reduce((n,x)=>n+x.quantity,0)})}</p></div><Link to="/catalog">{t("Découvrir le catalogue")}<ArrowRight size={16} aria-hidden="true"/></Link></div>
  {auth.account&&<CartRecoveryConsent key={auth.account} account={auth.account} call={callForAccount}/> }
  {["error","conflict"].includes(sync.phase)&&<div className="card" role="status"><p>{t("Cart saved locally. Server synchronization unavailable.")}</p><small>{sync.message}</small><button type="button" className="secondary" onClick={retry}>{t("Reload server cart")}</button></div>}
