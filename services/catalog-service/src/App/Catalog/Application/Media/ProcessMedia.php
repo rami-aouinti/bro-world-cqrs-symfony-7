@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace App\Catalog\Application\Media;
 use App\Catalog\Infrastructure\Storage\S3MediaStorage;
+use App\Catalog\Application\Worker\PermanentJobFailure;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 final readonly class ProcessMedia {
@@ -23,9 +24,11 @@ final readonly class ProcessMedia {
      $variants[]=['media_id'=>$row['id'],'size_name'=>$name,'object_key'=>$key,'width'=>$v['width'],'height'=>$v['height'],'bytes'=>strlen($v['data'])];
     }
     $this->db->transactional(function()use($row,$variants){$this->db->delete('catalog_media_variants',['media_id'=>$row['id']]);foreach($variants as $v)$this->db->insert('catalog_media_variants',$v);$this->db->update('catalog_media',['processing_status'=>'ready','processing_error'=>null],['id'=>$row['id']]);});
-   }catch(\Throwable $e){
-    $this->logger->warning('Media processing failed',['media_id'=>$row['id'],'exception_class'=>$e::class]);
-    $this->db->update('catalog_media',['processing_status'=>(int)$row['processing_attempts']>=2?'failed':'pending','processing_error'=>'Image processing failed'],['id'=>$row['id']]);
+   }catch(\Exception $e){
+    $permanent=$e instanceof PermanentJobFailure;
+    $terminal=$permanent||(int)$row['processing_attempts']>=2;
+    $this->logger->warning('Media processing failed',['media_id'=>$row['id'],'exception_class'=>$e::class,'failure_kind'=>$permanent?'permanent':'technical','terminal'=>$terminal,'attempt'=>(int)$row['processing_attempts']+1]);
+    $this->db->update('catalog_media',['processing_status'=>$terminal?'failed':'pending','processing_error'=>$permanent?'Invalid source image':'Image processing failed'],['id'=>$row['id']]);
    }
    return true;
   }finally{$this->db->fetchOne('SELECT RELEASE_LOCK(?)',[$lock]);}
