@@ -31,10 +31,9 @@ WORKERS = {
 def overlay(image, compact_file):
     if not re.fullmatch(re.escape(PREFIX)+r"[a-f0-9]{40}@sha256:[a-f0-9]{64}", image):
         raise ValueError("Integration release must be pinned to commit and digest")
-    env = {key: "\${"+key+":-0}" for key in FLAGS}
-    env.update({key: "\${"+key+":-}" for key in VALUES})
+    env = {key: "${"+key+":-0}" for key in FLAGS}
+    env.update({key: "${"+key+":-}" for key in VALUES})
     # Interpolation occurs in Compose, not in this script. No secret values saved.
-    env = {k:v.replace("\\$", "$") for k,v in env.items()}
     services = {"integration-service": {"environment": env}}
     for name, (command, extra, memory, cpu, grace) in WORKERS.items():
         guard = '[ "$$SAAS_TENANT_SYNC_ENABLED" = 1 ]'
