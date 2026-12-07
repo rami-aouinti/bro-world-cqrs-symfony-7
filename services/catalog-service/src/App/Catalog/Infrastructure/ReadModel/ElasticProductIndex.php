@@ -189,7 +189,8 @@ final class ElasticProductIndex implements ProductSearchInterface
         }
     }
 
-    private function closeCursor(string $pit): void
+    /** Release an abandoned export cursor; expiry remains the fallback. */
+    public function closeCursor(string $pit): void
     {
         try { $this->client->closePointInTime(['body'=>['id'=>$pit]]); }
         catch (\Exception) { /* Elasticsearch expires abandoned contexts after one minute. */ }
