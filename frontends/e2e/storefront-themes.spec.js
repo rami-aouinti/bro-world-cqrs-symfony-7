@@ -9,14 +9,31 @@ for(const [theme,hero] of themes){
   await page.goto('/?themePreview='+theme);
   await expect(page.locator('.shop-shell')).toHaveAttribute('data-storefront-theme',theme);
   await expect(page.locator(hero)).toBeVisible();
-  for(const width of [1440,1024,768,390,320]){
+  for(const width of [1920,1440,1024,768,390,320]){
    await page.setViewportSize({width,height:900});
    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
   }
   await page.locator(hero).getByRole('link').first().click();
   await expect(page).toHaveURL(/\/catalog(?:\?|$)/);
   await expect(page.locator('.shop-shell')).toHaveAttribute('data-storefront-theme',theme);
-  await expect(page.locator('.bw-footer,.lx-footer')).toHaveCount(0);
+  await expect(page.locator('.bw-footer,.lx-footer,.mp-footer')).toHaveCount(0);
+  if(theme==='marketplace'){
+   await expect(page.locator('.mp-header')).toBeVisible();
+   await expect(page.locator('.mp-catalog')).toBeVisible();
+   await page.locator('.mp-mega-trigger').click();
+   await expect(page.locator('.mp-mega-panel')).toBeVisible();
+   await page.keyboard.press('Escape');
+   await expect(page.locator('.mp-mega-panel')).toHaveCount(0);
+   await expect(page.locator('.mp-mega-trigger')).toBeFocused();
+   await page.setViewportSize({width:1440,height:900});
+   await expect(page.locator('.mp-catalog .catalog-sidebar')).toBeVisible();
+   await expect(page.locator('.mp-catalog .catalog-sidebar')).toHaveCSS('position','fixed');
+   await page.setViewportSize({width:390,height:900});
+   await page.locator('.mp-catalog .store-filter-button').click();
+   await expect(page.locator('.store-drawer')).toBeVisible();
+   await page.keyboard.press('Escape');
+   await expect(page.locator('.store-drawer')).not.toBeVisible();
+  }
   if(theme==='luxury'){
    await expect(page.locator('.lx-header')).toBeVisible();
    await expect(page.locator('.lx-catalog')).toBeVisible();
