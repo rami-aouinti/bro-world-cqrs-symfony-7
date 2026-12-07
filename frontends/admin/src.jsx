@@ -54,6 +54,7 @@ import {Tiers,CouponAdmin} from './advancedPricing';
 import {Reviews} from './reviews';
 import {useResource} from '../shared/use-resource';
 const HomepageAdmin=lazy(()=>import('./homepage').then(m=>({default:m.HomepageAdmin})));
+const SaasCenter=lazy(()=>import('./saas-center.jsx').then(m=>({default:m.SaasCenter})));
 const DeploymentCenter=lazy(()=>import('./deployment-center.jsx').then(m=>({default:m.DeploymentCenter})));
 const ConfigurationAdmin=lazy(()=>import('./configuration').then(m=>({default:m.ConfigurationAdmin})));
 const MediaAdmin=lazy(()=>import('./cms-media').then(m=>({default:m.MediaAdmin})));
@@ -369,6 +370,7 @@ const appRoutes=defineRoutes([
   {path:"/reviews",render:()=>(<Reviews call={call}/>)},
   {path:"/homepage",render:()=>(<HomepageAdmin call={call}/>)},
   {path:"/configuration",render:()=>(<ConfigurationAdmin call={call}/>)},
+  {path:"/saas",render:()=>(<SaasCenter call={call}/>)},
   {path:"/deployments",render:()=>(<DeploymentCenter call={call}/>)},
   {path:"/blog",render:()=>(<BlogAdmin call={call}/>)},
   {path:"/cms-media",render:()=>(<MediaAdmin call={call}/>)},
