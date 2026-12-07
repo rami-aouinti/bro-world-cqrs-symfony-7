@@ -64,4 +64,39 @@ final class SmsRealProviderTest extends TestCase
             self::assertTrue($error->ambiguous);
         }
     }
+
+    public function testVonageReturnsAllAcceptedSegmentReferences(): void
+    {
+        $http = $this->createMock(SmsHttpClient::class);
+        $http->expects(self::once())->method('post')->willReturn(['status'=>200,'body'=>['messages'=>[
+            ['status'=>'0','message-id'=>'segment-1'],
+            ['status'=>'0','message-id'=>'segment-2'],
+        ]]]);
+        $result = (new VonageSmsProvider($http,'key','secret','BroWorld'))->submit($this->notification(),'job');
+        self::assertSame(['segment-1','segment-2'], $result->references);
+    }
+
+    public function testTwilioReturnsAcceptanceReference(): void
+    {
+        $http = $this->createMock(SmsHttpClient::class);
+        $http->expects(self::once())->method('post')->willReturn(['status'=>201,'body'=>['sid'=>'SMtest','status'=>'queued']]);
+        $result = (new TwilioSmsProvider($http,'AC'.str_repeat('a',32),'secret','sender'))->submit($this->notification(),'job');
+        self::assertSame(['SMtest'], $result->references);
+    }
+
+    public function testDuplicateProviderReferencesAreAmbiguous(): void
+    {
+        $http = $this->createMock(SmsHttpClient::class);
+        $http->method('post')->willReturn(['status'=>200,'body'=>['messages'=>[
+            ['status'=>'0','message-id'=>'duplicate'],
+            ['status'=>'0','message-id'=>'duplicate'],
+        ]]]);
+        try {
+            (new VonageSmsProvider($http,'key','secret','BroWorld'))->submit($this->notification(),'job');
+            self::fail('Expected ambiguous provider response');
+        } catch (SmsProviderException $error) {
+            self::assertTrue($error->ambiguous);
+            self::assertFalse($error->retryable);
+        }
+    }
 }
