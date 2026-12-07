@@ -40,3 +40,16 @@ k6 run -e NOTIFICATION_TOKEN="$NOTIFICATION_TOKEN" scripts/notification-load.js
 ```
 
 QA lints PHP/YAML, PHPUnit, PHPStan level 2. CI runs static/unit checks. Smoke expects a local admin token; it writes test jobs and verifies SMTP/Mercure acceptance and idempotency, not subscriber delivery. k6 uses only test push jobs; p95 <300ms API latency target, failure rate <1%. Run in local test environment. Monitoring: start scripts/catalog-monitoring-up.sh, recreate Prometheus/Grafana if already running. Notification Overview dashboard; internal metrics path /api/internal/notification/metrics, not routed through Kong. Metrics expose channel/status counts and transition counters, no PII. Runtime, load and CI validation required.
+
+
+## Delivery operations and alerts
+
+Admin-only GET endpoints: /api/notifications/operations/overview, /api/notifications/operations/analytics?hours=24 (also 168 or 720), and /api/notifications/operations/{uuid}/timeline. Apply migration Version20261207213400 before deploying the new worker and metrics endpoint. The internal scrape endpoint must remain inaccessible from public ingress; verify Kong and host port exposure.
+
+The notification dashboard includes due backlog, expired leases, oldest due age, rolling one-hour failure categories, measured attempt count and average processing duration. Missing durations are excluded. Sent means transport acceptance, not recipient receipt. Retry outcomes are not terminal jobs. The lifetime event counter assumes append-only history; revisit rate alerts if retention is introduced.
+
+Prometheus uses the existing mounted saas-sync-alerts.yml rule file. Initial thresholds: scrape down 5m, expired leases 5m, due backlog >50 for 10m, oldest due >300s for 5m, >=10 transport errors per rolling hour for 5m, mean measured duration >5s with >=10 measurements for 10m, terminal failure ratio >10% with >=10 outcomes in 30m for 10m. Tune thresholds using production baseline. Alert rules do not imply Alertmanager delivery.
+
+When alerted, inspect service/worker logs and container restart/OOM status, then verify DB readiness and queue age. For transport failures, check SMTP/Mercure connectivity and credentials without printing secrets. For consent errors, check the consent dependency; do not bypass consent. Do not manually clear leases or replay terminal rows. Expired leases are indirect symptoms, not individual worker heartbeat telemetry.
+
+Validate PHP tests with composer test in the notification development environment, and run promtool check rules /etc/prometheus/saas-sync-alerts.yml inside the Prometheus container before reloading rules. Confirm rule health and scrape status after deployment.

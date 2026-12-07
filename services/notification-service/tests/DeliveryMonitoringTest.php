@@ -59,4 +59,37 @@ final class DeliveryMonitoringTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         (new DeliveryMonitoring($db))->timeline('invalid');
     }
+
+    public function testAnalyticsCombinesUnknownCategoriesAndMeasuredDurations(): void
+    {
+        $db = $this->createMock(Connection::class);
+        $db->expects(self::once())->method('fetchAllAssociative')->willReturn([
+            ['event_type'=>'sent','category'=>'unknown','total'=>4,'measured'=>2,'duration_sum'=>300],
+            ['event_type'=>'failed','category'=>'unknown','total'=>2,'measured'=>0,'duration_sum'=>null],
+            ['event_type'=>'failed','category'=>'legacy','total'=>1,'measured'=>1,'duration_sum'=>600],
+            ['event_type'=>'retry_scheduled','category'=>'delivery_error','total'=>3,'measured'=>0,'duration_sum'=>null],
+        ]);
+        $result = (new DeliveryMonitoring($db))->analytics(24);
+        self::assertSame(['sent'=>4,'failed'=>3,'retry_scheduled'=>3], $result['events']);
+        self::assertSame(3, $result['measured_attempts']);
+        self::assertSame(300.0, $result['average_processing_ms']);
+        self::assertSame(['category'=>'unknown','retries'=>0,'terminal_failures'=>3], $result['categories'][1]);
+    }
+
+    public function testEmptyAnalyticsDoesNotInventLatency(): void
+    {
+        $db = $this->createMock(Connection::class);
+        $db->method('fetchAllAssociative')->willReturn([]);
+        $result = (new DeliveryMonitoring($db))->analytics(168);
+        self::assertNull($result['average_processing_ms']);
+        self::assertSame(0, $result['measured_attempts']);
+    }
+
+    public function testInvalidAnalyticsPeriodIsRejectedBeforeDatabaseAccess(): void
+    {
+        $db = $this->createMock(Connection::class);
+        $db->expects(self::never())->method('fetchAllAssociative');
+        $this->expectException(\InvalidArgumentException::class);
+        (new DeliveryMonitoring($db))->analytics(25);
+    }
 }

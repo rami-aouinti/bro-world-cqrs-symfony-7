@@ -74,3 +74,63 @@ groups:
           severity: warning
         annotations:
           summary: "Catalog export backlog exceeds 10 pending jobs"
+
+  - name: notification-delivery-health
+    rules:
+      - alert: NotificationMetricsUnavailable
+        expr: up{job="notification"} == 0 or absent(up{job="notification"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Notification metrics unavailable"
+      - alert: NotificationExpiredLeases
+        expr: notification_expired_leases{job="notification"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Notification processing leases remain expired"
+      - alert: NotificationDueBacklog
+        expr: notification_due_jobs{job="notification"} > 50
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Notification due backlog exceeds 50 jobs"
+      - alert: NotificationOldestDueJob
+        expr: notification_oldest_due_seconds{job="notification"} > 300
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Notification due job age exceeds five minutes"
+      - alert: NotificationHighDeliveryErrorVolume
+        expr: sum by(job,instance) (notification_failures_last_hour{job="notification",category="delivery_error"}) >= 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "At least ten transport error outcomes in the rolling hour"
+      - alert: NotificationSlowProcessing
+        expr: |
+          sum by(job,instance) (notification_processing_seconds_last_hour{job="notification"})
+          / sum by(job,instance) (notification_processing_measured_last_hour{job="notification"}) > 5
+          and on(job,instance)
+          sum by(job,instance) (notification_processing_measured_last_hour{job="notification"}) >= 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Average measured notification processing exceeds five seconds"
+      - alert: NotificationHighTerminalFailureRatio
+        expr: |
+          sum by(job,instance) (increase(notification_events_total{job="notification",event="failed"}[30m]))
+          / sum by(job,instance) (increase(notification_events_total{job="notification",event=~"sent|failed"}[30m])) > 0.1
+          and on(job,instance)
+          sum by(job,instance) (increase(notification_events_total{job="notification",event=~"sent|failed"}[30m])) >= 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Terminal notification failure ratio exceeds ten percent"
