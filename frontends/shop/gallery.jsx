@@ -14,7 +14,7 @@ export function ProductGallery({images,name,renderPhoto,thumbnail}){
  const step=delta=>{setZoom(false);setIndex(i=>galleryStep(i,delta,count))};
  const select=i=>{setZoom(false);setIndex(i)};
  const close=()=>{setExpanded(false);setZoom(false);requestAnimationFrame(()=>trigger.current?.focus())};
- useEffect(()=>{const el=thumbs.current,child=el?.children[selected];if(el&&child){const a=el.getBoundingClientRect(),b=child.getBoundingClientRect();if(b.left<a.left||b.right>a.right)child.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})}},[selected]);
+ useEffect(()=>{const el=thumbs.current,child=el?.children[selected];if(el&&child){const a=el.getBoundingClientRect(),b=child.getBoundingClientRect();if(b.left<a.left||b.right>a.right||b.top<a.top||b.bottom>a.bottom)child.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})}},[selected]);
  const keyDown=e=>{if(count>1&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step((e.key==='ArrowRight'?1:-1)*(rtl?-1:1))}};
  const swipe={
  onPointerDown:e=>{if(e.pointerType==='touch'&&!zoom)gesture.current={id:e.pointerId,x:e.clientX,y:e.clientY}},
