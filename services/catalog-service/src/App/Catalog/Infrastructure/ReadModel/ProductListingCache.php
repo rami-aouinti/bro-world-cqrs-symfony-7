@@ -15,28 +15,44 @@ final class ProductListingCache
     {
         return $this->pool ??= new RedisAdapter(
             RedisAdapter::createConnection($this->redisDsn, ['timeout'=>0.3,'read_timeout'=>0.3]),
-            'catalog_admin_listing_v1', 30
+            'catalog_admin_listing_v2', 30
         );
     }
 
     public function remember(string $scope, array $criteria, callable $load): array
     {
+        // Never reuse an initial generation after Redis evicts its generation key.
+        // On a missing marker, bypass the cache until a successful invalidation
+        // establishes a generation. Existing data remains bounded by its TTL.
         try {
             $pool = $this->pool();
             $generation = $pool->getItem('generation_'.$scope);
-            if (!$generation->isHit()) {
-                // No initialization write: it could overwrite concurrent invalidation.
-                // A missing generation uses a stable initial namespace.
+            $token = $generation->get();
+            if (!$generation->isHit() || !is_string($token) || !preg_match('/^[a-f0-9]{32}$/D', $token)) {
+                $pool = null;
+            } else {
+                $key = hash('sha256', serialize([$scope, $token, $criteria]));
+                $item = $pool->getItem($key);
+                if ($item->isHit() && is_array($item->get())) {
+                    return $item->get();
+                }
             }
-            $key = hash('sha256', serialize([$scope, $generation->isHit() ? $generation->get() : 'initial', $criteria]));
-            $item = $pool->getItem($key);
-            if ($item->isHit() && is_array($item->get())) { return $item->get(); }
         } catch (\Throwable) {
-            return $load();
+            $pool = null;
         }
-        // Keep loader outside the cache exception handler: never retry a failed query.
+
+        // Do not catch loader failures as cache failures and run the query twice.
         $data = $load();
-        try { $pool->save($item->set($data)->expiresAfter(30)); } catch (\Throwable) {}
+        if ($pool !== null) {
+            try {
+                // Invalidation may have occurred while the database was queried.
+                // Never publish under a newer generation than the one we read.
+                $current = $pool->getItem('generation_'.$scope);
+                if ($current->isHit() && $current->get() === $token) {
+                    $pool->save($item->set($data)->expiresAfter(random_int(25, 30)));
+                }
+            } catch (\Throwable) {}
+        }
         return $data;
     }
 
