@@ -47,3 +47,8 @@ export function diffValue(present,value){
  if(typeof value==='boolean')return value?'Yes':'No';
  return typeof value==='string'||typeof value==='number'?String(value):'—';
 }
+
+export function syncPresencePath(org,draft,filter='missing',offset=0){
+ if(!['all','present','missing'].includes(filter)||!Number.isInteger(offset)||offset<0||offset>10000)throw new Error('Invalid presence report options');
+ return syncPath(org,draft)+'/presence?filter='+filter+'&offset='+offset;
+}
