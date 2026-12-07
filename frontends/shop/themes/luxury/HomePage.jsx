@@ -5,8 +5,7 @@ import {motion,useReducedMotion} from 'motion/react';
 import {useLocale} from '../../../shared/locale';
 import {Photo,ProductCard,image} from '../../catalog-product';
 import {CampaignCard} from '../../home/CampaignCard';
-import {ProductCarousel} from '../../home/ProductCarousel';
-import {ProductGridSkeleton,ProductSectionSkeleton} from '../../skeletons';
+import {ProductGridSkeleton} from '../../skeletons';
 import {resolveHero} from '../hero-model.js';
 import './luxury-home.css';
 
