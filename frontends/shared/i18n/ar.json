@@ -1426,5 +1426,10 @@
   "sms.state.undeliverable": "لم يتم التسليم",
   "sms.state.pending": "معلق",
   "sms.state.applied": "تم التطبيق",
-  "sms.state.review": "مراجعة"
+  "sms.state.review": "مراجعة",
+  "sms.operations.updated": "آخر تحديث",
+  "sms.operations.outcome": "نتيجة التسليم",
+  "sms.operations.received": "تم الاستلام",
+  "sms.operations.next": "المحاولة التالية",
+  "sms.operations.processed": "تمت المعالجة"
 }
