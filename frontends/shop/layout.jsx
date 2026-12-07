@@ -11,6 +11,9 @@ import {resolveTheme} from './themes/registry.js';
 import './themes/variants.css';
 import './themes/premium-chrome.css';
 import './themes/premium-catalog.css';
+import './themes/custom-tokens.css';
+import {themeTokens,tokenVariables} from '../shared/storefront-tokens.js';
+import {readableInk} from '../shared/theme-model.js';
 import {StorefrontThemeProvider,ThemeSlot} from './themes/context.jsx';
 import {storefrontThemeForPath} from './themes/slots.js';
 
@@ -28,7 +31,9 @@ export function StorefrontLayout({children}){
   return()=>{window.removeEventListener('scroll',sync);if(frame)cancelAnimationFrame(frame)};
  },[]);
  const activeTheme=storefrontThemeForPath(path,storefrontTheme);
- return <StorefrontThemeProvider theme={activeTheme}><div className="shop-shell" data-storefront-theme={activeTheme} style={themeVariables(settings)} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
+ const custom=path!=='/connect'&&!path.startsWith('/connect/')&&settings.storefrontTokens?.[activeTheme];
+ const tokens=themeTokens(activeTheme,custom);
+ return <StorefrontThemeProvider theme={activeTheme}><div className="shop-shell" data-storefront-theme={activeTheme} data-custom-tokens={custom?true:undefined} style={{...themeVariables(settings),...(custom?{...tokenVariables(tokens),'--bw-custom-ink':readableInk(tokens.accent)}:{})}} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
   <a className="bw-store-skip" href="#bw-store-main">{t('Skip to content')}</a>
   <ThemeSlot name="header" fallback={StoreHeader}/>
   <main id="bw-store-main" data-scroll-container tabIndex={-1}><RouteMotion pathname={path}>{children}</RouteMotion></main>
