@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Catalog\Infrastructure\Export;
 
 use App\Catalog\Application\Export\CatalogExportCriteria;
+use App\Catalog\Application\Worker\PermanentJobFailure;
 use App\Catalog\Infrastructure\ReadModel\ElasticProductIndex;
 use Psr\Log\LoggerInterface;
 
@@ -27,7 +28,15 @@ final readonly class CatalogExportProcessor
         $count = 0;
         $pit = null;
         try {
-            $query = CatalogExportCriteria::query(json_decode($job['criteria'], true, 16, JSON_THROW_ON_ERROR));
+            try {
+                $criteria = json_decode($job['criteria'], true, 16, JSON_THROW_ON_ERROR);
+                if (!is_array($criteria)) {
+                    throw new \InvalidArgumentException('Invalid export criteria');
+                }
+                $query = CatalogExportCriteria::query($criteria);
+            } catch (\JsonException|\InvalidArgumentException $error) {
+                throw new PermanentJobFailure('Invalid stored export criteria', 0, $error);
+            }
             $rows = (function () use ($query, $job, &$count, &$pit): \Generator {
                 $after = null;
                 do {
@@ -36,7 +45,7 @@ final readonly class CatalogExportProcessor
                     $after = $page['after'];
                     foreach ($page['items'] as $row) {
                         if (++$count > self::MAX_ROWS) {
-                            throw new \DomainException('Export row limit exceeded');
+                            throw new PermanentJobFailure('Export row limit exceeded');
                         }
                         yield $row;
                     }
@@ -53,12 +62,18 @@ final readonly class CatalogExportProcessor
                 }
             }
             $this->jobs->complete($job, $count, $bytes);
-        } catch (\Throwable $e) {
+        } catch (ExportLeaseLost $e) {
+            $this->logger->warning('Catalog export lease lost', [
+                'job_id' => $job['id'], 'failure_kind' => 'lease_lost',
+            ]);
+        } catch (\Exception $e) {
+            $permanent = $e instanceof PermanentJobFailure;
             $this->logger->error('Catalog export failed', [
                 'job_id' => $job['id'],
                 'exception_class' => $e::class,
+                'failure_kind' => $permanent ? 'permanent' : 'technical',
             ]);
-            $this->jobs->fail($job);
+            $this->jobs->fail($job, $permanent);
         }
         return true;
     }
