@@ -24,7 +24,16 @@ final readonly class TenantSyncJobStore
         if ($this->db->isTransactionActive()) {
             throw new \LogicException('Job reservation requires its own transaction.');
         }
-        return $this->db->transactional(function () use ($org, $issuer, $subject, $draft, $mode): string {
+        return $this->db->transactional(fn (): string => $this->reserveWithinTransaction($org,$issuer,$subject,$draft,$mode));
+    }
+
+    /** Internal entry point for the scheduler; caller owns the transaction. */
+    public function reserveWithinTransaction(string $org,string $issuer,string $subject,string $draft,string $mode): string
+    {
+        TenantContext::validateIdentity($issuer,$subject);
+        if (!Uuid::isValid($org)||!Uuid::isValid($draft)) throw new AccessDeniedException('Connector unavailable.');
+        if (!in_array($mode,['full','incremental'],true)) throw new \InvalidArgumentException('Unsupported synchronization mode.');
+        if (!$this->db->isTransactionActive()) throw new \LogicException('An active transaction is required.');
             $locked = $this->db->fetchOne("SELECT id FROM saas_organizations WHERE id=? AND status='active' FOR UPDATE", [$org]);
             if (!is_string($locked)) {
                 throw new AccessDeniedException('Connector unavailable.');
@@ -72,6 +81,5 @@ final readonly class TenantSyncJobStore
                 'created_at' => gmdate('Y-m-d H:i:s'),
             ]);
             return $id;
-        });
     }
 }
