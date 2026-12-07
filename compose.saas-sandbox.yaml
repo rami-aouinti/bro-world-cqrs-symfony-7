@@ -1,0 +1,28 @@
+# Standalone demo project only. Never merge with production Compact Compose.
+name: bro-world-saas-sandbox
+services:
+  shopware-sandbox:
+    image: bro-world/saas-shopware-sandbox:local
+    build: ./infrastructure/saas-shopware-sandbox
+    environment:
+      SAAS_SANDBOX_SECRET: ${SAAS_SANDBOX_SECRET:?set dedicated sandbox secret}
+    networks: [sandbox]
+    volumes:
+      - catalog-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    cpus: 0.25
+    pids_limit: 64
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=2)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+networks:
+  sandbox:
+    internal: true
+volumes:
+  catalog-data:
