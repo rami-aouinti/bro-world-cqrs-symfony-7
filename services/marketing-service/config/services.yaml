@@ -48,6 +48,8 @@ services:
     App\Marketing\Infrastructure\NewsletterAutomation: ~
     UI\Http\Rest\Controller\NewsletterAutomationController:
         tags: ['controller.service_arguments']
+    App\Marketing\Infrastructure\MachineTokenProvider: ~
+    App\Marketing\Infrastructure\NotificationClient: ~
     App\Marketing\Infrastructure\NewsletterDelivery: ~
     UI\Cli\Command\NewsletterDeliveryCommand: ~
     UI\Http\Rest\Controller\NewsletterDeliveryController:
