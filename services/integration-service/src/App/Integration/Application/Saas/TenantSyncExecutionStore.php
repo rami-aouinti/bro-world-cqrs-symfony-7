@@ -64,6 +64,16 @@ final readonly class TenantSyncExecutionStore
             if ($changed !== 1) {
                 return false;
             }
+            if ($success) {
+                $version = (int) $job['credential_version'];
+                $params = [$version, ...$scope];
+                $stats = $this->db->fetchAssociative('SELECT COUNT(*) AS total, COALESCE(SUM(p.fingerprint IS NULL),0) AS invalid_count, COALESCE(SUM(r.external_id IS NULL),0) AS added_count, COALESCE(SUM(r.external_id IS NOT NULL AND r.fingerprint<>p.fingerprint),0) AS changed_count, COALESCE(SUM(r.external_id IS NOT NULL AND r.fingerprint=p.fingerprint),0) AS unchanged_count FROM saas_sync_staged_products p LEFT JOIN saas_sync_product_registry r ON r.organization_id=p.organization_id AND r.draft_id=p.draft_id AND r.external_id=p.external_id AND r.credential_version=? WHERE p.organization_id=? AND p.draft_id=? AND p.job_id=?', $params);
+                if (!$stats || (int)$stats['invalid_count'] !== 0 || (int)$stats['total'] > 5000) {
+                    throw new \RuntimeException('Invalid reconciliation snapshot.');
+                }
+                $this->db->executeStatement('INSERT INTO saas_sync_product_registry (organization_id,draft_id,credential_version,external_id,payload,fingerprint,last_job_id,updated_at) SELECT p.organization_id,p.draft_id,?,p.external_id,p.payload,p.fingerprint,p.job_id,UTC_TIMESTAMP() FROM saas_sync_staged_products p WHERE p.organization_id=? AND p.draft_id=? AND p.job_id=? ON DUPLICATE KEY UPDATE payload=VALUES(payload),fingerprint=VALUES(fingerprint),last_job_id=VALUES(last_job_id),updated_at=VALUES(updated_at)', $params);
+                $this->db->update('saas_sync_jobs', ['added_count'=>(int)$stats['added_count'],'changed_count'=>(int)$stats['changed_count'],'unchanged_count'=>(int)$stats['unchanged_count']], ['organization_id'=>$org,'draft_id'=>$message->draftId,'id'=>$message->jobId]);
+            }
             // Legacy jobs without an immutable window cannot establish a watermark.
             if ($success && is_string($job['window_until'] ?? null)) {
                 $cursor = $this->db->fetchAssociative('SELECT credential_version,watermark FROM saas_sync_cursors WHERE organization_id=? AND draft_id=? FOR UPDATE', [$org,$message->draftId]);
