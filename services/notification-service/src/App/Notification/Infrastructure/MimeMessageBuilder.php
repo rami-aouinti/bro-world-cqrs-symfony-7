@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 
 final class MimeMessageBuilder
 {
-    public static function build(EmailNotification $email, string $sender, string $id, ?string $pdf = null): string
+    public static function build(EmailNotification $email, string $sender, string $id, ?string $pdf = null, ?string $invoiceHtml = null): string
     {
         if (!filter_var($sender, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $sender) || !Uuid::isValid($id)) {
             throw new \InvalidArgumentException('Invalid message envelope');
@@ -23,10 +23,14 @@ final class MimeMessageBuilder
             . "Message-ID: <$id@bro-world.local>\r\n"
             . 'Date: ' . gmdate('D, d M Y H:i:s') . " +0000\r\nMIME-Version: 1.0\r\n";
 
+        if ($invoiceHtml !== null && ($pdf === null || $email->html !== null)) {
+            throw new \InvalidArgumentException('Invalid invoice HTML alternative');
+        }
+        $html = $email->html ?? $invoiceHtml;
         $body = self::part('text/plain; charset=UTF-8', $email->body);
-        if ($email->html !== null) {
+        if ($html !== null) {
             $body = self::multipart('alternative', [
-                $body, self::part('text/html; charset=UTF-8', $email->html),
+                $body, self::part('text/html; charset=UTF-8', $html),
             ]);
         }
         if ($pdf !== null) {
