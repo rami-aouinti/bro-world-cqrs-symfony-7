@@ -7,6 +7,7 @@ import {themeVariables,useShopConfig} from '../shared/shop-config';
 import {StoreHeader} from './store-header';
 import {StoreFooter} from './footer';
 import './layout.css';
+import {PREVIEW_READY,readPreview} from '../shared/theme-preview.js';
 import {resolveTheme} from './themes/registry.js';
 import './themes/variants.css';
 import './themes/premium-chrome.css';
@@ -19,7 +20,16 @@ import {storefrontThemeForPath} from './themes/slots.js';
 
 export function StorefrontLayout({children}){
  const {t}=useLocale(),settings=useShopConfig(),{pathname,search}=useLocation();
- const storefrontTheme=resolveTheme({preview:new URLSearchParams(search).get('themePreview'),configured:settings.storefrontTheme});
+ const queryPreview=new URLSearchParams(search).get('themePreview');
+ const [draftPreview,setDraftPreview]=useState(null);
+ useEffect(()=>{
+  if(window.parent===window)return;
+  const receive=event=>{const message=readPreview(event,window.location.origin,window.parent);if(message)setDraftPreview(message)};
+  window.addEventListener('message',receive);
+  window.parent.postMessage({type:PREVIEW_READY},window.location.origin);
+  return()=>window.removeEventListener('message',receive);
+ },[]);
+ const storefrontTheme=resolveTheme({preview:draftPreview?.theme||queryPreview,configured:settings.storefrontTheme});
  const [showTop,setShowTop]=useState(false);
  const path=pathname.replace(/\/$/,'')||'/';
  const catalog=path==='/catalog',checkout=path==='/checkout';
@@ -31,7 +41,7 @@ export function StorefrontLayout({children}){
   return()=>{window.removeEventListener('scroll',sync);if(frame)cancelAnimationFrame(frame)};
  },[]);
  const activeTheme=storefrontThemeForPath(path,storefrontTheme);
- const custom=path!=='/connect'&&!path.startsWith('/connect/')&&settings.storefrontTokens?.[activeTheme];
+ const custom=path!=='/connect'&&!path.startsWith('/connect/')&&(draftPreview?.theme===activeTheme?draftPreview.tokens:settings.storefrontTokens?.[activeTheme]);
  const tokens=themeTokens(activeTheme,custom);
  return <StorefrontThemeProvider theme={activeTheme}><div className="shop-shell" data-storefront-theme={activeTheme} data-custom-tokens={custom?true:undefined} style={{...themeVariables(settings),...(custom?{...tokenVariables(tokens),'--bw-custom-ink':readableInk(tokens.accent)}:{})}} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
   <a className="bw-store-skip" href="#bw-store-main">{t('Skip to content')}</a>
