@@ -29,6 +29,19 @@ final readonly class DeliveryMonitoringController
         }
     }
 
+
+    #[Route('/notifications/operations/analytics', methods: ['GET'])]
+    public function analytics(\Symfony\Component\HttpFoundation\Request $request): JsonResponse
+    {
+        try {
+            return new JsonResponse($this->monitoring->analytics($request->query->getInt('hours', 24)), 200, self::HEADERS);
+        } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\BadRequestException) {
+            return new JsonResponse(['error'=>'Invalid analytics period'], 400, self::HEADERS);
+        } catch (Exception) {
+            return new JsonResponse(['error'=>'Notification monitoring unavailable'], 503, self::HEADERS);
+        }
+    }
+
     #[Route('/notifications/operations/{id}/timeline', methods: ['GET'])]
     public function timeline(string $id): JsonResponse
     {

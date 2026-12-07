@@ -41,6 +41,52 @@ final readonly class DeliveryMonitoring
         return ['channels'=>array_values($channels),'measurement'=>'lifetime_job_status','sent_means_transport_accepted'=>true,'as_of'=>gmdate(DATE_ATOM)];
     }
 
+
+    public function analytics(int $hours): array
+    {
+        if (!in_array($hours, [24, 168, 720], true)) {
+            throw new \InvalidArgumentException('Invalid analytics period');
+        }
+
+        $end = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $start = $end->modify('-' . $hours . ' hours');
+        $params = [$start->format('Y-m-d H:i:s.u'), $end->format('Y-m-d H:i:s.u')];
+        $rows = $this->db->fetchAllAssociative(
+            "SELECT event_type, COALESCE(failure_category, 'unknown') AS category,
+                COUNT(*) AS total, COUNT(duration_ms) AS measured, SUM(duration_ms) AS duration_sum
+             FROM notification_events
+             WHERE occurred_at >= ? AND occurred_at < ?
+               AND event_type IN ('sent','failed','retry_scheduled')
+             GROUP BY event_type, failure_category",
+            $params
+        );
+        $counts = ['sent'=>0,'failed'=>0,'retry_scheduled'=>0];
+        $categories = [];
+        $measured = 0;
+        $duration = 0.0;
+        foreach ($rows as $row) {
+            $event = $row['event_type'];
+            $total = (int) $row['total'];
+            $counts[$event] += $total;
+            $measured += (int) $row['measured'];
+            $duration += (float) $row['duration_sum'];
+            if ($event !== 'sent') {
+                $category = \App\Notification\Domain\FailureCategory::tryFrom($row['category'])?->value ?? 'unknown';
+                $categories[$category] ??= ['category'=>$category,'retries'=>0,'terminal_failures'=>0];
+                $categories[$category][$event === 'failed' ? 'terminal_failures' : 'retries'] += $total;
+            }
+        }
+        ksort($categories);
+        return [
+            'hours'=>$hours,'from'=>$start->format(DATE_ATOM),'until'=>$end->format(DATE_ATOM),
+            'events'=>$counts,'categories'=>array_values($categories),
+            'measured_attempts'=>$measured,
+            'average_processing_ms'=>$measured === 0 ? null : round($duration / $measured, 2),
+            'measurement'=>'delivery_outcome_events',
+            'historical_unknown_included'=>true,
+        ];
+    }
+
     public function timeline(string $id): ?array
     {
         if (!Uuid::isValid($id)) {
