@@ -32,14 +32,18 @@ final class CorrelationSubscriber implements EventSubscriberInterface
             $event->getResponse()->headers->set('X-Correlation-ID', $id);
             $start = $request->attributes->get('_bw_trace_start');
             if (is_int($start) && is_string($id) && Uuid::isValid($id) && !str_starts_with($request->getPathInfo(), '/health')) {
-                $this->logger->info('BW trace observation', [
+                try {
+                    $this->logger->info('BW trace observation', [
                     'correlation_id' => $id,
                     'kind' => 'http',
                     'operation' => $request->getMethod(),
                     'duration_ms' => (hrtime(true) - $start) / 1e6,
                     'success' => $event->getResponse()->getStatusCode() < 400,
                     'status_code' => $event->getResponse()->getStatusCode(),
-                ]);
+                    ]);
+                } catch (\Throwable) {
+                    // Preserve the HTTP response if telemetry fails.
+                }
             }
         }
     }

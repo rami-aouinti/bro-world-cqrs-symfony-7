@@ -328,7 +328,14 @@ def main():
     report["incident_history"]=incident_history(report)
     report["trace_observations"]=collect_traces(containers)
     report["operations_audit"]=audit_snapshot(STATE)
-    payload=json.dumps(report,indent=2)+"\n"
+    payload=json.dumps(report,separators=(",",":"),allow_nan=False)+"\n"
+    if len(payload.encode("utf-8"))>2097152:
+        report["trace_observations"]["observations"]=[]
+        report["trace_observations"]["partial"]=True
+        report["trace_observations"]["available"]=False
+        payload=json.dumps(report,separators=(",",":"),allow_nan=False)+"\n"
+    if len(payload.encode("utf-8"))>2097152:
+        raise RuntimeError("Snapshot exceeds API size limit")
     if args.output:
         with tempfile.NamedTemporaryFile(mode="w",dir=args.output.parent,delete=False) as handle:
             handle.write(payload)

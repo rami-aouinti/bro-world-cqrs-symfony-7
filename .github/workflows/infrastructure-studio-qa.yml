@@ -1,0 +1,42 @@
+name: Infrastructure Studio QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontends/admin/infrastructure-*'
+      - 'frontends/tests/infrastructure-*'
+      - 'scripts/*infrastructure*'
+      - 'scripts/production-deployment-report.py'
+      - 'scripts/test-deployment-monitoring.py'
+      - 'packages/shared-core-bundle/**'
+      - '.github/workflows/infrastructure-studio-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Infrastructure model tests
+        working-directory: frontends
+        run: node --test admin/infrastructure-*.test.js tests/infrastructure-*.test.js
+      - name: Python monitoring tests
+        run: |
+          python3 -m unittest discover -s scripts -p 'test-infrastructure-*.py'
+          python3 -m unittest discover -s scripts -p 'test-outbox-traces.py'
+          python3 -m unittest discover -s scripts -p 'test-deployment-monitoring.py'
+      - name: PHP syntax
+        run: |
+          php -v
+          find packages/shared-core-bundle/src/Core/Tracing -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l packages/shared-core-bundle/src/Core/Http/CorrelationSubscriber.php
+          php -l packages/shared-core-bundle/src/Shared/Infrastructure/Bus/BusTimingMiddleware.php
+          php -l services/order-service/src/App/Commerce/Application/OrderIntegrationOutboxRelay.php
+          php -l services/order-service/src/App/Commerce/Shipping/Application/ShipmentOutboxRelay.php

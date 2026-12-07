@@ -5,6 +5,7 @@ import math
 import re
 import subprocess
 import uuid
+import time
 
 OPERATION = re.compile(r"[A-Za-z0-9_\\\\.:-]{1,200}\Z")
 
@@ -49,11 +50,17 @@ def collect(containers, limit=500):
         offset=int(dt.datetime.now(dt.timezone.utc).timestamp()//60)%len(candidates)
         candidates=candidates[offset:]+candidates[:offset]
     failed=0
+    attempted=0
+    deadline=time.monotonic()+15
     tail_limited=False
     for c in candidates[:30]:
+        remaining=deadline-time.monotonic()
+        if remaining<=0:
+            break
+        attempted+=1
         try:
             p=subprocess.run(["docker","logs","--since","10m","--tail","200",c["name"]],
-                capture_output=True,text=True,errors="replace",timeout=3)
+                capture_output=True,text=True,errors="replace",timeout=min(3,remaining))
             if p.returncode:
                 failed+=1
                 continue
@@ -66,7 +73,7 @@ def collect(containers, limit=500):
         except (OSError,subprocess.SubprocessError):
             failed+=1
     rows.sort(key=lambda r:dt.datetime.fromisoformat(r["timestamp"]),reverse=True)
-    return {"available":bool(candidates) and failed<min(30,len(candidates)),
-            "partial":failed>0 or len(candidates)>30 or len(rows)>limit or tail_limited,
-            "eligible_containers":len(candidates),"sampled_containers":min(30,len(candidates))-failed,
+    return {"available":bool(candidates) and failed<attempted,
+            "partial":failed>0 or attempted<len(candidates) or len(rows)>limit or tail_limited,
+            "eligible_containers":len(candidates),"sampled_containers":attempted-failed,
             "window_minutes":10,"observations":rows[:limit]}

@@ -83,6 +83,8 @@ final class WorkerTraceSubscriber implements EventSubscriberInterface
                 'attempt' => 1 + RedeliveryStamp::getRetryCountFromEnvelope($envelope),
                 'correlation_origin' => $this->origin,
             ]);
+        } catch (\Throwable) {
+            // Telemetry must not turn a successfully handled message into a failure.
         } finally {
             $this->reset();
         }
