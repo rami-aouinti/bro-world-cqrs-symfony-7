@@ -215,3 +215,13 @@ services:
         arguments:
             $sender: '@messenger.transport.saas_tenant_sync'
             $enabled: '%env(bool:default:integration.saas_connector_default:SAAS_TENANT_SYNC_ENABLED)%'
+
+    App\Integration\Application\Saas\TenantSyncReader: ~
+    UI\Http\Rest\Controller\SaasSyncController:
+        arguments:
+            $readEnabled: '%env(bool:default:integration.saas_customer_read_default:SAAS_CUSTOMER_READ_ENABLED)%'
+            $writeEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_TENANT_SYNC_ENABLED)%'
+            $key: '%env(default:integration.saas_directory_empty:SAAS_CONNECTOR_ENCRYPTION_KEY)%'
+            $allowedHosts: '%env(default:integration.saas_directory_empty:SAAS_CONNECTOR_ALLOWED_HOSTS)%'
+            $platformKey: '%env(INTEGRATION_CREDENTIAL_KEY)%'
+        tags: ['controller.service_arguments']
