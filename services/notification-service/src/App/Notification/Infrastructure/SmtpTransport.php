@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Notification\Infrastructure;
 use App\Notification\Domain\{EmailNotification,Notification};
 final readonly class SmtpTransport implements Transport {
- public function __construct(private string $dsn,private string $sender,private InvoiceAttachmentReader $attachments){}
+ public function __construct(private string $dsn,private string $sender,private InvoiceAttachmentReader $attachments,private string $shopOrigin=''){}
  public static function alternative(string $message,string $text,string $html):string{
   $boundary='bw_'.bin2hex(random_bytes(16));
   $headers=substr($message,0,strpos($message,"Content-Type: text/plain"));
@@ -18,7 +18,15 @@ final readonly class SmtpTransport implements Transport {
   $url=parse_url($this->dsn);
   if(!is_array($url)||!in_array($url['scheme']??'',['smtp','smtps'],true)||empty($url['host'])||isset($url['query'])||isset($url['fragment'])||!in_array($url['path']??'',['','/'],true)||isset($url['pass'])&&!isset($url['user']))throw new \RuntimeException('Invalid SMTP settings');
   $pdf=$notification->invoiceId===null?null:$this->attachments->read($notification->invoiceId,$notification->sha256??'');
-  $message=MimeMessageBuilder::build($notification,$this->sender,$id,$pdf);
+  $invoiceHtml=null;
+  if($pdf!==null&&$notification->invoiceNumber!==null&&$this->shopOrigin!==''){
+   $number=$notification->invoiceNumber;
+   $paid=$notification->subject==='Payment successful – invoice '.$number;
+   if($paid||$notification->subject==='Your invoice '.$number){
+    $invoiceHtml=\App\Notification\Application\InvoiceEmailTemplate::render($number,$paid,$this->shopOrigin)['html'];
+   }
+  }
+  $message=MimeMessageBuilder::build($notification,$this->sender,$id,$pdf,$invoiceHtml);
   $stream=fopen('php://temp','w+');
   if($stream===false)throw new \RuntimeException('SMTP stream unavailable');
   $ch=null;
