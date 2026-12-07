@@ -10,6 +10,7 @@ services:
     App\Notification\Infrastructure\SmsAttemptJournal: ~
     App\Notification\Infrastructure\SmsReceiptRepository: ~
     App\Notification\Infrastructure\SmsMultipartLedger: ~
+    App\Notification\Infrastructure\SmsWebhookInbox: ~
     App\Notification\Infrastructure\SmsIdentityKey:
         arguments:
             $secret: '%env(NOTIFICATION_SMS_IDENTITY_SECRET)%'
