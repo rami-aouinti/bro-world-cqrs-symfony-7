@@ -103,3 +103,21 @@ Manual plans may specify variant_b_template_id and variant_b_percent (integer 10
 
 ## Aggregate Newsletter link measurement
 MARKETING_CLICK_TRACKING_ENABLED=0 by default. Manual plan creation can explicitly opt into aggregate_clicks; existing and automated plans remain untracked. Only HTML button URLs on the configured HTTPS storefront origin with allowlisted catalog/product/category/brand paths, no query or fragment, are rewritten. Shared link IDs are campaign/variant/block/destination hashes, never subscriber IDs; public redirect uses stored validated destination. No cookies, IP, user agent, recipient-level events or invisible pixels are recorded by this feature (infrastructure access logs may exist). Counts are raw GET requests, including scanners, repeats and forwards, not unique clicks or reliable CTR; request/accepted email is descriptive only. Disabling flag stops counting but keeps existing redirects functional if origin unchanged. First handoff freezes tracking mode to maintain retries; avoid changing origin mid-handoff. Apply migration before updated worker. Review privacy notice and applicable requirements before enabling. No order attribution yet.
+
+
+## Purchase journey inbox operations
+
+The optional `marketing-journey-consumer` shares the Marketing image family and database. It consumes `journey_purchases` from its independent `marketing_journey_purchases` queue. The worker only validates and deduplicates purchase receipts; it cannot send email, resolve subscribers or reconstruct historical purchases. Purchase and cart journey activation remain unsupported.
+
+Production uses the compact pull-only deployment. Apply the additive Marketing migrations with the candidate image before running the new consumer. Regenerate the compact Compose model (`python3 scripts/platform-compact.py prepare`) and verify that the deployment planner includes the new worker in the Marketing family. The existing deploy-microservices script updates active workers only: after successful migration and release, confirm the new worker has the same pinned registry image as marketing-service with `dcpall config --format json`, then explicitly start it with `dcpall up -d --no-deps --pull never marketing-journey-consumer`. Do not use blanket Compose up with all profiles to activate this optional worker. Do not start it against the old local image.
+
+Diagnostics:
+
+- `dcpall exec -T marketing-service php bin/console app:journey:inbox:status`
+- `dcpall exec -T marketing-service php bin/console messenger:stats journey_purchases`
+- `dcpall exec -T rabbitmq rabbitmqctl list_queues name consumers messages_ready messages_unacknowledged`
+- `dcpall logs --tail=100 marketing-journey-consumer`
+
+Queue provisioning begins when Messenger sets up the transport; earlier events are not automatically backfilled. Monitor pending and failed messages, restarts and memory use. A failed queue may contain original purchase event payloads; restrict operator access and avoid exporting them. Do not blindly retry conflicting or invalid events.
+
+The inbox retains a minimal receipt and fingerprint for deduplication. No automatic deletion is configured: deleting receipts permits old orders to be accepted again. Define and approve the replay horizon, retention requirements and a coordinated deletion or tombstone strategy before enabling scheduled purging. These receipts are not anonymous data and must be included in the applicable data retention and access policy. This feature does not establish a verified customer-to-newsletter subscription association.
