@@ -53,8 +53,17 @@ services:
     image: bro-world/saas-shopware-dashboard:local
     environment:
       SAAS_SANDBOX_SECRET: ${SAAS_SANDBOX_SECRET:?set dedicated sandbox secret}
-    networks: [sandbox, dashboard-access]
+    networks:
+      sandbox:
+        gw_priority: 0
+      dashboard-access:
+        gw_priority: 1
     ports: ["127.0.0.1:8098:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8080/',headers={'Host':'127.0.0.1:8098'}),timeout=3).read()"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -76,7 +85,7 @@ services:
     tmpfs:
       - /var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=$MYSQL_PASSWORD mysql -ucontract -h127.0.0.1 -Nse 'SELECT 1' saas_sync_contract"]
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -ucontract -h127.0.0.1 -Nse 'SELECT 1' saas_sync_contract"]
       interval: 5s
       timeout: 5s
       retries: 30
