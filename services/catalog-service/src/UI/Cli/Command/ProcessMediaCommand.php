@@ -16,7 +16,7 @@ final class ProcessMediaCommand extends Command {
   $limit=filter_var($input->getOption('limit'),FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>10]]);
   if($limit===false){$output->writeln('<error>Limit must be between 1 and 10.</error>');return self::INVALID;}
   if($input->getOption('watch')){
-   $this->runner->run($this->media->next(...),$limit);
+   $this->runner->run($this->media->next(...),$limit,worker:'media');
    return self::SUCCESS;
   }
   $count=0;
