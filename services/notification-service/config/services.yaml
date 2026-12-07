@@ -32,6 +32,10 @@ services:
     App\Notification\Infrastructure\ConsumeCommand: ~
     UI\Http\Rest\Controller\NotificationController:
         tags: ['controller.service_arguments']
+    UI\Http\Rest\Controller\EmailPreviewController:
+        arguments:
+            $shopOrigin: '%env(NOTIFICATION_SHOP_ORIGIN)%'
+        tags: ['controller.service_arguments']
     App\Notification\Infrastructure\InvoiceEmailConsumer:
         arguments:
             $shopOrigin: '%env(NOTIFICATION_SHOP_ORIGIN)%'
