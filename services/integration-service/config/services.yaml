@@ -98,7 +98,10 @@ services:
     UI\Http\Rest\Controller\PimcoreAssetController:
         tags: ['controller.service_arguments']
 
+    App\Integration\Application\Saas\TenantSyncMetrics: ~
     UI\Http\Rest\Controller\IntegrationMetricsController:
+        arguments:
+            $syncMetricsEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_TENANT_SYNC_METRICS_ENABLED)%'
         tags: ['controller.service_arguments']
 
     UI\Http\Rest\Controller\SandboxController:
