@@ -1366,5 +1366,10 @@
   "sms.state.undeliverable": "Undeliverable",
   "sms.state.pending": "Pending",
   "sms.state.applied": "Applied",
-  "sms.state.review": "Review"
+  "sms.state.review": "Review",
+  "sms.operations.updated": "Updated",
+  "sms.operations.outcome": "Delivery outcome",
+  "sms.operations.received": "Received",
+  "sms.operations.next": "Next attempt",
+  "sms.operations.processed": "Processed"
 }
