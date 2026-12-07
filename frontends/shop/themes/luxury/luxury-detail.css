@@ -1,0 +1,26 @@
+.shop-shell[data-storefront-theme=luxury] .lx-detail{max-width:1680px;margin:auto;padding:clamp(16px,4vw,60px);min-width:0}
+.lx-detail .lx-detail-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:clamp(28px,5vw,88px);align-items:start}
+.lx-detail .lx-detail-visual{min-width:0}
+.lx-detail-gallery-label{display:flex;justify-content:space-between;gap:12px;padding-block:12px;border-bottom:1px solid var(--line);margin-bottom:16px;font-size:10px;letter-spacing:.14em;color:var(--muted);overflow-wrap:anywhere}
+.lx-detail .product-gallery{position:static}
+.shop-shell[data-storefront-theme=luxury] .lx-detail .product-gallery-main{min-height:0;aspect-ratio:4/5;background:var(--surface2);border:0;border-radius:0}
+.lx-detail .product-gallery-main .shop-image{max-height:none;object-fit:contain}
+.lx-detail .product-gallery-thumbs button{border-radius:0}
+.shop-shell[data-storefront-theme=luxury] .lx-detail .lx-detail-purchase{border:0;padding:24px 0;position:sticky;top:var(--bw-header-offset,150px);background:transparent}
+.lx-detail-kicker{display:block;color:var(--muted);font-size:10px;letter-spacing:.2em;text-transform:uppercase;overflow-wrap:anywhere}
+.shop-shell[data-storefront-theme=luxury] .lx-detail .lx-detail-purchase h1{font-family:Georgia,serif;font-size:clamp(36px,4.6vw,72px);font-weight:400;line-height:1.04;letter-spacing:-.04em;margin:18px 0}
+.lx-detail-description,.lx-detail-information header p{line-height:1.8;color:var(--muted);overflow-wrap:anywhere;white-space:pre-line}
+.lx-detail .product-detail-price{border-block:1px solid var(--line);padding-block:18px;margin-block:20px}
+.lx-detail .product-detail-price .price{font-family:Georgia,serif;font-weight:400}
+.lx-detail-actions{display:grid;gap:14px;margin-block:22px}
+.lx-detail-actions .product-purchase{margin:0}
+.lx-detail-text-link,.lx-detail-discover header>a{display:inline-flex;align-items:center;gap:12px;color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-block:8px}
+.lx-detail-information{scroll-margin-top:var(--bw-header-offset,150px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,6vw,96px);border-block:1px solid var(--line);padding-block:clamp(32px,6vw,88px);margin-block:clamp(40px,7vw,100px)}
+.lx-detail-information header h2,.lx-detail-discover>header h2,.lx-detail-reviews>header h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,4vw,60px);letter-spacing:-.04em;margin:16px 0}
+.shop-shell[data-storefront-theme=luxury] .lx-detail-information .product-information-card{margin:0 0 24px;padding:0;border:0;background:transparent}
+.lx-detail-discover,.lx-detail-reviews{margin-block:clamp(40px,7vw,100px)}
+.lx-detail-discover>header,.lx-detail-reviews>header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:24px}
+.lx-detail-source{border-block:1px solid var(--line);padding:16px 0;margin-top:24px}
+.lx-detail-source summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.lx-detail :is(a,button,summary):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:900px){.lx-detail .lx-detail-main,.lx-detail-information{grid-template-columns:1fr}.shop-shell[data-storefront-theme=luxury] .lx-detail .lx-detail-purchase{position:static;padding:0}.shop-shell[data-storefront-theme=luxury] .lx-detail .product-gallery-main{aspect-ratio:1}.lx-detail-information{gap:20px}}
