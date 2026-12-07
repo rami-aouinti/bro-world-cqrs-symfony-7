@@ -1,0 +1,12 @@
+.bw-sms-center{display:grid;gap:16px;margin-block:20px;padding:clamp(12px,2vw,24px);border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:var(--bw-radius-lg,16px)}
+.bw-sms-header,.bw-sms-line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bw-sms-header h2,.bw-sms-panel h3,.bw-sms-safety,.bw-sms-review{display:flex;align-items:center;gap:8px;margin:0}
+.bw-sms-header p{margin:8px 0 0;opacity:.75}
+.bw-sms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.bw-sms-panel{display:grid;align-content:start;gap:8px;padding:16px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:var(--bw-radius-md,12px);min-width:0}
+.bw-sms-number{font-size:clamp(24px,3vw,34px);font-variant-numeric:tabular-nums}
+.bw-sms-panel small{opacity:.75}
+.bw-sms-line{border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent);padding-block:7px}
+.bw-sms-safety,.bw-sms-review{padding:10px;border-radius:8px;background:color-mix(in srgb,#d97706 13%,transparent)}
+.bw-sms-safety[data-live=true]{background:color-mix(in srgb,#dc2626 16%,transparent)}
+.bw-sms-loading{padding:20px;opacity:.8}
