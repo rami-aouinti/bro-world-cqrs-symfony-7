@@ -10,7 +10,7 @@ final readonly class TenantProductStagingStore
     public function __construct(private Connection $db, private EntitlementService $entitlements) {}
 
     /** @param list<array{external_id:string,payload:array}> $products */
-    public function stage(TenantSyncMessage $message, array $products): void
+    public function stage(TenantSyncMessage $message, array $products, string $token): void
     {
         if (count($products) > 100) {
             throw new \InvalidArgumentException('Staging batch exceeds limit.');
@@ -18,12 +18,12 @@ final readonly class TenantProductStagingStore
         if ($this->db->isTransactionActive()) {
             throw new \LogicException('Staging requires its own transaction.');
         }
-        $this->db->transactional(function () use ($message, $products): void {
+        $this->db->transactional(function () use ($message, $products, $token): void {
             $org = $this->db->fetchOne("SELECT id FROM saas_organizations WHERE id=? AND status='active' FOR UPDATE", [$message->organizationId]);
             if (!is_string($org)) {
                 throw new \DomainException('Synchronization unavailable.');
             }
-            $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND d.deleted_at IS NULL FOR UPDATE", [$org,$message->draftId,$message->jobId]);
+            $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND j.execution_token=? AND j.lease_until>UTC_TIMESTAMP() AND d.deleted_at IS NULL FOR UPDATE", [$org,$message->draftId,$message->jobId,$token]);
             if (!$job) {
                 throw new \DomainException('Synchronization unavailable.');
             }
