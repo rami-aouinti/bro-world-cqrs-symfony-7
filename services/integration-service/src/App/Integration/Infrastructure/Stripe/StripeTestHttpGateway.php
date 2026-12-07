@@ -9,6 +9,11 @@ final readonly class StripeTestHttpGateway implements StripeTestGateway
 {
     public function __construct(private StripeSandboxConfig $config) {}
 
+    public function createPortal(array $parameters): array
+    {
+        return $this->request('POST', '/billing_portal/sessions', $parameters);
+    }
+
     public function retrieveSubscription(string $subscriptionId): array
     {
         return $this->request('GET', '/subscriptions/'.$this->identifier($subscriptionId, 'sub_'));

@@ -5,6 +5,7 @@ namespace App\Integration\Application\Saas;
 
 interface StripeTestGateway
 {
+    public function createPortal(array $parameters): array;
     public function retrieveSubscription(string $subscriptionId): array;
     public function retrievePrice(string $priceId): array;
     public function retrieveCustomer(string $customerId): array;
