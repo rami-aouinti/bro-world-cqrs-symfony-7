@@ -8,7 +8,8 @@ permissions:
   contents: read
 jobs:
   frontend:
-    runs-on: ubuntu-latest
+    # Playwright 1.51.x browser dependencies require a supported runner.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontends
