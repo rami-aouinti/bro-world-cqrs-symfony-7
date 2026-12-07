@@ -151,6 +151,13 @@ def prepare():
                 if block.count(old_command) != 1:
                     raise RuntimeError("Unexpected catalog batch worker layout: " + name)
                 block = block.replace(old_command, command + " --limit=" + str(limit) + " --no-interaction")
+            if (STATE / "catalog-persistent-workers").is_file():
+                command = "app:catalog:media:process" if name == "catalog-media-worker" else "app:catalog:export:process"
+                limit = 5 if name == "catalog-media-worker" else 3
+                block = re.sub(r"(?m)^    (entrypoint|command|stop_grace_period):.*\n", "", block)
+                block += '    entrypoint: ["php", "bin/console"]\n'
+                block += '    command: ["' + command + '", "--watch", "--limit=' + str(limit) + '", "--no-interaction"]\n'
+                block += "    stop_grace_period: 120s\n"
         parts[i+1] = block
     shared = """
   mysql-shared:
