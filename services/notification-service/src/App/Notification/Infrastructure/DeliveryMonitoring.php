@@ -51,7 +51,7 @@ final readonly class DeliveryMonitoring
             if ($job === false) {
                 return null;
             }
-            $events = $this->db->fetchAllAssociative('SELECT event_type,occurred_at FROM notification_events WHERE notification_id=? ORDER BY sequence DESC LIMIT 100', [$id]);
+            $events = $this->db->fetchAllAssociative('SELECT event_type,occurred_at,failure_category,attempt,duration_ms FROM notification_events WHERE notification_id=? ORDER BY sequence DESC LIMIT 100', [$id]);
             $job['attempts'] = (int) $job['attempts'];
             return ['job'=>$job,'events'=>array_reverse($events),'history_limit'=>100,'timestamp_timezone'=>'UTC'];
         });
