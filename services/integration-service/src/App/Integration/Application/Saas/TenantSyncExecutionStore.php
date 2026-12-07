@@ -121,6 +121,11 @@ final readonly class TenantSyncExecutionStore
                 if (!$stats || (int)$stats['invalid_count'] !== 0 || (int)$stats['total'] > 5000) {
                     throw new \RuntimeException('Invalid reconciliation snapshot.');
                 }
+                // Capture differences against the previous committed registry before replacing it.
+                $recorded = $this->db->executeStatement("INSERT INTO saas_sync_product_changes (organization_id,draft_id,job_id,credential_version,external_id,change_type,before_payload,after_payload,created_at) SELECT p.organization_id,p.draft_id,p.job_id,?,p.external_id,CASE WHEN r.external_id IS NULL THEN 'added' ELSE 'modified' END,r.payload,p.payload,UTC_TIMESTAMP() FROM saas_sync_staged_products p LEFT JOIN saas_sync_product_registry r ON r.organization_id=p.organization_id AND r.draft_id=p.draft_id AND r.external_id=p.external_id AND r.credential_version=? WHERE p.organization_id=? AND p.draft_id=? AND p.job_id=? AND (r.external_id IS NULL OR r.fingerprint<>p.fingerprint)",[$version,$version,...$scope]);
+                if ($recorded !== (int)$stats['added_count'] + (int)$stats['changed_count']) {
+                    throw new \RuntimeException('Product change history does not match reconciliation.');
+                }
                 $this->db->executeStatement('INSERT INTO saas_sync_product_registry (organization_id,draft_id,credential_version,external_id,payload,fingerprint,last_job_id,updated_at) SELECT p.organization_id,p.draft_id,?,p.external_id,p.payload,p.fingerprint,p.job_id,UTC_TIMESTAMP() FROM saas_sync_staged_products p WHERE p.organization_id=? AND p.draft_id=? AND p.job_id=? ON DUPLICATE KEY UPDATE payload=VALUES(payload),fingerprint=VALUES(fingerprint),last_job_id=VALUES(last_job_id),updated_at=VALUES(updated_at)', $params);
                 $this->db->update('saas_sync_jobs', ['added_count'=>(int)$stats['added_count'],'changed_count'=>(int)$stats['changed_count'],'unchanged_count'=>(int)$stats['unchanged_count']], ['organization_id'=>$org,'draft_id'=>$message->draftId,'id'=>$message->jobId]);
             }
