@@ -1,0 +1,5 @@
+# Diagnostic attempts
+
+The internal diagnostic orchestration reserves a durable attempt before invoking the Shopware OAuth test. The organization row lock serializes reservations, with 10 attempts per rolling hour per organization and a 60-second cooldown per draft. Failed attempts consume the same quota. History exposes only status and timestamps, limited to 50 records and scoped to eligible owner/admin membership.
+
+No external call is made inside the reservation transaction. A process crash can leave a started record; such records still count toward limits until they age out. Retention and stale-attempt reconciliation are future operations. Global/edge rate limiting, HTTP trace redaction, real MySQL concurrency tests and Shopware product permission validation remain required before exposing this service. No customer-facing route or activation is added.
