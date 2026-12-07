@@ -1,0 +1,32 @@
+/* Keep the editorial layouts usable with long translations and narrow viewports. */
+.shop-shell[data-storefront-theme=luxury] :is(.lx-home,.lx-catalog,.lx-detail,.lx-cart,.lx-checkout,.lx-account,.lx-footer){box-sizing:border-box;min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+.shop-shell[data-storefront-theme=luxury] :is(.lx-collection-body,.lx-collection-head,.lx-private-sale,.lx-detail-main,.lx-detail-information,.lx-cart-layout,.lx-checkout-layout,.lx-account-layout,.lx-footer-editorial)>*{min-inline-size:0}
+.shop-shell[data-storefront-theme=luxury] :is(.lx-detail-purchase,.lx-cart-aside,.lx-checkout-aside,.lx-account-nav){inset-block-start:var(--bw-header-offset,150px)}
+.shop-shell[data-storefront-theme=luxury] :is(.lx-home,.lx-catalog,.lx-detail,.lx-cart,.lx-checkout,.lx-account) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-inline-size:100%;min-inline-size:0;box-sizing:border-box}
+.shop-shell[data-storefront-theme=luxury] :is(.lx-detail-purchase,.lx-cart-info,.lx-checkout-form,.lx-account-main) :is(fieldset,form){min-inline-size:0;max-inline-size:100%}
+.shop-shell[data-storefront-theme=luxury] :is(.lx-home,.lx-catalog,.lx-detail,.lx-cart,.lx-checkout,.lx-account) :is(a,button,input,select,summary):focus-visible{outline:2px solid currentColor;outline-offset:3px;scroll-margin-block:calc(var(--bw-header-offset,150px) + 8px) 20px}
+.shop-shell[data-storefront-theme=luxury] :is(.lx-card-quick button,.lx-filter-trigger,.lx-cart-remove,.lx-editorial-pagination button){min-block-size:44px}
+.shop-shell[data-storefront-theme=luxury] .lx-card-quick button{min-inline-size:44px}
+.shop-shell[data-storefront-theme=luxury] .lx-checkout-item>strong:last-child,.shop-shell[data-storefront-theme=luxury] .lx-cart-line-price{unicode-bidi:isolate}
+[dir=rtl] .shop-shell[data-storefront-theme=luxury] :is(.lx-home,.lx-header,.lx-catalog,.lx-detail,.lx-cart,.lx-checkout,.lx-account,.lx-footer) :is(h1,h2,h3,.lx-eyebrow,.lx-account-kicker,.lx-cart-kicker,.lx-catalog-kicker,.lx-detail-kicker,.lx-checkout-kicker,.lx-footer-kicker){letter-spacing:normal}
+[dir=rtl] .shop-shell[data-storefront-theme=luxury] :is(.lx-editorial-link,.lx-index a,.lx-collection-index button,.lx-card-name,.lx-detail-text-link,.lx-detail-discover header>a,.lx-cart-header>a,.lx-checkout-header>a,.lx-account-nav>a,.lx-footer-directory a)>svg:last-child,[dir=rtl] .lx-editorial-pagination button>svg{transform:scaleX(-1)}
+@media(max-width:600px){
+ .shop-shell[data-storefront-theme=luxury] :is(.lx-home,.lx-catalog,.lx-detail,.lx-cart,.lx-checkout,.lx-account){padding-inline:clamp(12px,4vw,24px)}
+ .shop-shell[data-storefront-theme=luxury] :is(.lx-cart-layout,.lx-checkout-layout,.lx-detail-main,.lx-account-layout){grid-template-columns:minmax(0,1fr)}
+ .shop-shell[data-storefront-theme=luxury] :is(.lx-cart-line-price,.lx-checkout-item>strong:last-child){white-space:normal;overflow-wrap:anywhere}
+ .shop-shell[data-storefront-theme=luxury] .lx-detail .product-spec-grid{grid-template-columns:minmax(0,1fr)}
+ .shop-shell[data-storefront-theme=luxury] .lx-account .account-avatar-controls{flex-wrap:wrap}
+ .shop-shell[data-storefront-theme=luxury] .lx-checkout .checkout-review-actions{display:flex;flex-direction:column;align-items:stretch}
+}
+@media(max-width:360px){
+ .shop-shell[data-storefront-theme=luxury] .lx-home .lx-editorial-copy{padding:24px 16px}
+ .shop-shell[data-storefront-theme=luxury] .lx-home .lx-editorial-copy h1{font-size:clamp(32px,11vw,42px)}
+ .shop-shell[data-storefront-theme=luxury] .lx-checkout-steps{gap:8px}
+ .shop-shell[data-storefront-theme=luxury] .lx-checkout-item{grid-template-columns:48px minmax(0,1fr)}
+ .shop-shell[data-storefront-theme=luxury] .lx-checkout-item>strong:last-child{grid-column:2}
+ .shop-shell[data-storefront-theme=luxury] .lx-account-nav{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+ .shop-shell[data-storefront-theme=luxury] :is(.lx-product-card .shop-image,.lx-editorial-visual img,.lx-card-quick button,.lx-menu-trigger){transition:none!important;animation:none!important}
+ .shop-shell[data-storefront-theme=luxury] .lx-product-card .shop-image{transform:none!important}
+}
