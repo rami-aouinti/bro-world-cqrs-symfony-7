@@ -1,0 +1,30 @@
+groups:
+  - name: saas-sync
+    rules:
+      - alert: SaaSSyncExpiredLeases
+        expr: saas_sync_expired_leases{job="integration"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SaaS synchronization leases remain expired"
+      - alert: SaaSSyncHighFailureRatio
+        expr: |
+          (
+            sum without(status) (saas_sync_terminal_jobs_24h{job="integration",status="failed"})
+            / sum without(status) (saas_sync_terminal_jobs_24h{job="integration",status=~"completed|failed"})
+          ) > 0.1
+          and on(job,instance)
+          sum without(status) (saas_sync_terminal_jobs_24h{job="integration",status=~"completed|failed"}) >= 10
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SaaS synchronization failure ratio exceeds 10%"
+      - alert: SaaSSyncQueueBacklog
+        expr: saas_sync_jobs{job="integration",status="queued"} > 10
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SaaS synchronization queue backlog persists"
