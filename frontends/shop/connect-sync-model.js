@@ -30,3 +30,9 @@ export function syncHistoryPath(org,draft,job,kind,offset=0){
  if(!Number.isInteger(offset)||offset<0||offset>10000)throw new Error('Invalid offset');
  return syncPath(org,draft,job)+'/'+kind+(offset?'?offset='+offset:'');
 }
+
+export const SYNC_REPORT_PERIODS=Object.freeze([7,14,30]);
+export function syncAnalyticsPath(org,draft,days=7,csv=false){
+ if(!SYNC_REPORT_PERIODS.includes(days)||typeof csv!=='boolean')throw new Error('Invalid reporting options');
+ return syncPath(org,draft)+'/analytics'+(csv?'.csv':'')+'?days='+days;
+}
