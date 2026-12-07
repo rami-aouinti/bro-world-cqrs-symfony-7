@@ -35,13 +35,20 @@ final readonly class TenantWorkspaceReader
         $eligible=$row['status']==='active' && $plan!==null && $status!==null && $until!==false
             && $until->format('Y-m-d H:i:s')===$row['access_until'] && $status->permitsAccess($until,$now);
         $connections=[];
+        $used=null;
         if ($eligible) {
+            $usage=$this->db->fetchAssociative("SELECT COUNT(t.connection_id) AS used FROM saas_organizations o JOIN saas_memberships m ON m.organization_id=o.id JOIN saas_subscriptions s ON s.organization_id=o.id LEFT JOIN saas_connection_ownership t ON t.organization_id=o.id WHERE o.id=? AND m.issuer=? AND m.subject=? AND m.role IN ('owner','admin','member','viewer') AND o.status='active' AND s.plan=? AND s.status IN ('active','trialing') AND s.access_until>? GROUP BY o.id",[$organizationId,$issuer,$subject,$plan->value,$now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s')]);
+            if (!$usage) {
+                throw new AccessDeniedException('Organization unavailable.');
+            }
+            $used=(int)$usage['used'];
             $connections=$this->db->fetchAllAssociative("SELECT c.id,c.connector,c.name,c.enabled,c.created_at FROM saas_connection_ownership t JOIN integration_connections c ON c.id=t.connection_id JOIN saas_organizations o ON o.id=t.organization_id JOIN saas_memberships m ON m.organization_id=o.id JOIN saas_subscriptions s ON s.organization_id=o.id WHERE o.id=? AND m.issuer=? AND m.subject=? AND m.role IN ('owner','admin','member','viewer') AND o.status='active' AND s.plan=? AND s.status IN ('active','trialing') AND s.access_until>? ORDER BY c.created_at DESC,c.id DESC LIMIT 200",[$organizationId,$issuer,$subject,$plan->value,$now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s')]);
         }
         return [
             'organization'=>['id'=>$row['id'],'name'=>$row['name'],'slug'=>$row['slug'],'status'=>$row['status'],'role'=>$row['role']],
             'subscription'=>['plan'=>$plan?->value,'status'=>$status?->value,'access_until'=>$row['access_until'],'eligible'=>$eligible],
             'limits'=>['connections'=>$plan?->connectorLimit(),'products'=>$plan?->productLimit()],
+            'usage'=>['connections'=>$used,'remaining_connections'=>$used===null?null:max(0,$plan->connectorLimit()-$used),'products'=>null],
             'connections'=>$connections,
             'read_only'=>true,
         ];

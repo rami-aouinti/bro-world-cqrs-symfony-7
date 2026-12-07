@@ -31,15 +31,17 @@ final class SaasTenantWorkspaceReaderTest extends TestCase
         self::assertFalse($row['subscription']['eligible']);
         self::assertSame([],$row['connections']);
         self::assertSame(5,$row['limits']['connections']);
+        self::assertNull($row['usage']['connections']);
     }
 
     public function testEligibleResourceReadRequiresTenantAndIdentity(): void
     {
         $db=$this->createMock(Connection::class);
-        $db->method('fetchAssociative')->willReturn(['id'=>self::ORG,'name'=>'Demo','slug'=>'demo','status'=>'active','role'=>'viewer','plan'=>'starter','subscription_status'=>'active','access_until'=>'2027-01-01 00:00:00']);
+        $db->method('fetchAssociative')->willReturnOnConsecutiveCalls(['id'=>self::ORG,'name'=>'Demo','slug'=>'demo','status'=>'active','role'=>'viewer','plan'=>'starter','subscription_status'=>'active','access_until'=>'2027-01-01 00:00:00'],['used'=>'3']);
         $db->expects(self::once())->method('fetchAllAssociative')->with(self::stringContains('o.id=? AND m.issuer=? AND m.subject=?'),[self::ORG,self::ISS,'viewer','starter',gmdate('Y-m-d H:i:s',1796600000)])->willReturn([['id'=>'demo-connection','name'=>'Demo']]);
         $row=(new TenantWorkspaceReader($db))->workspace(self::ORG,self::ISS,'viewer',new \DateTimeImmutable('@1796600000'));
         self::assertTrue($row['subscription']['eligible']);
         self::assertCount(1,$row['connections']);
+        self::assertSame(['connections'=>3,'remaining_connections'=>0,'products'=>null],$row['usage']);
     }
 }

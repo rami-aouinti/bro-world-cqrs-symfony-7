@@ -12,3 +12,5 @@
 .connect-workspace .connect-billing-preview a{color:var(--connect-accent);text-decoration:underline;text-underline-offset:3px}
 .connect-workspace .connect-stepper li[aria-current] small{color:var(--connect-accent);font-weight:700}
 .connect-workspace .connect-demo-metrics svg,.connect-workspace .connect-choice-grid svg{color:var(--connect-accent)}
+
+.connect-insights{margin-block:1.75rem;padding:1.25rem;border:1px solid var(--connect-border);border-radius:16px;background:var(--connect-surface)}.connect-insights h3{margin:0 0 .75rem}.connect-insight-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:.75rem 0}.connect-insights progress{width:100%;height:12px;accent-color:var(--connect-accent)}.connect-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.75rem}.connect-role-grid article{padding:.75rem;border-radius:10px;background:var(--connect-soft);border:1px solid var(--connect-border)}.connect-role-grid strong{display:block;font-size:1.5rem}.connect-role-grid small{display:block}

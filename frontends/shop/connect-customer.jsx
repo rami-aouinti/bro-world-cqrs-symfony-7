@@ -1,8 +1,9 @@
 import React,{useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {Authenticated,call,useShopAuth} from './commerce';
+import {Authenticated,callForAccount,useShopAuth} from './commerce';
 import {TableSkeleton,Feedback} from '../shared/components/Feedback.jsx';
+import {CustomerTeam,CustomerUsage} from './connect-customer-insights.jsx';
 import {RegistrationForm} from './connect-registration.jsx';
 import {ShieldCheck,Building2,Plug,Wallet} from 'lucide-react';
 import './connect-landing.css';
@@ -10,12 +11,12 @@ import './connect-workspace.css';
 
 const endpoint='/api/integration/saas/customer/organizations';
 function Workspace({id,account}){
- const query=useQuery({queryKey:['connect-customer',account,id],queryFn:({signal})=>call(endpoint+'/'+encodeURIComponent(id)+'/workspace',{signal}),retry:false,staleTime:0,gcTime:0});
+ const query=useQuery({queryKey:['connect-customer',account,id],queryFn:({signal})=>callForAccount(account,endpoint+'/'+encodeURIComponent(id)+'/workspace',{signal}),retry:false,staleTime:0,gcTime:0});
  if(query.isPending)return <TableSkeleton rows={4} columns={3}/>;
  if(query.isError)return <Feedback title="Workspace unavailable" description="Customer access may not be enabled." onRetry={()=>query.refetch()}/>;
  const data=query.data;
  return <section><h2>{data.organization.name}</h2><p>{data.organization.role} · {data.organization.status}</p><div className="connect-demo-metrics"><article><Wallet size={20}/><small>Plan</small><strong>{data.subscription.plan||'—'}</strong></article><article><Building2 size={20}/><small>Subscription</small><strong>{data.subscription.status||'—'}</strong></article><article><Plug size={20}/><small>Connection quota</small><strong>{data.limits.connections??'—'}</strong></article></div>
- {!data.subscription.eligible?<p role="status">Your subscription does not currently grant access to connectors.</p>:<><h3>Your connections</h3>{data.connections.length? <div className="connect-choice-grid">{data.connections.map(c=><article key={c.id}><Plug size={20}/><strong>{c.name}</strong><span>{c.connector}</span><small>{Number(c.enabled)?'Enabled':'Disabled'}</small></article>)}</div>:<p>No connections assigned to this organization.</p>}</>}</section>
+ {!data.subscription.eligible?<p role="status">Your subscription does not currently grant access to connectors.</p>:<><h3>Your connections</h3>{data.connections.length? <div className="connect-choice-grid">{data.connections.map(c=><article key={c.id}><Plug size={20}/><strong>{c.name}</strong><span>{c.connector}</span><small>{Number(c.enabled)?'Enabled':'Disabled'}</small></article>)}</div>:<p>No connections assigned to this organization.</p>}</>}<CustomerUsage data={data}/>{['owner','admin'].includes(data.organization.role)&&['active','pending'].includes(data.organization.status)&&<CustomerTeam account={account} id={id}/>}</section>
 }
 function Directory({account}){
  const [selected,setSelected]=useState(''),[register,setRegister]=useState(false);
@@ -24,7 +25,7 @@ function Directory({account}){
  if(query.isError)return <Feedback title="Customer portal unavailable" description="The customer API is disabled until release validation is complete." onRetry={()=>query.refetch()}/>;
  const items=query.data.items||[];
  const id=items.some(o=>o.id===selected)?selected:items[0]?.id;
- return <><div className="connect-wizard-actions"><button type="button" className="secondary" onClick={()=>setRegister(v=>!v)}>{register?'Close registration':'Create organization'}</button></div>{register&&<RegistrationForm onCreated={async id=>{setSelected(id);setRegister(false);await query.refetch()}}/>}{items.length?<><label htmlFor="connect-organization">Your organization</label><select id="connect-organization" value={id} onChange={e=>setSelected(e.target.value)}>{items.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select><Workspace key={id} id={id} account={account}/></>:<Feedback kind="empty" title="No organizations" description="Create an organization when registration is enabled."/>}</>
+ return <><div className="connect-wizard-actions"><button type="button" className="secondary" onClick={()=>setRegister(v=>!v)}>{register?'Close registration':'Create organization'}</button></div>{register&&<RegistrationForm account={account} onCreated={async id=>{setSelected(id);setRegister(false);await query.refetch()}}/>}{items.length?<><label htmlFor="connect-organization">Your organization</label><select id="connect-organization" value={id} onChange={e=>setSelected(e.target.value)}>{items.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select><Workspace key={id} id={id} account={account}/></>:<Feedback kind="empty" title="No organizations" description="Create an organization when registration is enabled."/>}</>
 }
 function CustomerContent(){
  const auth=useShopAuth();
