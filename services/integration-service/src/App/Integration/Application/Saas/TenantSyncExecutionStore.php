@@ -22,7 +22,7 @@ final readonly class TenantSyncExecutionStore
                 return null;
             }
             $scope = [$org, $message->draftId, $message->jobId];
-            $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.credential_version,d.credential_version AS current_version,d.deleted_at FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='queued' FOR UPDATE", $scope);
+            $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.credential_version,d.credential_version AS current_version,d.deleted_at FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='queued' AND (j.retry_at IS NULL OR j.retry_at<=UTC_TIMESTAMP()) FOR UPDATE", $scope);
             if (!$job) {
                 return null;
             }
@@ -37,7 +37,7 @@ final readonly class TenantSyncExecutionStore
                 return null;
             }
             $token=Uuid::uuid4()->toString();
-            $changed=$this->db->executeStatement("UPDATE saas_sync_jobs SET status='running',started_at=UTC_TIMESTAMP(),execution_token=?,heartbeat_at=UTC_TIMESTAMP(),lease_until=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 120 SECOND),attempt_count=attempt_count+1 WHERE organization_id=? AND draft_id=? AND id=? AND status='queued'",[$token,...$scope]);
+            $changed=$this->db->executeStatement("UPDATE saas_sync_jobs SET status='running',started_at=UTC_TIMESTAMP(),execution_token=?,heartbeat_at=UTC_TIMESTAMP(),lease_until=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 120 SECOND),attempt_count=attempt_count+1,retry_at=NULL WHERE organization_id=? AND draft_id=? AND id=? AND status='queued'",[$token,...$scope]);
             return $changed===1?$token:null;
         });
     }
