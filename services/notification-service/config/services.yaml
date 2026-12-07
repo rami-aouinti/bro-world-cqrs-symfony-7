@@ -17,6 +17,9 @@ services:
         arguments:
             $secret: '%env(NOTIFICATION_SMS_IDENTITY_SECRET)%'
     App\Notification\Infrastructure\SmsGovernanceMetrics: ~
+    App\Notification\Infrastructure\SmsOperationsReader: ~
+    UI\Http\Rest\Controller\SmsOperationsController:
+        tags: ['controller.service_arguments']
     UI\Http\Rest\Controller\SmsGovernanceController:
         tags: ['controller.service_arguments']
     App\Notification\Infrastructure\DeliveryMonitoring: ~
