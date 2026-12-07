@@ -1,4 +1,6 @@
 parameters:
+    integration.saas_invitation_issue_default: '0'
+    integration.saas_directory_empty: ''
     integration.saas_invitation_write_default: '0'
     integration.saas_registration_default: '0'
     integration.saas_customer_read_default: '0'
@@ -136,6 +138,7 @@ services:
     App\Integration\Application\Saas\TenantTeamActivityReader: ~
     UI\Http\Rest\Controller\SaasTeamActivityController:
         arguments:
+            $invitationIssueEnabled: '%env(bool:default:integration.saas_invitation_issue_default:SAAS_INVITATION_ISSUE_ENABLED)%'
             $invitationWritesEnabled: '%env(bool:default:integration.saas_invitation_write_default:SAAS_INVITATION_WRITE_ENABLED)%'
             $enabled: '%env(bool:default:integration.saas_customer_read_default:SAAS_CUSTOMER_READ_ENABLED)%'
         tags: ['controller.service_arguments']
@@ -144,4 +147,12 @@ services:
     UI\Http\Rest\Controller\SaasInvitationController:
         arguments:
             $enabled: '%env(bool:default:integration.saas_invitation_write_default:SAAS_INVITATION_WRITE_ENABLED)%'
+        tags: ['controller.service_arguments']
+
+    UI\Http\Rest\Controller\SaasInvitationIssueController:
+        arguments:
+            $enabled: '%env(bool:default:integration.saas_invitation_issue_default:SAAS_INVITATION_ISSUE_ENABLED)%'
+            $issuer: '%env(default:integration.saas_directory_empty:SAAS_DIRECTORY_ISSUER)%'
+            $clientId: '%env(default:integration.saas_directory_empty:SAAS_DIRECTORY_CLIENT_ID)%'
+            $clientSecret: '%env(default:integration.saas_directory_empty:SAAS_DIRECTORY_CLIENT_SECRET)%'
         tags: ['controller.service_arguments']

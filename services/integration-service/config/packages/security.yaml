@@ -26,12 +26,10 @@ security:
         - path: '^/api/integration/saas/customer/organizations$'
           roles: IS_AUTHENTICATED_FULLY
           methods: [POST]
-        - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/invitations/accept          roles: ROLE_NO_ACCESS
-
+        - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/invitations/(accept|issue)$'
           roles: IS_AUTHENTICATED_FULLY
           methods: [POST]
-        - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/invitations/[a-fA-F0-9-]{36}/revoke          roles: ROLE_NO_ACCESS
-
+        - path: '^/api/integration/saas/customer/organizations/[a-fA-F0-9-]{36}/invitations/[a-fA-F0-9-]{36}/revoke$'
           roles: IS_AUTHENTICATED_FULLY
           methods: [POST]
         - path: '^/'
