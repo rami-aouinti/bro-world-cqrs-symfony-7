@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace UI\Http\Rest\Controller;
-use App\Marketing\Domain\{Campaign,CampaignMetrics};
+use App\Marketing\Domain\{Campaign,CampaignIntelligence,CampaignMetrics};
 use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request};
 use Symfony\Component\Routing\Attribute\Route;
@@ -45,5 +45,54 @@ final readonly class CampaignMetricsController
             $series[]=['day'=>$day,'impressions'=>$views,'clicks'=>$hits];$impressions+=$views;$clicks+=$hits;
         }
         return new JsonResponse(['days'=>$days,'impressions'=>$impressions,'clicks'=>$clicks,'series'=>$series],200,$headers);
+    }
+
+    #[IsGranted('ROLE_PLATFORM_ADMIN')]
+    #[Route('/marketing/admin/campaigns/{id}/intelligence', methods: ['GET'])]
+    public function intelligence(string $id, Request $request): JsonResponse
+    {
+        $headers = ['Cache-Control' => 'private, no-store'];
+        try {
+            $id = Campaign::uuid($id);
+            $days = CampaignMetrics::period($request->query->get('days', '30'));
+        } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\BadRequestException) {
+            return new JsonResponse(['error' => 'Invalid metrics request'], 400, $headers);
+        }
+
+        if (!$this->db->fetchOne('SELECT 1 FROM marketing_records WHERE id=?', [$id])) {
+            return new JsonResponse(['error' => 'Campaign not found'], 404, $headers);
+        }
+
+        // Compare complete UTC days; exclude today's partial counters.
+        $end = new \DateTimeImmutable('today', new \DateTimeZone('UTC'));
+        $start = $end->modify('-' . $days . ' days');
+        $previousStart = $start->modify('-' . $days . ' days');
+        $aggregate = function (\DateTimeImmutable $from, \DateTimeImmutable $until) use ($id): array {
+            $row = $this->db->fetchAssociative(
+                'SELECT COALESCE(SUM(impressions),0) AS impressions, COALESCE(SUM(clicks),0) AS clicks FROM campaign_daily_metrics WHERE campaign_id=? AND day>=? AND day<?',
+                [$id, $from->format('Y-m-d'), $until->format('Y-m-d')]
+            );
+
+            return [
+                'from' => $from->format('Y-m-d'),
+                'until_exclusive' => $until->format('Y-m-d'),
+                'impressions' => (int) ($row['impressions'] ?? 0),
+                'clicks' => (int) ($row['clicks'] ?? 0),
+            ];
+        };
+        $current = $aggregate($start, $end);
+        $previous = $aggregate($previousStart, $start);
+
+        return new JsonResponse([
+            'days' => $days,
+            'current' => $current,
+            'previous' => $previous,
+            'intelligence' => CampaignIntelligence::analyse(
+                $current['impressions'], $current['clicks'],
+                $previous['impressions'], $previous['clicks']
+            ),
+            'measurement' => 'aggregate_public_events',
+            'conversion_attribution_available' => false,
+        ], 200, $headers);
     }
 }
