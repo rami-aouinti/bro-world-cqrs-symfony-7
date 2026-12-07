@@ -23,11 +23,7 @@ security:
         - path: '^/api/integration/saas/customer(?:/|$)'
           roles: IS_AUTHENTICATED_FULLY
           methods: [GET]
-        - path: '^/api/integration/saas/customer/organizations          roles: IS_AUTHENTICATED_FULLY
-          methods: [POST]
-        - path: '^/'
-          roles: ROLE_NO_ACCESS
-
+        - path: '^/api/integration/saas/customer/organizations$'
           roles: IS_AUTHENTICATED_FULLY
           methods: [POST]
         - path: '^/'
