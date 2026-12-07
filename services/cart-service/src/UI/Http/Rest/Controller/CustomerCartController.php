@@ -29,4 +29,19 @@ final readonly class CustomerCartController {
   try{return new JsonResponse($this->carts->candidates($r->query->getInt('minutes',60)),200,['Cache-Control'=>'private, no-store']);}
   catch(\InvalidArgumentException){return new JsonResponse(['error'=>'Invalid inactivity threshold'],400);}
  }
+
+ #[IsGranted('ROLE_PLATFORM_ADMIN')]
+ #[Route('/cart/admin/customer-segments/rfm', methods: ['GET'])]
+ public function rfm(Request $request): JsonResponse
+ {
+    $headers = ['Cache-Control' => 'private, no-store'];
+    try {
+        return new JsonResponse($this->segments->rfm(
+            $request->query->getString('currency', 'EUR'),
+            $request->query->getInt('minimum_minor', 50000)
+        ), 200, $headers);
+    } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\BadRequestException) {
+        return new JsonResponse(['error' => 'Invalid RFM criteria'], 400, $headers);
+    }
+ }
 }
