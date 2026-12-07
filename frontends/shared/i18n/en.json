@@ -1376,5 +1376,20 @@
   "sms.detail.unknown": "Delivery outcome is uncertain. Reconciliation is required before any retry.",
   "sms.detail.segments": "Delivery segments",
   "sms.detail.receipts": "Receipt history",
-  "sms.detail.truncated": "Only the first 100 entries are displayed."
+  "sms.detail.truncated": "Only the first 100 entries are displayed.",
+  "sms.consent.title": "SMS consent management",
+  "sms.consent.description": "Look up and revoke SMS permissions.",
+  "sms.consent.recipient": "Recipient (E.164)",
+  "sms.consent.lookup": "Look up consent",
+  "sms.consent.revoked": "Consent revoked.",
+  "sms.consent.uncertain": "Revocation result uncertain. Check the current consent status.",
+  "sms.consent.granted": "Granted",
+  "sms.consent.denied": "Not granted",
+  "sms.consent.error": "Unable to look up consent. Check the number and try again.",
+  "sms.consent.transactional": "Transactional SMS",
+  "sms.consent.marketing": "Marketing SMS",
+  "sms.consent.revoke": "Revoke consent",
+  "sms.consent.history": "Consent history",
+  "sms.consent.purpose": "Purpose",
+  "sms.consent.confirm": "Confirm revocation for the selected recipient and purpose"
 }
