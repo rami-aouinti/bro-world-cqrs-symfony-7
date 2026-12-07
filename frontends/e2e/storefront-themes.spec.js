@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-const themes=[['marketplace','.bw-premium-market'],['luxury','.bw-premium-luxury'],['next','.bw-premium-next']];
+const themes=[['marketplace','.bw-premium-market'],['luxury','.lx-editorial-hero'],['next','.bw-premium-next']];
 for(const [theme,hero] of themes){
  test(theme+' renders its own hero and catalog without horizontal overflow',async({page})=>{
   await page.route('**/api/homepage/public',r=>r.fulfill({json:{slides:[{title:'Theme test',subtitle:'Preview',target:'/catalog'}],products:[],sections:[]}}));
