@@ -5,9 +5,12 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use App\Catalog\Application\Export\CatalogExportCriteria;
 
-final readonly class CatalogExportJobs
+final class CatalogExportJobs
 {
- public function __construct(private Connection $db,private S3CatalogExportStorage $storage,private \Psr\Log\LoggerInterface $logger){}
+ private const MAINTENANCE_INTERVAL_NS = 60_000_000_000;
+ private ?int $nextMaintenanceAt = null;
+
+ public function __construct(private readonly Connection $db,private readonly S3CatalogExportStorage $storage,private readonly \Psr\Log\LoggerInterface $logger){}
  public function create(string $owner,array $criteria):string{
   CatalogExportCriteria::query($criteria);
   $json=json_encode($criteria,JSON_THROW_ON_ERROR);
@@ -41,9 +44,18 @@ final readonly class CatalogExportJobs
    });}catch(\Throwable $e){$this->logger->warning('Export cleanup will retry',['job_id'=>$id,'exception_class'=>$e::class]);}
   }
  }
- public function claim():?array{
+ private function maintainIfDue(): void
+ {
+  if($this->nextMaintenanceAt !== null && hrtime(true) < $this->nextMaintenanceAt)return;
   $this->cleanupExpired();
   $this->db->executeStatement("UPDATE catalog_export_jobs SET status='failed',lease_token=NULL,lease_until=NULL WHERE status='processing' AND lease_until<UTC_TIMESTAMP() AND attempt>=3");
+  // A monotonic, process-local deadline avoids wall-clock jumps and repeated
+  // maintenance during a batch. Eligible jobs are still claimed on every call.
+  $this->nextMaintenanceAt=hrtime(true)+self::MAINTENANCE_INTERVAL_NS;
+ }
+
+ public function claim():?array{
+  $this->maintainIfDue();
   return $this->db->transactional(function():?array{
    $job=$this->db->fetchAssociative("SELECT id,criteria FROM catalog_export_jobs WHERE expires_at>UTC_TIMESTAMP() AND attempt<3 AND (status='pending' OR (status='processing' AND lease_until<UTC_TIMESTAMP())) ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED");
    if(!$job)return null;
