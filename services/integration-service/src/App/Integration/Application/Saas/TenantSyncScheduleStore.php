@@ -13,6 +13,25 @@ final readonly class TenantSyncScheduleStore
 
     public function __construct(private Connection $db, private EntitlementService $entitlements) {}
 
+    public function read(string $org,string $issuer,string $subject,string $draft): array
+    {
+        TenantContext::validateIdentity($issuer,$subject);
+        if (!Uuid::isValid($org)||!Uuid::isValid($draft)) throw new AccessDeniedException('Connector unavailable.');
+        $this->entitlements->requireConnectionPlan($org,$issuer,$subject,new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+        $row=$this->db->fetchAssociative("SELECT d.credential_version AS current_version,c.watermark,s.enabled,s.credential_version AS schedule_version,s.interval_minutes,s.next_run_at,s.last_run_at,s.last_job_id,s.last_error FROM saas_connector_drafts d JOIN saas_organizations o ON o.id=d.organization_id JOIN saas_memberships m ON m.organization_id=o.id JOIN saas_subscriptions sub ON sub.organization_id=o.id LEFT JOIN saas_sync_cursors c ON c.organization_id=d.organization_id AND c.draft_id=d.id AND c.credential_version=d.credential_version LEFT JOIN saas_sync_schedules s ON s.organization_id=d.organization_id AND s.draft_id=d.id WHERE d.organization_id=? AND d.id=? AND d.connector='shopware' AND d.deleted_at IS NULL AND o.status='active' AND m.issuer=? AND m.subject=? AND m.role IN ('owner','admin') AND sub.status IN ('active','trialing') AND sub.access_until>UTC_TIMESTAMP()",[$org,$draft,$issuer,$subject]);
+        if (!$row) throw new AccessDeniedException('Connector unavailable.');
+        $valid=$row['schedule_version']!==null&&(int)$row['schedule_version']===(int)$row['current_version'];
+        return [
+            'enabled'=>$valid&&(bool)$row['enabled'],
+            'interval_minutes'=>(int)($row['interval_minutes']??60),
+            'next_run_at'=>$valid&&(bool)$row['enabled']?$row['next_run_at']:null,
+            'last_run_at'=>$row['last_run_at'],
+            'last_job_id'=>$row['last_job_id'],
+            'last_error'=>$row['schedule_version']!==null&&!$valid?'configuration_changed':$row['last_error'],
+            'cursor_ready'=>is_string($row['watermark']),
+        ];
+    }
+
     public function save(string $org,string $issuer,string $subject,string $draft,int $minutes,bool $enabled): void
     {
         TenantContext::validateIdentity($issuer,$subject);
