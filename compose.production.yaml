@@ -29,3 +29,11 @@ services:
       timeout: 20s
       retries: 5
       start_period: 90s
+  configuration-service:
+    volumes:
+      - type: bind
+        source: ${DEPLOYMENT_REPORT_DIR:-/var/lib/bro-world-deployment}
+        target: /var/lib/bro-world-deployment
+        read_only: true
+        bind:
+          create_host_path: false
