@@ -36,7 +36,15 @@ final readonly class SmsGovernanceMetrics
             $statuses[$status->value] = (int) ($counts[$status->value] ?? 0);
         }
 
-        return ['quotas' => $quotas, 'attempts' => $statuses, 'live_dispatch_enabled' => false];
+        $rows = $this->db->fetchAllAssociative("SELECT state, COUNT(*) AS total FROM sms_webhook_inbox GROUP BY state");
+        $counts = array_column($rows, 'total', 'state');
+        $inbox = [];
+        foreach (['pending', 'applied', 'review'] as $state) {
+            $inbox[$state] = (int) ($counts[$state] ?? 0);
+        }
+        $oldest = (int) $this->db->fetchOne("SELECT COALESCE(MAX(TIMESTAMPDIFF(SECOND,received_at,UTC_TIMESTAMP(6))),0) FROM sms_webhook_inbox WHERE state='pending'");
+
+        return ['quotas' => $quotas, 'attempts' => $statuses, 'inbox' => $inbox, 'oldest_pending_seconds' => max(0, $oldest), 'live_dispatch_enabled' => false];
     }
 
     public function prometheusLines(): array
@@ -54,6 +62,12 @@ final readonly class SmsGovernanceMetrics
         foreach ($snapshot['attempts'] as $status => $total) {
             $lines[] = sprintf('notification_sms_attempts{status="%s"} %d', $status, $total);
         }
+        $lines[] = '# TYPE notification_sms_webhook_inbox gauge';
+        foreach ($snapshot['inbox'] as $state => $total) {
+            $lines[] = sprintf('notification_sms_webhook_inbox{state="%s"} %d', $state, $total);
+        }
+        $lines[] = '# TYPE notification_sms_webhook_oldest_pending_seconds gauge';
+        $lines[] = sprintf('notification_sms_webhook_oldest_pending_seconds %d', $snapshot['oldest_pending_seconds']);
         $lines[] = '# TYPE notification_sms_live_dispatch_enabled gauge';
         $lines[] = 'notification_sms_live_dispatch_enabled 0';
 
