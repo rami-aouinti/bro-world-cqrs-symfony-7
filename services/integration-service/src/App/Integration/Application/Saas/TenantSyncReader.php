@@ -84,6 +84,31 @@ final readonly class TenantSyncReader
         return ['from'=>$start->format('Y-m-d'),'until_exclusive'=>$end->format('Y-m-d'),'timezone'=>'UTC','totals'=>$totals,'series'=>$series];
     }
 
+    /** Read bounded committed change snapshots; never expose another tenant's staging. */
+    public function changes(string $org,string $issuer,string $subject,string $draft,string $job,string $type='all',int $offset=0): array
+    {
+        $this->detail($org,$issuer,$subject,$draft,$job);
+        if (!in_array($type,['all','added','modified'],true)) throw new \InvalidArgumentException('Unsupported change type.');
+        $offset=max(0,min(10000,$offset));
+        $scope=str_replace(' FROM saas_sync_jobs j',' FROM saas_sync_jobs j JOIN saas_sync_product_changes c ON c.organization_id=j.organization_id AND c.draft_id=j.draft_id AND c.job_id=j.id AND c.credential_version=j.credential_version',self::SCOPE);
+        $params=[$org,$draft,$issuer,$subject,$job];
+        $sql='SELECT c.external_id,c.change_type,c.before_payload,c.after_payload,c.created_at'.$scope." AND j.id=? AND j.status='completed'";
+        if ($type!=='all') {
+            $sql.=' AND c.change_type=?';
+            $params[]=$type;
+        }
+        // A small page bounds decoded JSON and response memory on compact deployments.
+        $rows=$this->db->fetchAllAssociative($sql.' ORDER BY c.external_id LIMIT 20 OFFSET '.$offset,$params);
+        foreach ($rows as &$row) {
+            $before=$row['before_payload']===null?null:json_decode($row['before_payload'],true,16,JSON_THROW_ON_ERROR);
+            $after=json_decode($row['after_payload'],true,16,JSON_THROW_ON_ERROR);
+            $row['fields']=TenantProductDiff::compare($before,$after);
+            unset($row['before_payload'],$row['after_payload']);
+        }
+        unset($row);
+        return $rows;
+    }
+
     public function products(string $org,string $issuer,string $subject,string $draft,string $job,int $offset=0): array
     {
         $this->detail($org,$issuer,$subject,$draft,$job);
