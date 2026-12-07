@@ -13,3 +13,5 @@ test('SQL UTC timestamps and missing completion',()=>{
  assert.equal(notificationDate(null,'en'),'—');assert.equal(notificationDate('bad','en'),'—');
  assert.equal(notificationDate('2026-12-03 02:00:00.123456','en'),notificationDate('2026-12-03T02:00:00.123Z','en'));
 });
+
+test('includes SMS without accepting inactive channels',()=>{const row={id:'sms-1',channel:'sms',status:'queued'};assert.deepEqual(notificationRows({items:[row,{...row,channel:'webhook'}]}),[row]);});
