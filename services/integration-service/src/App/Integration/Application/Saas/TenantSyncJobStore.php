@@ -17,8 +17,8 @@ final readonly class TenantSyncJobStore
         if (!Uuid::isValid($org) || !Uuid::isValid($draft)) {
             throw new AccessDeniedException('Connector unavailable.');
         }
-        // Incremental mode requires a durable cursor and is not enabled yet.
-        if ($mode !== 'full') {
+        // Only the internal store supports incremental reservation until the API is enabled.
+        if (!in_array($mode, ['full','incremental'], true)) {
             throw new \InvalidArgumentException('Unsupported synchronization mode.');
         }
         if ($this->db->isTransactionActive()) {
@@ -47,6 +47,16 @@ final readonly class TenantSyncJobStore
             if ($this->db->fetchOne("SELECT id FROM saas_connector_diagnostic_attempts WHERE organization_id=? AND draft_id=? AND status='started' LIMIT 1 FOR UPDATE", [$locked,$row['id']])) {
                 throw new \DomainException('A diagnostic is already running.');
             }
+            $until = gmdate('Y-m-d H:i:s');
+            $from = null;
+            if ($mode === 'incremental') {
+                $cursor = $this->db->fetchOne('SELECT watermark FROM saas_sync_cursors WHERE organization_id=? AND draft_id=? AND credential_version=? FOR UPDATE', [$locked,$row['id'],(int)$row['credential_version']]);
+                if (!is_string($cursor) || $cursor >= $until) {
+                    throw new \DomainException('A completed full synchronization and a valid cursor are required.');
+                }
+                // Overlap protects against small clock differences and delayed writes.
+                $from = (new \DateTimeImmutable($cursor,new \DateTimeZone('UTC')))->modify('-5 minutes')->format('Y-m-d H:i:s');
+            }
             $id = Uuid::uuid4()->toString();
             $this->db->insert('saas_sync_jobs', [
                 'id' => $id,
@@ -56,6 +66,8 @@ final readonly class TenantSyncJobStore
                 'actor_issuer' => $issuer,
                 'actor_subject' => $subject,
                 'mode' => $mode,
+                'window_from' => $from,
+                'window_until' => $until,
                 'status' => 'queued',
                 'created_at' => gmdate('Y-m-d H:i:s'),
             ]);
