@@ -1371,5 +1371,10 @@
   "sms.operations.outcome": "Delivery outcome",
   "sms.operations.received": "Received",
   "sms.operations.next": "Next attempt",
-  "sms.operations.processed": "Processed"
+  "sms.operations.processed": "Processed",
+  "sms.detail.title": "SMS delivery details",
+  "sms.detail.unknown": "Delivery outcome is uncertain. Reconciliation is required before any retry.",
+  "sms.detail.segments": "Delivery segments",
+  "sms.detail.receipts": "Receipt history",
+  "sms.detail.truncated": "Only the first 100 entries are displayed."
 }
