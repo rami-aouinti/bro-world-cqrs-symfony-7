@@ -15,7 +15,7 @@ export function LuxuryCheckout({step,count,form,summary,disclaimer,items}){
  <section className="lx-checkout-form checkout-main">{form}</section>
  <aside className="lx-checkout-aside">
  <span className="lx-checkout-kicker">BRO WORLD / {t('luxury.yourSelection')}</span><h2>{t('Récapitulatif')}</h2><p>{t('cart.items',{count})}</p>
- <div className="lx-checkout-items">{items.map(item=><div key={item.id} className="lx-checkout-item"><div className="lx-checkout-thumbnail">{item.thumbnail}</div><div><strong>{item.name}</strong><small>{t('order.quantity',{count:item.quantity})}</small></div><strong>{item.total}</strong></div>)}</div>
+ <div className="lx-checkout-items">{items.map(item=><div key={item.id} className="lx-checkout-item"><div className="lx-checkout-thumbnail">{item.thumbnail}</div><div><strong>{item.name}</strong><small>{t('Quantité')}: {item.quantity}</small></div></div>)}</div>
  {summary}
  <div className="lx-checkout-security"><ShieldCheck size={22} strokeWidth={1.5}/><div><strong>{t('Validation sécurisée')}</strong><p>{t('Les prix et disponibilités sont revérifiés côté serveur.')}</p></div></div>
  </aside>
