@@ -28,3 +28,49 @@ groups:
           severity: warning
         annotations:
           summary: "SaaS synchronization queue backlog persists"
+
+  - name: catalog-worker-health
+    rules:
+      - alert: CatalogWorkerTelemetryUnavailable
+        expr: catalog_worker_metrics_available{job="catalog"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Catalog worker Redis telemetry unavailable"
+      - alert: CatalogWorkerObservationStale
+        expr: time() - catalog_worker_heartbeat{job="catalog"} > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Catalog worker observation stale"
+          description: "Check worker logs and running jobs; a long batch can delay observations."
+      - alert: CatalogWorkerHighPhpMemory
+        expr: catalog_worker_memory_bytes{job="catalog"} > 83886080
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Catalog worker PHP allocated heap exceeds 80 MiB"
+      - alert: CatalogWorkerTechnicalErrors
+        expr: increase(catalog_worker_technical_errors_total{job="catalog"}[15m]) >= 3
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Repeated unexpected catalog worker errors"
+      - alert: CatalogMediaBacklog
+        expr: catalog_media_jobs{job="catalog",status="pending"} > 50
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Catalog media backlog exceeds 50 pending jobs"
+      - alert: CatalogExportBacklog
+        expr: catalog_export_jobs{job="catalog",status="pending"} > 10
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Catalog export backlog exceeds 10 pending jobs"
