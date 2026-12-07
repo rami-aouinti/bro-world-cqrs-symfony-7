@@ -62,6 +62,35 @@ def rabbit_metrics():
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
         return {"available":False,"reason":"Broker metrics unavailable"}
 
+def container_metrics():
+    """One bounded Docker sample; no environment, mounts or command lines."""
+    try:
+        raw=subprocess.check_output(["docker","stats","--no-stream","--format","{{json .}}"],
+                                    text=True,timeout=25,stderr=subprocess.DEVNULL)
+        rows=[json.loads(line) for line in raw.splitlines() if line.strip()]
+        prefix="bro-world-platform-"
+        return {"available":True,"containers":[{"name":r["Name"],"cpu":r["CPUPerc"],
+            "memory":r["MemUsage"],"memory_percent":r["MemPerc"]}
+            for r in rows if r["Name"].startswith(prefix)]}
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
+        return {"available":False,"containers":[]}
+
+def broker_bindings():
+    """Actual broker exchange-to-queue bindings, not inferred producer identities."""
+    try:
+        raw=subprocess.check_output(["docker","exec","bro-world-platform-rabbitmq-1",
+            "rabbitmqctl","-q","list_bindings","--timeout","15","--formatter","json",
+            "source_name","destination_name","destination_kind","routing_key"],
+            text=True,timeout=22,stderr=subprocess.DEVNULL)
+        rows=json.loads(raw)
+        if not isinstance(rows,list):
+            raise ValueError("Invalid bindings")
+        bindings=[{k:str(r[k]) for k in ("source_name","destination_name","destination_kind","routing_key")}
+                  for r in rows if r["source_name"]]
+        return {"available":True,"bindings":bindings[:500],"truncated":len(bindings)>500}
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
+        return {"available":False,"bindings":[]}
+
 def topology(containers, integrity):
     spec=importlib.util.spec_from_file_location("planner",ROOT/"scripts/backend-registry-plan.py")
     planner=importlib.util.module_from_spec(spec)
@@ -208,7 +237,7 @@ def history():
 def container_row(info):
     state=info["State"]
     return {"service":info["Config"]["Labels"]["com.docker.compose.service"],
-            "running":state["Running"],"status":state["Status"],
+            "name":info.get("Name","").lstrip("/"),"running":state["Running"],"status":state["Status"],
             "health":state.get("Health",{}).get("Status","not-configured"),
             "restarts":info.get("RestartCount",0),"oom":state.get("OOMKilled",False),
             "started_at":state.get("StartedAt"),"image_id":info["Image"]}
@@ -237,6 +266,8 @@ def main():
     except (OSError,ValueError,KeyError):
         report["resources"]=None
     report["rabbitmq"]=rabbit_metrics()
+    report["broker_bindings"]=broker_bindings()
+    report["container_metrics"]=container_metrics()
     report["topology"]=topology(containers,integrity)
     report["infrastructure_graph"]=infrastructure_graph()
     report["ci"]=ci_snapshot(integrity)
