@@ -17,6 +17,10 @@ final class NotificationFactory
         if ($channel === null || (!$channel->isActive() && !($channel === NotificationChannel::Sms && ($trustedQueue || $smsEnabled)))) {
             throw new \InvalidArgumentException('Unsupported channel');
         }
+        // Delivery mode is server-owned; the public factory only creates sandbox SMS.
+        if (array_key_exists('delivery_mode',$data)) {
+            throw new \InvalidArgumentException('Delivery mode is internal');
+        }
         $emailFields = ['newsletter_delivery_id','cart_recovery_id','html'];
         $invoiceFields = ['invoice_id','sha256','invoice_number'];
         foreach (array_merge($emailFields,$invoiceFields) as $field) {

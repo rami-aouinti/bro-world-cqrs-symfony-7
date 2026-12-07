@@ -13,5 +13,6 @@ enum FailureCategory: string
     case LeaseExhausted = 'lease_exhausted';
     case ProviderOutcomeUnknown = 'provider_outcome_unknown';
     case ProviderRejected = 'provider_rejected';
+    case DeliveryModeBlocked = 'delivery_mode_blocked';
     case Unknown = 'unknown';
 }

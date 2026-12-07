@@ -32,6 +32,12 @@ final readonly class Worker
             'attempt' => $job['attempts'],
         ];
 
+        // Never dispatch an unrecognized or live SMS row via the sandbox provider.
+        if ($job['channel'] === 'sms' && ($job['delivery_mode'] ?? null) !== 'sandbox') {
+            $this->queue->finish($job,false,true,FailureCategory::DeliveryModeBlocked,$elapsed());
+            return true;
+        }
+
         try {
             $notification = QueuedNotificationDecoder::decode($job['channel'], $job['payload']);
         } catch (\InvalidArgumentException $error) {

@@ -93,7 +93,7 @@ final readonly class DeliveryMonitoring
             throw new \InvalidArgumentException('Invalid notification reference');
         }
         return $this->db->transactional(function () use ($id): ?array {
-            $job = $this->db->fetchAssociative('SELECT id,channel,status,attempts,created_at,completed_at,available_at,lease_until FROM notifications WHERE id=?', [$id]);
+            $job = $this->db->fetchAssociative('SELECT id,channel,status,delivery_mode,attempts,created_at,completed_at,available_at,lease_until FROM notifications WHERE id=?', [$id]);
             if ($job === false) {
                 return null;
             }

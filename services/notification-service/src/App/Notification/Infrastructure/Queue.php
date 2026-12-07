@@ -5,17 +5,23 @@ use App\Notification\Application\SendNotification;
 use App\Notification\Domain\NotificationStatus;
 use App\Notification\Domain\FailureCategory;
 use App\Notification\Domain\RetryPolicy;
+use App\Notification\Domain\SmsNotification;
+use App\Notification\Domain\SmsDeliveryMode;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 final readonly class Queue {
  public function __construct(private Connection $db){}
  public function enqueue(SendNotification $c):array{
   if(!Uuid::isValid($c->id))throw new \InvalidArgumentException('UUID required');
+  if ($c->notification instanceof SmsNotification && $c->notification->mode !== SmsDeliveryMode::Sandbox) {
+   throw new \InvalidArgumentException('Live SMS is not enabled');
+  }
+  $mode=$c->notification instanceof SmsNotification ? $c->notification->mode->value : null;
   $payload=json_encode($c->notification->payload(),JSON_THROW_ON_ERROR);$hash=hash('sha256',$c->notification->channel().$payload);
-  return $this->db->transactional(function()use($c,$payload,$hash){
-   $inserted=$this->db->executeStatement("INSERT INTO notifications(id,actor_hash,request_hash,channel,payload,available_at,created_at) VALUES(?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE id=id",[$c->id,$c->actor,$hash,$c->notification->channel(),$payload]);
-   $row=$this->db->fetchAssociative('SELECT id,actor_hash,request_hash,status FROM notifications WHERE id=? FOR UPDATE',[$c->id]);
-   if(!$row||!hash_equals($row['actor_hash'],$c->actor)||!hash_equals($row['request_hash'],$hash))throw new \DomainException('Idempotency conflict');
+  return $this->db->transactional(function()use($c,$payload,$hash,$mode){
+   $inserted=$this->db->executeStatement("INSERT INTO notifications(id,actor_hash,request_hash,channel,payload,delivery_mode,available_at,created_at) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE id=id",[$c->id,$c->actor,$hash,$c->notification->channel(),$payload,$mode]);
+   $row=$this->db->fetchAssociative('SELECT id,actor_hash,request_hash,status,delivery_mode FROM notifications WHERE id=? FOR UPDATE',[$c->id]);
+   if(!$row||$row['delivery_mode']!==$mode||!hash_equals($row['actor_hash'],$c->actor)||!hash_equals($row['request_hash'],$hash))throw new \DomainException('Idempotency conflict');
    if($inserted===1)$this->event($c->id,'queued');
    return ['id'=>$row['id'],'status'=>$row['status']];
   });

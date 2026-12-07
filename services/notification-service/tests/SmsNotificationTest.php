@@ -36,4 +36,25 @@ final class SmsNotificationTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         new SmsNotification('0123','Order','Ready');
     }
+
+    public function testPublicFactoryRejectsCallerOwnedMode(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        NotificationFactory::create(['channel'=>'sms','recipient'=>'+491234567890','subject'=>'Order','body'=>'Ready','delivery_mode'=>'live'],false,true);
+    }
+
+    public function testSandboxTransportRejectsLiveMode(): void
+    {
+        $provider=$this->createMock(SmsProvider::class);
+        $provider->expects(self::never())->method('send');
+        $this->expectException(\App\Notification\Infrastructure\SmsProviderException::class);
+        (new SmsTransport($provider,true))->send(new SmsNotification('+491234567890','Order','Ready',\App\Notification\Domain\SmsDeliveryMode::Live),'job');
+    }
+
+    public function testSandboxPayloadRemainsCompatibleWithExistingRequestHashes(): void
+    {
+        $notification=new SmsNotification('+491234567890','Order','Ready');
+        self::assertSame(\App\Notification\Domain\SmsDeliveryMode::Sandbox,$notification->mode);
+        self::assertSame(['recipient'=>'+491234567890','subject'=>'Order','body'=>'Ready'],$notification->payload());
+    }
 }
