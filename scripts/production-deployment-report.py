@@ -88,9 +88,15 @@ def ci_snapshot(integrity):
         comparison=[]
         for row in integrity["families"]:
             family=row["family"]
-            if family in ("shop","admin"):
-                continue
+            frontend=family in ("shop","admin")
             candidate=candidates.get(family)
+            if frontend:
+                candidate=next(({"sha":w["sha"],"run_id":w["id"],"job_id":None}
+                    for w in data["runs"] if w["workflow"]=="frontend-ci.yml"
+                    and w["conclusion"]=="success"
+                    and subprocess.run(["git","merge-base","--is-ancestor",w["sha"],head],cwd=ROOT,
+                        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+                    and not run("git","diff","--name-only",w["sha"],head,"--","frontends",".github/workflows/frontend-ci.yml")),None)
             deployed=row.get("revision")
             sha=candidate["sha"] if candidate else None
             status="unknown"
@@ -103,7 +109,7 @@ def ci_snapshot(integrity):
                 else:
                     status="review"
             comparison.append({"family":family,"deployed":deployed,"candidate":sha,
-                               "status":status,"run_id":candidate["run_id"] if candidate else None,
+                               "status":status,"kind":"frontend" if frontend else "backend","run_id":candidate["run_id"] if candidate else None,
                                "job_id":candidate["job_id"] if candidate else None})
         return {"generated_at":data["generated_at"],"stale":stale,"runs":data["runs"],
                 "discovery_available":data.get("discovery") is not None,"comparison":comparison}
