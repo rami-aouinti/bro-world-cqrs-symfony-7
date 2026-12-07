@@ -13,6 +13,7 @@ import time
 import importlib.util
 import fcntl
 from infrastructure_traces import collect as collect_traces
+from infrastructure_operations import diagnostic, audit_snapshot
 
 ROOT=Path(__file__).resolve().parents[1]
 STATE=Path(os.environ.get("BRO_WORLD_COMPACT_STATE","/var/lib/bro-world-compact"))
@@ -288,7 +289,7 @@ def container_row(info):
             "name":info.get("Name","").lstrip("/"),"running":state["Running"],"status":state["Status"],
             "health":state.get("Health",{}).get("Status","not-configured"),
             "restarts":info.get("RestartCount",0),"oom":state.get("OOMKilled",False),
-            "started_at":state.get("StartedAt"),"image_id":info["Image"]}
+            "started_at":state.get("StartedAt"),"image_id":info["Image"],"diagnostics":diagnostic(info)}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -326,6 +327,7 @@ def main():
     report["metrics_history"]=metric_history(report)
     report["incident_history"]=incident_history(report)
     report["trace_observations"]=collect_traces(containers)
+    report["operations_audit"]=audit_snapshot(STATE)
     payload=json.dumps(report,indent=2)+"\n"
     if args.output:
         with tempfile.NamedTemporaryFile(mode="w",dir=args.output.parent,delete=False) as handle:
