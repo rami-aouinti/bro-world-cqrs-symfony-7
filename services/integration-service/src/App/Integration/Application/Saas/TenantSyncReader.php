@@ -20,7 +20,7 @@ final readonly class TenantSyncReader
     }
 
     private const SCOPE = " FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id JOIN saas_organizations o ON o.id=j.organization_id JOIN saas_memberships m ON m.organization_id=o.id JOIN saas_subscriptions s ON s.organization_id=o.id WHERE j.organization_id=? AND j.draft_id=? AND d.deleted_at IS NULL AND o.status='active' AND m.issuer=? AND m.subject=? AND m.role IN ('owner','admin') AND s.status IN ('active','trialing') AND s.access_until>UTC_TIMESTAMP()";
-    private const FIELDS = 'j.id,j.mode,j.status,j.created_at,j.started_at,j.finished_at,j.processed_count,j.added_count,j.changed_count,j.unchanged_count,j.window_from,j.window_until';
+    private const FIELDS = 'j.id,j.mode,j.status,j.created_at,j.started_at,j.finished_at,j.processed_count,j.added_count,j.changed_count,j.unchanged_count,j.window_from,j.window_until,j.attempt_count,j.publication_count,j.heartbeat_at,j.retry_at,j.last_error_code';
 
     public function jobs(string $org,string $issuer,string $subject,string $draft,int $offset=0): array
     {
