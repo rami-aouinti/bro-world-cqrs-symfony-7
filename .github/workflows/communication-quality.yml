@@ -1,0 +1,67 @@
+name: Communication services quality
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'services/marketing-service/**'
+      - 'services/notification-service/**'
+      - 'services/blog-service/**'
+      - 'packages/shared-core-bundle/**'
+      - 'infrastructure/platform/**'
+      - '.github/workflows/communication-quality.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [marketing-service, notification-service, blog-service]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build PHP toolchain
+        run: docker build --target toolchain -f infrastructure/platform/Dockerfile -t bro-world/quality-toolchain .
+      - name: Install locked dependencies
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
+            -v "$PWD:/workspace" -w "/workspace/services/$SERVICE" bro-world/quality-toolchain \
+            composer install --no-scripts --no-interaction --prefer-dist
+      - name: Composer validation
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
+            -v "$PWD:/workspace" -w "/workspace/services/$SERVICE" bro-world/quality-toolchain composer validate --no-check-publish
+      - name: PHPStan baseline audit
+        if: success() || failure()
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD:/workspace" -w "/workspace/services/$SERVICE" bro-world/quality-toolchain \
+            vendor/bin/phpstan analyse --no-progress --memory-limit=512M --error-format=github
+      - name: PHPUnit
+        if: success() || failure()
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD:/workspace" -w "/workspace/services/$SERVICE" bro-world/quality-toolchain sh -ec '
+              if [ -f phpunit.xml.dist ] || [ -f phpunit.xml ]; then
+                vendor/bin/phpunit --fail-on-warning --fail-on-risky
+              else
+                vendor/bin/phpunit --bootstrap vendor/autoload.php --fail-on-warning --fail-on-risky tests
+              fi
+            '
+      - name: Dependency security audit
+        if: success() || failure()
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
+            -v "$PWD:/workspace" -w "/workspace/services/$SERVICE" bro-world/quality-toolchain composer audit --locked
