@@ -1371,5 +1371,10 @@
   "sms.operations.outcome": "Résultat de livraison",
   "sms.operations.received": "Reçu",
   "sms.operations.next": "Prochaine tentative",
-  "sms.operations.processed": "Traité"
+  "sms.operations.processed": "Traité",
+  "sms.detail.title": "Détails de livraison SMS",
+  "sms.detail.unknown": "Le résultat de livraison est incertain. Une réconciliation est nécessaire avant toute nouvelle tentative.",
+  "sms.detail.segments": "Segments de livraison",
+  "sms.detail.receipts": "Historique des confirmations",
+  "sms.detail.truncated": "Seules les 100 premières entrées sont affichées."
 }
