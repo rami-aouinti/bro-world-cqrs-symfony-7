@@ -1,0 +1,5 @@
+# Connector lifecycle
+
+Internal operations rename, rotate and soft-delete isolated connector drafts. All take the organization lock and verify eligible owner/admin access. A started diagnostic blocks lifecycle mutations and further diagnostics on that draft; crashed attempts require operator reconciliation before unlocking. Never expire a started attempt automatically while the original process might still execute.
+
+Deletion clears the current encrypted credential value, name and endpoint, leaves a tombstone for diagnostic and audit references, excludes the draft from normal reads and quota counts. Backups and database logs may still retain older encrypted values. Rotation increments credential_version; earlier diagnostics do not establish the permissions of replacement credentials. No network request is performed by rotation. HTTP routes and UI are not yet exposed. Review retention, diagnostics versioning, cancellation, expired subscription deletion and real database concurrency before activation.

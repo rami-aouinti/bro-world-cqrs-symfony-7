@@ -27,6 +27,7 @@ final class SaasConnectorDiagnosticAttemptsTest extends TestCase
         $db->method('fetchOne')->willReturnCallback(static function(string $sql) use ($hour,$recent,$owned) {
             if (str_contains($sql,'FROM saas_connector_drafts')) return $owned?self::DRAFT:false;
             if (str_contains($sql,'COUNT(*)')) return str_contains($sql,'draft_id=?')?$recent:$hour;
+            if (str_contains($sql,"status='started'")) return false;
             if (str_contains($sql,'FOR UPDATE')) return self::ORG;
             return 'owner';
         });

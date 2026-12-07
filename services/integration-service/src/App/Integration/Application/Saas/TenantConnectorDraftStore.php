@@ -31,7 +31,7 @@ final readonly class TenantConnectorDraftStore
             }
             $plan=$this->entitlements->requireConnectionPlan($locked,$issuer,$subject,new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
             // Count both resource classes under the same organization lock.
-            $count=(int)$this->db->fetchOne('SELECT (SELECT COUNT(*) FROM saas_connector_drafts WHERE organization_id=?)+(SELECT COUNT(*) FROM saas_connection_ownership WHERE organization_id=?)',[$locked,$locked]);
+            $count=(int)$this->db->fetchOne('SELECT (SELECT COUNT(*) FROM saas_connector_drafts WHERE organization_id=? AND deleted_at IS NULL)+(SELECT COUNT(*) FROM saas_connection_ownership WHERE organization_id=?)',[$locked,$locked]);
             if (!$plan->permitsAnotherConnection($count)) {
                 throw new ConnectionQuotaExceeded('Connection quota exceeded.');
             }

@@ -25,7 +25,7 @@ final readonly class TenantShopwareDraftTester
         }
         $this->entitlements->requireConnectionPlan($org,$issuer,$subject,new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
         // Scope the credential read to a currently authorized tenant.
-        $row=$this->db->fetchAssociative("SELECT d.id,d.organization_id,d.connector,d.endpoint,d.credentials_ciphertext FROM saas_connector_drafts d JOIN saas_organizations o ON o.id=d.organization_id JOIN saas_memberships m ON m.organization_id=o.id JOIN saas_subscriptions s ON s.organization_id=o.id WHERE d.organization_id=? AND d.id=? AND d.connector='shopware' AND m.issuer=? AND m.subject=? AND m.role IN ('owner','admin') AND o.status='active' AND s.status IN ('active','trialing') AND s.access_until>UTC_TIMESTAMP()",[$org,$id,$issuer,$subject]);
+        $row=$this->db->fetchAssociative("SELECT d.id,d.organization_id,d.connector,d.endpoint,d.credentials_ciphertext FROM saas_connector_drafts d JOIN saas_organizations o ON o.id=d.organization_id JOIN saas_memberships m ON m.organization_id=o.id JOIN saas_subscriptions s ON s.organization_id=o.id WHERE d.organization_id=? AND d.id=? AND d.connector='shopware' AND d.deleted_at IS NULL AND m.issuer=? AND m.subject=? AND m.role IN ('owner','admin') AND o.status='active' AND s.status IN ('active','trialing') AND s.access_until>UTC_TIMESTAMP()",[$org,$id,$issuer,$subject]);
         if (!$row) {
             throw new AccessDeniedException('Connector unavailable.');
         }
