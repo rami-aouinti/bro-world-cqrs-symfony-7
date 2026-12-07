@@ -1,0 +1,36 @@
+.shop-shell[data-storefront-theme=next] .nx-checkout{box-sizing:border-box;max-width:1460px;margin:auto;padding:clamp(12px,3vw,48px);min-width:0;color:var(--ink)}
+.nx-checkout-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:clamp(18px,3vw,36px);margin-block-end:20px;border-radius:var(--bw-custom-radius,24px);background:radial-gradient(ellipse at 85% 20%,#7455bd88,transparent 58%),linear-gradient(125deg,#211641,#5031a0);color:white}
+.nx-checkout-heading>a{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:8px;color:#e9ddff;text-decoration:none;font-weight:650}
+.nx-checkout-heading span{font-size:11px;letter-spacing:.14em;color:#e9ddff}
+.nx-checkout-heading h1{font-size:clamp(25px,3.8vw,44px);line-height:1.15;margin:8px 0 0;color:inherit;overflow-wrap:anywhere}
+.nx-checkout-heading>svg{color:#c4b5fd;flex:none}
+.nx-checkout-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,.8fr);gap:24px;align-items:start}
+.shop-shell[data-storefront-theme=next] .nx-checkout-form,.nx-checkout-items,.nx-checkout-summary,.nx-checkout-security{box-sizing:border-box;min-width:0;padding:clamp(14px,2.5vw,28px);background:var(--surface);border:1px solid var(--line);border-radius:var(--bw-custom-radius,24px);box-shadow:none}
+.nx-checkout-form :is(form,fieldset,label,input:not([type=checkbox]),select){min-width:0;max-width:100%;box-sizing:border-box}
+.nx-checkout-form .checkout-section-heading h2{font-size:clamp(21px,2.5vw,32px)}
+.nx-checkout-form .checkout-form input:not([type=checkbox]){min-height:44px;border-radius:var(--bw-custom-radius,14px)}
+.nx-checkout-form .checkout-primary{min-height:48px;border-radius:var(--bw-custom-radius,14px);background:linear-gradient(125deg,#5031a0,#6946bd);color:white}
+.shop-shell[data-custom-tokens] .nx-checkout-form .checkout-primary{background:var(--bw-custom-accent);color:var(--bw-custom-ink)}
+.nx-checkout-form .checkout-primary:disabled{opacity:.55}
+.nx-checkout .bw-checkout-steps{gap:10px}
+.nx-checkout .bw-checkout-steps li{min-width:0;border-radius:var(--bw-custom-radius,18px)}
+.nx-checkout .bw-checkout-steps li.active{border-color:#6946bd}
+.nx-checkout .bw-checkout-step-icon{border-radius:12px}
+.nx-checkout-aside{display:grid;gap:14px;min-width:0}
+.nx-checkout-items>header{display:flex;align-items:center;gap:10px;padding-block-end:12px;border-bottom:1px solid var(--line)}
+.nx-checkout-items h2{font-size:16px;margin:0;overflow-wrap:anywhere}
+.nx-checkout-items ul{list-style:none;padding:0;margin:0}
+.nx-checkout-items li{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:12px;padding-block:12px;border-bottom:1px solid var(--line)}
+.nx-checkout-items li:last-child{border:0;padding-block-end:0}
+.nx-checkout-thumbnail .customer-cart-photo{width:100%;height:auto;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;background:var(--surface2);border-radius:12px}
+.nx-checkout-thumbnail img{width:100%;height:100%;object-fit:contain}
+.nx-checkout-items strong{overflow-wrap:anywhere;font-size:14px}
+.nx-checkout-items small{display:block;color:var(--muted);margin-top:5px}
+.nx-checkout-security{display:flex;align-items:start;gap:12px;background:var(--surface2)}
+.nx-checkout-security>svg{flex:none;color:var(--accent)}
+.nx-checkout-security p{font-size:12px;line-height:1.5;color:var(--muted);margin:4px 0 0}
+.nx-checkout :is(a,button,input,select):focus-visible{outline:2px solid currentColor;outline-offset:3px;scroll-margin-block-start:var(--bw-header-offset,150px)}
+[dir=rtl] .nx-checkout-heading>a>svg{transform:scaleX(-1)}
+@media(min-width:901px){.nx-checkout-aside{position:sticky;top:var(--bw-header-offset,150px);max-height:max(180px,calc(100dvh - var(--bw-header-offset,150px) - 16px));overflow:auto;overscroll-behavior:contain}}
+@media(max-width:900px){.nx-checkout-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.nx-checkout-heading>svg{width:28px;height:28px}.nx-checkout-form .checkout-review-actions{display:flex;flex-direction:column;align-items:stretch}.nx-checkout .bw-checkout-steps{gap:4px}.nx-checkout-items li{grid-template-columns:48px minmax(0,1fr)}}
