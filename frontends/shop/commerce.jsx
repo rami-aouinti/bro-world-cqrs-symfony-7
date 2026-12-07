@@ -1,3 +1,5 @@
+import {useStorefrontTheme} from './themes/context.jsx';
+import {LuxuryCart} from './themes/luxury/Cart.jsx';
 import {useStockAvailability} from './stock-availability.js';
 import {cartConsumption,stockRequirements,sellableQuantity} from './stock-model.js';
 import {CheckoutStepper,SavedAddressSelector,QuantityControl} from './checkout-ui.jsx';
@@ -244,8 +246,10 @@ function CartThumbnail({item}){
  return <div className="customer-cart-photo">{safe&&!failed?<img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<Package aria-hidden="true"/>}</div>
 }
 export function Cart(){
- const {t}=useLocale();const {cart,quantity,remove,editable,sync,retry}=useContext(CartContext);const auth=useShopAuth();const quote=useCartQuote(cart,'',auth.ready&&auth.authenticated);
+ const {t}=useLocale(),theme=useStorefrontTheme();const {cart,quantity,remove,editable,sync,retry}=useContext(CartContext);const auth=useShopAuth();const quote=useCartQuote(cart,'',auth.ready&&auth.authenticated);
  if(!editable)return <section className="customer-page customer-cart" aria-label={t("Mon panier")} aria-busy="true"><div className="bw-cart-heading"><div><h1>{t("Mon panier")}</h1></div></div><StoreSkeleton kind="cart"/></section>;
+ if(theme==='luxury')return <LuxuryCart count={cart.reduce((n,x)=>n+x.quantity,0)} items={cart.map(x=>({id:x.id,path:'/products/'+x.id,name:x.name,thumbnail:<CartThumbnail key={x.thumbnail} item={x}/>,unitPrice:money(x),quantity:<CartStockQuantity item={x} cart={cart} onChange={value=>quantity(x.id,value)}/>,remove:()=>remove(x.id),total:money({...x,cents:Number(x.cents)*x.quantity})}))} consent={auth.account&&<CartRecoveryConsent key={auth.account} account={auth.account} call={callForAccount}/>} syncNotice={["error","conflict"].includes(sync.phase)&&<div className="card" role="status"><p>{t("Cart saved locally. Server synchronization unavailable.")}</p><small>{sync.message}</small><button type="button" className="secondary" onClick={retry}>{t("Reload server cart")}</button></div>} summary={<QuotedSummary items={cart} quote={quote}/>} campaigns={<CartCampaigns/>} checkout={quote.pending||quote.error?<button type="button" disabled className="btn checkout-btn"><T>{"Passer à la caisse →"}</T></button>:<Link className="btn checkout-btn" to="/checkout"><T>{"Passer à la caisse →"}</T></Link>}/>;
+
  return <section className="customer-page customer-cart" aria-label={t("Mon panier")}><div className="bw-cart-heading"><div><h1>{t("Mon panier")}</h1><p>{t("cart.items",{count:cart.reduce((n,x)=>n+x.quantity,0)})}</p></div><Link to="/catalog">{t("Découvrir le catalogue")}<ArrowRight size={16} aria-hidden="true"/></Link></div>
  {auth.account&&<CartRecoveryConsent key={auth.account} account={auth.account} call={callForAccount}/> }
  {["error","conflict"].includes(sync.phase)&&<div className="card" role="status"><p>{t("Cart saved locally. Server synchronization unavailable.")}</p><small>{sync.message}</small><button type="button" className="secondary" onClick={retry}>{t("Reload server cart")}</button></div>}
