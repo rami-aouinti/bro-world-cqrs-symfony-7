@@ -1,0 +1,5 @@
+# Isolated connector draft storage
+
+Version20261207110000 introduces a dedicated table that is not consumed by existing platform jobs, schedulers or import pipelines. Internal draft creation validates approved HTTPS origins, accepts only the initial Shopware credential shape, binds AES-256-GCM authentication to organization, draft, connector and endpoint, and counts drafts plus legacy tenant-owned resources under the organization lock.
+
+No public write route, DI binding, remote connection test or activation is provided. A separate SaaS encryption key and separate endpoint allowlist must be configured before wiring this service. The existing internal QuotaService must also count drafts before both write paths can coexist. Review request/log redaction, key rotation, database concurrency, quota reporting and rate limiting before exposing credentials to the pilot. Never use platform sandbox credentials or automatically convert draft records into platform connections.
