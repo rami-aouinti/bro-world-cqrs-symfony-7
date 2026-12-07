@@ -9,6 +9,7 @@ import {PremiumAlertProvider,usePremiumAlert} from '../shared/components/Premium
 import {Plus as AdminPlus,RotateCcw as AdminRotateCcw,Trash2 as AdminTrash2,PackageOpen as AdminPackageOpen,Eye as AdminEye,Pencil as AdminPencil,ExternalLink as AdminExternalLink} from 'lucide-react';
 import {EnterpriseAdmin} from './enterprise.jsx';
 import {IntegrationCenter} from './integration-center.jsx';
+import {SaasSandbox} from './saas-sandbox.jsx';
 import {ScrollToTop} from '../shared/components/ScrollToTop.jsx';
 import {CatalogExports} from './catalog-exports.jsx';
 import {ProductExpressionEditor} from './product-expression-editor.jsx';
@@ -375,6 +376,7 @@ const appRoutes=defineRoutes([
   {path:"/blog",render:()=>(<BlogAdmin call={call}/>)},
   {path:"/cms-media",render:()=>(<MediaAdmin call={call}/>)},
   {path:"/integrations",render:()=>(<IntegrationCenter call={call}/>)},
+  {path:"/integrations/sandbox",render:()=>(<SaasSandbox call={call}/>)},
   {path:"/enterprise/:service",render:()=>(<EnterpriseAdmin call={call}/>)},
   {path:"*",render:()=>(<p><T>{"Page introuvable."}</T></p>)}
 ]);
