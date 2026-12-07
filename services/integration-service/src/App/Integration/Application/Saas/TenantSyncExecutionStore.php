@@ -56,6 +56,39 @@ final readonly class TenantSyncExecutionStore
         });
     }
 
+    /** Retry only a known transient provider failure while the worker still owns the lease. */
+    public function retryTemporary(TenantSyncMessage $message,string $token,string $reason): bool
+    {
+        if (!in_array($reason,['network_unavailable','provider_throttled','provider_unavailable'],true)) {
+            throw new \InvalidArgumentException('Invalid retry reason.');
+        }
+        return $this->db->transactional(function () use ($message,$token,$reason): bool {
+            $org=$this->db->fetchAssociative('SELECT id,status FROM saas_organizations WHERE id=? FOR UPDATE',[$message->organizationId]);
+            if (!$org) return false;
+            $scope=[$message->organizationId,$message->draftId,$message->jobId];
+            $job=$this->db->fetchAssociative("SELECT j.attempt_count,j.actor_issuer,j.actor_subject,j.credential_version,d.credential_version AS current_version,d.deleted_at FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.execution_token=? AND j.status='running' AND j.lease_until>UTC_TIMESTAMP() FOR UPDATE",[...$scope,$token]);
+            if (!$job) return false;
+            $eligible=$org['status']==='active'&&$job['deleted_at']===null&&(int)$job['credential_version']===(int)$job['current_version']&&(int)$job['attempt_count']<TenantSyncRecovery::MAX_ATTEMPTS;
+            if ($eligible) {
+                try {
+                    $this->entitlements->requireConnectionPlan($org['id'],$job['actor_issuer'],$job['actor_subject'],new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+                } catch (\Symfony\Component\Security\Core\Exception\AccessDeniedException) {
+                    $eligible=false;
+                }
+            }
+            $criteria=['organization_id'=>$scope[0],'draft_id'=>$scope[1],'id'=>$scope[2]];
+            if (!$eligible) {
+                $this->db->update('saas_sync_jobs',['status'=>'failed','finished_at'=>gmdate('Y-m-d H:i:s'),'execution_token'=>null,'lease_until'=>null,'retry_at'=>null,'last_error_code'=>$reason],$criteria);
+                return true;
+            }
+            $delay=60*(2**max(0,(int)$job['attempt_count']-1));
+            $retryAt=(new \DateTimeImmutable('now',new \DateTimeZone('UTC')))->modify('+'.$delay.' seconds')->format('Y-m-d H:i:s');
+            $this->db->executeStatement('DELETE FROM saas_sync_staged_products WHERE organization_id=? AND draft_id=? AND job_id=?',$scope);
+            $this->db->update('saas_sync_jobs',['status'=>'queued','retry_at'=>$retryAt,'last_error_code'=>$reason,'started_at'=>null,'finished_at'=>null,'dispatched_at'=>null,'execution_token'=>null,'lease_until'=>null,'heartbeat_at'=>null,'processed_count'=>0,'added_count'=>0,'changed_count'=>0,'unchanged_count'=>0],$criteria);
+            return true;
+        });
+    }
+
     /** Only the worker that successfully claimed the job may call this method. */
     public function finish(TenantSyncMessage $message, bool $success, string $token): bool
     {
