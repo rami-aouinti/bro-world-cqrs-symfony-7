@@ -20,6 +20,19 @@ final readonly class OrderController {
   catch(\InvalidArgumentException){return new JsonResponse(['error'=>'Invalid campaign ID'],400,$headers);}
   catch(\Doctrine\DBAL\Exception){return new JsonResponse(['error'=>'Campaign analytics unavailable'],503,$headers);}
  }
+ #[\Symfony\Component\Security\Http\Attribute\IsGranted('ROLE_PLATFORM_ADMIN')]
+ #[Route('/orders/admin/campaigns/{id}/performance', methods: ['GET'])]
+ public function campaignPerformance(string $id, Request $request, \App\Commerce\CampaignAnalytics $analytics): JsonResponse
+ {
+    $headers = ['Cache-Control' => 'private, no-store'];
+    try {
+        return new JsonResponse($analytics->performance($id, $request->query->getInt('days', 30)), 200, $headers);
+    } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\BadRequestException) {
+        return new JsonResponse(['error' => 'Invalid campaign performance criteria'], 400, $headers);
+    } catch (\Doctrine\DBAL\Exception) {
+        return new JsonResponse(['error' => 'Campaign performance unavailable'], 503, $headers);
+    }
+ }
  #[Route('/orders/quote',methods:['POST'])]
  public function quote(Request $r,#[CurrentUser] TokenUser $u):JsonResponse{
   $headers=['Cache-Control'=>'private, no-store'];
