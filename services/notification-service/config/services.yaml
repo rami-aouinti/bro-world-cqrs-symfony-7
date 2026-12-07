@@ -16,6 +16,7 @@ services:
         arguments:
             $dsn: '%env(NOTIFICATION_SMTP_DSN)%'
             $sender: '%env(NOTIFICATION_FROM)%'
+            $shopOrigin: '%env(NOTIFICATION_SHOP_ORIGIN)%'
     App\Notification\Infrastructure\MercureTransport:
         arguments:
             $url: '%env(NOTIFICATION_MERCURE_URL)%'
