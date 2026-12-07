@@ -28,4 +28,4 @@ framework:
                         default_publish_routing_key: saas.tenant.sync.failed
                     queues:
                         saas_tenant_sync_failed:
-                            binding_keys: ['saas.tenant.sync.failed']
+                            binding_keys: ['saas.tenant.sync.failed', 'saas.tenant.sync']
