@@ -1,0 +1,31 @@
+framework:
+    messenger:
+        transports:
+            saas_tenant_sync:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                failure_transport: saas_tenant_sync_failed
+                retry_strategy:
+                    max_retries: 3
+                    delay: 2000
+                    multiplier: 2
+                    max_delay: 30000
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: saas_tenant_sync
+                        type: direct
+                        default_publish_routing_key: saas.tenant.sync
+                    queues:
+                        saas_tenant_sync:
+                            binding_keys: ['saas.tenant.sync']
+            saas_tenant_sync_failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    confirm_timeout: 5
+                    exchange:
+                        name: saas_tenant_sync_failed
+                        type: direct
+                        default_publish_routing_key: saas.tenant.sync.failed
+                    queues:
+                        saas_tenant_sync_failed:
+                            binding_keys: ['saas.tenant.sync.failed']
