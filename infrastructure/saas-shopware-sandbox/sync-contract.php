@@ -14,13 +14,14 @@ function check(bool $ok,string $label): void { if (!$ok) throw new RuntimeExcept
 if (getenv('SAAS_SANDBOX_CONTRACT_TEST')!=='1') throw new RuntimeException('Test mode required');
 $secret=getenv('SAAS_SANDBOX_SECRET');
 if (!is_string($secret)||strlen($secret)<32) throw new RuntimeException('Test secret required');
-$db=DriverManager::getConnection(['driver'=>'pdo_mysql','host'=>'sync-test-db','port'=>3306,'dbname'=>'saas_sync_contract','user'=>'contract','password'=>hash_hmac('sha256','mysql-contract',$secret),'charset'=>'utf8mb4']);
+$db=DriverManager::getConnection(['driver'=>'pdo_mysql','host'=>'sync-test-db','port'=>3306,'dbname'=>'saas_sync_contract','user'=>'contract','password'=>getenv('SAAS_SYNC_TEST_DB_PASSWORD') ?: 'unused-test-only','charset'=>'utf8mb4']);
 // Fail closed: only a fresh disposable schema is supported.
 check($db->fetchOne('SELECT DATABASE()')==='saas_sync_contract','Unexpected database');
 check((int)$db->fetchOne('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()')===0,'Test schema must be empty');
 $namespace='App\\Shared\\Infrastructure\\Persistence\\Doctrine\\Migrations\\';
 $versions=['20261207010000','20261207020000','20261207100000','20261207110000','20261207120000','20261207130000','20261207140000','20261207141000','20261207142000','20261207143000','20261207144000','20261207145000','20261207146000','20261207147000','20261207148000','20261207149000','20261207150000','20261207151000'];
 foreach ($versions as $version) {
+    require_once '/app/migrations/Version'.$version.'.php';
     $class=$namespace.'Version'.$version;
     $migration=new $class($db,new \Psr\Log\NullLogger());
     $migration->up(new \Doctrine\DBAL\Schema\Schema());
