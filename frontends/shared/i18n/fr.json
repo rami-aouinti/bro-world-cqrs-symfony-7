@@ -1376,5 +1376,20 @@
   "sms.detail.unknown": "Le résultat de livraison est incertain. Une réconciliation est nécessaire avant toute nouvelle tentative.",
   "sms.detail.segments": "Segments de livraison",
   "sms.detail.receipts": "Historique des confirmations",
-  "sms.detail.truncated": "Seules les 100 premières entrées sont affichées."
+  "sms.detail.truncated": "Seules les 100 premières entrées sont affichées.",
+  "sms.consent.title": "Gestion des consentements SMS",
+  "sms.consent.description": "Consultez et révoquez les autorisations SMS.",
+  "sms.consent.recipient": "Destinataire (E.164)",
+  "sms.consent.lookup": "Rechercher les consentements",
+  "sms.consent.revoked": "Consentement révoqué.",
+  "sms.consent.uncertain": "Résultat de révocation incertain. Vérifiez le statut actuel.",
+  "sms.consent.granted": "Accordé",
+  "sms.consent.denied": "Non accordé",
+  "sms.consent.error": "Consultation impossible. Vérifiez le numéro et réessayez.",
+  "sms.consent.transactional": "SMS transactionnels",
+  "sms.consent.marketing": "SMS marketing",
+  "sms.consent.revoke": "Révoquer le consentement",
+  "sms.consent.history": "Historique des consentements",
+  "sms.consent.purpose": "Finalité",
+  "sms.consent.confirm": "Confirmez la révocation pour le destinataire et la finalité sélectionnés"
 }
