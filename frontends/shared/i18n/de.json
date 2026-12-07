@@ -1391,5 +1391,6 @@
   "sms.consent.revoke": "Einwilligung widerrufen",
   "sms.consent.history": "Einwilligungsverlauf",
   "sms.consent.purpose": "Zweck",
-  "sms.consent.confirm": "Bestätigen Sie den Widerruf für den gewählten Empfänger und Zweck"
+  "sms.consent.confirm": "Bestätigen Sie den Widerruf für den gewählten Empfänger und Zweck",
+  "notification.sms": "SMS"
 }
