@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Media;
 
+use App\Catalog\Application\Worker\PermanentJobFailure;
+
 final class ImageProcessor
 {
     public const SIZES = ['thumbnail' => 150, 'medium' => 600, 'large' => 1200];
@@ -14,13 +16,13 @@ final class ImageProcessor
             throw new \RuntimeException('GD WebP unavailable');
         }
         if (strlen($data) > 750000) {
-            throw new \RuntimeException('Invalid source image');
+            throw new PermanentJobFailure('Invalid source image');
         }
         $info = @getimagesizefromstring($data);
         if (!$info || $info[0] < 1 || $info[1] < 1 || $info[0] > 4096 || $info[1] > 4096
             || $info[0] * $info[1] > 12000000
             || !in_array($info['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) {
-            throw new \RuntimeException('Invalid source image');
+            throw new PermanentJobFailure('Invalid source image');
         }
         $source = @imagecreatefromstring($data);
         if (!$source) {
