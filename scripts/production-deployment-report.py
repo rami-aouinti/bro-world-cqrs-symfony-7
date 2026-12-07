@@ -76,6 +76,19 @@ def topology(containers, integrity):
              for n in members if not n.endswith("-migrate")]}
             for family,members in sorted(groups.items()) if family in active_families]
 
+def infrastructure_graph():
+    """Only allowlisted service names and Compose startup dependencies leave the host."""
+    try:
+        spec=importlib.util.spec_from_file_location("compact_model", ROOT/"scripts/platform-compact.py")
+        compact=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(compact)
+        services=compact.model(compact=True)["services"]
+        return {"available":True,"services":[{"id":name,"dependencies":sorted(
+            target for target in (config.get("depends_on") or {}) if target in services)}
+            for name,config in sorted(services.items())]}
+    except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError):
+        return {"available":False,"services":[]}
+
 def ci_snapshot(integrity):
     try:
         data=json.loads((STATE/"deployment-ci.json").read_text())
@@ -225,6 +238,7 @@ def main():
         report["resources"]=None
     report["rabbitmq"]=rabbit_metrics()
     report["topology"]=topology(containers,integrity)
+    report["infrastructure_graph"]=infrastructure_graph()
     report["ci"]=ci_snapshot(integrity)
     report["expected_runtime"]=expected_runtime(report)
     report["monitoring_alerts"]=monitoring_alerts(report)
