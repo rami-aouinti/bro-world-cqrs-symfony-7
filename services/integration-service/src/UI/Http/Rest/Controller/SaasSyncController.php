@@ -99,6 +99,20 @@ final readonly class SaasSyncController
         return new JsonResponse($this->reader->detail($organizationId,$user->issuer,$user->subject,$draftId,$jobId),200,self::HEADERS);
     }
 
+    #[Route('/{jobId}/changes',methods:['GET'])]
+    public function changes(string $organizationId,string $draftId,string $jobId,Request $request,#[CurrentUser] ?TokenUser $user): JsonResponse
+    {
+        $user=$this->identity($user);
+        try {
+            $items=$this->reader->changes($organizationId,$user->issuer,$user->subject,$draftId,$jobId,$request->query->getString('type','all'),$request->query->getInt('offset',0));
+            return new JsonResponse(['items'=>$items,'page_size'=>20],200,self::HEADERS);
+        } catch (AccessDeniedException) {
+            return $this->error('Synchronization unavailable.',403);
+        } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\BadRequestException) {
+            return $this->error('Invalid change report options.',400);
+        }
+    }
+
     #[Route('/{jobId}/products',methods:['GET'])]
     public function products(string $organizationId,string $draftId,string $jobId,Request $request,#[CurrentUser] ?TokenUser $user): JsonResponse
     {
