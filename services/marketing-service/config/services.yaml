@@ -59,6 +59,7 @@ services:
     UI\Http\Rest\Controller\WorkflowController:
         tags: ['controller.service_arguments']
 
+    App\Marketing\Infrastructure\WorkflowScheduler: ~
     App\Marketing\Infrastructure\WorkflowExecution: ~
 
     App\Marketing\Infrastructure\NewsletterClickTracking: ~
