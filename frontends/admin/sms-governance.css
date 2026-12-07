@@ -18,3 +18,12 @@
 .bw-sms-status[data-status=unknown],.bw-sms-status[data-status=pending],.bw-sms-status[data-status=review]{color:#92400e;background:#fef3c7}
 .bw-sms-status[data-status=rejected],.bw-sms-status[data-status=undeliverable]{color:#991b1b;background:#fee2e2}
 .bw-sms-status[data-status=accepted],.bw-sms-status[data-status=dispatching]{color:#1e40af;background:#dbeafe}
+
+.bw-sms-eye{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px}
+.bw-sms-detail{display:grid;gap:20px;margin-block:16px}
+.bw-sms-detail h3{margin:0 0 12px}
+.bw-sms-detail-id{overflow-wrap:anywhere;white-space:normal}
+.bw-sms-history{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.bw-sms-history li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:var(--bw-radius-md,12px)}
+.bw-sms-history li div{display:grid;gap:6px;min-width:0}
+.bw-sms-history small{opacity:.8;overflow-wrap:anywhere}
