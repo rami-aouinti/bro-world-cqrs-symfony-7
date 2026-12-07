@@ -5,6 +5,8 @@ import json
 import os
 import sqlite3
 import time
+import re
+import catalog
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -63,6 +65,26 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=="/health":
             return self.reply(200,{"status":"ok"})
+        match=re.fullmatch(r"/sandbox/media/([a-f0-9]{32})\.svg",self.path)
+        if match:
+            auth=self.headers.get("Authorization","")
+            tenant=identity(auth[7:] if auth.startswith("Bearer ") else "")
+            if tenant is None:
+                return self.reply(401,{"error":"unauthorized"})
+            with connect() as db:
+                row=db.execute("SELECT * FROM products WHERE tenant=? AND id=? AND visible=1",(tenant,match.group(1))).fetchone()
+            if row is None:
+                return self.reply(404,{"error":"unknown product"})
+            data=catalog.image(row)
+            self.send_response(200)
+            self.send_header("Content-Type","image/svg+xml")
+            self.send_header("Content-Security-Policy","default-src 'none'; sandbox")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("Cache-Control","no-store")
+            self.send_header("Content-Length",str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         return self.reply(404,{"error":"unknown endpoint"})
     def do_POST(self):
         try:
@@ -131,7 +153,16 @@ class Handler(BaseHTTPRequestHandler):
                 rows=db.execute("SELECT * FROM products WHERE "+where+" ORDER BY id LIMIT ? OFFSET ?",[*params,limit,(page-1)*limit]).fetchall()
         if fault:
             return self.reply(fault["code"],{"error":"synthetic fault"})
-        return self.reply(200,{"data":[dict(id=r["id"],productNumber=r["sku"],name=r["name"],stock=r["stock"],active=True,createdAt=iso(r["created"]),updatedAt=iso(r["modified"])) for r in rows]})
+        data=[]
+        allowed=body.get("includes",{}).get("product")
+        if allowed is not None and not isinstance(allowed,list):
+            raise ValueError()
+        for row in rows:
+            item={**catalog.product(row),"createdAt":iso(row["created"]),"updatedAt":iso(row["modified"])}
+            if allowed is not None:
+                item={k:v for k,v in item.items() if k in allowed}
+            data.append(item)
+        return self.reply(200,{"data":data})
 
 if __name__=="__main__":
     init()
