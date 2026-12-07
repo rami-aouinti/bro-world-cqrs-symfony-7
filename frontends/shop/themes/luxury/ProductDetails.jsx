@@ -10,9 +10,9 @@ export function LuxuryProductDetails({product,name,description,breadcrumb,galler
  return <section className="product-experience lx-detail">
  {breadcrumb}{recordView}
  <div className="lx-detail-main">
-  <div className="lx-detail-visual"><div className="lx-detail-gallery-label"><span>THE EDIT / {product.brand||'BRO WORLD'}</span><span>{product.sku||''}</span></div>{gallery}</div>
+  <div className="lx-detail-visual"><div className="lx-detail-gallery-label"><span>{t('luxury.edit')} / {product.brand||'BRO WORLD'}</span><span>{product.sku||''}</span></div>{gallery}</div>
   <section className="product-detail-panel lx-detail-purchase">
-   <span className="lx-detail-kicker">{product.category||'BRO WORLD'} / COLLECTION</span>
+   <span className="lx-detail-kicker">{product.category||'BRO WORLD'} / {t('luxury.collection')}</span>
    <h1>{name}</h1>
    {rating}
    {price}
@@ -23,11 +23,11 @@ export function LuxuryProductDetails({product,name,description,breadcrumb,galler
   </section>
  </div>
  <div className="lx-detail-information" id="lx-product-information">
-  <header><span className="lx-detail-kicker">01 / THE DETAILS</span><h2>{t('Détails du produit')}</h2><p>{description}</p></header>
+  <header><span className="lx-detail-kicker">01 / {t('luxury.details')}</span><h2>{t('Détails du produit')}</h2><p>{description}</p></header>
   <div>{information}{assurances}</div>
  </div>
- <div className="lx-detail-discover"><header><span className="lx-detail-kicker">02 / THE SELECTION</span><h2>{t('À EXPLORER AUSSI')}</h2><Link to="/catalog">{t('Catalogue')} <ArrowUpRight size={16}/></Link></header>{related}{recommendations}</div>
- <div className="lx-detail-reviews"><header><span className="lx-detail-kicker">03 / THE EXPERIENCE</span><h2>{t('Avis clients')}</h2></header>{reviews}<details className="lx-detail-source"><summary>{t('Avis du catalogue')}<Plus size={18}/></summary>{sourceReviews}</details></div>
+ <div className="lx-detail-discover"><header><span className="lx-detail-kicker">02 / {t('luxury.selection')}</span><h2>{t('À EXPLORER AUSSI')}</h2><Link to="/catalog">{t('Catalogue')} <ArrowUpRight size={16}/></Link></header>{related}{recommendations}</div>
+ <div className="lx-detail-reviews"><header><span className="lx-detail-kicker">03 / {t('luxury.experience')}</span><h2>{t('Avis clients')}</h2></header>{reviews}<details className="lx-detail-source"><summary>{t('Avis du catalogue')}<Plus size={18}/></summary>{sourceReviews}</details></div>
  {recent}
  </section>;
 }
