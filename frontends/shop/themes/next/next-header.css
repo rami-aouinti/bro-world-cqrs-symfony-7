@@ -1,0 +1,24 @@
+.shop-shell[data-storefront-theme=next] .nx-header{box-sizing:border-box;position:sticky;top:10px;z-index:40;width:calc(100% - 24px);max-width:1760px;margin:10px auto 0;padding:12px clamp(12px,2vw,28px);display:grid;grid-template-columns:minmax(120px,.8fr) minmax(0,1.8fr) max-content;gap:12px 20px;align-items:center;background:linear-gradient(125deg,#211641,#48318a);border:1px solid #b9a2ff55;border-radius:26px;color:#fff;box-shadow:0 12px 32px #21164133;overflow:visible}
+@supports (backdrop-filter:blur(14px)){.shop-shell[data-storefront-theme=next] .nx-header{background:linear-gradient(125deg,#211641ed,#48318aed);backdrop-filter:blur(14px)}}
+.nx-header .store-left{grid-column:1;grid-row:1;min-width:0}
+.nx-header .store-brand{display:flex;align-items:center;gap:10px;min-width:0;font-size:clamp(17px,2vw,24px);font-weight:750;color:#fff}
+.nx-header .store-brand>span:last-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-brand-mark{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:14px;background:linear-gradient(145deg,#a78bfa,#67e8f9);color:#211641}
+.shop-shell[data-storefront-theme=next] .nx-header .store-search{grid-column:2;grid-row:1;display:flex;align-items:center;min-width:0;width:100%;max-width:none;gap:6px;padding:0 10px;border:1px solid #ffffff45;border-radius:999px;background:#ffffff16;color:#fff}
+.shop-shell[data-storefront-theme=next] .nx-header .store-search .search-autocomplete>input{width:100%;min-width:0;box-sizing:border-box;color:#fff;padding-inline:8px}
+.shop-shell[data-storefront-theme=next] .nx-header .store-search input::placeholder{color:#e7dcff}
+.nx-header .store-search-button{flex:none;color:#fff;min-width:38px;min-height:38px}
+.nx-header .search-autocomplete{flex:1;min-width:0}
+.nx-header .search-suggestions{inset-inline:0;max-height:min(50dvh,420px);overflow:auto;overscroll-behavior:contain}
+.nx-header .store-right{grid-column:3;grid-row:1;justify-self:end;min-width:0;gap:8px}
+.shop-shell[data-storefront-theme=next] .nx-header .bw-store-primary-nav{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;position:static;overflow:visible;gap:6px 12px;padding:8px 0 0;border-top:1px solid #ffffff26;min-width:0}
+.shop-shell[data-storefront-theme=next] .nx-header .bw-store-primary-nav>a{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:6px 14px;border:1px solid transparent;border-radius:999px;color:#fff;font-size:13px;text-decoration:none}
+.shop-shell[data-storefront-theme=next] .nx-header .bw-store-primary-nav>a.active{background:#ffffff20;border-color:#c4b5fd66}
+.nx-header .bw-catalog-dropdown{max-width:calc(100vw - 32px);max-height:min(60dvh,max(140px,calc(100dvh - var(--bw-header-offset,150px))));overflow:auto;overscroll-behavior:contain}
+.nx-header .store-icon{border-radius:14px}
+.nx-header :is(a,button,input):focus-visible{outline:2px solid #a5f3fc;outline-offset:3px}
+.nx-header .store-search:focus-within{border-color:#a5f3fc;box-shadow:0 0 0 2px #a5f3fc44}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.nx-header .bw-store-primary-nav>a{transition:background .16s,border-color .16s}.nx-header .bw-store-primary-nav>a:hover{background:#ffffff16}}
+@media(prefers-reduced-motion:reduce){.nx-header :is(a,button){transition:none;animation:none}}
+@media(max-width:1100px){.shop-shell[data-storefront-theme=next] .nx-header{grid-template-columns:minmax(0,1fr) max-content;gap:8px 12px}.nx-header .store-left{grid-column:1;grid-row:1}.nx-header .store-right{grid-column:2;grid-row:1}.shop-shell[data-storefront-theme=next] .nx-header .store-search{grid-column:1/-1;grid-row:2}.shop-shell[data-storefront-theme=next] .nx-header .bw-store-primary-nav{grid-row:3}}
+@media(max-width:600px){.shop-shell[data-storefront-theme=next] .nx-header{width:calc(100% - 16px);top:6px;margin-top:6px;padding:10px;border-radius:18px}.nx-header .store-right{gap:6px}.nx-brand-mark{width:32px;height:32px;border-radius:10px}.nx-header .store-brand{font-size:17px}.shop-shell[data-storefront-theme=next] .nx-header .bw-store-primary-nav{justify-content:flex-start;gap:4px}.shop-shell[data-storefront-theme=next] .nx-header .bw-store-primary-nav>a{font-size:12px;padding:5px 8px;min-height:38px}.nx-header .bw-store-primary-nav>a>svg{display:none}}
