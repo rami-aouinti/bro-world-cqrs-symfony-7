@@ -8,6 +8,7 @@ services:
     App\Notification\Infrastructure\SmsConsentRepository: ~
     App\Notification\Infrastructure\SmsDeliveryLedger: ~
     App\Notification\Infrastructure\SmsAttemptJournal: ~
+    App\Notification\Infrastructure\SmsReceiptRepository: ~
     App\Notification\Infrastructure\SmsIdentityKey:
         arguments:
             $secret: '%env(NOTIFICATION_SMS_IDENTITY_SECRET)%'
@@ -18,6 +19,7 @@ services:
     App\Notification\Infrastructure\DeliveryMetrics:
         arguments:
             $telemetry: '@App\Notification\Infrastructure\WorkerTelemetry'
+            $smsGovernance: '@App\Notification\Infrastructure\SmsGovernanceMetrics'
     App\Notification\Infrastructure\WorkerTelemetry:
         arguments:
             $redisDsn: '%env(REDIS_DSN)%'
