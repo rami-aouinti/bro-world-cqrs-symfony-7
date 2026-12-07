@@ -5,6 +5,7 @@ namespace App\Catalog\Infrastructure\Export;
 
 use App\Catalog\Application\Export\CatalogExportCriteria;
 use App\Catalog\Application\Worker\PermanentJobFailure;
+use App\Catalog\Infrastructure\Monitoring\CatalogWorkerMetrics;
 use App\Catalog\Infrastructure\ReadModel\ElasticProductIndex;
 use Psr\Log\LoggerInterface;
 
@@ -17,6 +18,7 @@ final readonly class CatalogExportProcessor
         private CatalogWorkbook $workbook,
         private ElasticProductIndex $index,
         private LoggerInterface $logger,
+        private ?CatalogWorkerMetrics $metrics = null,
     ) {}
 
     public function next(): bool
@@ -63,11 +65,13 @@ final readonly class CatalogExportProcessor
             }
             $this->jobs->complete($job, $count, $bytes);
         } catch (ExportLeaseLost $e) {
+            $this->metrics?->jobFailure('export', 'lease_lost');
             $this->logger->warning('Catalog export lease lost', [
                 'job_id' => $job['id'], 'failure_kind' => 'lease_lost',
             ]);
         } catch (\Exception $e) {
             $permanent = $e instanceof PermanentJobFailure;
+            $this->metrics?->jobFailure('export', $permanent ? 'permanent' : 'technical');
             $this->logger->error('Catalog export failed', [
                 'job_id' => $job['id'],
                 'exception_class' => $e::class,
