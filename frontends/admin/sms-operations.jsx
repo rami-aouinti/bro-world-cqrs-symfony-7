@@ -1,4 +1,6 @@
 import React,{useEffect,useState} from 'react';
+import {Eye} from 'lucide-react';
+import {SmsDetail} from './sms-detail.jsx';
 import {DataTable} from '../shared/components/DataTable.jsx';
 import {useLocale} from '../shared/locale';
 import {attemptStates,inboxStates,formatMicros} from './sms-governance.js';
@@ -20,6 +22,7 @@ function OperationsTable({kind,call}){
  const {t,locale}=useLocale();
  const [query,setQuery]=useState({page:1,status:'',provider:''});
  const [revision,setRevision]=useState(0);
+ const [detail,setDetail]=useState(null);
  const [state,setState]=useState({loading:true,rows:[],hasNext:false,error:''});
  const {page,status,provider}=query;
  const filter=(key,value)=>{setState({loading:true,rows:[],hasNext:false,error:''});setQuery(q=>({...q,[key]:value,page:1}))};
@@ -40,7 +43,8 @@ function OperationsTable({kind,call}){
   {key:'attempt',title:'Tentatives'},
   {key:'status',title:'Statut',render:row=>badge(row.status)},
   {key:'reserved_micros',title:'sms.governance.budget',render:row=>formatMicros(row.reserved_micros,locale)},
-  date('created_at','notification.created'),date('updated_at','sms.operations.updated')
+  date('created_at','notification.created'),date('updated_at','sms.operations.updated'),
+  {key:'actions',title:'Actions',hideable:false,render:row=><button type="button" className="secondary bw-sms-eye" title={t('Détails')} aria-label={t('Détails')+' · '+row.notification_id+' / '+row.attempt} onClick={()=>setDetail(row)}><Eye size={17} aria-hidden="true"/></button>}
  ]:[
   {key:'id',title:'notification.id'},
   {key:'provider',title:'Fournisseur'},
@@ -49,5 +53,5 @@ function OperationsTable({kind,call}){
   date('received_at','sms.operations.received'),date('next_attempt_at','sms.operations.next'),date('processed_at','sms.operations.processed')
  ];
  const toolbar=<><label>{t('Fournisseur')}<select value={provider} onChange={e=>filter('provider',e.target.value)}><option value="">{t('Tous')}</option><option value="twilio">Twilio</option><option value="vonage">Vonage</option></select></label><label>{t('Statut')}<select value={status} onChange={e=>filter('status',e.target.value)}><option value="">{t('Tous les statuts')}</option>{(kind==='attempts'?attemptStates:inboxStates).map(key=><option key={key} value={key}>{t('sms.state.'+key)}</option>)}</select></label></>;
- return <DataTable tableId={'sms-'+kind} columns={columns} rows={state.rows} rowKey={row=>row.id} caption={kind==='attempts'?'sms.governance.attempts':'sms.governance.inbox'} loading={state.loading} error={state.error} toolbar={toolbar} onRefresh={()=>setRevision(n=>n+1)} page={page} pageSize={25} hasNext={state.hasNext} onPageChange={navigate} virtualize={false}/>;
+ return <><DataTable tableId={'sms-'+kind} columns={columns} rows={state.rows} rowKey={row=>row.id} caption={kind==='attempts'?'sms.governance.attempts':'sms.governance.inbox'} loading={state.loading} error={state.error} toolbar={toolbar} onRefresh={()=>setRevision(n=>n+1)} page={page} pageSize={25} hasNext={state.hasNext} onPageChange={navigate} virtualize={false}/>{detail&&<SmsDetail key={detail.id} row={detail} call={call} onClose={()=>setDetail(null)}/>}</>;
 }
