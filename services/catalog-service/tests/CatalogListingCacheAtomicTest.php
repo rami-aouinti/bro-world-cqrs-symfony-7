@@ -84,4 +84,38 @@ final class CatalogListingCacheAtomicTest extends TestCase
             self::assertSame(1, $calls);
         }
     }
+    public function testContendedLockFallsBackWithoutPublishing(): void
+    {
+        $token = bin2hex(random_bytes(16));
+        $this->redis->set($this->generationKey(), $token);
+        $key = 'catalog:listing:v3:data:'.hash('sha256', serialize([$this->scope, $token, []]));
+        $lock = $key.':lock';
+        $this->redis->set($lock, 'other-owner', ['px' => 5000]);
+        try {
+            self::assertSame(['total' => 3], $this->cache->remember($this->scope, [], static fn (): array => ['total' => 3]));
+            self::assertFalse($this->redis->get($key));
+            self::assertSame('other-owner', $this->redis->get($lock));
+        } finally {
+            $this->redis->del($lock, $key);
+        }
+    }
+
+    public function testLostLockCannotPublishOrDeleteReplacement(): void
+    {
+        $token = bin2hex(random_bytes(16));
+        $this->redis->set($this->generationKey(), $token);
+        $key = 'catalog:listing:v3:data:'.hash('sha256', serialize([$this->scope, $token, []]));
+        $lock = $key.':lock';
+        try {
+            $this->cache->remember($this->scope, [], function () use ($lock): array {
+                $this->redis->set($lock, 'replacement-owner', ['px' => 5000]);
+                return ['total' => 1];
+            });
+            self::assertFalse($this->redis->get($key));
+            self::assertSame('replacement-owner', $this->redis->get($lock));
+        } finally {
+            $this->redis->del($lock, $key);
+        }
+    }
+
 }
