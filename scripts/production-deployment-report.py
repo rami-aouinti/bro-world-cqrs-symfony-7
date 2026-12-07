@@ -8,12 +8,34 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import shutil
+import time
 
 ROOT=Path(__file__).resolve().parents[1]
 STATE=Path(os.environ.get("BRO_WORLD_COMPACT_STATE","/var/lib/bro-world-compact"))
 
 def run(*args):
     return subprocess.check_output(args,cwd=ROOT,text=True,timeout=120)
+
+def host_metrics():
+    """Linux host counters; never expose raw environment or process arguments."""
+    def cpu():
+        values=list(map(int,Path("/proc/stat").read_text().splitlines()[0].split()[1:9]))
+        return sum(values),values[3]+values[4]
+    a,b=cpu()
+    time.sleep(0.25)
+    c,d=cpu()
+    mem={}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        key,value=line.split(":",1)
+        if key in ("MemTotal","MemAvailable","SwapTotal","SwapFree"):
+            mem[key]=int(value.split()[0])*1024
+    disk=shutil.disk_usage(ROOT)
+    return {"cpu_percent":round(100*(1-(d-b)/max(1,c-a)),1),
+            "cpu_count":os.cpu_count(),"load_1m":os.getloadavg()[0],
+            "memory":{"total":mem["MemTotal"],"used":mem["MemTotal"]-mem["MemAvailable"]},
+            "swap":{"total":mem["SwapTotal"],"used":mem["SwapTotal"]-mem["SwapFree"]},
+            "disk":{"total":disk.total,"used":disk.used}}
 
 def history():
     rows=[]
@@ -51,6 +73,10 @@ def main():
     report={"schema":1,"generated_at":dt.datetime.now(dt.timezone.utc).isoformat(),
             "integrity":integrity,"containers":containers,"alerts":alerts,"history":history(),
             "status":"attention" if alerts or audit.returncode else "ok"}
+    try:
+        report["resources"]=host_metrics()
+    except (OSError,ValueError,KeyError):
+        report["resources"]=None
     payload=json.dumps(report,indent=2)+"\n"
     if args.output:
         with tempfile.NamedTemporaryFile(mode="w",dir=args.output.parent,delete=False) as handle:
