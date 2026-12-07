@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 namespace App\Catalog\Infrastructure\Export;
+use App\Catalog\Application\Worker\PermanentJobFailure;
+
 final class CatalogWorkbook
 {
  public function render(iterable $rows):string{
@@ -29,7 +31,8 @@ final class CatalogWorkbook
    }finally{if(!$zip->close())throw new \RuntimeException('Workbook close failed');}
    clearstatcache(true,$path);
    $size=filesize($path);
-   if($size===false||$size>8*1024*1024)throw new \RuntimeException('Workbook exceeds export size limit');
+   if($size===false)throw new \RuntimeException('Cannot determine workbook size');
+   if($size>8*1024*1024)throw new PermanentJobFailure('Workbook exceeds export size limit');
    $bytes=file_get_contents($path);if($bytes===false)throw new \RuntimeException('Workbook read failed');return $bytes;
   }finally{fclose($sheet);if($path!==false)unlink($path);}
  }
