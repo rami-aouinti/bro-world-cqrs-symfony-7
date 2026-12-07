@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {Wallet,ShoppingBag,Tag,Receipt,Activity} from 'lucide-react';
-import {LoadingState} from '../shared/ui';
 import {useLocale} from '../shared/locale';
+import {IntelligenceSkeleton} from './intelligence-skeleton';
 import {formatDate,formatMinor} from './business-display.js';
 
 export function CampaignRevenue({call,campaignId,revision}){
@@ -22,7 +22,7 @@ export function CampaignRevenue({call,campaignId,revision}){
  const date=value=>formatDate(value,locale,false);
  return <section className="bw-revenue-panel">
   <div className="bw-intelligence-heading"><div><h3><Activity size={20}/> {t('Revenue performance')}</h3><p className="muted">{t('Paid campaign discount claims. Before refunds; not causal attribution or ROAS.')}</p></div><label>{t('Period')}<select value={days} onChange={e=>setDays(e.target.value)}>{[7,30,90].map(v=><option key={v} value={v}>{v} {t('days')}</option>)}</select></label></div>
-  {state.loading?<LoadingState/>:state.error?<p className="error" role="alert">{t(state.error)}</p>:<>
+  {state.loading?<IntelligenceSkeleton/>:state.error?<p className="error" role="alert">{t(state.error)}</p>:<>
    <p className="muted">{date(state.data.from)} – {date(state.data.until_exclusive)} ({t('End date excluded')})</p>
    <label>{t('Chart metric')}<select value={metric} onChange={e=>setMetric(e.target.value)}>{metrics.slice(0,3).map(([,label,key])=><option value={key} key={key}>{t(label)}</option>)}</select></label>
    {!state.data.items?.length&&<p className="muted">{t('No paid campaign orders in these periods')}</p>}
