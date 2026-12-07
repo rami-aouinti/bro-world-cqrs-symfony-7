@@ -4,13 +4,17 @@ namespace App\Catalog\Infrastructure\Export;
 final class CatalogWorkbook
 {
  public function render(iterable $rows):string{
-  $sheet=tmpfile();$path=tempnam(sys_get_temp_dir(),'catalog-xlsx-');
-  if($sheet===false||$path===false)throw new \RuntimeException('Temporary export storage unavailable');
+  $sheet=tmpfile();
+  if($sheet===false)throw new \RuntimeException('Temporary export storage unavailable');
+  $path=false;
   try{
+   $path=tempnam(sys_get_temp_dir(),'catalog-xlsx-');
+   if($path===false)throw new \RuntimeException('Temporary export storage unavailable');
    $this->write($sheet,'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>');
    $this->row($sheet,['ID','Name','SKU','Price (minor units)','Currency','Status','Version']);
    foreach($rows as $row)$this->row($sheet,[$row['id'],$row['name'],$row['sku']??'',(int)$row['cents'],$row['currency'],$row['status'],(int)$row['version']]);
-   $this->write($sheet,'</sheetData></worksheet>');fflush($sheet);
+   $this->write($sheet,'</sheetData></worksheet>');
+   if(!fflush($sheet))throw new \RuntimeException('Worksheet flush failed');
    $zip=new \ZipArchive();
    if($zip->open($path,\ZipArchive::OVERWRITE)!==true)throw new \RuntimeException('Cannot create workbook');
    try{
@@ -24,9 +28,10 @@ final class CatalogWorkbook
     if(!$zip->addFile(stream_get_meta_data($sheet)['uri'],'xl/worksheets/products.xml'))throw new \RuntimeException('Worksheet write failed');
    }finally{if(!$zip->close())throw new \RuntimeException('Workbook close failed');}
    clearstatcache(true,$path);
-   if(filesize($path)>8*1024*1024)throw new \RuntimeException('Workbook exceeds export size limit');
+   $size=filesize($path);
+   if($size===false||$size>8*1024*1024)throw new \RuntimeException('Workbook exceeds export size limit');
    $bytes=file_get_contents($path);if($bytes===false)throw new \RuntimeException('Workbook read failed');return $bytes;
-  }finally{fclose($sheet);unlink($path);}
+  }finally{fclose($sheet);if($path!==false)unlink($path);}
  }
  private function write($stream,string $xml):void{if(fwrite($stream,$xml)!==strlen($xml))throw new \RuntimeException('Worksheet write failed');}
  private function row($stream,array $cells):void{
