@@ -10,6 +10,7 @@ import sys
 import tempfile
 import shutil
 import time
+import importlib.util
 
 ROOT=Path(__file__).resolve().parents[1]
 STATE=Path(os.environ.get("BRO_WORLD_COMPACT_STATE","/var/lib/bro-world-compact"))
@@ -36,6 +37,43 @@ def host_metrics():
             "memory":{"total":mem["MemTotal"],"used":mem["MemTotal"]-mem["MemAvailable"]},
             "swap":{"total":mem["SwapTotal"],"used":mem["SwapTotal"]-mem["SwapFree"]},
             "disk":{"total":disk.total,"used":disk.used}}
+
+def rabbit_metrics():
+    """Bounded, read-only broker query. A failed query is never reported as zero."""
+    try:
+        raw=subprocess.check_output(["docker","exec","bro-world-platform-rabbitmq-1",
+            "rabbitmqctl","-q","list_queues","--timeout","15","--formatter","json",
+            "name","messages_ready","messages_unacknowledged","consumers"],
+            text=True,timeout=22,stderr=subprocess.DEVNULL)
+        data=json.loads(raw)
+        if not isinstance(data,list):
+            raise ValueError("Invalid queue response")
+        queues=[{"name":str(q["name"]),**{k:int(q[k]) for k in
+            ("messages_ready","messages_unacknowledged","consumers")}} for q in data]
+        if any(q[k]<0 for q in queues for k in ("messages_ready","messages_unacknowledged","consumers")):
+            raise ValueError("Invalid counters")
+        queues.sort(key=lambda q:(-q["messages_ready"],q["name"]))
+        return {"available":True,"queue_count":len(queues),
+                "ready":sum(q["messages_ready"] for q in queues),
+                "unacknowledged":sum(q["messages_unacknowledged"] for q in queues),
+                "consumers":sum(q["consumers"] for q in queues),"queues":queues[:200],
+                "truncated":len(queues)>200}
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
+        return {"available":False,"reason":"Broker metrics unavailable"}
+
+def topology(containers, integrity):
+    spec=importlib.util.spec_from_file_location("planner",ROOT/"scripts/backend-registry-plan.py")
+    planner=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(planner)
+    groups=planner.families((ROOT/"compose.microservices.yaml").read_text())
+    groups.update({"shop":["shop"],"admin":["admin"]})
+    observed={c["service"]:c for c in containers}
+    active_families={f["family"] for f in integrity["families"]}
+    return [{"family":family,"members":[{"service":n,
+             "state":observed.get(n,{}).get("status","not-created"),
+             "health":observed.get(n,{}).get("health","unknown")}
+             for n in members if not n.endswith("-migrate")]}
+            for family,members in sorted(groups.items()) if family in active_families]
 
 def history():
     rows=[]
@@ -77,6 +115,8 @@ def main():
         report["resources"]=host_metrics()
     except (OSError,ValueError,KeyError):
         report["resources"]=None
+    report["rabbitmq"]=rabbit_metrics()
+    report["topology"]=topology(containers,integrity)
     payload=json.dumps(report,indent=2)+"\n"
     if args.output:
         with tempfile.NamedTemporaryFile(mode="w",dir=args.output.parent,delete=False) as handle:
