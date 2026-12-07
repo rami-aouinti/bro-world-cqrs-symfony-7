@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 // Standalone contract harness. Never loaded by Symfony or production DI.
 require '/app/vendor/autoload.php';
+require __DIR__.'/demo-fixtures.php';
 
 use App\Integration\Infrastructure\Connector\ShopwareProductReader;
-use App\Integration\Infrastructure\Security\EndpointPolicy;
+use App\Integration\Infrastructure\Security\{EndpointPolicy,CredentialVault};
+use App\Integration\Application\Saas\TenantConnectorDraftInput;
 
 if (getenv('SAAS_SANDBOX_CONTRACT_TEST') !== '1') {
     throw new RuntimeException('Explicit test mode required.');
@@ -22,9 +24,20 @@ function check(bool $condition, string $message): void
 {
     if (!$condition) throw new RuntimeException($message);
 }
+$vault = new CredentialVault(hash_hmac('sha256','fixture-vault',$secret));
+$fixtures = demoFixtures($secret,$vault);
+$a = $fixtures['tenant-a']['draft'];
+$b = $fixtures['tenant-b']['draft'];
+try {
+    $vault->decrypt($a['credentials_ciphertext'],TenantConnectorDraftInput::context($b['organization_id'],$b['id'],$b['connector'],$b['endpoint']));
+    throw new LogicException('Cross-tenant ciphertext accepted');
+} catch (RuntimeException $expected) {
+    check($expected->getMessage()==='Credential authentication failed','Unexpected vault error');
+}
 $catalogs = [];
 foreach (['tenant-a','tenant-b'] as $tenant) {
-    $credentials = ['client_id'=>$tenant,'client_secret'=>hash_hmac('sha256','client:'.$tenant,$secret)];
+    $draft = $fixtures[$tenant]['draft'];
+    $credentials = $vault->decrypt($draft['credentials_ciphertext'],TenantConnectorDraftInput::context($draft['organization_id'],$draft['id'],$draft['connector'],$draft['endpoint']));
     $ids = [];
     for ($page=1;$page<=6;++$page) {
         $rows = $reader->products($endpoint,$credentials,$page,50);
