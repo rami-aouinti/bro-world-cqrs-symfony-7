@@ -1436,5 +1436,20 @@
   "sms.detail.unknown": "نتيجة التسليم غير مؤكدة. يجب إجراء التسوية قبل أي محاولة جديدة.",
   "sms.detail.segments": "أجزاء الرسالة",
   "sms.detail.receipts": "سجل تأكيدات التسليم",
-  "sms.detail.truncated": "يتم عرض أول 100 سجل فقط."
+  "sms.detail.truncated": "يتم عرض أول 100 سجل فقط.",
+  "sms.consent.title": "إدارة الموافقات على الرسائل القصيرة",
+  "sms.consent.description": "استعرض أذونات الرسائل القصيرة وألغها.",
+  "sms.consent.recipient": "المستلم (E.164)",
+  "sms.consent.lookup": "البحث عن الموافقة",
+  "sms.consent.revoked": "تم إلغاء الموافقة.",
+  "sms.consent.uncertain": "نتيجة الإلغاء غير مؤكدة. تحقق من الحالة الحالية.",
+  "sms.consent.granted": "ممنوحة",
+  "sms.consent.denied": "غير ممنوحة",
+  "sms.consent.error": "تعذر الاستعلام. تحقق من الرقم وحاول مجدداً.",
+  "sms.consent.transactional": "رسائل المعاملات",
+  "sms.consent.marketing": "الرسائل التسويقية",
+  "sms.consent.revoke": "إلغاء الموافقة",
+  "sms.consent.history": "سجل الموافقات",
+  "sms.consent.purpose": "الغرض",
+  "sms.consent.confirm": "أكد إلغاء الموافقة للمستلم والغرض المحددين"
 }
