@@ -80,6 +80,20 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+  sync-test-broker:
+    profiles: [sync-contract]
+    image: rabbitmq:3.13-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: contract
+      RABBITMQ_DEFAULT_PASS: contract-only
+    networks: [sandbox]
+    tmpfs:
+      - /var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
   sync-contract:
     profiles: [sync-contract]
     image: ${SAAS_SANDBOX_READER_IMAGE:?set integration GHCR image}
@@ -101,6 +115,8 @@ services:
       shopware-sandbox:
         condition: service_healthy
       sync-test-db:
+        condition: service_healthy
+      sync-test-broker:
         condition: service_healthy
 networks:
   dashboard-access:
