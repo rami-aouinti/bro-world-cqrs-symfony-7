@@ -13,7 +13,7 @@ use Symfony\Component\Security\Http\Attribute\{CurrentUser,IsGranted};
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final readonly class SaasTeamActivityController
 {
-    public function __construct(private TenantTeamActivityReader $reader,private bool $enabled=false) {}
+    public function __construct(private TenantTeamActivityReader $reader,private bool $enabled=false,private bool $invitationWritesEnabled=false) {}
 
     #[Route('/integration/saas/customer/organizations/{organizationId}/team/activity',methods:['GET'])]
     public function activity(string $organizationId,#[CurrentUser] TokenUser $user): JsonResponse
@@ -21,6 +21,6 @@ final readonly class SaasTeamActivityController
         if (!$this->enabled) {
             throw new NotFoundHttpException();
         }
-        return new JsonResponse($this->reader->recent($organizationId,$user->issuer,$user->subject,new \DateTimeImmutable('now',new \DateTimeZone('UTC'))),200,['Cache-Control'=>'private, no-store']);
+        return new JsonResponse($this->reader->recent($organizationId,$user->issuer,$user->subject,new \DateTimeImmutable('now',new \DateTimeZone('UTC')))+['invitation_writes_enabled'=>$this->invitationWritesEnabled],200,['Cache-Control'=>'private, no-store']);
     }
 }

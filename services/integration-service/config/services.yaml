@@ -136,6 +136,7 @@ services:
     App\Integration\Application\Saas\TenantTeamActivityReader: ~
     UI\Http\Rest\Controller\SaasTeamActivityController:
         arguments:
+            $invitationWritesEnabled: '%env(bool:default:integration.saas_invitation_write_default:SAAS_INVITATION_WRITE_ENABLED)%'
             $enabled: '%env(bool:default:integration.saas_customer_read_default:SAAS_CUSTOMER_READ_ENABLED)%'
         tags: ['controller.service_arguments']
 
