@@ -54,8 +54,13 @@ final class ShopwareProductReader implements ProductReader
         if ($token!==null) $headers[]='Authorization: Bearer '.$token;
         curl_setopt_array($curl,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($data,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>$headers,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>7,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>$this->policy->protocol($origin),CURLOPT_RESOLVE=>[$pin],CURLOPT_PROXY=>'',CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk) use (&$body): int {if(strlen($body)+strlen($chunk)>1048576)return 0;$body.=$chunk;return strlen($chunk);}]);
         try {
-            if(curl_exec($curl)===false)throw new \RuntimeException('Shopware request failed');
+            if(curl_exec($curl)===false){
+                if(in_array(curl_errno($curl),[CURLE_COULDNT_CONNECT,CURLE_OPERATION_TIMEDOUT,CURLE_SEND_ERROR,CURLE_RECV_ERROR],true))throw new ShopwareTemporaryFailure('network_unavailable');
+                throw new \RuntimeException('Shopware request failed');
+            }
             $status=curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
+            if($status===429)throw new ShopwareTemporaryFailure('provider_throttled');
+            if(in_array($status,[502,503,504],true))throw new ShopwareTemporaryFailure('provider_unavailable');
             if($status!==200)throw new \RuntimeException('Shopware request failed',$status);
             $json=json_decode($body,true,512,JSON_THROW_ON_ERROR);
             if(!is_array($json)) throw new \RuntimeException('Invalid response');
