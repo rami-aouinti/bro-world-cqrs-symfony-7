@@ -70,3 +70,5 @@ services:
     App\Marketing\Application\MarketingIntelligenceQuery: ~
     UI\Http\Rest\Controller\MarketingIntelligenceController:
         tags: ['controller.service_arguments']
+
+    App\Marketing\Infrastructure\JourneyPurchaseConsumer: ~
