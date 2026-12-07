@@ -17,11 +17,28 @@ jobs:
         run: |
           docker build -f frontends/Dockerfile --build-arg APP=shop frontends
           docker build -f frontends/Dockerfile --build-arg APP=admin frontends
-      - name: Start platform and validate public API
+      - name: Start platform
         run: |
           bash scripts/platform-up.sh
           bash scripts/platform-media-up.sh
           docker compose --env-file .env.microservices -f compose.microservices.yaml exec -T catalog-service php bin/console lint:container
+      - name: Wait for Catalog and Kong readiness
+        run: |
+          set -euo pipefail
+          dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile media)
+          for attempt in $(seq 1 60); do
+            if "${dc[@]}" exec -T catalog-service php -r 'exit(@file_get_contents("http://127.0.0.1:8080/health/ready") === false ? 1 : 0);' \
+              && "${dc[@]}" exec -T kong kong health \
+              && curl --fail --silent --show-error --connect-timeout 2 --max-time 5 'http://localhost:8100/api/catalog/public/products?limit=1' -o /dev/null; then
+              echo "Catalog and gateway ready (attempt $attempt)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Catalog or Kong did not become ready" >&2
+          exit 1
+      - name: Public and security API smoke tests
+        run: |
           bash scripts/catalog-public-smoke.sh
           bash scripts/catalog-security-smoke.sh
           bash scripts/platform-smoke.sh
@@ -33,5 +50,9 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.51.1
           npx playwright install --with-deps chromium
           node scripts/catalog-browser-smoke.mjs
-      - if: failure()
-        run: docker compose --env-file .env.microservices -f compose.microservices.yaml --profile media logs --tail=80 catalog-service catalog-media-worker || true
+      - name: Collect startup diagnostics
+        if: failure()
+        run: |
+          dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile media)
+          "${dc[@]}" ps -a || true
+          "${dc[@]}" logs --tail=100 kong catalog-service catalog-media-worker mysql-catalog rustfs shop admin || true
