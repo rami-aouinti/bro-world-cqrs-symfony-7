@@ -1,0 +1,19 @@
+/* Theme-specific presentation; all cards retain the shared commerce controls. */
+.shop-shell article.bw-card-theme-marketplace .store-product-info h3{font-weight:650}
+.shop-shell article.bw-card-theme-marketplace .bw-card-price-integer{font-weight:750}
+.shop-shell article.bw-card-theme-marketplace .bw-card-footer{grid-template-columns:44px minmax(0,1fr)}
+.shop-shell article.bw-card-theme-luxury .store-product-photo{aspect-ratio:4/5;border-radius:2px}
+.shop-shell article.bw-card-theme-luxury .store-product-meta{letter-spacing:.14em;text-transform:uppercase;font-size:10px}
+.shop-shell article.bw-card-theme-luxury .store-product-info h3{font-family:Georgia,serif;font-size:clamp(14px,1.3vw,19px);font-weight:400}
+.shop-shell article.bw-card-theme-luxury .bw-card-price-integer,.shop-shell article.bw-card-theme-luxury .bw-card-price-group{font-size:clamp(20px,1.7vw,27px);letter-spacing:0}
+.shop-shell article.bw-card-theme-luxury .bw-card-footer{grid-template-columns:44px minmax(0,1fr);border-top:1px solid var(--line);padding-top:10px}
+.shop-shell article.bw-card-theme-luxury .bw-card-footer button{border-radius:0}
+.shop-shell article.store-product.bw-card-theme-next{border:1px solid var(--line);border-radius:20px;background:var(--surface);padding:12px;gap:8px;position:relative}
+.shop-shell article.store-product.bw-card-theme-next:hover{background:var(--surface);border-color:var(--accent)}
+.shop-shell article.bw-card-theme-next .store-product-photo{border-radius:14px}
+.shop-shell article.bw-card-theme-next .store-product-meta{color:var(--muted)}
+.shop-shell article.bw-card-theme-next .bw-card-footer{grid-template-columns:44px minmax(0,1fr)}
+.shop-shell article.bw-card-theme-next .bw-card-footer button{border-radius:14px}
+.shop-shell article.bw-card-theme-next .bw-card-price-integer{font-weight:750}
+.shop-shell .is-list article.bw-card-theme-luxury .store-product-photo{aspect-ratio:1}
+@media(max-width:600px){.shop-shell article.store-product.bw-card-theme-next{padding:7px;gap:5px;border-radius:14px}.shop-shell article.bw-card-theme-next .bw-card-footer,.shop-shell article.bw-card-theme-marketplace .bw-card-footer,.shop-shell article.bw-card-theme-luxury .bw-card-footer{grid-template-columns:36px minmax(0,1fr)}}
