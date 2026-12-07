@@ -1,0 +1,32 @@
+# Explicit opt-in overlay; not included in the standard production stack.
+services:
+  integration-saas-sync-worker:
+    extends:
+      file: compose.microservices.yaml
+      service: integration-results-consumer
+    profiles: [saas-sync]
+    environment:
+      SAAS_TENANT_SYNC_ENABLED: ${SAAS_TENANT_SYNC_ENABLED:-0}
+      SAAS_CONNECTOR_ENCRYPTION_KEY: ${SAAS_CONNECTOR_ENCRYPTION_KEY:-}
+      SAAS_CONNECTOR_ALLOWED_HOSTS: ${SAAS_CONNECTOR_ALLOWED_HOSTS:-}
+    command:
+      - sh
+      - -ec
+      - 'if [ "$$SAAS_TENANT_SYNC_ENABLED" != 1 ]; then exec sleep infinity; fi; exec php bin/console messenger:consume saas_tenant_sync --bus=messenger.bus.event.async --time-limit=3600 --memory-limit=128M --no-interaction'
+    mem_limit: 256m
+    cpus: 0.50
+    stop_grace_period: 90s
+  integration-saas-sync-outbox:
+    extends:
+      file: compose.microservices.yaml
+      service: integration-import-outbox
+    profiles: [saas-sync]
+    environment:
+      SAAS_TENANT_SYNC_ENABLED: ${SAAS_TENANT_SYNC_ENABLED:-0}
+    command:
+      - sh
+      - -ec
+      - 'if [ "$$SAAS_TENANT_SYNC_ENABLED" != 1 ]; then exec sleep infinity; fi; while true; do php bin/console integration:saas:sync:publish --no-interaction; sleep 15; done'
+    mem_limit: 192m
+    cpus: 0.25
+    stop_grace_period: 30s
