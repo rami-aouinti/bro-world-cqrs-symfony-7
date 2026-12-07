@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller;
 
-use App\Integration\Application\Saas\{TenantSyncJobStore,TenantSyncReader,SaasConnectorConfiguration};
+use App\Integration\Application\Saas\{TenantSyncJobStore,TenantSyncReader,SaasConnectorConfiguration,TenantSyncJobManager};
 use BroWorld\Core\Security\TokenUser;
 use Symfony\Component\HttpFoundation\{JsonResponse,Request};
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -18,7 +18,7 @@ final readonly class SaasSyncController
     private const HEADERS=['Cache-Control'=>'private, no-store'];
     private SaasConnectorConfiguration $configuration;
 
-    public function __construct(private TenantSyncJobStore $jobs,private TenantSyncReader $reader,private bool $readEnabled,private bool $writeEnabled,#[\SensitiveParameter] string $key,string $allowedHosts,#[\SensitiveParameter] string $platformKey)
+    public function __construct(private TenantSyncJobStore $jobs,private TenantSyncReader $reader,private TenantSyncJobManager $manager,private bool $readEnabled,private bool $writeEnabled,#[\SensitiveParameter] string $key,string $allowedHosts,#[\SensitiveParameter] string $platformKey)
     {
         $this->configuration=new SaasConnectorConfiguration($key,$allowedHosts,$platformKey);
     }
@@ -40,7 +40,7 @@ final readonly class SaasSyncController
         } catch (\JsonException|\InvalidArgumentException) {
             return $this->error('Invalid synchronization request.',400);
         } catch (\DomainException) {
-            return $this->error('A synchronization is already pending.',409);
+            return $this->error('Synchronization admission requirements are not met.',409);
         } catch (\Throwable) {
             return $this->error('Synchronization unavailable.',503);
         }
@@ -50,7 +50,7 @@ final readonly class SaasSyncController
     public function list(string $organizationId,string $draftId,Request $request,#[CurrentUser] ?TokenUser $user): JsonResponse
     {
         $user=$this->identity($user);
-        return new JsonResponse(['items'=>$this->reader->jobs($organizationId,$user->issuer,$user->subject,$draftId,$request->query->getInt('offset',0)),'start_enabled'=>$this->writeEnabled&&$this->configuration->ready()],200,self::HEADERS);
+        return new JsonResponse(['items'=>$this->reader->jobs($organizationId,$user->issuer,$user->subject,$draftId,$request->query->getInt('offset',0)),'start_enabled'=>$this->writeEnabled&&$this->configuration->ready(),'cancel_enabled'=>$this->writeEnabled],200,self::HEADERS);
     }
 
     #[Route('/{jobId}',methods:['GET'])]
@@ -65,6 +65,41 @@ final readonly class SaasSyncController
     {
         $user=$this->identity($user);
         return new JsonResponse(['items'=>$this->reader->products($organizationId,$user->issuer,$user->subject,$draftId,$jobId,$request->query->getInt('offset',0))],200,self::HEADERS);
+    }
+
+    #[Route('/{jobId}/retry',methods:['POST'])]
+    public function retry(string $organizationId,string $draftId,string $jobId,#[CurrentUser] ?TokenUser $user): JsonResponse
+    {
+        $user=$this->identity($user);
+        if (!$this->writeEnabled) throw new NotFoundHttpException();
+        if (!$this->configuration->ready()) return $this->error('Synchronization unavailable.',503);
+        try {
+            $id=$this->manager->retry($organizationId,$user->issuer,$user->subject,$draftId,$jobId);
+            return new JsonResponse(['id'=>$id,'status'=>'queued'],202,self::HEADERS);
+        } catch (AccessDeniedException) {
+            return $this->error('Synchronization unavailable.',403);
+        } catch (\DomainException) {
+            return $this->error('Retry requirements are not met.',409);
+        } catch (\Throwable) {
+            return $this->error('Synchronization unavailable.',503);
+        }
+    }
+
+    #[Route('/{jobId}/cancel',methods:['POST'])]
+    public function cancel(string $organizationId,string $draftId,string $jobId,#[CurrentUser] ?TokenUser $user): JsonResponse
+    {
+        $user=$this->identity($user);
+        if (!$this->writeEnabled) throw new NotFoundHttpException();
+        try {
+            $this->manager->cancel($organizationId,$user->issuer,$user->subject,$draftId,$jobId);
+            return new JsonResponse(['id'=>$jobId,'status'=>'cancelled'],200,self::HEADERS);
+        } catch (AccessDeniedException) {
+            return $this->error('Synchronization unavailable.',403);
+        } catch (\DomainException) {
+            return $this->error('Job cannot be cancelled.',409);
+        } catch (\Throwable) {
+            return $this->error('Synchronization unavailable.',503);
+        }
     }
 
     private function identity(?TokenUser $user): TokenUser
