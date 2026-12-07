@@ -15,6 +15,7 @@ import './home.css';
 import {ThemeSlot,useStorefrontTheme} from '../themes/context.jsx';
 const LuxuryHomePage=React.lazy(()=>import('../themes/luxury/HomePage.jsx').then(m=>({default:m.LuxuryHomePage})));
 const MarketplaceHomePage=React.lazy(()=>import('../themes/marketplace/HomePage.jsx').then(m=>({default:m.MarketplaceHomePage})));
+const NextHomePage=React.lazy(()=>import('../themes/next/HomePage.jsx').then(m=>({default:m.NextHomePage})));
 import {StoreSkeleton,ProductGridSkeleton,ProductSectionSkeleton} from '../skeletons';
 const fallback=[{title:'Discover our collection',subtitle:'Find your next favorite product',target:'/catalog'}];
 const items=x=>Array.isArray(x?.items)?x.items:[];
@@ -38,5 +39,6 @@ export function HomePage(){
  if(theme==='luxury')return <React.Suspense fallback={<StoreSkeleton kind="home"/>}><LuxuryHomePage data={data} featured={featured} campaigns={campaigns} deals={items(deals.data)} sections={sections} enabled={sectionEnabled} loadingFallback={home.isError&&catalog.isPending} error={home.isError&&catalog.isError} onRetry={()=>home.refetch()}/></React.Suspense>;
  const registry=createSectionRegistry(Object.fromEntries(Object.entries(sections).map(([id,node])=>[id,()=>node])));
  if(theme==='marketplace')return <React.Suspense fallback={<StoreSkeleton kind="home"/>}><MarketplaceHomePage slides={Array.isArray(data.slides)?data.slides:[]} sections={resolveSections(registry,data.sections)} deals={items(deals.data)} loadingFallback={home.isError&&catalog.isPending} error={home.isError&&catalog.isError} onRetry={()=>home.refetch()}/></React.Suspense>;
+ if(theme==='next')return <React.Suspense fallback={<StoreSkeleton kind="home"/>}><NextHomePage slides={Array.isArray(data.slides)?data.slides:[]} sections={resolveSections(registry,data.sections)} deals={items(deals.data)} loadingFallback={home.isError&&catalog.isPending} error={home.isError&&catalog.isError} onRetry={()=>home.refetch()}/></React.Suspense>;
  return <div className="bw-home"><ThemeSlot name="hero" fallback={Hero} slides={Array.isArray(data.slides)?data.slides:[]}/>{home.isError&&catalog.isPending&&<ProductGridSkeleton count={5}/>}<ProductCarousel title="Hot deals" products={items(deals.data)} action={<Link className="btn secondary" to="/sale">{t('View all deals')} <ArrowRight size={16}/></Link>}/>{resolveSections(registry,data.sections).map(section=><React.Fragment key={section.id}>{section.render()}</React.Fragment>)}{home.isError&&catalog.isError&&<p role="alert">{t('Une erreur est survenue.')} <button onClick={()=>home.refetch()}>{t('Réessayer')}</button></p>}</div>
 }
