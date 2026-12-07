@@ -67,6 +67,20 @@ final readonly class SaasSyncController
         return new JsonResponse(['items'=>$this->reader->products($organizationId,$user->issuer,$user->subject,$draftId,$jobId,$request->query->getInt('offset',0))],200,self::HEADERS);
     }
 
+    #[Route('/{jobId}/audit',methods:['GET'])]
+    public function audit(string $organizationId,string $draftId,string $jobId,Request $request,#[CurrentUser] ?TokenUser $user): JsonResponse
+    {
+        $user=$this->identity($user);
+        return new JsonResponse(['items'=>$this->reader->audit($organizationId,$user->issuer,$user->subject,$draftId,$jobId,$request->query->getInt('offset',0))],200,self::HEADERS);
+    }
+
+    #[Route('/{jobId}/retries',methods:['GET'])]
+    public function retries(string $organizationId,string $draftId,string $jobId,Request $request,#[CurrentUser] ?TokenUser $user): JsonResponse
+    {
+        $user=$this->identity($user);
+        return new JsonResponse(['items'=>$this->reader->retries($organizationId,$user->issuer,$user->subject,$draftId,$jobId,$request->query->getInt('offset',0))],200,self::HEADERS);
+    }
+
     #[Route('/{jobId}/retry',methods:['POST'])]
     public function retry(string $organizationId,string $draftId,string $jobId,#[CurrentUser] ?TokenUser $user): JsonResponse
     {
