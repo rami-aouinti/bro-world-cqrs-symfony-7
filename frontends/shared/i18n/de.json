@@ -1376,5 +1376,20 @@
   "sms.detail.unknown": "Das Zustellergebnis ist unklar. Vor einem erneuten Versuch ist ein Abgleich erforderlich.",
   "sms.detail.segments": "Zustellsegmente",
   "sms.detail.receipts": "Verlauf der Zustellbestätigungen",
-  "sms.detail.truncated": "Nur die ersten 100 Einträge werden angezeigt."
+  "sms.detail.truncated": "Nur die ersten 100 Einträge werden angezeigt.",
+  "sms.consent.title": "SMS-Einwilligungen",
+  "sms.consent.description": "SMS-Einwilligungen abrufen und widerrufen.",
+  "sms.consent.recipient": "Empfänger (E.164)",
+  "sms.consent.lookup": "Einwilligung suchen",
+  "sms.consent.revoked": "Einwilligung widerrufen.",
+  "sms.consent.uncertain": "Ergebnis des Widerrufs unklar. Prüfen Sie den aktuellen Status.",
+  "sms.consent.granted": "Erteilt",
+  "sms.consent.denied": "Nicht erteilt",
+  "sms.consent.error": "Abfrage nicht möglich. Prüfen Sie die Nummer und versuchen Sie es erneut.",
+  "sms.consent.transactional": "Transaktionale SMS",
+  "sms.consent.marketing": "Marketing-SMS",
+  "sms.consent.revoke": "Einwilligung widerrufen",
+  "sms.consent.history": "Einwilligungsverlauf",
+  "sms.consent.purpose": "Zweck",
+  "sms.consent.confirm": "Bestätigen Sie den Widerruf für den gewählten Empfänger und Zweck"
 }
