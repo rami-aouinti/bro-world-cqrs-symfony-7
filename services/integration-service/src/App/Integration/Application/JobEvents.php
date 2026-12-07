@@ -16,7 +16,7 @@ final readonly class JobEvents
         $version=(int)$job['event_version']+1;
         $this->db->update('integration_jobs',['event_version'=>$version],['id'=>$id]);
         $this->db->insert('enterprise_outbox',[
-            'event_id'=>Uuid::uuid4()->toString(),'record_id'=>$id,'version'=>$version,
+            'event_id'=>Uuid::uuid5(Uuid::NAMESPACE_URL,'bro-world:enterprise:integration:'.$id.':'.$version)->toString(),'record_id'=>$id,'version'=>$version,
             'status'=>$job['status'],'created_at'=>gmdate('Y-m-d H:i:s'),'available_at'=>gmdate('Y-m-d H:i:s'),
         ]);
     }
