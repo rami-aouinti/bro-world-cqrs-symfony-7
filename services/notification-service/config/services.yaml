@@ -8,6 +8,12 @@ services:
     App\Notification\Infrastructure\SmsConsentRepository: ~
     App\Notification\Infrastructure\SmsDeliveryLedger: ~
     App\Notification\Infrastructure\SmsAttemptJournal: ~
+    App\Notification\Infrastructure\SmsIdentityKey:
+        arguments:
+            $secret: '%env(NOTIFICATION_SMS_IDENTITY_SECRET)%'
+    App\Notification\Infrastructure\SmsGovernanceMetrics: ~
+    UI\Http\Rest\Controller\SmsGovernanceController:
+        tags: ['controller.service_arguments']
     App\Notification\Infrastructure\DeliveryMonitoring: ~
     App\Notification\Infrastructure\DeliveryMetrics:
         arguments:
@@ -70,3 +76,4 @@ parameters:
     env(NOTIFICATION_INVOICE_S3_SECRET_KEY): ''
     env(REDIS_DSN): 'redis://redis:6379'
     env(NOTIFICATION_SMS_SANDBOX_ENABLED): '0'
+    env(NOTIFICATION_SMS_IDENTITY_SECRET): ''
