@@ -26,4 +26,31 @@ final readonly class WorkflowController{
   catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e){return new JsonResponse(['error'=>$e->getMessage()],400);}
   catch(\DomainException){return new JsonResponse(['error'=>'Workflow version conflict'],409);}
  }
+
+ #[Route('/marketing/admin/workflows/preview', methods: ['POST'])]
+ public function preview(Request $request): JsonResponse
+ {
+    $headers = ['Cache-Control' => 'private, no-store'];
+    if (strlen($request->getContent()) > 65536) {
+        return new JsonResponse(['error' => 'Workflow graph too large'], 413, $headers);
+    }
+
+    try {
+        $input = $request->toArray();
+        if (!is_array($input['graph'] ?? null)) {
+            throw new \InvalidArgumentException('Workflow graph required');
+        }
+
+        return new JsonResponse(
+            \App\Marketing\Domain\JourneyPreview::inspect($input['graph']) + [
+                'execution_enabled' => \App\Marketing\Infrastructure\WorkflowExecution::enabled()
+                    && getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED') === '1',
+            ],
+            200,
+            $headers
+        );
+    } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $error) {
+        return new JsonResponse(['error' => $error->getMessage()], 400, $headers);
+    }
+ }
 }
