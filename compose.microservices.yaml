@@ -1494,6 +1494,7 @@ services:
     ports: ["127.0.0.1:9090:9090"]
     volumes:
       - ./infrastructure/platform/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/platform/monitoring/saas-sync-alerts.yml:/etc/prometheus/saas-sync-alerts.yml:ro
       - catalog-prometheus-data:/prometheus
     command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=7d"]
     restart: unless-stopped
