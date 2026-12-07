@@ -5,7 +5,7 @@ namespace UI\Http\Rest\Controller;
 
 use App\Integration\Application\Saas\{TenantSyncJobStore,TenantSyncReader,SaasConnectorConfiguration,TenantSyncJobManager};
 use BroWorld\Core\Security\TokenUser;
-use Symfony\Component\HttpFoundation\{JsonResponse,Request};
+use Symfony\Component\HttpFoundation\{JsonResponse,Request,Response};
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -51,6 +51,45 @@ final readonly class SaasSyncController
     {
         $user=$this->identity($user);
         return new JsonResponse(['items'=>$this->reader->jobs($organizationId,$user->issuer,$user->subject,$draftId,$request->query->getInt('offset',0)),'start_enabled'=>$this->writeEnabled&&$this->configuration->ready(),'cancel_enabled'=>$this->writeEnabled],200,self::HEADERS);
+    }
+
+    #[Route('/analytics',methods:['GET'],priority:10)]
+    public function analytics(string $organizationId,string $draftId,Request $request,#[CurrentUser] ?TokenUser $user): JsonResponse
+    {
+        $user=$this->identity($user);
+        try {
+            return new JsonResponse($this->reader->analytics($organizationId,$user->issuer,$user->subject,$draftId,$request->query->getInt('days',7)),200,self::HEADERS);
+        } catch (AccessDeniedException) {
+            return $this->error('Synchronization unavailable.',403);
+        } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\BadRequestException) {
+            return $this->error('Unsupported reporting period.',400);
+        }
+    }
+
+    #[Route('/analytics.csv',methods:['GET'],priority:10)]
+    public function analyticsCsv(string $organizationId,string $draftId,Request $request,#[CurrentUser] ?TokenUser $user): Response
+    {
+        $response=$this->analytics($organizationId,$draftId,$request,$user);
+        if ($response->getStatusCode()!==200) return $response;
+        $report=json_decode((string)$response->getContent(),true,16,JSON_THROW_ON_ERROR);
+        $fields=['day','completed','failed','cancelled','processed','added','changed','unchanged','duration_seconds','duration_samples'];
+        $stream=fopen('php://temp','w+b');
+        if ($stream===false) return $this->error('Report unavailable.',503);
+        try {
+            fputcsv($stream,$fields,',','"','',"\r\n");
+            foreach ($report['series'] as $row) {
+                // Dates are generated server-side; all remaining cells are integers.
+                $cells=[$row['day']];
+                foreach (array_slice($fields,1) as $field) $cells[]=(int)$row[$field];
+                fputcsv($stream,$cells,',','"','',"\r\n");
+            }
+            rewind($stream);
+            $body=stream_get_contents($stream);
+            if ($body===false) return $this->error('Report unavailable.',503);
+            return new Response($body,200,self::HEADERS+['Content-Type'=>'text/csv; charset=utf-8','Content-Disposition'=>'attachment; filename="synchronization-report.csv"','X-Content-Type-Options'=>'nosniff']);
+        } finally {
+            fclose($stream);
+        }
     }
 
     #[Route('/{jobId}',methods:['GET'])]
