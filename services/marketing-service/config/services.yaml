@@ -11,6 +11,7 @@ services:
         tags: ['controller.service_arguments']
     App\Marketing\Application\ChangeRecordHandler: ~
     App\Marketing\Application\ReadRecordsHandler: ~
+    App\Marketing\Infrastructure\CampaignEventRecorder: ~
     App\Marketing\Infrastructure\RecordRepository: ~
     UI\Http\Rest\Controller\BusinessController:
         tags: ['controller.service_arguments']
