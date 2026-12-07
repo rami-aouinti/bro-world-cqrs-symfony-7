@@ -102,7 +102,8 @@ def ci_snapshot(integrity):
                 else:
                     status="review"
             comparison.append({"family":family,"deployed":deployed,"candidate":sha,
-                               "status":status,"job_id":candidate["job_id"] if candidate else None})
+                               "status":status,"run_id":candidate["run_id"] if candidate else None,
+                               "job_id":candidate["job_id"] if candidate else None})
         return {"generated_at":data["generated_at"],"stale":stale,"runs":data["runs"],
                 "discovery_available":data.get("discovery") is not None,"comparison":comparison}
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
