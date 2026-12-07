@@ -18,3 +18,6 @@ test('broker bindings preserve routing keys and avoid fabricated health',()=>{
  assert.equal(m.nodes.length,2);
  assert.ok(m.nodes.every(n=>n.status==='Unknown'));
 });
+
+import {simulateFailure,workerSummary} from './infrastructure-model.js';
+test('simulation is isolated from observed status',()=>{const m=graphModel({infrastructure_graph:{services:[{id:'order-worker',dependencies:['rabbitmq']},{id:'rabbitmq',dependencies:[]}]},containers:[]});assert.deepEqual(simulateFailure(m,'rabbitmq').affected,['order-worker']);assert.equal(m.nodes[0].status,'Not created');assert.equal(workerSummary(m).other,1)});

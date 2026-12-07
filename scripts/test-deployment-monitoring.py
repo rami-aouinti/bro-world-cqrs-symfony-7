@@ -44,6 +44,17 @@ class MonitoringTests(unittest.TestCase):
               "rabbitmq":{"available":True,"queues":[{"name":"audit_failed","messages_ready":11}]}}
         alerts=report.monitoring_alerts(data)
         self.assertEqual({"warning","critical"},{a["severity"] for a in alerts})
+    def test_incident_lifecycle(self):
+        with tempfile.TemporaryDirectory() as directory,patch.object(report,"STATE",Path(directory)):
+            data={"generated_at":"2026-12-07T10:00:00Z","monitoring_alerts":[],
+                  "rabbitmq":{"available":True,"queues":[{"name":"orders","messages_ready":100,"consumers":0}]}}
+            first=report.incident_history(data)["incidents"][0]
+            self.assertIsNone(first["resolved_at"])
+            data["rabbitmq"]={"available":False}
+            self.assertEqual("unknown",report.incident_history(data)["incidents"][0]["observation"])
+            data["rabbitmq"]={"available":True,"queues":[]}
+            data["generated_at"]="2026-12-07T10:05:00Z"
+            self.assertEqual(data["generated_at"],report.incident_history(data)["incidents"][0]["resolved_at"])
     def test_history_deduplication_and_expiry(self):
         with tempfile.TemporaryDirectory() as directory,patch.object(report,"STATE",Path(directory)):
             now=dt.datetime(2026,12,7,tzinfo=dt.timezone.utc)

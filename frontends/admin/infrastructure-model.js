@@ -64,3 +64,14 @@ export function layoutNodes(nodes,edges){
  const counts=new Map();
  return new Map(nodes.map(n=>{const level=levels.get(n.id),row=counts.get(level)||0;counts.set(level,row+1);return [n.id,{x:row*290,y:level*125}]}));
 }
+
+export function simulateFailure(model,id){
+ const affected=impactOf(id,model.edges);
+ return {failed:id,affected:[...affected].sort()};
+}
+export function workerSummary(model){
+ const workers=model.nodes.filter(n=>n.kind==='Worker');
+ return {total:workers.length,healthy:workers.filter(n=>['Healthy','Running'].includes(n.status)).length,
+  attention:workers.filter(n=>['Down','Degraded','Restarting'].includes(n.status)).length,
+  other:workers.filter(n=>!['Healthy','Running','Down','Degraded','Restarting'].includes(n.status)).length};
+}

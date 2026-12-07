@@ -5,3 +5,5 @@ Edges are effective Compose depends_on relationships (source depends on target),
 The existing publisher cadence determines detection latency; the UI polls once per minute. No restart actions. Future work: broker bindings, tracing, metrics and incident history.
 
 Event Bus mode shows actual RabbitMQ exchange-to-destination bindings, capped at 500. Default exchange bindings are excluded. Queue counters are bounded by the existing queue snapshot. Broker nodes have unknown health; binding presence is not a health probe. Docker stats is a bounded host sample. Fullscreen is an in-app view. No new dependencies.
+
+Incident history retains up to 500 observed alerts locally on the host. A queue with at least 100 ready messages and no registered consumers raises an advisory, not proof of worker failure. Missing or truncated broker snapshots cannot clear prior broker incidents. Simulation is frontend-only and never changes container state. The history is not a continuous audit log; snapshot cadence limits detection accuracy.

@@ -225,6 +225,53 @@ def monitoring_alerts(report):
                                "message":"Configured member: "+m["state"]+"; verify intended activation"})
     return result
 
+def incident_history(report):
+    """Persist bounded observed incidents. Unknown broker data never closes broker incidents."""
+    path=STATE/"infrastructure-incidents.json"
+    now=report["generated_at"]
+    try:
+        previous=json.loads(path.read_text())
+        if not isinstance(previous,list):
+            raise ValueError("Invalid history")
+    except FileNotFoundError:
+        previous=[]
+    except (OSError,ValueError):
+        return {"available":False,"incidents":[]}
+    current={}
+    for a in report.get("monitoring_alerts",[]):
+        if a["severity"] not in ("critical","warning"):
+            continue
+        key=json.dumps([a["source"],a["subject"]],separators=(",",":"))
+        current[key]=a
+    broker=report.get("rabbitmq",{})
+    if broker.get("available"):
+        for q in broker.get("queues",[]):
+            if q["messages_ready"]>=100 and q["consumers"]==0:
+                a={"source":"queue-backlog","subject":q["name"],"severity":"warning",
+                   "message":"At least 100 ready messages and no registered consumers; verify polling workers"}
+                current[json.dumps([a["source"],a["subject"]],separators=(",",":"))]=a
+    active={row["key"]:row for row in previous if row.get("resolved_at") is None}
+    result=[row for row in previous if row.get("resolved_at") is not None]
+    for key,a in current.items():
+        row=active.pop(key,{"key":key,"first_seen":now})
+        result.append({**row,**a,"last_seen":now,"resolved_at":None,"observation":"present"})
+    for key,row in active.items():
+        uncertain=(row["source"] in ("rabbitmq","queue-backlog") and
+                   (not broker.get("available") or broker.get("truncated"))) or (
+                   row["source"]=="expected-runtime" and not report.get("expected_runtime",{}).get("configured"))
+        result.append({**row,"observation":"unknown"} if uncertain else
+                      {**row,"resolved_at":now,"observation":"cleared"})
+    result.sort(key=lambda r:(r["resolved_at"] is None,r["last_seen"]),reverse=True)
+    result=result[:500]
+    try:
+        with tempfile.NamedTemporaryFile(mode="w",dir=path.parent,delete=False) as handle:
+            json.dump(result,handle)
+            tmp=Path(handle.name)
+        tmp.replace(path)
+    except OSError:
+        return {"available":False,"incidents":[]}
+    return {"available":True,"incidents":result}
+
 def history():
     rows=[]
     for kind in ("backend-history","continuous-history"):
@@ -276,6 +323,7 @@ def main():
     if any(a["severity"] in ("critical","warning") for a in report["monitoring_alerts"]):
         report["status"]="attention"
     report["metrics_history"]=metric_history(report)
+    report["incident_history"]=incident_history(report)
     payload=json.dumps(report,indent=2)+"\n"
     if args.output:
         with tempfile.NamedTemporaryFile(mode="w",dir=args.output.parent,delete=False) as handle:
