@@ -9,6 +9,7 @@ services:
     App\Notification\Infrastructure\SmsDeliveryLedger: ~
     App\Notification\Infrastructure\SmsAttemptJournal: ~
     App\Notification\Infrastructure\SmsReceiptRepository: ~
+    App\Notification\Infrastructure\SmsMultipartLedger: ~
     App\Notification\Infrastructure\SmsIdentityKey:
         arguments:
             $secret: '%env(NOTIFICATION_SMS_IDENTITY_SECRET)%'
