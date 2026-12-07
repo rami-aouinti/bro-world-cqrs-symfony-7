@@ -1,0 +1,32 @@
+.shop-shell[data-storefront-theme=next] .nx-account{box-sizing:border-box;max-width:1520px;margin:auto;padding:clamp(12px,3vw,48px);min-width:0;color:var(--ink)}
+.nx-account-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(20px,3vw,40px);margin-block-end:24px;border-radius:var(--bw-custom-radius,24px);background:radial-gradient(ellipse at 85% 20%,#7455bd88,transparent 58%),linear-gradient(125deg,#211641,#5031a0);color:white}
+.nx-account-hero>div{min-width:0}
+.nx-account-hero span{font-size:11px;letter-spacing:.14em;color:#e9ddff}
+.nx-account-hero h1{font-size:clamp(25px,4vw,46px);margin:8px 0;line-height:1.15;color:inherit;overflow-wrap:anywhere}
+.nx-account-hero p{margin:0;color:#e9ddff}
+.nx-account-mark{display:grid;place-items:center;flex:none;width:80px;height:80px;border:1px solid #ffffff44;border-radius:24px;background:#ffffff16;color:#e9ddff}
+.nx-account-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 24px}
+.nx-account-shortcuts>a{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:space-between;align-items:center;gap:12px;min-width:0;min-height:120px;padding:18px;border:1px solid var(--line);border-radius:var(--bw-custom-radius,20px);background:var(--surface);color:var(--ink);text-decoration:none}
+.nx-account-shortcuts>a>svg:first-child{grid-column:1/-1;color:var(--accent)}
+.nx-account-shortcuts>a>strong{font-size:14px;overflow-wrap:anywhere}
+.nx-account-shortcuts>a[aria-current=page]{border-color:#6946bd;background:var(--surface2)}
+.nx-account-shortcuts>a:hover{border-color:var(--accent)}
+.nx-account-layout{display:grid;grid-template-columns:minmax(210px,.7fr) minmax(0,2fr);align-items:start;gap:24px}
+.nx-account-nav{position:sticky;top:var(--bw-header-offset,150px);display:grid;gap:6px;padding:12px;min-width:0;border:1px solid var(--line);border-radius:var(--bw-custom-radius,24px);background:var(--surface)}
+.nx-account-nav>a{display:grid;grid-template-columns:20px minmax(0,1fr) 15px;align-items:center;gap:10px;box-sizing:border-box;min-height:48px;padding:12px;border-radius:var(--bw-custom-radius,14px);color:inherit;text-decoration:none;font-size:14px;overflow-wrap:anywhere}
+.nx-account-nav>a[aria-current=page]{background:linear-gradient(125deg,#5031a0,#6946bd);color:white;font-weight:650}
+.shop-shell[data-custom-tokens] .nx-account-nav>a[aria-current=page]{background:var(--bw-custom-accent);color:var(--bw-custom-ink)}
+.nx-account-nav>a:not([aria-current=page]):hover{background:var(--surface2)}
+.nx-account-main{min-width:0}
+.nx-account-main>header{padding:0 0 14px;margin-block-end:16px;border-bottom:1px solid var(--line)}
+.nx-account-main>header h2{margin:0;font-size:clamp(20px,2.4vw,30px);overflow-wrap:anywhere}
+.nx-account .account-panel,.nx-account .account-tab-content{min-width:0;max-width:100%;box-sizing:border-box}
+.nx-account .account-form-fields :is(input:not([type=file]),select){min-height:44px;min-width:0;max-width:100%;box-sizing:border-box}
+.nx-account .bw-entry-card{border-radius:var(--bw-custom-radius,20px)}
+.nx-account :is(a,button,input,select):focus-visible{outline:2px solid currentColor;outline-offset:3px;scroll-margin-block-start:var(--bw-header-offset,150px)}
+[dir=rtl] .nx-account :is(.nx-account-nav,.nx-account-shortcuts)>a>svg:last-child{transform:scaleX(-1)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.nx-account-shortcuts>a{transition:border-color .15s,transform .15s}.nx-account-shortcuts>a:hover{transform:translateY(-2px)}}
+@media(max-width:1100px){.nx-account-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.nx-account-layout{grid-template-columns:minmax(0,1fr)}.nx-account-nav{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.nx-account-hero{padding:18px}.nx-account-mark{width:48px;height:48px;border-radius:16px}.nx-account-mark>svg{width:26px;height:26px}.nx-account-shortcuts{gap:8px}.nx-account-shortcuts>a{padding:12px;min-height:96px}.nx-account-shortcuts>a>strong{font-size:12px}.nx-account-nav>a{font-size:12px;padding:8px;gap:6px;grid-template-columns:18px minmax(0,1fr) 12px}.nx-account-layout{gap:16px}}
+@media(max-width:350px){.nx-account-nav{grid-template-columns:minmax(0,1fr)}}
