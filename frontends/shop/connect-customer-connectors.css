@@ -12,3 +12,10 @@
 .connect-sync-dashboard .connect-member-confirm p{margin:0 0 .5rem}
 .connect-diagnostic-status[data-tone=warning]{color:#a16207}
 :root[data-theme=dark] .connect-diagnostic-status[data-tone=warning]{color:#fcd34d}
+.connect-sync-history{display:grid;gap:.65rem;border:1px solid var(--connect-border);border-radius:12px;padding:.85rem;min-width:0}
+.connect-sync-history-header{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.connect-sync-timeline{list-style:none;padding:0;margin:.75rem 0;display:grid;gap:.7rem}
+.connect-sync-timeline li{display:flex;align-items:flex-start;gap:.65rem;border-bottom:1px solid var(--connect-border);padding-bottom:.65rem}
+.connect-sync-timeline li>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.connect-sync-timeline-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--connect-soft);border:1px solid var(--connect-border)}
+.connect-sync-history button[aria-pressed=true]{font-weight:700;outline:1px solid currentColor}
