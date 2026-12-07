@@ -27,7 +27,7 @@ jobs:
         run: |
           docker compose -f compose.saas-sandbox.yaml --profile dashboard config --quiet
           docker compose -f compose.saas-sandbox.yaml --profile dashboard up -d --build --wait --wait-timeout 120 shopware-sandbox dashboard
-          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8098/ -o /tmp/sandbox.html
+          curl --fail --retry 8 --retry-all-errors --retry-delay 2 --max-time 10 http://127.0.0.1:8098/ -o /tmp/sandbox.html
           grep -q 'Connector Sandbox' /tmp/sandbox.html
           curl --fail -H 'Origin: http://127.0.0.1:8098' -H 'X-Sandbox-Operator: 1' -H 'Content-Type: application/json' -d '{"tenant":"tenant-a"}' http://127.0.0.1:8098/api/catalog | python -c 'import json,sys; assert len(json.load(sys.stdin)["items"]) == 250'
       - name: Build integration test runtime
@@ -36,6 +36,11 @@ jobs:
         run: |
           docker compose -f compose.saas-sandbox.yaml --profile contract run --rm reader-contract
           docker compose -f compose.saas-sandbox.yaml --profile sync-contract run --rm sync-contract
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          docker compose -f compose.saas-sandbox.yaml --profile '*' ps -a
+          docker compose -f compose.saas-sandbox.yaml --profile '*' logs --tail=100
       - name: Cleanup test stack
         if: always()
         run: docker compose -f compose.saas-sandbox.yaml --profile '*' down -v
