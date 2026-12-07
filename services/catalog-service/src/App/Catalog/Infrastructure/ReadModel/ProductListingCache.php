@@ -43,51 +43,102 @@ final class ProductListingCache
         return is_string($token) && preg_match('/^[a-f0-9]{32}$/D', $token) ? $token : null;
     }
 
+    private function read(\Redis $redis, string $generationKey, string $key, string $token): ?array
+    {
+        $raw = $redis->eval(
+            "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('GET', KEYS[2]) end return false",
+            [$generationKey, $key, $token], 2
+        );
+        if (!is_string($raw)) {
+            return null;
+        }
+        $decoded = json_decode($raw, true, 64, JSON_THROW_ON_ERROR);
+        return is_array($decoded) ? $decoded : null;
+    }
+
     public function remember(string $scope, array $criteria, callable $load): array
     {
         $redis = null;
         $token = null;
         $key = null;
+        $lock = null;
+        $owner = null;
+        $owned = false;
         $generationKey = $this->generationKey($scope);
         try {
             $redis = $this->connection();
             $token = $this->generation($redis, $generationKey);
             if ($token !== null) {
                 $key = self::PREFIX.'data:'.hash('sha256', serialize([$scope, $token, $criteria]));
-                // Read the value only while the generation is still current.
-                $raw = $redis->eval(
-                    "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('GET', KEYS[2]) end return false",
-                    [$generationKey, $key, $token], 2
-                );
-                if (is_string($raw)) {
-                    $cached = json_decode($raw, true, 64, JSON_THROW_ON_ERROR);
-                    if (is_array($cached)) {
+                $cached = $this->read($redis, $generationKey, $key, $token);
+                if ($cached !== null) {
+                    return $cached;
+                }
+                $lock = $key.':lock';
+                $owner = bin2hex(random_bytes(16));
+                $owned = (bool) $redis->set($lock, $owner, ['nx', 'px' => 5000]);
+                if ($owned) {
+                    // Another request may have filled the cache just before acquisition.
+                    $cached = $this->read($redis, $generationKey, $key, $token);
+                    if ($cached !== null) {
+                        $this->release($redis, $lock, $owner);
                         return $cached;
+                    }
+                } else {
+                    // Limit contention delay: four short waits, then load directly.
+                    $deadline = hrtime(true) + 120_000_000;
+                    for ($i = 0; $i < 4 && hrtime(true) < $deadline; ++$i) {
+                        usleep(random_int(15000, 30000));
+                        $cached = $this->read($redis, $generationKey, $key, $token);
+                        if ($cached !== null) {
+                            return $cached;
+                        }
                     }
                 }
             }
         } catch (\Throwable) {
+            if ($owned && $redis !== null && $lock !== null && $owner !== null) {
+                $this->release($redis, $lock, $owner);
+            }
+            $owned = false;
             $redis = null;
             $this->redis = null;
         }
 
-        // A failed loader must propagate, not be retried as a cache failure.
-        $data = $load();
-        if ($redis !== null && $token !== null && $key !== null) {
-            try {
-                $raw = json_encode($data, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION, 64);
-                if (strlen($raw) <= 524288) {
-                    // Atomic compare-and-publish prevents writes into invalidated generations.
-                    $redis->eval(
-                        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3]) end return false",
-                        [$generationKey, $key, $token, $raw, (string) random_int(25, 30)], 2
-                    );
+        try {
+            // Loader exceptions propagate once. Contenders can fall back without publishing.
+            $data = $load();
+            if ($owned && $redis !== null && $token !== null && $key !== null) {
+                try {
+                    $raw = json_encode($data, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION, 64);
+                    if (strlen($raw) <= 524288) {
+                        $redis->eval(
+                            "if redis.call('GET', KEYS[1]) == ARGV[1] and redis.call('GET', KEYS[3]) == ARGV[4] then return redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3]) end return false",
+                            [$generationKey, $key, $lock, $token, $raw, (string) random_int(25, 30), $owner], 3
+                        );
+                    }
+                } catch (\Throwable) {
+                    $this->redis = null;
                 }
-            } catch (\Throwable) {
-                $this->redis = null;
+            }
+            return $data;
+        } finally {
+            if ($owned && $redis !== null && $lock !== null && $owner !== null) {
+                $this->release($redis, $lock, $owner);
             }
         }
-        return $data;
+    }
+
+    private function release(\Redis $redis, string $lock, string $owner): void
+    {
+        try {
+            $redis->eval(
+                "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0",
+                [$lock, $owner], 1
+            );
+        } catch (\Throwable) {
+            $this->redis = null;
+        }
     }
 
     public function invalidate(string $scope): void
