@@ -4,8 +4,9 @@ namespace App\Marketing\Infrastructure;
 use App\Marketing\Domain\WelcomeWorkflow;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use Psr\Log\LoggerInterface;
 final readonly class WorkflowExecution{
- public function __construct(private Connection $db){}
+ public function __construct(private Connection $db, private WorkflowScheduler $scheduler, private LoggerInterface $logger){}
  public static function enabled():bool{return getenv('MARKETING_WORKFLOW_EXECUTION_ENABLED')==='1';}
  public function toggle(string $id,int $version,bool $enabled):void{
   if(!Uuid::isValid($id)||$version<1)throw new \InvalidArgumentException('Invalid workflow');
@@ -37,7 +38,8 @@ final readonly class WorkflowExecution{
  }
  public function tick():void{
   if(!self::enabled())return;
-  foreach($this->db->fetchFirstColumn('SELECT id FROM marketing_workflows WHERE enabled=1 ORDER BY id LIMIT 100') as $id){
+  foreach($this->scheduler->nextBatch() as $id){
+   try {
    $this->db->transactional(function()use($id):void{
     $w=$this->db->fetchAssociative('SELECT * FROM marketing_workflows WHERE id=? FOR UPDATE',[$id]);
     if(!$w||!(bool)$w['enabled'])return;
@@ -52,6 +54,10 @@ final readonly class WorkflowExecution{
     }
     }
    });
+   } catch (\Exception $error) {
+    $this->logger->error('Marketing workflow execution failed', ['workflow_id'=>$id,'exception_type'=>$error::class]);
+   }
+   $this->scheduler->advance($id);
   }
  }
  public function stats(string $id):array{
