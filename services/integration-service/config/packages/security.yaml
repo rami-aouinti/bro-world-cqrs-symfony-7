@@ -20,5 +20,8 @@ security:
           methods: [POST]
         - path: '^/api/integration/admin(?:/|$)'
           roles: ROLE_PLATFORM_ADMIN
+        - path: '^/api/integration/saas/customer(?:/|$)'
+          roles: IS_AUTHENTICATED_FULLY
+          methods: [GET]
         - path: '^/'
           roles: ROLE_NO_ACCESS
