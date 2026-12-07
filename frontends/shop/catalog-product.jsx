@@ -18,7 +18,8 @@ import './product-card.css';
 import './smart-storefront.css';
 import {useSaleClock,SaleCountdown} from './sale-countdown';
 import './sale.css';
-import {ThemeSlot} from './themes/context.jsx';
+import {ThemeSlot,useStorefrontTheme} from './themes/context.jsx';
+import './themes/premium-cards.css';
 
 export const image=url=>{if(typeof url==='string'&&/^\/api\/(?:catalog|blog)\/public\/media\/[0-9a-f-]{36}$/i.test(url))return url;try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
 export function Photo({url,name,metadata,detail=false,priority=false}){const [failedSrc,setFailedSrc]=useState(null);const src=image(url);const failed=failedSrc===src;const sizes=[...new Map((metadata?.variants||[]).filter(v=>src&&v.url.startsWith(src+'?size=')&&['thumbnail','medium','large'].includes(v.url.split('=')[1])&&Number.isInteger(v.width)&&v.width>0).map(v=>[v.width,v])).values()];const srcSet=sizes.map(v=>v.url+' '+v.width+'w').join(', ');return src&&!failed?<img className="shop-image" src={src} srcSet={srcSet||undefined} sizes={srcSet?(detail?'(max-width: 700px) 95vw, 600px':'(max-width: 600px) 90vw, 300px'):undefined} alt={metadata?.alt_text||name} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailedSrc(src)}/>:<div className="product-art" role="img" aria-label={name||'Product image'}>◇</div>}
@@ -46,19 +47,23 @@ function CardRating({product,path}){
 }
 export function ProductCard(props){return <ThemeSlot name="productCard" fallback={DefaultProductCard} {...props}/>}
 function DefaultProductCard({product:p}){
- const {locale,t}=useLocale(),[preview,setPreview]=useState(false);
+ const {locale,t}=useLocale(),[preview,setPreview]=useState(false),theme=useStorefrontTheme();
  const name=p.content?.translations?.[locale]?.name||p.name;
  const chars=Array.from(name||''),shortName=chars.length>75?chars.slice(0,75).join('').trimEnd()+'…':name;
  const url=p.thumbnail||p.images?.[0],path=p.canonical_path||'/products/'+p.id;
  const {sale,expired}=useSaleClock(p);
- return <article className="store-product bw-product-card">
-  <Link to={path} className="bw-card-product-link">
-   <div className="store-product-photo">{sale&&<span className="store-product-promo bw-sale-badge" title={sale.name}>{sale.percent>0?'-'+sale.percent+'%':t("Sale")}</span>}<Photo key={url} url={url} name={name} metadata={p.responsive_images?.[url]}/></div>
-   <div className="store-product-info"><div className="store-product-meta"><span>{p.brand||p.category||'BRO WORLD'}</span></div><h3 title={name}>{shortName}</h3></div>
-  </Link>
-  <div className="bw-card-details"><CardRating product={p} path={path}/><div className="bw-card-price-row">{expired?<small>{t("Offer ended — refreshing price")}</small>:<CardPrice product={p} locale={locale}/>}{sale&&<del>{money({...p,cents:p.base_cents})}</del>}</div>{sale&&<SaleCountdown endsAt={sale.endsAt}/>}</div>
+ const photo=<div className="store-product-photo">{sale&&<span className="store-product-promo bw-sale-badge" title={sale.name}>{sale.percent>0?'-'+sale.percent+'%':t("Sale")}</span>}<Photo key={url} url={url} name={name} metadata={p.responsive_images?.[url]}/></div>;
+ const identity=<div className="store-product-info"><div className="store-product-meta"><span>{p.brand||p.category||'BRO WORLD'}</span></div><h3 title={name}>{shortName}</h3></div>;
+ const rating=<CardRating product={p} path={path}/>;
+ const price=<div className="bw-card-price-row">{expired?<small>{t("Offer ended — refreshing price")}</small>:<CardPrice product={p} locale={locale}/>}{sale&&<del>{money({...p,cents:p.base_cents})}</del>}</div>;
+ const countdown=sale&&<SaleCountdown endsAt={sale.endsAt}/>;
+ const quick=<button type="button" className="bw-card-eye" aria-label={t('Quick view')+' — '+name} title={t('Quick view')} aria-haspopup="dialog" onClick={()=>setPreview(true)}><Eye size={20} aria-hidden="true"/></button>;
+ const cart=<CardCartButton product={p} expired={expired} onConfigure={()=>setPreview(true)}/>;
+ return <article className={'store-product bw-product-card bw-card-theme-'+theme} data-card-theme={theme}>
+  <Link to={path} className="bw-card-product-link">{photo}{identity}</Link>
+  <div className="bw-card-details">{theme==='luxury'?<>{price}{rating}</>:<>{rating}{price}</>}{countdown}</div>
   <SelectionActions id={p.id} compact/>
-  <div className="bw-card-footer"><button type="button" className="bw-card-eye" aria-label={t('Quick view')+' — '+name} title={t('Quick view')} aria-haspopup="dialog" onClick={()=>setPreview(true)}><Eye size={20} aria-hidden="true"/></button><CardCartButton product={p} expired={expired} onConfigure={()=>setPreview(true)}/></div>
+  <div className="bw-card-footer">{quick}{cart}</div>
   {preview&&<QuickView product={p} onClose={()=>setPreview(false)}/>}
  </article>
 }
