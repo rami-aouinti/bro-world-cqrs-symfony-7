@@ -1,3 +1,5 @@
+import {useStorefrontTheme} from './themes/context.jsx';
+import {LuxuryAccount} from './themes/luxury/Account.jsx';
 import {AccountNavigation,AccountSectionHeading,AccountEmpty} from './account-ui.jsx';
 import {activeAccountTab,accountReturnPath} from './account-model.js';
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
@@ -201,22 +203,25 @@ const tabs=[
  ['loyalty','loyalty.title',Gift],
 ];
 export function AccountPage() {
- const {t}=useLocale();
+ const {t}=useLocale(),theme=useStorefrontTheme();
  const [params]=useSearchParams();
  const requested=params.get('tab');
  const active=activeAccountTab(requested);
  const returnTo=params.get('return');
  const validReturn=accountReturnPath(returnTo);
- return <Authenticated skeleton="profile"><section className="customer-account customer-page account-tab-layout" aria-label={t('Mon profil')}>
-  <AccountNavigation tabs={tabs} active={active} params={params}/>
-  {validReturn&&<div className="account-return-link"><Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link></div>}
-  <div className="account-tab-content" key={active}>
+ const accountContent=<div className="account-tab-content" key={active}>
    {active==='information'&&<ProfileDetails/>}
    {active==='addresses'&&<AccountEntries kind="addresses"/>}
    {active==='invoices'&&<AccountInvoices embedded/>}
    {active==='wishlist'&&<SelectionPage kind="favorites" embedded/>}
    {active==='cards'&&<AccountEntries kind="cards"/>}
    {active==='loyalty'&&<LoyaltyPoints/>}
-  </div>
+  </div>;
+ const returnLink=validReturn&&<div className="account-return-link"><Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link></div>;
+ if(theme==='luxury')return <Authenticated skeleton="profile"><LuxuryAccount tabs={tabs} active={active} params={params} returnLink={returnLink}>{accountContent}</LuxuryAccount></Authenticated>;
+ return <Authenticated skeleton="profile"><section className="customer-account customer-page account-tab-layout" aria-label={t('Mon profil')}>
+  <AccountNavigation tabs={tabs} active={active} params={params}/>
+  {returnLink}
+  {accountContent}
  </section></Authenticated>;
 }
