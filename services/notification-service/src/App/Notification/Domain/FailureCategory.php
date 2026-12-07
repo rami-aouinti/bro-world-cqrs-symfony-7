@@ -11,5 +11,7 @@ enum FailureCategory: string
     case ConsentUnavailable = 'consent_unavailable';
     case DeliveryError = 'delivery_error';
     case LeaseExhausted = 'lease_exhausted';
+    case ProviderOutcomeUnknown = 'provider_outcome_unknown';
+    case ProviderRejected = 'provider_rejected';
     case Unknown = 'unknown';
 }

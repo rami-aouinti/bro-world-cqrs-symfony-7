@@ -47,6 +47,11 @@ final readonly class Worker
                 $failure = FailureCategory::DeliveryError;
                 $this->transports->get($notification->channel())->send($notification, $job['id']);
             }
+        } catch (SmsProviderException $error) {
+            $category = $error->ambiguous ? FailureCategory::ProviderOutcomeUnknown : FailureCategory::ProviderRejected;
+            $this->logger->warning('SMS provider request failed', $context + ['failure_category'=>$category->value]);
+            $this->queue->finish($job,false,!$error->retryable,$category,$elapsed());
+            return true;
         } catch (\Throwable $error) {
             $this->logger->warning('Notification delivery failed', $context + [
                 'failure_category' => $failure->value,
