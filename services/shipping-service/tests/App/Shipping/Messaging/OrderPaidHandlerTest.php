@@ -26,8 +26,9 @@ final class OrderPaidHandlerTest extends TestCase
                 self::assertSame('2026-12-02 01:00:00.000000',$params[3]);
             } elseif($calls===2) {
                 self::assertStringContainsString('INSERT INTO shipment_events',$sql);
-                self::assertSame('order',$params[2]);
-                self::assertSame('order-paid:'.$orderId,$params[3]);
+                self::assertStringContainsString("VALUES(?,?,'order',?,'shipment.preparing'",$sql);
+                self::assertSame('order-paid:'.$orderId,$params[2]);
+                self::assertSame('2026-12-02 01:00:00.000000',$params[3]);
                 self::assertStringContainsString("'applied'",$sql);
             } elseif($calls===3) {
                 self::assertStringContainsString('INSERT INTO shipment_integration_outbox',$sql);
