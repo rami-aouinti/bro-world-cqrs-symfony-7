@@ -1,0 +1,3 @@
+# Customer connector marketplace
+
+Authenticated GET /api/integration/saas/customer/organizations/{organizationId}/connectors is gated by SAAS_CUSTOMER_READ_ENABLED (default off). It requires a recognized membership in an active or pending organization. Registry metadata distinguishes platform adapter capabilities from preview-only customer availability. Configuration and synchronization are explicitly disabled for every connector until credential isolation, quota enforcement, network policy and asynchronous ownership checks are validated. No credentials, endpoints, connection IDs or other tenant data are returned. This read-only milestone needs no migration.

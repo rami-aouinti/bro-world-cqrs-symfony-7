@@ -165,3 +165,9 @@ services:
             $readEnabled: '%env(bool:default:integration.saas_customer_read_default:SAAS_CUSTOMER_READ_ENABLED)%'
             $writeEnabled: '%env(bool:default:integration.saas_member_write_default:SAAS_MEMBER_WRITE_ENABLED)%'
         tags: ['controller.service_arguments']
+
+    App\Integration\Application\Saas\TenantConnectorMarketplace: ~
+    UI\Http\Rest\Controller\SaasConnectorMarketplaceController:
+        arguments:
+            $enabled: '%env(bool:default:integration.saas_customer_read_default:SAAS_CUSTOMER_READ_ENABLED)%'
+        tags: ['controller.service_arguments']
