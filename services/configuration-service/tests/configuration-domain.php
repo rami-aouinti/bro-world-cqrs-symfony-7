@@ -35,10 +35,19 @@ rejects(InvalidArgumentException::class, fn () => $validator->validate(array_rep
 rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['phone' => '123'])));
 rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['logo' => 'http://example.test/a.png'])));
 
+$legacy = $defaults;
+unset($legacy['storefrontTheme']);
+check($validator->validate($legacy)['storefrontTheme'] === 'marketplace', 'Legacy theme fallback failed');
+foreach (['marketplace', 'luxury', 'next'] as $theme) {
+    check($validator->validate(array_replace($defaults, ['storefrontTheme' => $theme]))['storefrontTheme'] === $theme, 'Theme not preserved');
+}
+foreach (['unknown', null, [], 1] as $invalid) {
+    rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['storefrontTheme' => $invalid])));
+}
 $live = new ShopConfiguration();
 $import = new ConfigurationEvent(12, ConfigurationEventType::Imported, $defaults, 'migration', '2026-12-02 00:00:00');
 $live->apply($import);
-$edited = array_replace($defaults, ['shopTitle' => 'Bro World Plus']);
+$edited = array_replace($defaults, ['shopTitle' => 'Bro World Plus', 'storefrontTheme' => 'luxury']);
 $draft = $live->change(12, ConfigurationEventType::DraftSaved, $edited, 'admin');
 check($live->latest() === $draft && $live->published() === $import, 'Draft leaked into public state');
 rejects(DomainException::class, fn () => $live->change(12, ConfigurationEventType::Published, $edited, 'other-admin'));
