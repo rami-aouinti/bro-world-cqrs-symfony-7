@@ -22,10 +22,10 @@ export function SmsConsent({call}){
   return()=>controller.abort();
  },[active,page,revision,call]);
  function lookup(e){
-  e.preventDefault();if(busy)return;
+  e.preventDefault();if(busy||confirm)return;
   try{consentLookupBody(recipient.trim());setActive(recipient.trim());setPage(1);setRevision(n=>n+1);setNotice('');setState({loading:true,data:null,error:false})}catch{setState({loading:false,data:null,error:true});setActive(null)}
  }
- function clear(){if(busy)return;setRecipient('');setActive(null);setPage(1);setConfirm(null);setNotice('');setState({loading:false,data:null,error:false})}
+ function clear(){if(busy||confirm)return;setRecipient('');setActive(null);setPage(1);setConfirm(null);setNotice('');setState({loading:false,data:null,error:false})}
  async function revoke(){
   if(!active||!confirm||mutation.current)return;
   const controller=new AbortController();mutation.current=controller;setBusy(true);setNotice('');
@@ -40,7 +40,7 @@ export function SmsConsent({call}){
  const status=granted=><span className="bw-sms-status" data-status={granted?'delivered':'rejected'}>{t(granted?'sms.consent.granted':'sms.consent.denied')}</span>;
  return <section className="bw-sms-center" aria-label={t('sms.consent.title')} aria-busy={state.loading||busy}>
   <header className="bw-sms-header"><div><h2><ShieldCheck size={22} aria-hidden="true"/>{t('sms.consent.title')}</h2><p>{t('sms.consent.description')}</p></div></header>
-  <form className="bw-sms-consent-form" onSubmit={lookup}><label>{t('sms.consent.recipient')}<input type="tel" dir="ltr" autoComplete="off" maxLength={16} required value={recipient} disabled={busy} onChange={e=>{setRecipient(e.target.value);setActive(null);setNotice('');setState({loading:false,data:null,error:false})}}/></label><button type="submit" className="secondary" disabled={busy||state.loading} aria-label={t('sms.consent.lookup')} title={t('sms.consent.lookup')}><Search size={18} aria-hidden="true"/></button><button type="button" className="secondary" disabled={busy} onClick={clear}>{t('Réinitialiser')}</button></form>
+  <form className="bw-sms-consent-form" onSubmit={lookup}><label>{t('sms.consent.recipient')}<input type="tel" dir="ltr" autoComplete="off" maxLength={16} required value={recipient} disabled={busy||Boolean(confirm)} onChange={e=>{setRecipient(e.target.value);setActive(null);setNotice('');setState({loading:false,data:null,error:false})}}/></label><button type="submit" className="secondary" disabled={busy||state.loading||Boolean(confirm)} aria-label={t('sms.consent.lookup')} title={t('sms.consent.lookup')}><Search size={18} aria-hidden="true"/></button><button type="button" className="secondary" disabled={busy||Boolean(confirm)} onClick={clear}>{t('Réinitialiser')}</button></form>
   {notice&&<p role="status">{t(notice)}</p>}
   {state.loading&&<TableSkeleton rows={3} columns={3}/>}
   {state.error&&<p role="alert" className="error">{t('sms.consent.error')}</p>}
@@ -51,6 +51,6 @@ export function SmsConsent({call}){
    {!state.data.history.items.length&&<p>{t('Aucun résultat')}</p>}
    <div className="row"><button type="button" disabled={page===1||busy} title={t('Précédent')} aria-label={t('Précédent')} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button><span>{new Intl.NumberFormat(locale).format(page)}</span><button type="button" disabled={!state.data.history.has_more||busy} title={t('Suivant')} aria-label={t('Suivant')} onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button></div>
   </>}
-  {confirm&&<Modal open title="sms.consent.revoke" onClose={()=>{if(!busy)setConfirm(null)}}><p>{t('sms.consent.confirm')} · {t('sms.consent.'+confirm)}</p><button type="button" disabled={busy} onClick={revoke}>{t('sms.consent.revoke')}</button></Modal>}
+  {confirm&&<Modal open closeDisabled={busy} title="sms.consent.revoke" onClose={()=>{if(!busy)setConfirm(null)}}><p>{t('sms.consent.confirm')} · {t('sms.consent.'+confirm)}</p><div className="bw-sms-consent-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>setConfirm(null)}>{t('Annuler')}</button><button type="button" className="bw-sms-revoke" disabled={busy} onClick={revoke}><ShieldOff size={17} aria-hidden="true"/>{t('sms.consent.revoke')}</button></div></Modal>}
  </section>;
 }
