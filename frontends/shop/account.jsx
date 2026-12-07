@@ -1,5 +1,6 @@
 import {useStorefrontTheme} from './themes/context.jsx';
 import {LuxuryAccount} from './themes/luxury/Account.jsx';
+import {MarketplaceAccount} from './themes/marketplace/Account.jsx';
 import {AccountNavigation,AccountSectionHeading,AccountEmpty} from './account-ui.jsx';
 import {activeAccountTab,accountReturnPath} from './account-model.js';
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
@@ -218,7 +219,8 @@ export function AccountPage() {
    {active==='loyalty'&&<LoyaltyPoints/>}
   </div>;
  const returnLink=validReturn&&<div className="account-return-link"><Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link></div>;
- if(theme==='luxury')return <Authenticated skeleton="profile"><LuxuryAccount tabs={tabs} active={active} params={params} returnLink={returnLink}>{accountContent}</LuxuryAccount></Authenticated>;
+ const ThemedAccount=theme==='marketplace'?MarketplaceAccount:LuxuryAccount;
+ if(theme==='luxury'||theme==='marketplace')return <Authenticated skeleton="profile"><ThemedAccount tabs={tabs} active={active} params={params} returnLink={returnLink}>{accountContent}</ThemedAccount></Authenticated>;
  return <Authenticated skeleton="profile"><section className="customer-account customer-page account-tab-layout" aria-label={t('Mon profil')}>
   <AccountNavigation tabs={tabs} active={active} params={params}/>
   {returnLink}
