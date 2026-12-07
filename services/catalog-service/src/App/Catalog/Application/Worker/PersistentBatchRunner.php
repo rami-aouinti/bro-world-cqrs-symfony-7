@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Worker;
 
+use App\Catalog\Infrastructure\Monitoring\CatalogWorkerMetrics;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 
@@ -11,10 +12,10 @@ final class PersistentBatchRunner
 {
     private bool $stopping = false;
 
-    public function __construct(private readonly Connection $db, private readonly LoggerInterface $logger) {}
+    public function __construct(private readonly Connection $db, private readonly LoggerInterface $logger, private readonly ?CatalogWorkerMetrics $metrics = null) {}
 
     /** @param callable(): bool $next */
-    public function run(callable $next, int $batch, int $lifetime = 3600): void
+    public function run(callable $next, int $batch, int $lifetime = 3600, string $worker = ''): void
     {
         if ($batch < 1 || $batch > 10 || $lifetime < 1 || $lifetime > 3600) {
             throw new \InvalidArgumentException('Invalid worker bounds');
@@ -34,6 +35,7 @@ final class PersistentBatchRunner
         try {
             while (!$this->stopping && hrtime(true) < $deadline && memory_get_usage(true) < 96 * 1024 * 1024) {
                 $count = 0;
+                $started = hrtime(true);
                 try {
                     while ($count < $batch && !$this->stopping && hrtime(true) < $deadline && memory_get_usage(true) < 96 * 1024 * 1024) {
                         if (!$next()) {
@@ -45,6 +47,7 @@ final class PersistentBatchRunner
                         throw new \LogicException('Job left a transaction open');
                     }
                 } catch (\Throwable $error) {
+                    $this->metrics?->observe($worker, $count, (hrtime(true) - $started) / 1e9, 0, true);
                     $this->logger->error('Catalog persistent worker stopped after unexpected error', ['exception_class' => $error::class]);
                     throw $error;
                 } finally {
@@ -56,6 +59,7 @@ final class PersistentBatchRunner
                     $this->logger->info('Catalog worker batch processed', ['count' => $count]);
                 }
                 $seconds = min(30, $delay + random_int(0, 3));
+                $this->metrics?->observe($worker, $count, (hrtime(true) - $started) / 1e9, $seconds);
                 $until = min($deadline, hrtime(true) + $seconds * 1_000_000_000);
                 while (!$this->stopping && hrtime(true) < $until) {
                     usleep(100_000);
