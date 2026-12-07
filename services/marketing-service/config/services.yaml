@@ -72,3 +72,5 @@ services:
         tags: ['controller.service_arguments']
 
     App\Marketing\Infrastructure\JourneyPurchaseConsumer: ~
+
+    UI\Cli\Command\JourneyInboxStatusCommand: ~
