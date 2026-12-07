@@ -3,3 +3,10 @@
 .shop-shell[data-custom-tokens][data-storefront-theme] article.bw-product-card .store-product-photo,.shop-shell[data-custom-tokens][data-storefront-theme] article.bw-product-card .bw-card-footer button,.shop-shell[data-custom-tokens][data-storefront-theme] .product-gallery-main,.shop-shell[data-custom-tokens][data-storefront-theme] .product-information-card{border-radius:var(--bw-custom-radius)}
 .shop-shell[data-custom-tokens][data-storefront-theme] article.bw-product-card .bw-card-footer .bw-card-cart{background:var(--bw-custom-accent);color:var(--bw-custom-ink)}
 @media(max-width:680px){.shop-shell[data-custom-tokens][data-storefront-theme] .catalog-content .store-product-grid:not(.is-list){gap:min(12px,var(--bw-custom-gap))}}
+
+/* V2 compositions retain configurable tokens, including controls outside the old footer. */
+.shop-shell[data-custom-tokens][data-storefront-theme=luxury] :is(.lx-home,.lx-catalog,.lx-detail,.lx-cart,.lx-checkout,.lx-account) :is(h1,h2,h3){font-family:var(--bw-custom-font)}
+.shop-shell[data-custom-tokens][data-storefront-theme=luxury] .lx-catalog-gallery .store-product-grid:not(.is-list){gap:var(--bw-custom-gap)}
+.shop-shell[data-custom-tokens][data-storefront-theme=luxury] article.lx-product-card :is(.lx-card-media,.store-product-photo,.lx-card-quick button,.lx-card-purchase .bw-card-cart),.shop-shell[data-custom-tokens][data-storefront-theme=luxury] .lx-detail .product-gallery-main{border-radius:var(--bw-custom-radius)}
+.shop-shell[data-custom-tokens][data-storefront-theme=luxury] article.lx-product-card .lx-card-purchase .bw-card-cart,.shop-shell[data-custom-tokens][data-storefront-theme=luxury] .lx-cart-summary .checkout-btn:not(:disabled),.shop-shell[data-custom-tokens][data-storefront-theme=luxury] .lx-checkout .checkout-primary:not(:disabled){background:var(--bw-custom-accent);color:var(--bw-custom-ink)}
+@media(max-width:680px){.shop-shell[data-custom-tokens][data-storefront-theme=luxury] .lx-catalog-gallery .store-product-grid:not(.is-list){gap:min(12px,var(--bw-custom-gap))}}
