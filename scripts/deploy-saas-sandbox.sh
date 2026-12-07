@@ -20,6 +20,9 @@ with os.fdopen(os.open(sys.argv[1],os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"w") 
 PY
 fi
 base=(docker compose --project-name bro-world-saas-sandbox --env-file "$envfile" -f compose.saas-sandbox.yaml --profile dashboard)
+if [[ -f "$state/admin-network.json" ]]; then
+  base+=(-f "$state/admin-network.json")
+fi
 candidate="$state/candidate.json"
 current="$state/release.json"
 python3 - "$tag" "$candidate" <<'PY'
@@ -60,5 +63,8 @@ fi
 "${base[@]}" -f "$candidate" up -d --no-build --pull never --wait --wait-timeout 120 shopware-sandbox dashboard || rollback
 smoke || rollback
 mv "$candidate" "$current" || rollback
+if [[ -f "$state/admin-network.json" ]]; then
+  "${base[@]}" -f "$current" stop dashboard
+fi
 echo "SUCCESS $tag"
 "${base[@]}" -f "$current" ps shopware-sandbox dashboard
