@@ -46,6 +46,9 @@ final readonly class TenantConnectorLifecycle
             if ($this->db->fetchOne("SELECT id FROM saas_connector_diagnostic_attempts WHERE organization_id=? AND draft_id=? AND status='started' LIMIT 1 FOR UPDATE",[$locked,$id])) {
                 throw new \DomainException('Wait for the current diagnostic to finish.');
             }
+            if ($action !== 'renamed' && $this->db->fetchOne("SELECT id FROM saas_sync_jobs WHERE organization_id=? AND draft_id=? AND status IN ('queued','running') LIMIT 1 FOR UPDATE",[$locked,$id])) {
+                throw new \DomainException('Wait for the current synchronization to finish.');
+            }
             $at=gmdate('Y-m-d H:i:s');
             $this->db->update('saas_connector_drafts',$change($row)+['updated_at'=>$at],['id'=>$id,'organization_id'=>$locked]);
             $this->db->insert('saas_connector_lifecycle_audit',['id'=>Uuid::uuid4()->toString(),'organization_id'=>$locked,'draft_id'=>$id,'actor_issuer'=>$issuer,'actor_subject'=>$actor,'action'=>$action,'created_at'=>$at]);
