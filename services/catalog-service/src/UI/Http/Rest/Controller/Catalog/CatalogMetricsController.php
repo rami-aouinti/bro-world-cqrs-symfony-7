@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace UI\Http\Rest\Controller\Catalog;
 
 use App\Catalog\Infrastructure\Monitoring\CatalogWorkerMetrics;
+use App\Catalog\Infrastructure\Monitoring\CatalogCacheMetrics;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 final readonly class CatalogMetricsController
 {
-    public function __construct(private Connection $db, private ?CatalogWorkerMetrics $workerMetrics = null) {}
+    public function __construct(private Connection $db, private ?CatalogWorkerMetrics $workerMetrics = null, private ?CatalogCacheMetrics $cacheMetrics = null) {}
 
     #[Route('/internal/catalog/metrics', methods: ['GET'])]
     public function metrics(): Response
@@ -74,6 +75,10 @@ final readonly class CatalogMetricsController
 
         if ($this->workerMetrics !== null) {
             array_push($lines, ...$this->workerMetrics->prometheusLines());
+        }
+
+        if ($this->cacheMetrics !== null) {
+            array_push($lines, ...$this->cacheMetrics->prometheusLines());
         }
 
         return new Response(implode("\n", $lines)."\n", 200, [
