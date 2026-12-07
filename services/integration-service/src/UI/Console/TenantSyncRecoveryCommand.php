@@ -21,7 +21,7 @@ final class TenantSyncRecoveryCommand extends Command
     {
         if (!$this->syncEnabled||!$this->recoveryEnabled) return self::SUCCESS;
         $result=$this->recovery->tick();
-        $output->writeln(sprintf('Requeued: %d; Failed: %d',$result['requeued'],$result['failed']));
+        $output->writeln(sprintf('Requeued: %d; Failed: %d; Pending republication: %d',$result['requeued'],$result['failed'],$result['republished_pending']));
         return self::SUCCESS;
     }
 }
