@@ -138,6 +138,18 @@ def metric_history(report):
         tmp.replace(path)
         return result
 
+def expected_runtime(report):
+    path=STATE/"expected-runtime.json"
+    if not path.exists():
+        return {"configured":False,"missing":[]}
+    data=json.loads(path.read_text())
+    if data.get("schema")!=1 or not isinstance(data.get("services"),list) or not all(isinstance(n,str) for n in data["services"]):
+        raise ValueError("Invalid expected runtime registry")
+    expected=set(data["services"])
+    running={c["service"] for c in report["containers"] if c["running"]}
+    return {"configured":True,"captured_at":data["captured_at"],
+            "expected_count":len(expected),"missing":sorted(expected-running)}
+
 def monitoring_alerts(report):
     result=[]
     for a in report["alerts"]:
@@ -154,9 +166,13 @@ def monitoring_alerts(report):
             if q["messages_ready"] and q["name"].endswith("_failed"):
                 result.append({"severity":"warning","source":"rabbitmq","subject":q["name"],
                                "message":str(q["messages_ready"])+" messages in failure queue"})
+    missing=set(report.get("expected_runtime",{}).get("missing",[]))
+    for name in sorted(missing):
+        result.append({"severity":"critical","source":"expected-runtime","subject":name,
+                       "message":"Expected application service not running"})
     for g in report["topology"]:
         for m in g["members"]:
-            if m["state"]!="running":
+            if m["state"]!="running" and m["service"] not in missing:
                 result.append({"severity":"info","source":"topology","subject":m["service"],
                                "message":"Configured member: "+m["state"]+"; verify intended activation"})
     return result
@@ -204,6 +220,7 @@ def main():
     report["rabbitmq"]=rabbit_metrics()
     report["topology"]=topology(containers,integrity)
     report["ci"]=ci_snapshot(integrity)
+    report["expected_runtime"]=expected_runtime(report)
     report["monitoring_alerts"]=monitoring_alerts(report)
     if any(a["severity"] in ("critical","warning") for a in report["monitoring_alerts"]):
         report["status"]="attention"
