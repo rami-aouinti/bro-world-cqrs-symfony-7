@@ -1451,5 +1451,6 @@
   "sms.consent.revoke": "إلغاء الموافقة",
   "sms.consent.history": "سجل الموافقات",
   "sms.consent.purpose": "الغرض",
-  "sms.consent.confirm": "أكد إلغاء الموافقة للمستلم والغرض المحددين"
+  "sms.consent.confirm": "أكد إلغاء الموافقة للمستلم والغرض المحددين",
+  "notification.sms": "رسالة قصيرة"
 }
