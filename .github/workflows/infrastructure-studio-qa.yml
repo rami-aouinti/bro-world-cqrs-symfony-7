@@ -29,9 +29,10 @@ jobs:
         run: node --test admin/infrastructure-*.test.js tests/infrastructure-*.test.js
       - name: Python monitoring tests
         run: |
-          python3 -m unittest discover -s scripts -p 'test-infrastructure-*.py'
-          python3 -m unittest discover -s scripts -p 'test-outbox-traces.py'
-          python3 -m unittest discover -s scripts -p 'test-deployment-monitoring.py'
+          python3 scripts/test-infrastructure-operations.py -v
+          python3 scripts/test-infrastructure-traces.py -v
+          python3 scripts/test-outbox-traces.py -v
+          python3 scripts/test-deployment-monitoring.py -v
       - name: PHP syntax
         run: |
           php -v
