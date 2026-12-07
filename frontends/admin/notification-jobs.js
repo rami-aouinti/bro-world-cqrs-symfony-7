@@ -5,7 +5,7 @@ export function notificationPage(value){
 }
 export function notificationRows(response){
  if(!Array.isArray(response?.items))throw new Error('Unexpected API response');
- return response.items.filter(row=>row&&typeof row.id==='string'&&['email','push'].includes(row.channel)&&['queued','processing','sent','failed'].includes(row.status));
+ return response.items.filter(row=>row&&typeof row.id==='string'&&['email','push','sms'].includes(row.channel)&&['queued','processing','sent','failed'].includes(row.status));
 }
 export function notificationDate(value,locale){
  if(typeof value!=='string')return '—';
