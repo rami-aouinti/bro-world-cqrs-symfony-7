@@ -16,6 +16,19 @@ final readonly class TransportRegistry
         }
     }
 
+    /** @return list<string> */
+    public function channels(): array
+    {
+        $channels = array_keys($this->transports);
+        sort($channels, SORT_STRING);
+        return $channels;
+    }
+
+    public function supports(string $channel): bool
+    {
+        return isset($this->transports[$channel]);
+    }
+
     public function get(string $channel): Transport
     {
         return $this->transports[$channel] ?? throw new \LogicException('Notification transport not configured');
