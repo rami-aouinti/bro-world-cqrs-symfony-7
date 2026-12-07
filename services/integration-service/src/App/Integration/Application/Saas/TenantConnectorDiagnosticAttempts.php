@@ -39,6 +39,9 @@ final readonly class TenantConnectorDiagnosticAttempts
             if ($hour>=self::HOURLY_LIMIT||$recent>0||$running) {
                 throw new ConnectorDiagnosticLimitExceeded('Diagnostic request limit reached.');
             }
+            if ($this->db->fetchOne("SELECT id FROM saas_sync_jobs WHERE organization_id=? AND draft_id=? AND status IN ('queued','running') LIMIT 1 FOR UPDATE",[$locked,$draft])) {
+                throw new ConnectorDiagnosticLimitExceeded('Synchronization already pending.');
+            }
             $id=Uuid::uuid4()->toString();
             $this->db->insert('saas_connector_diagnostic_attempts',['id'=>$id,'organization_id'=>$locked,'draft_id'=>$draft,'status'=>'started','started_at'=>$now->format('Y-m-d H:i:s')]);
             return $id;
