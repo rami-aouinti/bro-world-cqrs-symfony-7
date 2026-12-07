@@ -53,6 +53,19 @@ final readonly class SaasSyncController
         return new JsonResponse(['items'=>$this->reader->jobs($organizationId,$user->issuer,$user->subject,$draftId,$request->query->getInt('offset',0)),'start_enabled'=>$this->writeEnabled&&$this->configuration->ready(),'cancel_enabled'=>$this->writeEnabled],200,self::HEADERS);
     }
 
+    #[Route('/presence',methods:['GET'],priority:10)]
+    public function presence(string $organizationId,string $draftId,Request $request,#[CurrentUser] ?TokenUser $user): JsonResponse
+    {
+        $user=$this->identity($user);
+        try {
+            return new JsonResponse($this->reader->presence($organizationId,$user->issuer,$user->subject,$draftId,$request->query->getString('filter','missing'),$request->query->getInt('offset',0)),200,self::HEADERS);
+        } catch (AccessDeniedException) {
+            return $this->error('Synchronization unavailable.',403);
+        } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\BadRequestException) {
+            return $this->error('Invalid presence report options.',400);
+        }
+    }
+
     #[Route('/analytics',methods:['GET'],priority:10)]
     public function analytics(string $organizationId,string $draftId,Request $request,#[CurrentUser] ?TokenUser $user): JsonResponse
     {
