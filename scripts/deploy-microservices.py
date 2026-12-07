@@ -90,6 +90,7 @@ def main():
         if not args.apply:
             print("Plan only. Use --apply after reviewing release compatibility.")
             return
+        run([sys.executable, str(ROOT/"scripts/deployment-safety.py")])
         if not detail["migrations"]:
             raise RuntimeError("This first rollout requires a Doctrine migration runner")
         run(["docker","pull",detail["image"]])
