@@ -47,7 +47,7 @@ final readonly class TenantConnectorDiagnosticAttempts
     // Internal only; callers may finalize only a reservation they just obtained.
     public function finish(string $org,string $draft,string $attempt,string $status): void
     {
-        if (!in_array($status,['authenticated','authentication_failed','unavailable'],true)) {
+        if (!in_array($status,['authenticated','authentication_failed','unavailable','product_access_denied','product_read_allowed'],true)) {
             throw new \InvalidArgumentException('Invalid diagnostic status.');
         }
         $count=$this->db->update('saas_connector_diagnostic_attempts',['status'=>$status,'finished_at'=>gmdate('Y-m-d H:i:s')],['id'=>$attempt,'organization_id'=>$org,'draft_id'=>$draft,'status'=>'started']);

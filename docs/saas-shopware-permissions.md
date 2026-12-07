@@ -1,0 +1,5 @@
+# Shopware product permission probe
+
+The optional internal ShopwareReadPermissionProbe uses an approved HTTPS origin, a pinned public IPv4 address, TLS verification, no redirects or proxy, a seven-second timeout per request and a 64 KiB response bound. It requests a fresh OAuth token and at most one product ID via the read-only search endpoint. It never writes to the remote store or imports products locally. Empty catalogs are valid read responses. Results distinguish authentication failure, product access denied, product read allowed and unavailable.
+
+Inject the probe using the same dedicated SaaS EndpointPolicy as the draft tester. The existing OAuth-only behavior remains the default until this is wired. The history supports the new status values without a migration. Real Shopware contract tests, global request limiting and trace redaction remain release gates. This is not a check of order, stock or write permissions.

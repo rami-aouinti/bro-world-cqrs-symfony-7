@@ -19,7 +19,7 @@ final readonly class TenantConnectorDiagnostics
             $this->attempts->finish($org,$draft,$attempt,'unavailable');
             throw new AccessDeniedException('Connector unavailable.');
         } catch (\RuntimeException|\InvalidArgumentException $e) {
-            $result=['id'=>$draft,'status'=>'unavailable','scope'=>'oauth_token_only','can_synchronize'=>false];
+            $result=['id'=>$draft,'status'=>'unavailable','scope'=>'unknown','can_synchronize'=>false];
         }
         $this->attempts->finish($org,$draft,$attempt,$result['status']);
         return $result+['attempt_id'=>$attempt];

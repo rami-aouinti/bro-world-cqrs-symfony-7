@@ -12,7 +12,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 final readonly class TenantShopwareDraftTester
 {
     // Use dedicated SaaS vault and endpoint policy. Internal only.
-    public function __construct(private Connection $db,private EntitlementService $entitlements,private CredentialVault $vault,private EndpointPolicy $policy,private ConnectionTester $tester) {}
+    public function __construct(private Connection $db,private EntitlementService $entitlements,private CredentialVault $vault,private EndpointPolicy $policy,private ConnectionTester $tester,private ?ShopwarePermissionProbe $permissionProbe=null) {}
 
     public function test(string $org,string $issuer,string $subject,string $id): array
     {
@@ -37,11 +37,13 @@ final readonly class TenantShopwareDraftTester
         try {
             // Validate current entitlement immediately before external I/O.
             $this->entitlements->requireConnectionPlan($org,$issuer,$subject,new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
-            $ok=$this->tester->test($endpoint,$credentials);
+            $status=$this->permissionProbe!==null
+                ?$this->permissionProbe->probe($endpoint,$credentials)
+                :($this->tester->test($endpoint,$credentials)?'authenticated':'authentication_failed');
         } finally {
             unset($credentials);
         }
         // Never return remote response bodies, tokens, endpoint or credentials.
-        return ['id'=>$id,'status'=>$ok?'authenticated':'authentication_failed','scope'=>'oauth_token_only','can_synchronize'=>false];
+        return ['id'=>$id,'status'=>$status,'scope'=>$this->permissionProbe!==null?'oauth_and_product_read':'oauth_token_only','can_synchronize'=>false];
     }
 }
