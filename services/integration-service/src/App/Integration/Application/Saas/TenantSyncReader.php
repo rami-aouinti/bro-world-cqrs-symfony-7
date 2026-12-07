@@ -20,7 +20,7 @@ final readonly class TenantSyncReader
     }
 
     private const SCOPE = " FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id JOIN saas_organizations o ON o.id=j.organization_id JOIN saas_memberships m ON m.organization_id=o.id JOIN saas_subscriptions s ON s.organization_id=o.id WHERE j.organization_id=? AND j.draft_id=? AND d.deleted_at IS NULL AND o.status='active' AND m.issuer=? AND m.subject=? AND m.role IN ('owner','admin') AND s.status IN ('active','trialing') AND s.access_until>UTC_TIMESTAMP()";
-    private const FIELDS = 'j.id,j.mode,j.status,j.created_at,j.started_at,j.finished_at,j.processed_count,j.added_count,j.changed_count,j.unchanged_count,j.window_from,j.window_until,j.attempt_count,j.publication_count,j.heartbeat_at,j.retry_at,j.last_error_code,j.retry_of_job_id';
+    private const FIELDS = 'j.id,j.mode,j.status,j.created_at,j.started_at,j.finished_at,j.processed_count,j.added_count,j.changed_count,j.unchanged_count,j.window_from,j.window_until,j.attempt_count,j.publication_count,j.heartbeat_at,j.retry_at,j.last_error_code,j.retry_of_job_id,j.newly_missing_count,j.reappeared_count';
 
     public function jobs(string $org,string $issuer,string $subject,string $draft,int $offset=0): array
     {
@@ -107,6 +107,34 @@ final readonly class TenantSyncReader
         }
         unset($row);
         return $rows;
+    }
+
+    /** Current credential version only; absence is observational, never a deletion. */
+    public function presence(string $org,string $issuer,string $subject,string $draft,string $filter='missing',int $offset=0): array
+    {
+        $this->authorize($org,$issuer,$subject,$draft);
+        if (!in_array($filter,['all','present','missing'],true)) throw new \InvalidArgumentException('Unsupported presence filter.');
+        $offset=max(0,min(10000,$offset));
+        $scope=" FROM saas_sync_product_registry r JOIN saas_connector_drafts d ON d.organization_id=r.organization_id AND d.id=r.draft_id AND d.credential_version=r.credential_version WHERE r.organization_id=? AND r.draft_id=? AND d.deleted_at IS NULL AND EXISTS (SELECT 1 FROM saas_organizations o JOIN saas_memberships m ON m.organization_id=o.id JOIN saas_subscriptions s ON s.organization_id=o.id WHERE o.id=r.organization_id AND o.status='active' AND m.issuer=? AND m.subject=? AND m.role IN ('owner','admin') AND s.status IN ('active','trialing') AND s.access_until>UTC_TIMESTAMP())";
+        $params=[$org,$draft,$issuer,$subject];
+        $totals=$this->db->fetchAssociative('SELECT COUNT(*) AS total,COALESCE(SUM(r.missing_since IS NOT NULL),0) AS missing'.$scope,$params);
+        $where=match($filter) {
+            'missing'=>' AND r.missing_since IS NOT NULL',
+            'present'=>' AND r.missing_since IS NULL',
+            default=>'',
+        };
+        $rows=$this->db->fetchAllAssociative('SELECT r.external_id,r.payload,r.updated_at AS last_seen_at,r.missing_since,r.missing_full_count'.$scope.$where.' ORDER BY r.external_id LIMIT 20 OFFSET '.$offset,$params);
+        foreach ($rows as &$row) {
+            $payload=json_decode($row['payload'],true,16,JSON_THROW_ON_ERROR);
+            $row['sku']=$payload['productNumber']??null;
+            $row['name']=$payload['name']??null;
+            $row['missing_full_count']=(int)$row['missing_full_count'];
+            unset($row['payload']);
+        }
+        unset($row);
+        $total=(int)($totals['total']??0);
+        $missing=(int)($totals['missing']??0);
+        return ['items'=>$rows,'page_size'=>20,'total'=>$total,'missing'=>$missing,'present'=>$total-$missing];
     }
 
     public function products(string $org,string $issuer,string $subject,string $draft,string $job,int $offset=0): array
