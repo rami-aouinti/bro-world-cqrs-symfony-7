@@ -6,7 +6,7 @@ import {CartLink} from '../../commerce';
 import {SelectionLinks} from '../../selection';
 import {SearchSuggestions} from '../../search';
 import {CategoryCommand} from '../../catalog-select';
-import {CatalogMenu} from '../../catalog-menu';
+import {NextMegaMenu} from './MegaMenu.jsx';
 import {Account,useStoreHeader} from '../../store-header';
 import './next-header.css';
 
@@ -21,6 +21,6 @@ export function NextHeader(){
  <span className="bw-desktop-command"><CategoryCommand/></span>
  </form>
  <div className="store-right nx-header-actions"><SelectionLinks/><LanguageSelect/><Account/><CartLink/></div>
- <nav className="bw-store-primary-nav nx-header-nav" aria-label={t('Catalogue')}><CatalogMenu/>{destinations.map(([to,label,Icon])=><NavLink key={to} to={to} end={to==='/catalog'}><Icon size={16} aria-hidden="true"/><span>{t(label)}</span></NavLink>)}</nav>
+ <nav className="bw-store-primary-nav nx-header-nav" aria-label={t('Catalogue')}><NextMegaMenu/>{destinations.map(([to,label,Icon])=><NavLink key={to} to={to} end={to==='/catalog'}><Icon size={16} aria-hidden="true"/><span>{t(label)}</span></NavLink>)}</nav>
  </header>;
 }
