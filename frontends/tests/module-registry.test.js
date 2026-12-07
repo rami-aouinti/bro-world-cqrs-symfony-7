@@ -4,7 +4,9 @@ import {modules,navigationGroups,validateModules} from '../admin/module-registry
 test('all modules have unique IDs and registered route patterns',()=>{
  const routes=[...new Set(modules.map(m=>m.route))].map(path=>({path}));
  assert.equal(validateModules(modules,routes),true);
- assert.equal(modules.length,34);
+ assert.equal(modules.length,35);
+ assert.equal(modules.find(m=>m.path==='/system/workflow-studio')?.route,'/system/workflow-studio');
+ assert.equal(modules.find(m=>m.path==='/system/workflow-studio')?.group,'Contenu & système');
  assert.equal(modules.find(m=>m.path==='/integrations/sandbox')?.route,'/integrations/sandbox');
  assert.equal(modules.find(m=>m.path==='/integrations/sandbox')?.group,'SaaS Management');
  assert.equal(modules.find(m=>m.path==='/deployments')?.route,'/deployments');
