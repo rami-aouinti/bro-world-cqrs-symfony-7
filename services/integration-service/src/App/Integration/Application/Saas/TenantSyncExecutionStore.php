@@ -4,26 +4,27 @@ declare(strict_types=1);
 namespace App\Integration\Application\Saas;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 
 final readonly class TenantSyncExecutionStore
 {
     public function __construct(private Connection $db, private EntitlementService $entitlements) {}
 
-    /** Returns false for duplicate delivery or a job no longer eligible to run. */
-    public function claim(TenantSyncMessage $message): bool
+    /** Returns the exclusive execution token, or null for an unavailable job. */
+    public function claim(TenantSyncMessage $message): ?string
     {
         if ($this->db->isTransactionActive()) {
             throw new \LogicException('Claim requires its own transaction.');
         }
-        return $this->db->transactional(function () use ($message): bool {
+        return $this->db->transactional(function () use ($message): ?string {
             $org = $this->db->fetchOne("SELECT id FROM saas_organizations WHERE id=? AND status='active' FOR UPDATE", [$message->organizationId]);
             if (!is_string($org)) {
-                return false;
+                return null;
             }
             $scope = [$org, $message->draftId, $message->jobId];
             $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.credential_version,d.credential_version AS current_version,d.deleted_at FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='queued' FOR UPDATE", $scope);
             if (!$job) {
-                return false;
+                return null;
             }
             try {
                 $this->entitlements->requireConnectionPlan($org, $job['actor_issuer'], $job['actor_subject'], new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
@@ -33,23 +34,25 @@ final readonly class TenantSyncExecutionStore
             }
             if (!$eligible) {
                 $this->db->executeStatement("UPDATE saas_sync_jobs SET status='failed',finished_at=UTC_TIMESTAMP() WHERE organization_id=? AND draft_id=? AND id=? AND status='queued'", $scope);
-                return false;
+                return null;
             }
-            return $this->db->executeStatement("UPDATE saas_sync_jobs SET status='running',started_at=UTC_TIMESTAMP() WHERE organization_id=? AND draft_id=? AND id=? AND status='queued'", $scope) === 1;
+            $token=Uuid::uuid4()->toString();
+            $changed=$this->db->executeStatement("UPDATE saas_sync_jobs SET status='running',started_at=UTC_TIMESTAMP(),execution_token=?,heartbeat_at=UTC_TIMESTAMP(),lease_until=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 120 SECOND),attempt_count=attempt_count+1 WHERE organization_id=? AND draft_id=? AND id=? AND status='queued'",[$token,...$scope]);
+            return $changed===1?$token:null;
         });
     }
 
     /** Only the worker that successfully claimed the job may call this method. */
-    public function finish(TenantSyncMessage $message, bool $success): bool
+    public function finish(TenantSyncMessage $message, bool $success, string $token): bool
     {
-        return $this->db->transactional(function () use ($message, $success): bool {
+        return $this->db->transactional(function () use ($message, $success, $token): bool {
             $org = $this->db->fetchOne('SELECT id FROM saas_organizations WHERE id=? FOR UPDATE', [$message->organizationId]);
             if (!is_string($org)) {
                 return false;
             }
             $scope = [$org, $message->draftId, $message->jobId];
             if ($success) {
-                $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.credential_version,j.window_until FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND d.deleted_at IS NULL FOR UPDATE", $scope);
+                $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.credential_version,j.window_until FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND j.execution_token=? AND j.lease_until>UTC_TIMESTAMP() AND d.deleted_at IS NULL FOR UPDATE", [...$scope,$token]);
                 if (!$job) {
                     $success = false;
                 } else {
@@ -60,7 +63,7 @@ final readonly class TenantSyncExecutionStore
                     }
                 }
             }
-            $changed = $this->db->executeStatement("UPDATE saas_sync_jobs SET status=?,finished_at=UTC_TIMESTAMP() WHERE organization_id=? AND draft_id=? AND id=? AND status='running'", [$success ? 'completed' : 'failed', ...$scope]);
+            $changed = $this->db->executeStatement("UPDATE saas_sync_jobs SET status=?,finished_at=UTC_TIMESTAMP(),execution_token=NULL,lease_until=NULL WHERE organization_id=? AND draft_id=? AND id=? AND status='running' AND execution_token=? AND lease_until>UTC_TIMESTAMP()", [$success ? 'completed' : 'failed', ...$scope,$token]);
             if ($changed !== 1) {
                 return false;
             }
