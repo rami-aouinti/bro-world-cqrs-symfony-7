@@ -2,7 +2,7 @@
   "uid": "catalog-overview",
   "title": "Catalog Service Overview",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": {
     "from": "now-1h",
@@ -164,6 +164,315 @@
         "overrides": []
       },
       "options": {}
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "Persistent catalog workers",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 8,
+      "title": "Worker attempts / min",
+      "description": "Attempts returned by the processor, not successful business jobs.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(catalog_worker_attempts_total{job=\"catalog\"}[5m])*60",
+          "legendFormat": "{{worker}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Worker PHP allocated memory",
+      "description": "PHP allocated heap sampled between batches; not container RSS.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "catalog_worker_memory_bytes{job=\"catalog\"}",
+          "legendFormat": "{{worker}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Worker idle backoff",
+      "description": "Adaptive delay including jitter.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "catalog_worker_backoff_seconds{job=\"catalog\"}",
+          "legendFormat": "{{worker}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Time since last worker observation",
+      "description": "Long-running batches may temporarily increase this value.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 33,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time()-catalog_worker_heartbeat{job=\"catalog\"}",
+          "legendFormat": "{{worker}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Technical errors (15 min)",
+      "description": "Unexpected runner errors; excludes handled business failures.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(catalog_worker_technical_errors_total{job=\"catalog\"}[15m])",
+          "legendFormat": "{{worker}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Mean batch duration",
+      "description": "Mean duration of observed nonempty batches; absent when no batches.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 41,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(catalog_worker_duration_seconds_total{job=\"catalog\"}[5m])/ (rate(catalog_worker_batches_total{job=\"catalog\"}[5m]) > 0)",
+          "legendFormat": "{{worker}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Export jobs by status",
+      "description": "Unexpired exports by current status.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "catalog_export_jobs{job=\"catalog\"}",
+          "legendFormat": "{{worker}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Redis telemetry availability",
+      "description": "1 = readable telemetry store; 0 = unavailable. Does not imply worker is running.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 49,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "catalog_worker_metrics_available{job=\"catalog\"}",
+          "legendFormat": "{{worker}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
     }
   ]
 }
