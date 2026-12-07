@@ -65,20 +65,21 @@ final class CatalogExportJobs
   });
  }
  public function progress(array $job,int $count):void{
-  $updated=$this->db->executeStatement("UPDATE catalog_export_jobs SET processed=?,lease_until=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 2 MINUTE) WHERE id=? AND lease_token=? AND expires_at>UTC_TIMESTAMP()",[$count,$job['id'],$job['token']]);
-  if(!$updated&&!$this->db->fetchOne("SELECT id FROM catalog_export_jobs WHERE id=? AND lease_token=? AND expires_at>UTC_TIMESTAMP()",[$job['id'],$job['token']]))throw new \RuntimeException('Export lease lost');
+  $updated=$this->db->executeStatement("UPDATE catalog_export_jobs SET processed=?,lease_until=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 2 MINUTE) WHERE id=? AND lease_token=? AND status='processing' AND lease_until>UTC_TIMESTAMP() AND expires_at>UTC_TIMESTAMP()",[$count,$job['id'],$job['token']]);
+  if(!$updated&&!$this->db->fetchOne("SELECT id FROM catalog_export_jobs WHERE id=? AND lease_token=? AND status='processing' AND lease_until>UTC_TIMESTAMP() AND expires_at>UTC_TIMESTAMP()",[$job['id'],$job['token']]))throw new ExportLeaseLost('Export lease lost');
  }
  public function complete(array $job,int $count,string $bytes):void{
   // Lock the row through the bounded upload so an expired lease cannot overwrite
   // a newer attempt's object. The S3 flag was persisted at claim time.
   $this->db->transactional(function()use($job,$count,$bytes):void{
    $id=$this->db->fetchOne("SELECT id FROM catalog_export_jobs WHERE id=? AND lease_token=? AND status='processing' AND lease_until>UTC_TIMESTAMP() AND expires_at>UTC_TIMESTAMP() FOR UPDATE",[$job['id'],$job['token']]);
-   if(!$id)throw new \RuntimeException('Export lease lost');
+   if(!$id)throw new ExportLeaseLost('Export lease lost');
    $this->storage->put($id,$bytes);
    $this->db->executeStatement("UPDATE catalog_export_jobs SET status='completed',processed=?,document=NULL,storage_backend='s3',lease_token=NULL,lease_until=NULL WHERE id=? AND lease_token=?",[$count,$id,$job['token']]);
   });
  }
- public function fail(array $job):void{
-  $this->db->executeStatement("UPDATE catalog_export_jobs SET status=IF(attempt>=3,'failed','pending'),lease_token=NULL,lease_until=NULL WHERE id=? AND lease_token=?",[$job['id'],$job['token']]);
+ public function fail(array $job,bool $permanent=false):void{
+  $status=$permanent?"'failed'":"IF(attempt>=3,'failed','pending')";
+  $this->db->executeStatement("UPDATE catalog_export_jobs SET status=$status,lease_token=NULL,lease_until=NULL WHERE id=? AND lease_token=? AND status='processing' AND lease_until>UTC_TIMESTAMP() AND expires_at>UTC_TIMESTAMP()",[$job['id'],$job['token']]);
  }
 }
