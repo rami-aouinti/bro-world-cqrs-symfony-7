@@ -1391,5 +1391,6 @@
   "sms.consent.revoke": "Revoke consent",
   "sms.consent.history": "Consent history",
   "sms.consent.purpose": "Purpose",
-  "sms.consent.confirm": "Confirm revocation for the selected recipient and purpose"
+  "sms.consent.confirm": "Confirm revocation for the selected recipient and purpose",
+  "notification.sms": "SMS"
 }
