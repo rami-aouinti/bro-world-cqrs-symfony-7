@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Integration\Application\Saas;
 
+use App\Integration\Infrastructure\Connector\ShopwareTemporaryFailure;
+
 final readonly class TenantSyncRunner
 {
     public function __construct(
@@ -24,6 +26,9 @@ final readonly class TenantSyncRunner
                 $this->staging->stage($message, $batch, $token);
                 if (!$this->execution->heartbeat($message, $token)) return;
             }
+        } catch (ShopwareTemporaryFailure $failure) {
+            $this->execution->retryTemporary($message,$token,$failure->reason);
+            return;
         } catch (\Throwable) {
             // Do not propagate provider exceptions that might contain credentials or payloads.
             if (!$this->execution->finish($message, false, $token)) {
