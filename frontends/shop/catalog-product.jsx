@@ -21,6 +21,7 @@ import './sale.css';
 import {ThemeSlot,useStorefrontTheme} from './themes/context.jsx';
 import './themes/premium-cards.css';
 import {LuxuryProductCard} from './themes/luxury/ProductCard.jsx';
+import {MarketplaceProductCard} from './themes/marketplace/ProductCard.jsx';
 
 export const image=url=>{if(typeof url==='string'&&/^\/api\/(?:catalog|blog)\/public\/media\/[0-9a-f-]{36}$/i.test(url))return url;try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
 export function Photo({url,name,metadata,detail=false,priority=false}){const [failedSrc,setFailedSrc]=useState(null);const src=image(url);const failed=failedSrc===src;const sizes=[...new Map((metadata?.variants||[]).filter(v=>src&&v.url.startsWith(src+'?size=')&&['thumbnail','medium','large'].includes(v.url.split('=')[1])&&Number.isInteger(v.width)&&v.width>0).map(v=>[v.width,v])).values()];const srcSet=sizes.map(v=>v.url+' '+v.width+'w').join(', ');return src&&!failed?<img className="shop-image" src={src} srcSet={srcSet||undefined} sizes={srcSet?(detail?'(max-width: 700px) 95vw, 600px':'(max-width: 600px) 90vw, 300px'):undefined} alt={metadata?.alt_text||name} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailedSrc(src)}/>:<div className="product-art" role="img" aria-label={name||'Product image'}>◇</div>}
@@ -63,6 +64,7 @@ function DefaultProductCard({product:p}){
  const selection=<SelectionActions id={p.id} compact/>;
  const dialog=preview&&<QuickView product={p} onClose={()=>setPreview(false)}/>;
  if(theme==='luxury')return <LuxuryProductCard {...{path,name,photo,identity,rating,price,countdown,quick,cart,selection,dialog}}/>;
+ if(theme==='marketplace')return <MarketplaceProductCard {...{path,name,photo,identity,rating,price,countdown,quick,cart,selection,dialog}} savings={sale&&sale.savings>0?money({...p,cents:sale.savings}):null}/>;
  return <article className={'store-product bw-product-card bw-card-theme-'+theme} data-card-theme={theme}>
   <Link to={path} className="bw-card-product-link">{photo}{identity}</Link>
   <div className="bw-card-details">{theme==='luxury'?<>{price}{rating}</>:<>{rating}{price}</>}{countdown}</div>
