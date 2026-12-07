@@ -1,0 +1,3 @@
+# Connector setup preview
+
+The marketplace exposes a local four-step wizard. It lists connector-specific authentication field names but does not collect secrets, contact an endpoint, persist configuration, reserve quota or activate synchronization. Browser validation is educational only; the server's EndpointPolicy remains the authority, including hostname allowlist and DNS pinning. Production configuration requires tenant-safe storage and execution paths.
