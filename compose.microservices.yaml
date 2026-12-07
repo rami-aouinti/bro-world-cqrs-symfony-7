@@ -1540,6 +1540,7 @@ services:
       - ./infrastructure/platform/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
       - ./infrastructure/platform/monitoring/grafana/catalog.json:/var/lib/grafana/dashboards/catalog.json:ro
       - ./infrastructure/platform/monitoring/grafana/notification.json:/var/lib/grafana/dashboards/notification.json:ro
+      - ./infrastructure/platform/monitoring/grafana/sms-governance.json:/var/lib/grafana/dashboards/sms-governance.json:ro
       - ./infrastructure/platform/monitoring/grafana/integration.json:/var/lib/grafana/dashboards/integration.json:ro
     restart: unless-stopped
   adminer:
