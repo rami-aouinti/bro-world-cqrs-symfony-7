@@ -99,7 +99,7 @@ final readonly class TenantSyncExecutionStore
             }
             $scope = [$org, $message->draftId, $message->jobId];
             if ($success) {
-                $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.credential_version,j.window_until FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND j.execution_token=? AND j.lease_until>UTC_TIMESTAMP() AND d.deleted_at IS NULL FOR UPDATE", [...$scope,$token]);
+                $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.credential_version,j.window_until,j.mode,j.processed_count FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND j.execution_token=? AND j.lease_until>UTC_TIMESTAMP() AND d.deleted_at IS NULL FOR UPDATE", [...$scope,$token]);
                 if (!$job) {
                     $success = false;
                 } else {
@@ -118,7 +118,7 @@ final readonly class TenantSyncExecutionStore
                 $version = (int) $job['credential_version'];
                 $params = [$version, ...$scope];
                 $stats = $this->db->fetchAssociative('SELECT COUNT(*) AS total, COALESCE(SUM(p.fingerprint IS NULL),0) AS invalid_count, COALESCE(SUM(r.external_id IS NULL),0) AS added_count, COALESCE(SUM(r.external_id IS NOT NULL AND r.fingerprint<>p.fingerprint),0) AS changed_count, COALESCE(SUM(r.external_id IS NOT NULL AND r.fingerprint=p.fingerprint),0) AS unchanged_count FROM saas_sync_staged_products p LEFT JOIN saas_sync_product_registry r ON r.organization_id=p.organization_id AND r.draft_id=p.draft_id AND r.external_id=p.external_id AND r.credential_version=? WHERE p.organization_id=? AND p.draft_id=? AND p.job_id=?', $params);
-                if (!$stats || (int)$stats['invalid_count'] !== 0 || (int)$stats['total'] > 5000) {
+                if (!$stats || (int)$stats['invalid_count'] !== 0 || (int)$stats['total'] > 5000 || (int)$stats['total'] !== (int)$job['processed_count']) {
                     throw new \RuntimeException('Invalid reconciliation snapshot.');
                 }
                 // Capture differences against the previous committed registry before replacing it.
@@ -126,8 +126,16 @@ final readonly class TenantSyncExecutionStore
                 if ($recorded !== (int)$stats['added_count'] + (int)$stats['changed_count']) {
                     throw new \RuntimeException('Product change history does not match reconciliation.');
                 }
-                $this->db->executeStatement('INSERT INTO saas_sync_product_registry (organization_id,draft_id,credential_version,external_id,payload,fingerprint,last_job_id,updated_at) SELECT p.organization_id,p.draft_id,?,p.external_id,p.payload,p.fingerprint,p.job_id,UTC_TIMESTAMP() FROM saas_sync_staged_products p WHERE p.organization_id=? AND p.draft_id=? AND p.job_id=? ON DUPLICATE KEY UPDATE payload=VALUES(payload),fingerprint=VALUES(fingerprint),last_job_id=VALUES(last_job_id),updated_at=VALUES(updated_at)', $params);
-                $this->db->update('saas_sync_jobs', ['added_count'=>(int)$stats['added_count'],'changed_count'=>(int)$stats['changed_count'],'unchanged_count'=>(int)$stats['unchanged_count']], ['organization_id'=>$org,'draft_id'=>$message->draftId,'id'=>$message->jobId]);
+                // Presence is tentative: offset pagination cannot establish authoritative deletion.
+                // An incremental result can establish presence, but never absence.
+                $reappeared=(int)$this->db->fetchOne("SELECT COUNT(*) FROM saas_sync_staged_products p JOIN saas_sync_product_registry r ON r.organization_id=p.organization_id AND r.draft_id=p.draft_id AND r.external_id=p.external_id AND r.credential_version=? WHERE p.organization_id=? AND p.draft_id=? AND p.job_id=? AND r.missing_since IS NOT NULL",$params);
+                $missing=0;
+                if ($job['mode']==='full') {
+                    $missing=(int)$this->db->fetchOne("SELECT COUNT(*) FROM saas_sync_product_registry r WHERE r.organization_id=? AND r.draft_id=? AND r.credential_version=? AND r.missing_since IS NULL AND NOT EXISTS (SELECT 1 FROM saas_sync_staged_products p WHERE p.organization_id=r.organization_id AND p.draft_id=r.draft_id AND p.job_id=? AND p.external_id=r.external_id)",[$org,$message->draftId,$version,$message->jobId]);
+                    $this->db->executeStatement("UPDATE saas_sync_product_registry r SET r.missing_since=COALESCE(r.missing_since,UTC_TIMESTAMP()),r.missing_full_count=LEAST(r.missing_full_count+1,4294967295) WHERE r.organization_id=? AND r.draft_id=? AND r.credential_version=? AND NOT EXISTS (SELECT 1 FROM saas_sync_staged_products p WHERE p.organization_id=r.organization_id AND p.draft_id=r.draft_id AND p.job_id=? AND p.external_id=r.external_id)",[$org,$message->draftId,$version,$message->jobId]);
+                }
+                $this->db->executeStatement('INSERT INTO saas_sync_product_registry (organization_id,draft_id,credential_version,external_id,payload,fingerprint,last_job_id,updated_at) SELECT p.organization_id,p.draft_id,?,p.external_id,p.payload,p.fingerprint,p.job_id,UTC_TIMESTAMP() FROM saas_sync_staged_products p WHERE p.organization_id=? AND p.draft_id=? AND p.job_id=? ON DUPLICATE KEY UPDATE payload=VALUES(payload),fingerprint=VALUES(fingerprint),last_job_id=VALUES(last_job_id),updated_at=VALUES(updated_at),missing_since=NULL,missing_full_count=0', $params);
+                $this->db->update('saas_sync_jobs', ['added_count'=>(int)$stats['added_count'],'changed_count'=>(int)$stats['changed_count'],'unchanged_count'=>(int)$stats['unchanged_count'],'newly_missing_count'=>$missing,'reappeared_count'=>$reappeared], ['organization_id'=>$org,'draft_id'=>$message->draftId,'id'=>$message->jobId]);
             }
             // Legacy jobs without an immutable window cannot establish a watermark.
             if ($success && is_string($job['window_until'] ?? null)) {
