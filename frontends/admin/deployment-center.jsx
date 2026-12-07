@@ -4,6 +4,7 @@ import {Server,ShieldCheck,History,AlertTriangle,RefreshCw,Search,Layers,Cpu,Mem
 import {Button,PageHeader,LoadingState} from '../shared/ui';
 import {MetricCard} from '../shared/components/AdminPrimitives.jsx';
 import {Modal} from '../shared/components/Modal';
+import {HistoricalAnalytics,MonitoringAlerts} from './deployment-analytics.jsx';
 import './deployment-center.css';
 
 const endpoint='/api/configuration/admin/deployments';
@@ -54,9 +55,10 @@ export function DeploymentCenter({call}){
  <MetricCard label="Application families" value={families.length} icon={<Layers size={20}/>}/>
  <MetricCard label="Running containers" value={running+' / '+containers.length} icon={<Server size={20}/>}/>
  <MetricCard label="Image drift" value={r.integrity.problem_families} icon={<ShieldCheck size={20}/>}/>
- <MetricCard label="Alerts" value={alerts.length} icon={<AlertTriangle size={20}/>}/>
+ <MetricCard label="Alerts" value={Array.isArray(r.monitoring_alerts)?r.monitoring_alerts.filter(a=>a.severity!=='info').length:alerts.length} icon={<AlertTriangle size={20}/>}/>
  </div>
  <Resources data={r.resources}/>
+ <HistoricalAnalytics data={r.metrics_history} generatedAt={r.generated_at}/>
  <section className="card deploy-panel">
  <div className="deploy-toolbar"><div role="group" aria-label="Deployment views">{[['releases','Releases'],['containers','Containers'],['history','History'],['topology','Architecture'],['rabbitmq','RabbitMQ'],['ci','CI / CD'],['alerts','Alerts']].map(([key,label])=><button type="button" className="secondary" aria-pressed={tab===key} key={key} onClick={()=>{setTab(key);setFilter('')}}>{label}</button>)}</div><label className="deploy-search"><Search size={16}/><input aria-label="Filter results" placeholder="Filter…" value={filter} onChange={e=>setFilter(e.target.value)}/></label></div>
  <div className="deploy-table-wrap">
@@ -67,7 +69,7 @@ export function DeploymentCenter({call}){
  {tab==='topology'&&<Topology data={r.topology} matches={matches}/>}
  {tab==='rabbitmq'&&<Broker data={r.rabbitmq} matches={matches}/>}
  {tab==='ci'&&<Pipeline data={r.ci} matches={matches}/>}
- {tab==='alerts'&&<>{!alerts.length?<p>No active container alerts in this snapshot.</p>:alerts.filter(a=>matches(a.service)).map((a,i)=><p role="alert" key={i}><AlertTriangle size={16}/> {a.service} · {a.status} · {a.health} {a.oom?'· OOM':''}</p>)}</>}
+ {tab==='alerts'&&<MonitoringAlerts data={r.monitoring_alerts} legacy={alerts} matches={matches}/>}
  </div></section>
  <Modal open={!!selected} onClose={()=>setSelected(null)} title="Release details">{families.filter(f=>f.family===selected).map(f=><div key={f.family} className="deploy-release-details"><h3>{f.family}</h3><Status good={!f.problems.length}>{f.problems.length?'Attention':'Verified'}</Status><p>Active containers: {f.active}</p><label>Git revision</label><code>{f.revision||'—'}</code><label>Immutable image</label><code>{f.pinned||'—'}</code><Button variant="secondary" disabled={!f.pinned} onClick={async()=>{try{await navigator.clipboard.writeText(f.pinned);setCopyState('Copied')}catch{setCopyState('Copy unavailable')}}}><Copy size={16}/> Copy image reference</Button><small role="status">{copyState}</small>{f.problems.map(p=><p className="error" key={p}>{p}</p>)}</div>)}</Modal>
  </>}
