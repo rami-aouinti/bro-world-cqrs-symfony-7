@@ -6,7 +6,7 @@ import {CartLink} from '../../commerce';
 import {SelectionLinks} from '../../selection';
 import {SearchSuggestions} from '../../search';
 import {CategoryCommand} from '../../catalog-select';
-import {CatalogMenu} from '../../catalog-menu';
+import {MarketplaceMegaMenu} from './MegaMenu.jsx';
 import {Account,useStoreHeader} from '../../store-header';
 import './marketplace-header.css';
 
@@ -21,6 +21,6 @@ export function MarketplaceHeader(){
  <button className="store-search-button mp-search-submit" type="submit" aria-label={t('search')}><Search size={23} aria-hidden="true"/></button>
  </form>
  <div className="store-right mp-header-actions"><LanguageSelect/><SelectionLinks/><Account/><CartLink/></div>
- <nav className="bw-store-primary-nav mp-header-nav" aria-label={t('Catalogue')}><CatalogMenu/>{links.map(([to,label,Icon])=><NavLink key={to} to={to} end={to==='/catalog'}><Icon size={16} aria-hidden="true"/><span>{t(label)}</span></NavLink>)}</nav>
+ <nav className="bw-store-primary-nav mp-header-nav" aria-label={t('Catalogue')}><MarketplaceMegaMenu/>{links.map(([to,label,Icon])=><NavLink key={to} to={to} end={to==='/catalog'}><Icon size={16} aria-hidden="true"/><span>{t(label)}</span></NavLink>)}</nav>
  </header>;
 }
