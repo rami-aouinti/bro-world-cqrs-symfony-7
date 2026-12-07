@@ -11,7 +11,7 @@ import {ProductCarousel} from '../../home/ProductCarousel';
 import {ProductGridSkeleton} from '../../skeletons';
 import './marketplace-home.css';
 
-const shortcuts=[['/catalog','Catalogue',LayoutGrid],['/sale','Sale',Tags],['/gift-cards','Gift Cards',Gift],['/brands','Brands',Package],['/profile?tab=wishlist','favorites',Heart],['/orders','Mes commandes',History]];
+const shortcuts=[['/catalog','Catalogue',LayoutGrid],['/sale','Sale',Tags],['/gift-cards','Gift Cards',Gift],['/brands','Brands',Package],['/favorites','favorites',Heart],['/orders','Mes commandes',History]];
 export function MarketplaceHomePage({slides,sections,deals,loadingFallback,error,onRetry}){
  const {t}=useLocale();
  const categories=useResource(api,catalogPaths.categories());
