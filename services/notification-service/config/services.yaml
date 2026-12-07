@@ -5,6 +5,9 @@ services:
     App\Notification\Application\CommandHandler: ~
     App\Notification\Application\QueryHandler: ~
     App\Notification\Infrastructure\Queue: ~
+    App\Notification\Infrastructure\DeliveryMonitoring: ~
+    UI\Http\Rest\Controller\DeliveryMonitoringController:
+        tags: ['controller.service_arguments']
     App\Notification\Infrastructure\InvoiceAttachmentReader:
         arguments:
             $endpoint: '%env(NOTIFICATION_INVOICE_S3_ENDPOINT)%'
