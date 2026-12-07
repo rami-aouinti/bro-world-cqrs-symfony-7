@@ -38,6 +38,43 @@ final readonly class SmsConsentRepository
         });
     }
 
+    public function overview(string $recipientKey): array
+    {
+        self::validateKey($recipientKey);
+        $rows = $this->db->fetchAllAssociative(
+            'SELECT purpose,granted,updated_at FROM sms_consents WHERE recipient_key=?',
+            [$recipientKey],
+        );
+        $indexed = array_column($rows, null, 'purpose');
+        $items = [];
+        foreach (SmsPurpose::cases() as $purpose) {
+            $row = $indexed[$purpose->value] ?? null;
+            $items[] = [
+                'purpose'=>$purpose->value,
+                'granted'=>$row !== null && (int) $row['granted'] === 1,
+                'updated_at'=>$row['updated_at'] ?? null,
+            ];
+        }
+        return $items;
+    }
+
+    public function history(string $recipientKey, int $page): array
+    {
+        self::validateKey($recipientKey);
+        if ($page < 1 || $page > 1000) {
+            throw new \InvalidArgumentException('Invalid consent history page');
+        }
+        $rows = $this->db->fetchAllAssociative(
+            'SELECT CAST(id AS CHAR) AS id,purpose,granted,occurred_at FROM sms_consent_events WHERE recipient_key=? ORDER BY id DESC LIMIT 26 OFFSET '.(($page-1)*25),
+            [$recipientKey],
+        );
+        $items = array_map(static function (array $row): array {
+            $row['granted'] = (int) $row['granted'] === 1;
+            return $row;
+        }, array_slice($rows,0,25));
+        return ['items'=>$items,'page'=>$page,'has_more'=>$page<1000 && count($rows)>25];
+    }
+
     private static function validateKey(string $key): void
     {
         if (!preg_match('/^[a-f0-9]{64}$/D', $key)) {
