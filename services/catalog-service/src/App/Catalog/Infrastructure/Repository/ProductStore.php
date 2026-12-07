@@ -66,14 +66,21 @@ final class ProductStore extends EventSourcingRepository implements ProductRepos
     {
         try {
             $product = $this->snapshots->find($id);
+            if ($product !== null) {
+                $product->initializeState($this->eventStore->loadFromPlayhead($id, $product->getPlayhead() + 1));
+                return $product;
+            }
         } catch (\Exception $e) {
-            $this->logger->warning('Catalog snapshot ignored', ['exception' => $e]);
-            $product = null;
+            // Snapshots are disposable derived data. A fresh aggregate must be
+            // reconstructed if snapshot hydration or incremental replay fails.
+            $this->logger->warning('Catalog snapshot replay ignored', [
+                'product_id' => $id,
+                'exception_class' => $e::class,
+            ]);
         }
-        if ($product !== null) {
-            $product->initializeState($this->eventStore->loadFromPlayhead($id, $product->getPlayhead() + 1));
-            return $product;
-        }
+
+        // Intentionally outside the catch: authoritative replay failures must
+        // propagate, not be hidden or retried indefinitely.
         return $this->loadFull($id);
     }
 
