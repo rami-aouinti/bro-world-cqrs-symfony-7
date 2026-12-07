@@ -1,0 +1,3 @@
+# Lifecycle API
+
+PATCH and DELETE on /api/integration/saas/customer/organizations/{organizationId}/connector-drafts/{draftId} require SAAS_CUSTOMER_READ_ENABLED and SAAS_CONNECTOR_LIFECYCLE_ENABLED (default off), valid separate key/allowlist, active eligible organization and owner/admin membership. PATCH accepts exactly name or credentials. DELETE soft-deletes and clears current ciphertext. The UI confirms changes and does not persist credential values. A running diagnostic blocks mutations. Earlier diagnostic records are historical, not proof for rotated credentials. Production activation still requires concurrency tests, operational reconciliation, global rate limiting and trace redaction.

@@ -184,6 +184,7 @@ services:
             $readEnabled: '%env(bool:default:integration.saas_customer_read_default:SAAS_CUSTOMER_READ_ENABLED)%'
             $writeEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_CONNECTOR_DRAFT_ENABLED)%'
             $testEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_CONNECTOR_TEST_ENABLED)%'
+            $lifecycleEnabled: '%env(bool:default:integration.saas_connector_default:SAAS_CONNECTOR_LIFECYCLE_ENABLED)%'
             $key: '%env(default:integration.saas_directory_empty:SAAS_CONNECTOR_ENCRYPTION_KEY)%'
             $allowedHosts: '%env(default:integration.saas_directory_empty:SAAS_CONNECTOR_ALLOWED_HOSTS)%'
             $platformKey: '%env(INTEGRATION_CREDENTIAL_KEY)%'

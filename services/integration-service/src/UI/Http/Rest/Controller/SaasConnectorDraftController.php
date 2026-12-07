@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller;
 
-use App\Integration\Application\Saas\{ConnectionQuotaExceeded,ConnectorDiagnosticLimitExceeded,EntitlementService,SaasConnectorConfiguration,TenantConnectorDiagnosticAttempts,TenantConnectorDiagnostics,TenantConnectorDraftReader,TenantConnectorDraftStore,TenantShopwareDraftTester};
+use App\Integration\Application\Saas\{ConnectionQuotaExceeded,ConnectorDiagnosticLimitExceeded,EntitlementService,SaasConnectorConfiguration,TenantConnectorDiagnosticAttempts,TenantConnectorDiagnostics,TenantConnectorDraftReader,TenantConnectorDraftStore,TenantShopwareDraftTester,TenantConnectorLifecycle};
 use App\Integration\Infrastructure\Connector\{ShopwareConnectionTester,ShopwareReadPermissionProbe};
 use BroWorld\Core\Security\TokenUser;
 use Doctrine\DBAL\Connection;
@@ -19,7 +19,7 @@ final readonly class SaasConnectorDraftController
     private const HEADERS=['Cache-Control'=>'private, no-store'];
     private SaasConnectorConfiguration $configuration;
 
-    public function __construct(private Connection $db,private EntitlementService $entitlements,private TenantConnectorDraftReader $reader,private TenantConnectorDiagnosticAttempts $attempts,private bool $readEnabled,private bool $writeEnabled,private bool $testEnabled,#[\SensitiveParameter] string $key,string $allowedHosts,#[\SensitiveParameter] string $platformKey)
+    public function __construct(private Connection $db,private EntitlementService $entitlements,private TenantConnectorDraftReader $reader,private TenantConnectorDiagnosticAttempts $attempts,private bool $readEnabled,private bool $writeEnabled,private bool $testEnabled,#[\SensitiveParameter] string $key,string $allowedHosts,#[\SensitiveParameter] string $platformKey,private bool $lifecycleEnabled=false)
     {
         $this->configuration=new SaasConnectorConfiguration($key,$allowedHosts,$platformKey);
     }
@@ -28,7 +28,7 @@ final readonly class SaasConnectorDraftController
     public function list(string $organizationId,#[CurrentUser] ?TokenUser $user): JsonResponse
     {
         $user=$this->identity($user);
-        return new JsonResponse(['items'=>$this->reader->list($organizationId,$user->issuer,$user->subject),'create_enabled'=>$this->writeEnabled&&$this->configuration->ready(),'test_enabled'=>$this->testEnabled&&$this->configuration->ready(),'can_synchronize'=>false],200,self::HEADERS);
+        return new JsonResponse(['items'=>$this->reader->list($organizationId,$user->issuer,$user->subject),'create_enabled'=>$this->writeEnabled&&$this->configuration->ready(),'test_enabled'=>$this->testEnabled&&$this->configuration->ready(),'lifecycle_enabled'=>$this->lifecycleEnabled&&$this->configuration->ready(),'can_synchronize'=>false],200,self::HEADERS);
     }
 
     #[Route('/integration/saas/customer/organizations/{organizationId}/connector-drafts',methods:['POST'])]
@@ -81,6 +81,41 @@ final readonly class SaasConnectorDraftController
         $user=$this->identity($user);
         $this->reader->requireOwned($organizationId,$user->issuer,$user->subject,$draftId);
         return new JsonResponse(['items'=>$this->attempts->history($organizationId,$user->issuer,$user->subject,$draftId)],200,self::HEADERS);
+    }
+
+
+    #[Route('/integration/saas/customer/organizations/{organizationId}/connector-drafts/{draftId}',methods:['PATCH','DELETE'])]
+    public function lifecycle(string $organizationId,string $draftId,Request $request,#[CurrentUser] ?TokenUser $user): JsonResponse
+    {
+        $user=$this->identity($user);
+        if (!$this->lifecycleEnabled) throw new NotFoundHttpException();
+        if (!$this->configuration->ready()) return $this->error('Connector configuration unavailable.',503);
+        try {
+            $service=new TenantConnectorLifecycle($this->db,$this->entitlements,$this->configuration->vault(),$this->configuration->policy());
+            if ($request->isMethod('DELETE')) {
+                $service->remove($organizationId,$user->issuer,$user->subject,$draftId);
+            } else {
+                if ($request->getContentTypeFormat()!=='json'||strlen($request->getContent())>16384) return $this->error('Invalid modification.',400);
+                $input=json_decode($request->getContent(),true,8,JSON_THROW_ON_ERROR);
+                if (!is_array($input)) return $this->error('Invalid modification.',400);
+                if (array_keys($input)===['name']&&is_string($input['name'])) {
+                    $service->rename($organizationId,$user->issuer,$user->subject,$draftId,$input['name']);
+                } elseif (array_keys($input)===['credentials']&&is_array($input['credentials'])) {
+                    $service->rotate($organizationId,$user->issuer,$user->subject,$draftId,$input['credentials']);
+                } else {
+                    return $this->error('Invalid modification.',400);
+                }
+            }
+            return new JsonResponse(['changed'=>true],200,self::HEADERS);
+        } catch (AccessDeniedException) {
+            return $this->error('Connector unavailable.',403);
+        } catch (\JsonException|\InvalidArgumentException) {
+            return $this->error('Invalid modification.',400);
+        } catch (\DomainException) {
+            return $this->error('Wait for the current diagnostic to finish.',409);
+        } catch (\Throwable) {
+            return $this->error('Connector modification unavailable.',503);
+        }
     }
 
     private function identity(?TokenUser $user): TokenUser
