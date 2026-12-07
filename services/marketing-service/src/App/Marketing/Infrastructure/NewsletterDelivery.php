@@ -3,9 +3,11 @@ declare(strict_types=1);
 namespace App\Marketing\Infrastructure;
 use App\Marketing\Domain\NewsletterToken;
 use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 final readonly class NewsletterDelivery {
- public function __construct(private Connection $db,private NewsletterAudience $audience,private NewsletterAutomation $automation,private WorkflowExecution $workflows,private NewsletterClickTracking $tracking,private NotificationClient $notifications){}
+ public function __construct(private Connection $db,private NewsletterAudience $audience,private NewsletterAutomation $automation,private WorkflowExecution $workflows,private NewsletterClickTracking $tracking,private NotificationClient $notifications,private LoggerInterface $logger = new NullLogger()){}
  public function eligible(string $id,string $recipient):bool {
   if(getenv('MARKETING_NEWSLETTER_DELIVERY_ENABLED')!=='1')throw new \RuntimeException('Delivery disabled');
   if($this->db->fetchOne('SELECT 1 FROM marketing_workflow_runs r JOIN newsletter_deliveries d ON d.plan_id=r.plan_id WHERE d.id=?',[$id])&&(!WorkflowExecution::enabled()||!$this->db->fetchOne('SELECT 1 FROM marketing_workflow_runs r JOIN newsletter_deliveries d ON d.plan_id=r.plan_id JOIN marketing_workflows w ON w.id=r.workflow_id WHERE d.id=? AND w.enabled=1 AND w.version=r.workflow_version',[$id])))return false;
@@ -63,10 +65,11 @@ final readonly class NewsletterDelivery {
       }else{$r=$this->notifications->request($id,'GET',[],$headers);}
       $status=match($r['status']??null){'sent'=>'sent','failed'=>'failed','cancelled'=>'cancelled','queued','processing'=>'queued',default=>throw new \RuntimeException('Unknown notification status')};
       $this->db->update('newsletter_deliveries',['status'=>$status,'attempts'=>0,'next_attempt_at'=>gmdate('Y-m-d H:i:s',time()+60)],['id'=>$id,'status'=>$row['status']]);
-     }catch(\Throwable){
+     }catch(\Throwable $error){
       $attempt=(int)$row['attempts']+1;
       // Ambiguous handoff remains reconcilable; do not report an unverified SMTP failure.
       $status=$row['status']==='prepared'&&$attempt>=5?'handoff_unknown':$row['status'];
+      $this->logger->warning('Newsletter delivery reconciliation scheduled', ['delivery_id'=>$id,'attempt'=>$attempt,'status'=>$status,'exception_type'=>$error::class]);
       $this->db->update('newsletter_deliveries',['status'=>$status,'attempts'=>$attempt,'next_attempt_at'=>gmdate('Y-m-d H:i:s',time()+self::delay($attempt))],['id'=>$id,'status'=>$row['status']]);
      }
      $counts['processed']++;
