@@ -18,6 +18,7 @@ import './product-card.css';
 import './smart-storefront.css';
 import {useSaleClock,SaleCountdown} from './sale-countdown';
 import './sale.css';
+import {ThemeSlot} from './themes/context.jsx';
 
 export const image=url=>{if(typeof url==='string'&&/^\/api\/(?:catalog|blog)\/public\/media\/[0-9a-f-]{36}$/i.test(url))return url;try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='cdn.dummyjson.com'?u.href:null}catch{return null}};
 export function Photo({url,name,metadata,detail=false,priority=false}){const [failedSrc,setFailedSrc]=useState(null);const src=image(url);const failed=failedSrc===src;const sizes=[...new Map((metadata?.variants||[]).filter(v=>src&&v.url.startsWith(src+'?size=')&&['thumbnail','medium','large'].includes(v.url.split('=')[1])&&Number.isInteger(v.width)&&v.width>0).map(v=>[v.width,v])).values()];const srcSet=sizes.map(v=>v.url+' '+v.width+'w').join(', ');return src&&!failed?<img className="shop-image" src={src} srcSet={srcSet||undefined} sizes={srcSet?(detail?'(max-width: 700px) 95vw, 600px':'(max-width: 600px) 90vw, 300px'):undefined} alt={metadata?.alt_text||name} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailedSrc(src)}/>:<div className="product-art" role="img" aria-label={name||'Product image'}>◇</div>}
@@ -43,7 +44,8 @@ function CardRating({product,path}){
  if(!valid)return null;
  return <div className="bw-card-rating"><button type="button" ref={trigger} aria-expanded={open} aria-controls={open?id:undefined} className="bw-card-rating-trigger" onMouseEnter={show} onMouseLeave={later} onFocus={show} onBlur={later} onClick={()=>open?close():show()}><span>{format.format(rating)}</span><RatingStars rating={rating}/><ChevronDown size={13}/>{total>0&&<span>({total})</span>}</button>{open&&position&&createPortal(<div ref={panel} id={id} className="bw-card-rating-popover" style={{left:position.left,width:position.width,...(position.above?{bottom:position.bottom,maxHeight:position.bottom?window.innerHeight-position.bottom-12:undefined}:{top:position.top,maxHeight:position.maxHeight})}} onMouseEnter={cancel} onMouseLeave={later} onFocusCapture={cancel} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))later()}}><div className="bw-card-rating-head"><RatingStars rating={rating}/><strong>{format.format(rating)} / 5</strong><button type="button" aria-label={t('Fermer')} onClick={close}><X size={18}/></button></div>{query.isPending?<p role="status">{t('Chargement…')}</p>:query.isError?<p>{t('Page indisponible.')}</p>:<><p>{t('reviews.approved',{count:total})}</p>{total>0&&counts&&<div className="bw-card-rating-bars">{[5,4,3,2,1].map(n=><div key={n}><span>{n} ★</span><span className="bw-card-rating-track"><span style={{width:counts[n-1]/total*100+'%'}}/></span><span>{new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:0}).format(counts[n-1]/total)}</span></div>)}</div>}</>}<Link to={path+'#bw-reviews-heading'} onClick={close}>{t('Avis clients')} ›</Link></div>,document.body)}</div>
 }
-export function ProductCard({product:p}){
+export function ProductCard(props){return <ThemeSlot name="productCard" fallback={DefaultProductCard} {...props}/>}
+function DefaultProductCard({product:p}){
  const {locale,t}=useLocale(),[preview,setPreview]=useState(false);
  const name=p.content?.translations?.[locale]?.name||p.name;
  const chars=Array.from(name||''),shortName=chars.length>75?chars.slice(0,75).join('').trimEnd()+'…':name;

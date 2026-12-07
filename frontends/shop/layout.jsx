@@ -9,6 +9,8 @@ import {StoreFooter} from './footer';
 import './layout.css';
 import {resolveTheme} from './themes/registry.js';
 import './themes/variants.css';
+import {StorefrontThemeProvider,ThemeSlot} from './themes/context.jsx';
+import {storefrontThemeForPath} from './themes/slots.js';
 
 export function StorefrontLayout({children}){
  const {t}=useLocale(),settings=useShopConfig(),{pathname,search}=useLocation();
@@ -23,13 +25,14 @@ export function StorefrontLayout({children}){
   sync();window.addEventListener('scroll',sync,{passive:true});
   return()=>{window.removeEventListener('scroll',sync);if(frame)cancelAnimationFrame(frame)};
  },[]);
- return <div className="shop-shell" data-storefront-theme={pathname==='/connect'||pathname.startsWith('/connect/')?'marketplace':storefrontTheme} style={themeVariables(settings)} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
+ const activeTheme=storefrontThemeForPath(path,storefrontTheme);
+ return <StorefrontThemeProvider theme={activeTheme}><div className="shop-shell" data-storefront-theme={activeTheme} style={themeVariables(settings)} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
   <a className="bw-store-skip" href="#bw-store-main">{t('Skip to content')}</a>
-  <StoreHeader/>
+  <ThemeSlot name="header" fallback={StoreHeader}/>
   <main id="bw-store-main" data-scroll-container tabIndex={-1}><RouteMotion pathname={path}>{children}</RouteMotion></main>
-  {!hideFooter&&<StoreFooter/>}
+  {!hideFooter&&<ThemeSlot name="footer" fallback={StoreFooter}/>}
   {showTop&&<button type="button" className="store-back-top bw-store-back-top" aria-label={t('Retour en haut')} onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}><ArrowUp size={20} aria-hidden="true"/></button>}
- </div>;
+ </div></StorefrontThemeProvider>;
 }
 
 /** Animate the existing content in place: do not remount routes or checkout state. */

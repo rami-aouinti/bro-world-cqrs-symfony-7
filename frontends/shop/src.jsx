@@ -1,4 +1,5 @@
 import {StorefrontLayout} from './layout.jsx';
+import {ThemeSlot} from './themes/context.jsx';
 import {defineRoutes} from '../shared/platform/routes.js';
 import {PremiumAlertProvider,usePremiumAlert} from '../shared/components/PremiumAlert';
 
@@ -72,20 +73,20 @@ const appRoutes=defineRoutes([
   {path:"/connect/workspace",render:()=>(<ConnectCustomer/>)},
   {path:"/connect/demo",render:()=>(<ConnectWorkspace/>)},
   {path:"/connect",render:()=>(<ConnectLanding/>)},
-  {path:"/",render:()=>(<HomeRoute/>)},
-  {path:"/catalog",render:()=>(<Catalog/>)},
-  {path:"/sale",render:()=>(<Catalog/>)},
+  {path:"/",render:()=>(<ThemeSlot name="home" fallback={HomeRoute}/>)},
+  {path:"/catalog",render:()=>(<ThemeSlot name="catalog" fallback={Catalog}/>)},
+  {path:"/sale",render:()=>(<ThemeSlot name="catalog" fallback={Catalog}/>)},
   {path:"/brands",render:()=>(<BrandDirectory/>)},
   {path:"/gift-cards",render:()=>(<GiftCards/>)},
-  {path:"/products/:id",render:()=>(<Detail/>)},
-  {path:"/products/:id/:slug",render:()=>(<Detail/>)},
+  {path:"/products/:id",render:()=>(<ThemeSlot name="productDetails" fallback={Detail}/>)},
+  {path:"/products/:id/:slug",render:()=>(<ThemeSlot name="productDetails" fallback={Detail}/>)},
   {path:"/products/:id/review",render:()=>(<ReviewPage/>)},
   {path:"/recent",render:()=>(<RecentProducts full/>)},
   {path:"/favorites",render:()=>(<SelectionPage kind="favorites"/>)},
   {path:"/compare",render:()=>(<SelectionPage kind="compare"/>)},
-  {path:"/profile",render:()=>(<AccountPage/>)},
-  {path:"/cart",render:()=>(<Cart/>)},
-  {path:"/checkout",render:()=>(<Checkout/>)},
+  {path:"/profile",render:()=>(<ThemeSlot name="profile" fallback={AccountPage}/>)},
+  {path:"/cart",render:()=>(<ThemeSlot name="cart" fallback={Cart}/>)},
+  {path:"/checkout",render:()=>(<ThemeSlot name="checkout" fallback={Checkout}/>)},
   {path:"/orders",render:()=>(<Orders/>)},
   {path:"/orders/:id",render:()=>(<OrderPage/>)},
   {path:"/payment-sandbox",render:()=>(<SandboxPaymentLab/>)},
