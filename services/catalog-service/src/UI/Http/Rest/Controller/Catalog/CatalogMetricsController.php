@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace UI\Http\Rest\Controller\Catalog;
 
+use App\Catalog\Infrastructure\Monitoring\CatalogWorkerMetrics;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 final readonly class CatalogMetricsController
 {
-    public function __construct(private Connection $db) {}
+    public function __construct(private Connection $db, private ?CatalogWorkerMetrics $workerMetrics = null) {}
 
     #[Route('/internal/catalog/metrics', methods: ['GET'])]
     public function metrics(): Response
@@ -59,6 +60,21 @@ final readonly class CatalogMetricsController
 
         $lines[] = '# TYPE catalog_media_variant_bytes gauge';
         $lines[] = 'catalog_media_variant_bytes '.(int) $this->db->fetchOne('SELECT COALESCE(SUM(bytes),0) FROM catalog_media_variants');
+
+        $exports = [];
+        foreach ($this->db->fetchAllAssociative(
+            "SELECT status, COUNT(*) AS n FROM catalog_export_jobs WHERE expires_at>UTC_TIMESTAMP() GROUP BY status"
+        ) as $row) {
+            $exports[$row['status']] = (int) $row['n'];
+        }
+        $lines[] = '# TYPE catalog_export_jobs gauge';
+        foreach (['pending', 'processing', 'completed', 'failed'] as $status) {
+            $lines[] = 'catalog_export_jobs{status="'.$status.'"} '.($exports[$status] ?? 0);
+        }
+
+        if ($this->workerMetrics !== null) {
+            array_push($lines, ...$this->workerMetrics->prometheusLines());
+        }
 
         return new Response(implode("\n", $lines)."\n", 200, [
             'Content-Type' => 'text/plain; version=0.0.4; charset=UTF-8',
