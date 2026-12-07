@@ -157,3 +157,41 @@ groups:
           severity: warning
         annotations:
           summary: "Repeated notification worker loop errors"
+
+  - name: sms-governance-health
+    rules:
+      - alert: SmsGovernanceUnavailable
+        expr: notification_sms_governance_available{job="notification"} == 0 or absent(notification_sms_governance_available{job="notification"})
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SMS governance metrics missing or unavailable"
+      - alert: SmsUnexpectedLiveDispatch
+        expr: notification_sms_live_dispatch_enabled{job="notification"} != 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SMS Live dispatch safety lock is not in expected state"
+      - alert: SmsReceiptBacklogAge
+        expr: notification_sms_webhook_oldest_pending_seconds{job="notification"} > 900
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Oldest pending SMS receipt exceeds fifteen minutes"
+      - alert: SmsReceiptManualReview
+        expr: notification_sms_webhook_inbox{job="notification",state="review"} > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SMS receipts require manual review"
+      - alert: SmsUncertainDelivery
+        expr: notification_sms_attempts{job="notification",status="unknown"} > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SMS delivery uncertain; do not resend automatically"
