@@ -5,16 +5,20 @@ use App\Shared\Contract\Commerce\OrderPaid;
 use App\Shared\Contract\Billing\OrderReadyForInvoicing;
 use App\Shared\Contract\Reporting\CommerceReported;
 use Doctrine\DBAL\Connection;
+use BroWorld\Core\Tracing\OutboxTrace;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpStamp;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
 final readonly class OrderIntegrationOutboxRelay
 {
-    public function __construct(private Connection $db,private SenderInterface $sender) {}
+    public function __construct(private Connection $db,private SenderInterface $sender,private ?LoggerInterface $logger=null) {}
     public function publishOne():bool {
         $eventId=null;
+        $start=hrtime(true);
+        $success=false;
         try {
-            return $this->db->transactional(function()use(&$eventId):bool {
+            $success=$this->db->transactional(function()use(&$eventId):bool {
                 $row=$this->db->fetchAssociative("SELECT event_id,event_type,payload FROM order_integration_outbox WHERE published_at IS NULL ORDER BY created_at,event_id LIMIT 1 FOR UPDATE");
                 if(!$row) return false;
                 $eventId=(string)$row['event_id'];
@@ -37,9 +41,12 @@ final readonly class OrderIntegrationOutboxRelay
                 $this->db->executeStatement('UPDATE order_integration_outbox SET published_at=UTC_TIMESTAMP(6),attempts=attempts+1,last_error=NULL WHERE event_id=?',[$eventId]);
                 return true;
             });
+            return $success;
         } catch(\Throwable $e) {
             if($eventId!==null) { try{$this->db->executeStatement('UPDATE order_integration_outbox SET attempts=attempts+1,last_error=? WHERE event_id=? AND published_at IS NULL',[substr($e->getMessage(),0,255),$eventId]);}catch(\Throwable){} }
             throw $e;
+        } finally {
+            OutboxTrace::observe($this->logger,$eventId,'order.integration.publish',$start,$success);
         }
     }
 }

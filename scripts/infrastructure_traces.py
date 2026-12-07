@@ -20,7 +20,7 @@ def parse_observation(line, service):
         operation=c["operation"]
         duration=float(c["duration_ms"])
         timestamp=dt.datetime.fromisoformat(row["datetime"].replace("Z","+00:00"))
-        if (kind not in ("http","cqrs","consumer") or not isinstance(operation,str) or
+        if (kind not in ("http","cqrs","consumer","outbox") or not isinstance(operation,str) or
             not OPERATION.fullmatch(operation) or not math.isfinite(duration) or duration<0 or
             type(c["success"]) is not bool or timestamp.tzinfo is None):
             return None
@@ -31,9 +31,11 @@ def parse_observation(line, service):
             attempt=c.get("attempt")
             origin=c.get("correlation_origin")
             retry=c.get("retry")
-            if type(attempt) is not int or not 1<=attempt<=100000 or origin not in ("local","propagated") or type(retry) is not bool:
+            if type(attempt) is not int or not 1<=attempt<=100000 or origin not in ("local","propagated","event_id") or type(retry) is not bool:
                 return None
             result.update(attempt=attempt,correlation_origin=origin,retry=retry)
+        if kind=="outbox":
+            result["correlation_origin"]="event_id"
         return result
     except (ValueError,TypeError,KeyError,AttributeError,OverflowError):
         return None

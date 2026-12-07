@@ -11,12 +11,14 @@ use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerStoppedEvent;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpReceivedStamp;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 
 final class WorkerTraceSubscriber implements EventSubscriberInterface
 {
     private ?int $start = null;
     private ?string $correlationId = null;
+    private string $origin = 'local';
 
     public function __construct(private readonly LoggerInterface $logger) {}
 
@@ -34,8 +36,17 @@ final class WorkerTraceSubscriber implements EventSubscriberInterface
     {
         $this->reset();
         $stamp = $event->getEnvelope()->last(CorrelationStamp::class);
-        $this->correlationId = $stamp instanceof CorrelationStamp && Uuid::isValid($stamp->id)
-            ? $stamp->id : Uuid::uuid4()->toString();
+        $amqp = $event->getEnvelope()->last(AmqpReceivedStamp::class);
+        $messageId = $amqp instanceof AmqpReceivedStamp ? $amqp->getAmqpEnvelope()->getMessageId() : null;
+        if ($stamp instanceof CorrelationStamp && Uuid::isValid($stamp->id)) {
+            $this->correlationId = $stamp->id;
+            $this->origin = 'propagated';
+        } elseif (is_string($messageId) && Uuid::isValid($messageId)) {
+            $this->correlationId = $messageId;
+            $this->origin = 'event_id';
+        } else {
+            $this->correlationId = Uuid::uuid4()->toString();
+        }
         $this->start = hrtime(true);
     }
 
@@ -53,6 +64,7 @@ final class WorkerTraceSubscriber implements EventSubscriberInterface
     {
         $this->start = null;
         $this->correlationId = null;
+        $this->origin = 'local';
     }
 
     private function finish(Envelope $envelope, bool $success, bool $retry): void
@@ -61,7 +73,6 @@ final class WorkerTraceSubscriber implements EventSubscriberInterface
             if ($this->start === null || $this->correlationId === null) {
                 return;
             }
-            $stamp = $envelope->last(CorrelationStamp::class);
             $this->logger->info('BW trace observation', [
                 'correlation_id' => $this->correlationId,
                 'kind' => 'consumer',
@@ -70,7 +81,7 @@ final class WorkerTraceSubscriber implements EventSubscriberInterface
                 'success' => $success,
                 'retry' => $retry,
                 'attempt' => 1 + RedeliveryStamp::getRetryCountFromEnvelope($envelope),
-                'correlation_origin' => $stamp instanceof CorrelationStamp ? 'propagated' : 'local',
+                'correlation_origin' => $this->origin,
             ]);
         } finally {
             $this->reset();

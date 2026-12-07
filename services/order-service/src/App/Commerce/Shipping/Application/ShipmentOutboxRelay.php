@@ -5,6 +5,8 @@ namespace App\Commerce\Shipping\Application;
 
 use App\Commerce\Shipping\Messaging\ShipmentEventReceived;
 use Doctrine\DBAL\Connection;
+use BroWorld\Core\Tracing\OutboxTrace;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpStamp;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
@@ -14,6 +16,7 @@ final readonly class ShipmentOutboxRelay
     public function __construct(
         private Connection $db,
         private SenderInterface $sender,
+        private ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -27,9 +30,11 @@ final readonly class ShipmentOutboxRelay
     public function publishOne(): bool
     {
         $attemptedEventId = null;
+        $start = hrtime(true);
+        $success = false;
 
         try {
-            return $this->db->transactional(function () use (&$attemptedEventId): bool {
+            $success = $this->db->transactional(function () use (&$attemptedEventId): bool {
                 $row = $this->db->fetchAssociative(
                     'SELECT event_id
                      FROM order_shipment_outbox
@@ -63,6 +68,7 @@ final readonly class ShipmentOutboxRelay
 
                 return true;
             });
+            return $success;
         } catch (\Throwable $exception) {
             if ($attemptedEventId !== null) {
                 try {
@@ -78,6 +84,8 @@ final readonly class ShipmentOutboxRelay
             }
 
             throw $exception;
+        } finally {
+            OutboxTrace::observe($this->logger, $attemptedEventId, 'order.shipment.publish', $start, $success);
         }
     }
 }
