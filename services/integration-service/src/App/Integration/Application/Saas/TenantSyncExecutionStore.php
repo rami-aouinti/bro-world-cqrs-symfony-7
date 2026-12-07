@@ -42,6 +42,20 @@ final readonly class TenantSyncExecutionStore
         });
     }
 
+    /** Renew only an unexpired lease owned by this attempt. */
+    public function heartbeat(TenantSyncMessage $message,string $token): bool
+    {
+        $scope=[$message->organizationId,$message->draftId,$message->jobId,$token];
+        // MySQL reports zero changed rows for two renewals in the same second;
+        // the follow-up ownership check distinguishes that case from a lost lease.
+        return $this->db->transactional(function () use ($scope): bool {
+            $row=$this->db->fetchOne("SELECT id FROM saas_sync_jobs WHERE organization_id=? AND draft_id=? AND id=? AND execution_token=? AND status='running' AND lease_until>UTC_TIMESTAMP() FOR UPDATE",$scope);
+            if (!is_string($row)) return false;
+            $this->db->executeStatement("UPDATE saas_sync_jobs SET heartbeat_at=UTC_TIMESTAMP(),lease_until=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 120 SECOND) WHERE organization_id=? AND draft_id=? AND id=? AND execution_token=? AND status='running' AND lease_until>UTC_TIMESTAMP()",$scope);
+            return (bool)$this->db->fetchOne("SELECT id FROM saas_sync_jobs WHERE organization_id=? AND draft_id=? AND id=? AND execution_token=? AND status='running' AND lease_until>UTC_TIMESTAMP()",$scope);
+        });
+    }
+
     /** Only the worker that successfully claimed the job may call this method. */
     public function finish(TenantSyncMessage $message, bool $success, string $token): bool
     {
