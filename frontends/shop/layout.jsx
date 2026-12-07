@@ -9,6 +9,7 @@ import {StoreFooter} from './footer';
 import './layout.css';
 import {resolveTheme} from './themes/registry.js';
 import './themes/variants.css';
+import './themes/premium-chrome.css';
 import {StorefrontThemeProvider,ThemeSlot} from './themes/context.jsx';
 import {storefrontThemeForPath} from './themes/slots.js';
 
