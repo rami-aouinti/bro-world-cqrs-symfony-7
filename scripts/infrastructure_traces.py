@@ -20,20 +20,32 @@ def parse_observation(line, service):
         operation=c["operation"]
         duration=float(c["duration_ms"])
         timestamp=dt.datetime.fromisoformat(row["datetime"].replace("Z","+00:00"))
-        if (kind not in ("http","cqrs") or not isinstance(operation,str) or
+        if (kind not in ("http","cqrs","consumer") or not isinstance(operation,str) or
             not OPERATION.fullmatch(operation) or not math.isfinite(duration) or duration<0 or
             type(c["success"]) is not bool or timestamp.tzinfo is None):
             return None
-        return {"correlation_id":ident,"service":service,"kind":kind,
+        result = {"correlation_id":ident,"service":service,"kind":kind,
                 "operation":operation,"duration_ms":round(duration,3),
                 "success":c["success"],"timestamp":timestamp.isoformat()}
+        if kind=="consumer":
+            attempt=c.get("attempt")
+            origin=c.get("correlation_origin")
+            retry=c.get("retry")
+            if type(attempt) is not int or not 1<=attempt<=100000 or origin not in ("local","propagated") or type(retry) is not bool:
+                return None
+            result.update(attempt=attempt,correlation_origin=origin,retry=retry)
+        return result
     except (ValueError,TypeError,KeyError,AttributeError,OverflowError):
         return None
 
 def collect(containers, limit=500):
     rows=[]
-    candidates=[c for c in containers if c.get("running") and c.get("service","").endswith("-service") and c.get("name")]
-    candidates=sorted(candidates,key=lambda c:c["name"])
+    candidates=[c for c in containers if c.get("running") and (c.get("service","").endswith("-service") or re.search(r"-(worker|consumer|outbox|relay)(?:-|$)",c.get("service",""))) and c.get("name")]
+    candidates=sorted(candidates,key=lambda c:(not c["service"].endswith("-service"),c["name"]))
+    # Rotate through workers rather than permanently excluding later names.
+    if len(candidates)>30:
+        offset=int(dt.datetime.now(dt.timezone.utc).timestamp()//60)%len(candidates)
+        candidates=candidates[offset:]+candidates[:offset]
     failed=0
     for c in candidates[:30]:
         try:

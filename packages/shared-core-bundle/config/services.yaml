@@ -28,3 +28,5 @@ services:
         arguments:
             $serviceName: '%env(SERVICE_NAME)%'
         tags: ['controller.service_arguments']
+
+    BroWorld\Core\Tracing\WorkerTraceSubscriber: ~

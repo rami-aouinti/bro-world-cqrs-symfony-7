@@ -10,6 +10,13 @@ class TraceTests(unittest.TestCase):
         self.assertNotIn("secret",result)
         row["context"]["duration_ms"]=float("nan")
         self.assertIsNone(parse_observation(json.dumps(row),"order-service"))
+    def test_consumer_retry_metadata(self):
+        row={"message":"BW trace observation","datetime":"2026-12-07T10:00:00+00:00","context":{"correlation_id":"12345678-1234-4234-8234-123456789abc","kind":"consumer","operation":"Example","duration_ms":2,"success":False,"attempt":2,"retry":True,"correlation_origin":"propagated"}}
+        result=parse_observation(json.dumps(row),"order-worker")
+        self.assertEqual(2,result["attempt"])
+        self.assertTrue(result["retry"])
+        row["context"]["attempt"]=-1
+        self.assertIsNone(parse_observation(json.dumps(row),"order-worker"))
     def test_ignore_unstructured_logs(self):
         self.assertIsNone(parse_observation("raw log","order-service"))
         self.assertIsNone(parse_observation('{"message":"other"}',"order-service"))
