@@ -73,13 +73,23 @@ final readonly class CustomerSegments {
         ];
     }
 
+    $total = array_sum(array_column($items, 'customers'));
+    $recommendations = array_map(
+        static fn (array $item): array => \App\Cart\Domain\RfmRecommendation::forSegment(
+            \App\Cart\Domain\RfmSegment::from($item['segment']), $item['customers'], $total
+        ),
+        $items
+    );
+    usort($recommendations, static fn (array $a, array $b): int => ($b['customers'] <=> $a['customers']) ?: strcmp($a['segment'], $b['segment']));
+
     return [
         'currency' => $currency,
         'vip_minimum_minor' => $minimum,
         'as_of' => $now->format(DATE_ATOM),
         'measurement' => 'projected_gross_paid_purchases',
         'refund_adjusted' => false,
-        'total_customers' => array_sum(array_column($items, 'customers')),
+        'total_customers' => $total,
+        'recommendations' => $recommendations,
         'items' => $items,
     ];
  }
