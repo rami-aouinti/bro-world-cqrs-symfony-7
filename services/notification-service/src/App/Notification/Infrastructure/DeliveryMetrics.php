@@ -9,7 +9,7 @@ use Doctrine\DBAL\Connection;
 
 final readonly class DeliveryMetrics
 {
-    public function __construct(private Connection $db, private ?WorkerTelemetry $telemetry = null)
+    public function __construct(private Connection $db, private ?WorkerTelemetry $telemetry = null, private ?SmsGovernanceMetrics $smsGovernance = null)
     {
     }
 
@@ -75,6 +75,17 @@ final readonly class DeliveryMetrics
         $lines[] = '# TYPE notification_processing_seconds_last_hour gauge';
         foreach (['sent','failed','retry_scheduled'] as $event) {
             $lines[] = sprintf('notification_processing_seconds_last_hour{event="%s"} %.6F', $event, ($durations[$event]['sum'] ?? 0)/1000);
+        }
+        if ($this->smsGovernance !== null) {
+            try {
+                $lines = array_merge($lines, $this->smsGovernance->prometheusLines());
+                $lines[] = '# TYPE notification_sms_governance_available gauge';
+                $lines[] = 'notification_sms_governance_available 1';
+            } catch (\Doctrine\DBAL\Exception) {
+                // Preserve existing delivery metrics during a rolling schema migration.
+                $lines[] = '# TYPE notification_sms_governance_available gauge';
+                $lines[] = 'notification_sms_governance_available 0';
+            }
         }
         return implode("\n", array_merge($lines, $this->telemetry?->prometheusLines() ?? []))."\n";
     }
