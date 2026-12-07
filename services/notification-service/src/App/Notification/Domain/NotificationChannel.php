@@ -18,6 +18,12 @@ enum NotificationChannel: string
         return [self::Email->value, self::Push->value];
     }
 
+    /** @return list<string> */
+    public static function observableValues(): array
+    {
+        return [...self::activeValues(), self::Sms->value];
+    }
+
     public function isActive(): bool
     {
         return in_array($this->value, self::activeValues(), true);

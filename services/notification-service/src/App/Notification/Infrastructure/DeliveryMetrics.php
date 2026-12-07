@@ -33,14 +33,14 @@ final readonly class DeliveryMetrics
         foreach ($jobs as $row) {
             $queue[$row['channel']][$row['status']] = $row;
         }
-        foreach (\App\Notification\Domain\NotificationChannel::activeValues() as $channel) {
+        foreach (\App\Notification\Domain\NotificationChannel::observableValues() as $channel) {
             foreach (['queued','processing','sent','failed'] as $status) {
                 $lines[] = sprintf('notification_jobs{channel="%s",status="%s"} %d', $channel, $status, $queue[$channel][$status]['total'] ?? 0);
             }
         }
         foreach (['due_jobs'=>['queued','due'], 'expired_leases'=>['processing','expired'], 'oldest_due_seconds'=>['queued','age']] as $metric => [$status,$field]) {
             $lines[] = '# TYPE notification_'.$metric.' gauge';
-            foreach (\App\Notification\Domain\NotificationChannel::activeValues() as $channel) {
+            foreach (\App\Notification\Domain\NotificationChannel::observableValues() as $channel) {
                 $lines[] = sprintf('notification_%s{channel="%s"} %d', $metric, $channel, max(0,(int)($queue[$channel][$status][$field] ?? 0)));
             }
         }

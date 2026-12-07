@@ -61,3 +61,7 @@ The delivery command reports observed idle/busy/stopped state, PHP allocated mem
 ## Multi-channel foundation
 
 NotificationChannel defines email, push, sms, webhook and in_app. Only email and push are active; the remaining values are reserved and rejected by the factory until their transports, authorization and delivery policies are implemented. The active channel list drives monitoring. Channel-specific metadata is rejected on other channels, and invoice metadata is internal-only. No provider credentials or additional outbound network access are introduced in this phase.
+
+### SMS sandbox (opt-in)
+
+Set NOTIFICATION_SMS_SANDBOX_ENABLED=1 in a test environment and recreate the notification API and delivery worker together. Default is off. Only platform admins may submit SMS through REST. Use channel sms, recipient in E.164 syntax, subject and body (maximum 480 Unicode characters; this is not a carrier segment limit). The provider logs only the job ID and never sends an external SMS. A sent status for SMS means simulated acceptance, not carrier delivery. Drain sandbox jobs before disabling; outstanding jobs will otherwise retry and eventually fail. Never enable on a live customer workflow. Real provider adapters and consent policies are not implemented. Existing email and push remain unchanged.

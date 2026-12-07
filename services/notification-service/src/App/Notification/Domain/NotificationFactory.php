@@ -6,7 +6,7 @@ namespace App\Notification\Domain;
 
 final class NotificationFactory
 {
-    public static function create(array $data, bool $trustedQueue = false): Notification
+    public static function create(array $data, bool $trustedQueue = false, bool $smsEnabled = false): Notification
     {
         foreach (['channel','recipient','subject','body'] as $field) {
             if (!is_string($data[$field] ?? null)) {
@@ -14,7 +14,7 @@ final class NotificationFactory
             }
         }
         $channel = NotificationChannel::tryFrom($data['channel']);
-        if ($channel === null || !$channel->isActive()) {
+        if ($channel === null || (!$channel->isActive() && !($channel === NotificationChannel::Sms && ($trustedQueue || $smsEnabled)))) {
             throw new \InvalidArgumentException('Unsupported channel');
         }
         $emailFields = ['newsletter_delivery_id','cart_recovery_id','html'];
@@ -38,6 +38,7 @@ final class NotificationFactory
                 $data['html'] ?? null, $data['cart_recovery_id'] ?? null
             ),
             NotificationChannel::Push => new PushNotification($data['recipient'],$data['subject'],$data['body']),
+            NotificationChannel::Sms => new SmsNotification($data['recipient'],$data['subject'],$data['body']),
             default => throw new \InvalidArgumentException('Unsupported channel'),
         };
     }

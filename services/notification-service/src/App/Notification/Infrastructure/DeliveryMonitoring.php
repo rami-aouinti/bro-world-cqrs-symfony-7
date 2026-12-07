@@ -20,7 +20,7 @@ final readonly class DeliveryMonitoring
             SUM(CASE WHEN status='processing' AND lease_until<UTC_TIMESTAMP(6) THEN 1 ELSE 0 END) AS expired
             FROM notifications GROUP BY channel,status");
         $channels = [];
-        foreach (\App\Notification\Domain\NotificationChannel::activeValues() as $channel) {
+        foreach (\App\Notification\Domain\NotificationChannel::observableValues() as $channel) {
             $channels[$channel] = ['channel'=>$channel,'queued'=>0,'processing'=>0,'sent'=>0,'failed'=>0,'due'=>0,'expired_leases'=>0];
         }
         foreach ($rows as $row) {

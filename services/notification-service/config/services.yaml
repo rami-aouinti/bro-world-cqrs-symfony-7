@@ -30,16 +30,24 @@ services:
         arguments:
             $url: '%env(NOTIFICATION_MERCURE_URL)%'
             $secret: '%env(NOTIFICATION_MERCURE_PUBLISHER_KEY)%'
+    App\Notification\Infrastructure\SandboxSmsProvider: ~
+    App\Notification\Infrastructure\SmsProvider: '@App\Notification\Infrastructure\SandboxSmsProvider'
+    App\Notification\Infrastructure\SmsTransport:
+        arguments:
+            $enabled: '%env(bool:NOTIFICATION_SMS_SANDBOX_ENABLED)%'
     App\Notification\Infrastructure\TransportRegistry:
         arguments:
             $transports:
                 email: '@App\Notification\Infrastructure\SmtpTransport'
                 push: '@App\Notification\Infrastructure\MercureTransport'
+                sms: '@App\Notification\Infrastructure\SmsTransport'
     App\Notification\Infrastructure\DeliveryConsent: ~
     App\Notification\Infrastructure\Worker: ~
     App\Notification\Infrastructure\NewsletterConsentCheck: ~
     App\Notification\Infrastructure\ConsumeCommand: ~
     UI\Http\Rest\Controller\NotificationController:
+        arguments:
+            $smsEnabled: '%env(bool:NOTIFICATION_SMS_SANDBOX_ENABLED)%'
         tags: ['controller.service_arguments']
     UI\Http\Rest\Controller\EmailPreviewController:
         arguments:
@@ -58,3 +66,4 @@ parameters:
     env(NOTIFICATION_INVOICE_S3_ACCESS_KEY): ''
     env(NOTIFICATION_INVOICE_S3_SECRET_KEY): ''
     env(REDIS_DSN): 'redis://redis:6379'
+    env(NOTIFICATION_SMS_SANDBOX_ENABLED): '0'
