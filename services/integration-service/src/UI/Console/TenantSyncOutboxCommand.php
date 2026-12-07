@@ -41,7 +41,7 @@ final class TenantSyncOutboxCommand extends Command
                     new BusNameStamp('messenger.bus.event.async'),
                     new AmqpStamp('saas.tenant.sync', AMQP_NOPARAM, ['delivery_mode'=>2, 'message_id'=>$row['id']]),
                 ]));
-                $this->db->executeStatement('UPDATE saas_sync_jobs SET dispatched_at=UTC_TIMESTAMP() WHERE organization_id=? AND draft_id=? AND id=?', [$row['organization_id'],$row['draft_id'],$row['id']]);
+                $this->db->executeStatement('UPDATE saas_sync_jobs SET dispatched_at=UTC_TIMESTAMP(),publication_count=publication_count+1 WHERE organization_id=? AND draft_id=? AND id=?', [$row['organization_id'],$row['draft_id'],$row['id']]);
                 return true;
             });
             if (!$sent) {
