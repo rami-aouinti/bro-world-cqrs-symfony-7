@@ -17,12 +17,12 @@ final readonly class TenantShopwareProductSource implements TenantSyncProductSou
         private EndpointPolicy $tenantPolicy,
     ) {}
 
-    public function batches(TenantSyncMessage $message): iterable
+    public function batches(TenantSyncMessage $message, string $token): iterable
     {
         $reader = new ShopwareProductReader($this->tenantPolicy);
         // Fail closed on the pilot limit rather than report a truncated snapshot as complete.
         for ($page = 1; $page <= 101; ++$page) {
-            $row = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.mode,j.window_from,j.window_until,d.id,d.organization_id,d.connector,d.endpoint,d.credentials_ciphertext FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version JOIN saas_organizations o ON o.id=j.organization_id AND o.status='active' WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND j.mode IN ('full','incremental') AND d.connector='shopware' AND d.deleted_at IS NULL", [$message->organizationId,$message->draftId,$message->jobId]);
+            $row = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.mode,j.window_from,j.window_until,d.id,d.organization_id,d.connector,d.endpoint,d.credentials_ciphertext FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version JOIN saas_organizations o ON o.id=j.organization_id AND o.status='active' WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND j.execution_token=? AND j.lease_until>UTC_TIMESTAMP() AND j.mode IN ('full','incremental') AND d.connector='shopware' AND d.deleted_at IS NULL", [$message->organizationId,$message->draftId,$message->jobId,$token]);
             if (!$row) {
                 throw new \DomainException('Synchronization unavailable.');
             }
