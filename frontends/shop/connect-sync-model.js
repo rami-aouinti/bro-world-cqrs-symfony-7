@@ -36,3 +36,14 @@ export function syncAnalyticsPath(org,draft,days=7,csv=false){
  if(!SYNC_REPORT_PERIODS.includes(days)||typeof csv!=='boolean')throw new Error('Invalid reporting options');
  return syncPath(org,draft)+'/analytics'+(csv?'.csv':'')+'?days='+days;
 }
+
+export function syncChangesPath(org,draft,job,type='all',offset=0){
+ if(typeof job!=='string'||!['all','added','modified'].includes(type)||!Number.isInteger(offset)||offset<0||offset>10000)throw new Error('Invalid change report options');
+ return syncPath(org,draft,job)+'/changes?type='+type+'&offset='+offset;
+}
+export function diffValue(present,value){
+ if(present!==true)return 'Not present';
+ if(value===null)return 'Null';
+ if(typeof value==='boolean')return value?'Yes':'No';
+ return typeof value==='string'||typeof value==='number'?String(value):'—';
+}
