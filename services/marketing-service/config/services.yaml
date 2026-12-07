@@ -66,3 +66,7 @@ services:
     App\Marketing\Infrastructure\NewsletterClickTracking: ~
     UI\Http\Rest\Controller\NewsletterClickController:
         tags: ['controller.service_arguments']
+
+    App\Marketing\Application\MarketingIntelligenceQuery: ~
+    UI\Http\Rest\Controller\MarketingIntelligenceController:
+        tags: ['controller.service_arguments']
