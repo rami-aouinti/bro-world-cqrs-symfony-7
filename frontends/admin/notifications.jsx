@@ -1,3 +1,4 @@
+import {SmsGovernance} from './sms-governance.jsx';
 import {EmailPreviewStudio} from './email-preview-studio';
 import {PageHeader} from '../shared/ui';
 import React,{useEffect,useState} from 'react';
@@ -16,6 +17,7 @@ export function Notifications({call}){
   return()=>controller.abort();
  },[call,page,revision]);
  return <section className="card"><PageHeader title="notification.title" description="notification.scope" actions={<><button type="button" className="secondary" onClick={()=>setPreview(true)}>{t('Email preview studio')}</button><button type="button" className="secondary" disabled={state.loading} onClick={()=>setRevision(x=>x+1)}>{t('Actualiser')}</button></>}/>
+ <SmsGovernance call={call}/>
  {preview&&<EmailPreviewStudio call={call} onClose={()=>setPreview(false)}/>}
  {state.loading&&<p role="status">{t('Chargement…')}</p>}
  {state.error&&<p role="alert" className="error">{t(state.error.message)}{state.error.correlationId&&<small> · {state.error.correlationId}</small>}</p>}
