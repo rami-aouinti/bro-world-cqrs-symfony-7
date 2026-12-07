@@ -49,7 +49,7 @@ final readonly class TenantSyncExecutionStore
             }
             $scope = [$org, $message->draftId, $message->jobId];
             if ($success) {
-                $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND d.deleted_at IS NULL FOR UPDATE", $scope);
+                $job = $this->db->fetchAssociative("SELECT j.actor_issuer,j.actor_subject,j.credential_version,j.window_until FROM saas_sync_jobs j JOIN saas_connector_drafts d ON d.organization_id=j.organization_id AND d.id=j.draft_id AND d.credential_version=j.credential_version WHERE j.organization_id=? AND j.draft_id=? AND j.id=? AND j.status='running' AND d.deleted_at IS NULL FOR UPDATE", $scope);
                 if (!$job) {
                     $success = false;
                 } else {
@@ -60,7 +60,22 @@ final readonly class TenantSyncExecutionStore
                     }
                 }
             }
-            return $this->db->executeStatement("UPDATE saas_sync_jobs SET status=?,finished_at=UTC_TIMESTAMP() WHERE organization_id=? AND draft_id=? AND id=? AND status='running'", [$success ? 'completed' : 'failed', ...$scope]) === 1;
+            $changed = $this->db->executeStatement("UPDATE saas_sync_jobs SET status=?,finished_at=UTC_TIMESTAMP() WHERE organization_id=? AND draft_id=? AND id=? AND status='running'", [$success ? 'completed' : 'failed', ...$scope]);
+            if ($changed !== 1) {
+                return false;
+            }
+            // Legacy jobs without an immutable window cannot establish a watermark.
+            if ($success && is_string($job['window_until'] ?? null)) {
+                $cursor = $this->db->fetchAssociative('SELECT credential_version,watermark FROM saas_sync_cursors WHERE organization_id=? AND draft_id=? FOR UPDATE', [$org,$message->draftId]);
+                $version = (int) $job['credential_version'];
+                $watermark = $job['window_until'];
+                if (!$cursor) {
+                    $this->db->insert('saas_sync_cursors', ['organization_id'=>$org,'draft_id'=>$message->draftId,'credential_version'=>$version,'watermark'=>$watermark,'updated_at'=>gmdate('Y-m-d H:i:s')]);
+                } elseif ((int)$cursor['credential_version'] !== $version || $cursor['watermark'] < $watermark) {
+                    $this->db->update('saas_sync_cursors', ['credential_version'=>$version,'watermark'=>$watermark,'updated_at'=>gmdate('Y-m-d H:i:s')], ['organization_id'=>$org,'draft_id'=>$message->draftId]);
+                }
+            }
+            return true;
         });
     }
 }
