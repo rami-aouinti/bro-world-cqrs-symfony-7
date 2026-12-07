@@ -1,0 +1,54 @@
+"""Bounded, allowlisted trace observations from structured Docker logs."""
+import datetime as dt
+import json
+import math
+import re
+import subprocess
+import uuid
+
+OPERATION = re.compile(r"[A-Za-z0-9_\\\\.:-]{1,200}\Z")
+
+def parse_observation(line, service):
+    try:
+        # Docker may prefix timestamp or process output; accept JSON only.
+        row=json.loads(line)
+        if row.get("message")!="BW trace observation":
+            return None
+        c=row["context"]
+        ident=str(uuid.UUID(c["correlation_id"]))
+        kind=c["kind"]
+        operation=c["operation"]
+        duration=float(c["duration_ms"])
+        timestamp=dt.datetime.fromisoformat(row["datetime"].replace("Z","+00:00"))
+        if (kind not in ("http","cqrs") or not isinstance(operation,str) or
+            not OPERATION.fullmatch(operation) or not math.isfinite(duration) or duration<0 or
+            type(c["success"]) is not bool or timestamp.tzinfo is None):
+            return None
+        return {"correlation_id":ident,"service":service,"kind":kind,
+                "operation":operation,"duration_ms":round(duration,3),
+                "success":c["success"],"timestamp":timestamp.isoformat()}
+    except (ValueError,TypeError,KeyError,AttributeError,OverflowError):
+        return None
+
+def collect(containers, limit=500):
+    rows=[]
+    candidates=[c for c in containers if c.get("running") and c.get("service","").endswith("-service") and c.get("name")]
+    candidates=sorted(candidates,key=lambda c:c["name"])
+    failed=0
+    for c in candidates[:30]:
+        try:
+            p=subprocess.run(["docker","logs","--since","10m","--tail","200",c["name"]],
+                capture_output=True,text=True,errors="replace",timeout=3)
+            if p.returncode:
+                failed+=1
+                continue
+            for line in (p.stdout+"\n"+p.stderr).splitlines():
+                item=parse_observation(line,c["service"])
+                if item:
+                    rows.append(item)
+        except (OSError,subprocess.SubprocessError):
+            failed+=1
+    rows.sort(key=lambda r:dt.datetime.fromisoformat(r["timestamp"]),reverse=True)
+    return {"available":bool(candidates) and failed<min(30,len(candidates)),
+            "partial":failed>0 or len(candidates)>30 or len(rows)>limit,
+            "window_minutes":10,"observations":rows[:limit]}

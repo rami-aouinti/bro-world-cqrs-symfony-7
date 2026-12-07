@@ -12,6 +12,7 @@ import shutil
 import time
 import importlib.util
 import fcntl
+from infrastructure_traces import collect as collect_traces
 
 ROOT=Path(__file__).resolve().parents[1]
 STATE=Path(os.environ.get("BRO_WORLD_COMPACT_STATE","/var/lib/bro-world-compact"))
@@ -324,6 +325,7 @@ def main():
         report["status"]="attention"
     report["metrics_history"]=metric_history(report)
     report["incident_history"]=incident_history(report)
+    report["trace_observations"]=collect_traces(containers)
     payload=json.dumps(report,indent=2)+"\n"
     if args.output:
         with tempfile.NamedTemporaryFile(mode="w",dir=args.output.parent,delete=False) as handle:
