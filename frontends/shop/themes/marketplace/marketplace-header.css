@@ -20,3 +20,10 @@
 .mp-header .store-search:focus-within{box-shadow:0 0 0 2px #f7bc53}
 @media(max-width:1100px){.shop-shell[data-storefront-theme=marketplace] .mp-header{grid-template-columns:minmax(0,1fr) max-content;gap:8px 12px}.mp-header .store-left{grid-column:1;grid-row:1}.mp-header .store-right{grid-column:2;grid-row:1}.shop-shell[data-storefront-theme=marketplace] .mp-header .store-search{grid-column:1/-1;grid-row:2}.shop-shell[data-storefront-theme=marketplace] .mp-header .mp-header-nav{grid-row:3}}
 @media(max-width:600px){.shop-shell[data-storefront-theme=marketplace] .mp-header .mp-header-nav{gap:4px 12px}.mp-header .mp-header-nav>a{font-size:12px;min-height:36px}.mp-header .mp-header-nav>a>svg{display:none}.mp-header .mp-header-nav>a[href="/recent"],.mp-header .mp-header-nav>a[href="/compare"]{display:none}.mp-header .mp-brand-mark{width:32px;height:32px}.mp-header .store-brand{font-size:17px}.shop-shell[data-storefront-theme=marketplace] .mp-header .mp-search-submit{flex-basis:44px}}
+
+/* The shared catalog stylesheet targets this input with higher specificity. */
+.shop-shell[data-storefront-theme=marketplace] .mp-header .store-search .search-autocomplete>input{color:#152235;padding-inline:12px;width:100%;box-sizing:border-box}
+.shop-shell[data-storefront-theme=marketplace] .mp-header .store-search .search-autocomplete>input::placeholder{color:#526071}
+.mp-header .search-suggestions{inset-inline:0;max-height:min(50dvh,420px);overflow:auto;overscroll-behavior:contain}
+.mp-header .store-right{gap:8px}
+@media(max-width:600px){.mp-header .store-right{gap:6px}.mp-header .store-brand>span:last-child{min-width:0}.mp-header .store-search{height:46px}}
