@@ -3,15 +3,16 @@ import assert from 'node:assert/strict';
 const origin=process.env.SHOP_URL||'http://localhost:5173';
 const browser=await chromium.launch({headless:true});
 try{
- const page=await browser.newPage();
+ const page=await browser.newPage({locale:'fr-FR'});
+ await page.addInitScript(()=>localStorage.setItem('bw-ui-locale','fr'));
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin,{waitUntil:'domcontentloaded'});
+ await page.goto(origin+'/catalog',{waitUntil:'domcontentloaded'});
  await page.getByRole('region',{name:'Catalogue produits'}).waitFor();
- await page.getByRole('button',{name:'Filtres & tri'}).click();
- await page.getByRole('dialog',{name:'Filtres & tri'}).waitFor();
+ await page.getByRole('region',{name:'Catalogue produits'}).getByRole('button',{name:'Filtres',exact:true}).filter({visible:true}).first().click();
+ await page.getByRole('dialog',{name:'Filtres'}).waitFor();
  await page.getByRole('button',{name:'Fermer les filtres'}).click();
- await page.getByRole('dialog',{name:'Filtres & tri'}).waitFor({state:'hidden'});
+ await page.getByRole('dialog',{name:'Filtres'}).waitFor({state:'hidden'});
  await page.getByRole('button',{name:'Compte',exact:true}).click();
  await page.getByRole('button',{name:'Login',exact:true}).waitFor();
  await page.keyboard.press('Escape');
@@ -25,11 +26,11 @@ try{
   await page.locator('script[type="application/ld+json"]').waitFor({state:'attached'});
  }
  await page.goto(origin);
- await page.getByRole('searchbox').fill('iph');
+ await page.getByRole('combobox',{name:'Rechercher',exact:true}).fill('iph');
  await page.getByRole('button',{name:'Rechercher',exact:true}).click();
- await page.waitForURL(url=>url.searchParams.get('q')==='iph');
+ await page.waitForURL(url=>url.pathname==='/catalog'&&url.searchParams.get('q')==='iph');
 
- await page.goto(origin+'/?q=iph&currency=EUR&minCents=100&maxCents=100000&sort=price_asc');
+ await page.goto(origin+'/catalog?q=iph&currency=EUR&minCents=100&maxCents=100000&sort=price_asc');
  const currencyChip=page.getByRole('button',{name:'Devise · EUR'});
  const [filteredResponse]=await Promise.all([
   page.waitForResponse(response=>{
