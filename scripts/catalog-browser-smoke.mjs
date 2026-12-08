@@ -14,9 +14,10 @@ try{
  await page.getByRole('button',{name:'Fermer les filtres'}).click();
  await page.getByRole('dialog',{name:'Filtres'}).waitFor({state:'hidden'});
  await page.setViewportSize({width:1280,height:900});
- await page.getByRole('button',{name:'Compte',exact:true}).click();
+ await page.getByRole('button',{name:'Mon compte',exact:true}).click();
  await page.getByRole('button',{name:'Login',exact:true}).waitFor();
  await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Login',exact:true}).waitFor({state:'hidden'});
  const response=await page.request.get(origin+'/api/catalog/public/products?limit=1');
  assert.equal(response.status(),200);
  const {items}=await response.json();
