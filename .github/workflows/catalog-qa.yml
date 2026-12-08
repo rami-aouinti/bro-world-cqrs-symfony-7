@@ -10,7 +10,7 @@ jobs:
   quality:
     # Playwright 1.51.x browser dependencies require a supported runner.
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/catalog-qa.sh
@@ -50,10 +50,19 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1
           npx playwright install --with-deps chromium
+          bash scripts/catalog-browser-dependencies.sh
           node scripts/catalog-browser-smoke.mjs
       - name: Collect startup diagnostics
         if: failure()
         run: |
           dc=(docker compose --env-file .env.microservices -f compose.microservices.yaml --profile media)
           "${dc[@]}" ps -a || true
-          "${dc[@]}" logs --tail=100 kong catalog-service catalog-media-worker mysql-catalog rustfs shop admin || true
+          "${dc[@]}" logs --tail=100 kong catalog-service catalog-media-worker mysql-catalog rustfs shop admin blog-service marketing-service configuration-service homepage-service || true
+      - name: Upload browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-browser-diagnostics
+          path: catalog-browser-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7

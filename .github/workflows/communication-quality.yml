@@ -10,6 +10,7 @@ on:
       - 'packages/shared-core-bundle/**'
       - 'infrastructure/platform/**'
       - '.github/workflows/communication-quality.yml'
+      - 'scripts/check-communication-audit.py'
 permissions:
   contents: read
 jobs:
@@ -59,9 +60,11 @@ jobs:
               fi
             '
       - name: Dependency security audit
+        shell: bash
         if: success() || failure()
         env:
           SERVICE: ${{ matrix.service }}
         run: |
           docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
-            -v "$PWD:/workspace" -w "/workspace/services/$SERVICE" bro-world/quality-toolchain composer audit --locked
+            -v "$PWD:/workspace" -w "/workspace/services/$SERVICE" bro-world/quality-toolchain composer audit --locked --format=json --abandoned=report \
+            | python3 scripts/check-communication-audit.py

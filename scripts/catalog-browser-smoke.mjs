@@ -1,15 +1,19 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
 const origin=process.env.SHOP_URL||'http://localhost:5173';
 const browser=await chromium.launch({headless:true});
+let page;
 try{
- const page=await browser.newPage({locale:'fr-FR',viewport:{width:900,height:900}});
+ page=await browser.newPage({locale:'fr-FR',viewport:{width:900,height:900}});
  await page.addInitScript(()=>localStorage.setItem('bw-ui-locale','fr'));
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin+'/catalog',{waitUntil:'domcontentloaded'});
- await page.getByRole('region',{name:'Catalogue produits'}).waitFor();
- await page.getByRole('region',{name:'Catalogue produits'}).getByRole('button',{name:'Filtres',exact:true}).filter({visible:true}).first().click();
+ await page.locator('html[lang=fr]').waitFor();
+ const catalog=page.getByRole('region',{name:'Catalogue produits'});
+ await catalog.waitFor();
+ await catalog.getByRole('button',{name:/^Filtres(?:\s+\d+)?$/}).filter({visible:true}).first().click();
  await page.getByRole('dialog',{name:'Filtres'}).waitFor();
  await page.getByRole('button',{name:'Fermer les filtres'}).click();
  await page.getByRole('dialog',{name:'Filtres'}).waitFor({state:'hidden'});
@@ -28,12 +32,15 @@ try{
   await page.locator('script[type="application/ld+json"]').waitFor({state:'attached'});
  }
  await page.goto(origin+'/catalog');
- await page.getByRole('combobox',{name:'Rechercher',exact:true}).fill('iph');
- await page.getByRole('button',{name:'Rechercher',exact:true}).click();
+ await page.locator('html[lang=fr]').waitFor();
+ const search=page.getByRole('search');
+ await search.getByRole('combobox',{name:'Rechercher',exact:true}).fill('iph');
+ await search.getByRole('button',{name:'Rechercher',exact:true}).click();
  await page.waitForURL(url=>url.pathname==='/catalog'&&url.searchParams.get('q')==='iph');
 
  await page.goto(origin+'/catalog?q=iph&currency=EUR&minCents=100&maxCents=100000&sort=price_asc');
- const currencyChip=page.getByRole('button',{name:'Devise · EUR'});
+ await page.locator('html[lang=fr]').waitFor();
+ const currencyChip=page.getByRole('button',{name:'Devise · EUR',exact:true});
  const [filteredResponse]=await Promise.all([
   page.waitForResponse(response=>{
    const url=new URL(response.url());
@@ -51,4 +58,11 @@ try{
  assert.equal(new URL(page.url()).searchParams.get('sort'),'price_asc');
  assert.deepEqual(errors,[]);
  console.log('Browser smoke passed');
+}catch(error){
+ if(page){
+  await mkdir('catalog-browser-diagnostics',{recursive:true});
+  await page.screenshot({path:'catalog-browser-diagnostics/failure.png',fullPage:true}).catch(()=>{});
+  console.error('Browser smoke failed at',page.url());
+ }
+ throw error;
 }finally{await browser.close()}
