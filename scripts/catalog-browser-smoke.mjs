@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const origin=process.env.SHOP_URL||'http://localhost:5173';
 const browser=await chromium.launch({headless:true});
 try{
- const page=await browser.newPage({locale:'fr-FR'});
+ const page=await browser.newPage({locale:'fr-FR',viewport:{width:900,height:900}});
  await page.addInitScript(()=>localStorage.setItem('bw-ui-locale','fr'));
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -13,6 +13,7 @@ try{
  await page.getByRole('dialog',{name:'Filtres'}).waitFor();
  await page.getByRole('button',{name:'Fermer les filtres'}).click();
  await page.getByRole('dialog',{name:'Filtres'}).waitFor({state:'hidden'});
+ await page.setViewportSize({width:1280,height:900});
  await page.getByRole('button',{name:'Compte',exact:true}).click();
  await page.getByRole('button',{name:'Login',exact:true}).waitFor();
  await page.keyboard.press('Escape');
@@ -25,7 +26,7 @@ try{
   assert.ok(await page.locator('link[rel=canonical]').count());
   await page.locator('script[type="application/ld+json"]').waitFor({state:'attached'});
  }
- await page.goto(origin);
+ await page.goto(origin+'/catalog');
  await page.getByRole('combobox',{name:'Rechercher',exact:true}).fill('iph');
  await page.getByRole('button',{name:'Rechercher',exact:true}).click();
  await page.waitForURL(url=>url.pathname==='/catalog'&&url.searchParams.get('q')==='iph');
