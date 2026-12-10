@@ -10,7 +10,7 @@ export function NextCart({count,items,consent,syncNotice,summary,campaigns,check
  <header className="nx-cart-heading"><div><span>BRO WORLD / NEXT</span><h1>{t('Mon panier')}</h1><p>{t('cart.items',{count})}</p></div><Link to="/catalog">{t('Découvrir le catalogue')} <ArrowUpRight size={18} aria-hidden="true"/></Link></header>
  {consent}{syncNotice}
  {!items.length?<div className="nx-cart-empty"><ShoppingBag size={48} aria-hidden="true"/><h2>{t('Votre panier est vide.')}</h2><Link className="btn" to="/catalog">{t('Découvrir le catalogue')} <ArrowUpRight size={18} aria-hidden="true"/></Link></div>:<div className="nx-cart-layout">
- <section className="nx-cart-list" aria-label={t('Panier')}>{items.map(item=><article key={item.id} className="nx-cart-item">
+ <section className="nx-cart-list" aria-label={t('Panier')}><header className="nx-v3-cart-list-title"><ShoppingBag size={20} aria-hidden="true"/><h2>{t('Produits')}</h2><span>{t('cart.items',{count})}</span></header>{items.map(item=><article key={item.id} className="nx-cart-item">
  <Link className="nx-cart-image" to={item.path} aria-label={item.name}>{item.thumbnail}</Link>
  <div className="nx-cart-info"><Link to={item.path}><h2>{item.name}</h2></Link><small>{item.unitPrice} / {t('unité')}</small>{item.quantity}</div>
  <div className="nx-cart-item-end"><strong>{item.total}</strong><button type="button" className="nx-cart-remove" onClick={item.remove} aria-label={t('Supprimer')+' — '+item.name} title={t('Supprimer')}><Trash2 size={18} aria-hidden="true"/></button></div>
