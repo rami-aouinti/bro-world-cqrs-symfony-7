@@ -5,12 +5,12 @@ import {NextAccount} from './themes/next/Account.jsx';
 import {AccountNavigation,AccountSectionHeading,AccountEmpty} from './account-ui.jsx';
 import {activeAccountTab,accountReturnPath} from './account-model.js';
 import {StoreSkeleton,ProductGridSkeleton} from './skeletons';
-import {UserRound,MapPin,CreditCard,ReceiptText,Heart,Gift,Camera,Upload,Trash2,Pencil,Plus} from 'lucide-react';
+import {UserRound,MapPin,CreditCard,ReceiptText,Heart,Gift,Package,Camera,Upload,Trash2,Pencil,Plus} from 'lucide-react';
 import {T,useLocale} from '../shared/locale';
 import {useEffect, useState,useRef} from 'react';
 import './account-experience.css';
-import {Link, useSearchParams} from 'react-router-dom';
-import {Authenticated, call, useAccountEntries} from './commerce';
+import {Link, useSearchParams, useLocation, useParams} from 'react-router-dom';
+import {Authenticated, call, useAccountEntries, OrderList, OrderView} from './commerce';
 import {AccountInvoices} from './account-invoices';
 import {SelectionPage} from './selection-pages';
 
@@ -203,21 +203,24 @@ const tabs=[
  ['wishlist','favorites',Heart],
  ['cards','Mes cartes de démonstration',CreditCard],
  ['loyalty','loyalty.title',Gift],
+ ['orders','Mes commandes',Package],
 ];
 export function AccountPage() {
  const {t}=useLocale(),theme=useStorefrontTheme();
  const [params]=useSearchParams();
  const requested=params.get('tab');
- const active=activeAccountTab(requested);
+ const {pathname}=useLocation(),{id}=useParams();
+ const active=pathname==='/orders'||pathname.startsWith('/orders/')?'orders':activeAccountTab(requested);
  const returnTo=params.get('return');
  const validReturn=accountReturnPath(returnTo);
- const accountContent=<div className="account-tab-content" key={active}>
+ const accountContent=<div className="account-tab-content" key={active==='orders'?(id||'orders'):active}>
    {active==='information'&&<ProfileDetails/>}
    {active==='addresses'&&<AccountEntries kind="addresses"/>}
    {active==='invoices'&&<AccountInvoices embedded/>}
    {active==='wishlist'&&<SelectionPage kind="favorites" embedded/>}
    {active==='cards'&&<AccountEntries kind="cards"/>}
    {active==='loyalty'&&<LoyaltyPoints/>}
+   {active==='orders'&&(id?<OrderView/>:<OrderList/>)}
   </div>;
  const returnLink=validReturn&&<div className="account-return-link"><Link to={returnTo}><T>{"← Reprendre ma commande"}</T></Link></div>;
  const ThemedAccount=theme==='next'?NextAccount:theme==='marketplace'?MarketplaceAccount:LuxuryAccount;
