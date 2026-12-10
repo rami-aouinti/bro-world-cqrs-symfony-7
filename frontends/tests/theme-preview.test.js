@@ -16,3 +16,27 @@ test('preview sanitizes tokens and ignores arbitrary fields',()=>{
  assert.equal(tokenVariables(p.tokens)['--bw-custom-radius'],'24px');
  assert.equal(Object.hasOwn(p.tokens,'css'),false);
 });
+
+test('V3 mode palettes remain independent and invalid fields never reach CSS',()=>{
+ const p=previewPayload('next',{light:{accent:'#112233',background:'#ffffff',css:'arbitrary'},dark:{accent:'#aabbcc',background:'#101010',surface:'url(evil)'},elevation:'material'},'dark');
+ assert.equal(p.appearance,'dark');
+ assert.deepEqual(p.tokens.light,{accent:'#112233',background:'#ffffff'});
+ assert.deepEqual(p.tokens.dark,{accent:'#aabbcc',background:'#101010'});
+ const vars=tokenVariables(p.tokens);
+ assert.equal(vars['--bw-mode-light-accent'],'#112233');
+ assert.equal(vars['--bw-mode-dark-accent'],'#aabbcc');
+ assert.equal(vars['--bw-mode-light-background'],'#ffffff');
+ assert.equal(vars['--bw-mode-dark-background'],'#101010');
+ assert.equal(vars['--bw-mode-dark-surface'],undefined);
+ assert.equal(vars['--bw-mode-dark-accent-ink'],'#000000');
+ assert.match(vars['--bw-custom-elevation'],/4px 6px/);
+});
+test('V3 legacy tokens keep their shape and preview rejects invalid appearance',()=>{
+ const p=previewPayload('luxury',{radius:7},'unexpected');
+ assert.equal(p.appearance,undefined);
+ assert.equal(p.tokens.radius,7);
+ assert.equal(p.tokens.light,undefined);
+ assert.equal(p.tokens.dark,undefined);
+ assert.equal(tokenVariables(p.tokens)['--bw-custom-elevation'],undefined);
+ assert.equal(themeTokens('next',{elevation:'url(evil)'}).elevation,undefined);
+});
