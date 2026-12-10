@@ -103,7 +103,7 @@ const appRoutes=defineRoutes([
   {path:"/orders/:id",render:()=>(<OrderPage/>)},
   {path:"/payment-sandbox",render:()=>(<SandboxPaymentLab/>)},
   {path:"/pages/:slug",render:()=>(<CmsPage/>)},
-  {path:"*",render:()=>(<p><T>{"Page introuvable."}</T> <Link to="/"><T>{"Retour"}</T></Link></p>)}
+  {path:"*",render:()=>(<section className="bw-v3-not-found"><span className="bw-v3-page-kicker">BRO WORLD / 404</span><h1><T>{"Page introuvable."}</T></h1><Link className="btn" to="/"><T>{"Retour"}</T></Link></section>)}
 ]);
 function App(){return <ShopConfigProvider><ShopApp/></ShopConfigProvider>}
 function ShopTitle(){
