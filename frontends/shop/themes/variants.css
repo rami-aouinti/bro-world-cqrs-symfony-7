@@ -90,37 +90,37 @@
    including shared CMS, brands, favorites, comparison and order pages.
    Connect retains its independent SaaS presentation. */
 .shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] {
-  --bg:#f1f4f8;--surface:#fff;--surface2:#e8eef5;--ink:#172b42;--muted:#52647a;--line:#d3dce7;
-  --accent:var(--bw-custom-accent,#3156b5);--accent-soft:#e5edfc;--danger:#a92b43;
-  --hero:#152235;--hero-ink:#fff;
+  --bg:var(--bw-mode-light-background,#f1f4f8);--surface:var(--bw-mode-light-surface,#fff);--surface2:var(--bw-mode-light-secondary,#e8eef5);--ink:var(--bw-mode-light-surface-ink,#172b42);--muted:#52647a;--line:#d3dce7;
+  --accent:var(--bw-mode-light-accent,var(--bw-custom-accent,#3156b5));--accent-soft:#e5edfc;--danger:#a92b43;
+  --hero:var(--bw-mode-light-primary,#152235);--hero-ink:var(--bw-mode-light-primary-ink,#fff);
   --shadow:0 6px 20px #15223512;
 }
 .shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] {
-  --bg:#f7f3eb;--surface:#fffdf8;--surface2:#efe8dc;--ink:#30271f;--muted:#716253;--line:#dbd0c0;
-  --accent:var(--bw-custom-accent,#80572c);--accent-soft:#f0e2ce;--danger:#a12c3c;
-  --hero:#292520;--hero-ink:#f5eee0;
+  --bg:var(--bw-mode-light-background,#f7f3eb);--surface:var(--bw-mode-light-surface,#fffdf8);--surface2:var(--bw-mode-light-secondary,#efe8dc);--ink:var(--bw-mode-light-surface-ink,#30271f);--muted:#716253;--line:#dbd0c0;
+  --accent:var(--bw-mode-light-accent,var(--bw-custom-accent,#80572c));--accent-soft:#f0e2ce;--danger:#a12c3c;
+  --hero:var(--bw-mode-light-primary,#292520);--hero-ink:var(--bw-mode-light-primary-ink,#f5eee0);
   --shadow:none;
 }
 .shop-shell[data-storefront-area=shop][data-storefront-theme=next] {
-  --bg:#f3f0fc;--surface:#fefcff;--surface2:#eae3f9;--ink:#251841;--muted:#65567e;--line:#dcd2ef;
-  --accent:var(--bw-custom-accent,#5935aa);--accent-soft:#e9ddff;--danger:#a92b50;
-  --hero:#30205b;--hero-ink:#fff;
+  --bg:var(--bw-mode-light-background,#f3f0fc);--surface:var(--bw-mode-light-surface,#fefcff);--surface2:var(--bw-mode-light-secondary,#eae3f9);--ink:var(--bw-mode-light-surface-ink,#251841);--muted:#65567e;--line:#dcd2ef;
+  --accent:var(--bw-mode-light-accent,var(--bw-custom-accent,#5935aa));--accent-soft:#e9ddff;--danger:#a92b50;
+  --hero:var(--bw-mode-light-primary,#30205b);--hero-ink:var(--bw-mode-light-primary-ink,#fff);
   --shadow:0 10px 28px #5031a018;
 }
 :root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] {
-  --bg:#101a27;--surface:#1a293a;--surface2:#24374b;--ink:#f0f5fc;--muted:#acbfd3;--line:#3a5067;
-  --accent:#f7c66e;--accent-soft:#493b28;--danger:#ff9cac;
-  --hero:#142235;--hero-ink:#fff;--shadow:0 8px 24px #0004;
+  --bg:var(--bw-mode-dark-background,#101a27);--surface:var(--bw-mode-dark-surface,#1a293a);--surface2:var(--bw-mode-dark-secondary,#24374b);--ink:var(--bw-mode-dark-surface-ink,#f0f5fc);--muted:#acbfd3;--line:#3a5067;
+  --accent:var(--bw-mode-dark-accent,#f7c66e);--accent-soft:#493b28;--danger:#ff9cac;
+  --hero:var(--bw-mode-dark-primary,#142235);--hero-ink:var(--bw-mode-dark-primary-ink,#fff);--shadow:0 8px 24px #0004;
 }
 :root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] {
-  --bg:#1c1815;--surface:#27211c;--surface2:#352c25;--ink:#f5eadd;--muted:#c5b19c;--line:#594838;
-  --accent:#e0bb83;--accent-soft:#493827;--danger:#ff9ba5;
-  --hero:#211b16;--hero-ink:#f5eee0;--shadow:none;
+  --bg:var(--bw-mode-dark-background,#1c1815);--surface:var(--bw-mode-dark-surface,#27211c);--surface2:var(--bw-mode-dark-secondary,#352c25);--ink:var(--bw-mode-dark-surface-ink,#f5eadd);--muted:#c5b19c;--line:#594838;
+  --accent:var(--bw-mode-dark-accent,#e0bb83);--accent-soft:#493827;--danger:#ff9ba5;
+  --hero:var(--bw-mode-dark-primary,#211b16);--hero-ink:var(--bw-mode-dark-primary-ink,#f5eee0);--shadow:none;
 }
 :root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=next] {
-  --bg:#130e24;--surface:#211832;--surface2:#302347;--ink:#f3edff;--muted:#c2b1e0;--line:#493960;
-  --accent:#c5a9ff;--accent-soft:#3c2b60;--danger:#ff9cbd;
-  --hero:#211641;--hero-ink:#fff;--shadow:0 12px 32px #08041280;
+  --bg:var(--bw-mode-dark-background,#130e24);--surface:var(--bw-mode-dark-surface,#211832);--surface2:var(--bw-mode-dark-secondary,#302347);--ink:var(--bw-mode-dark-surface-ink,#f3edff);--muted:#c2b1e0;--line:#493960;
+  --accent:var(--bw-mode-dark-accent,#c5a9ff);--accent-soft:#3c2b60;--danger:#ff9cbd;
+  --hero:var(--bw-mode-dark-primary,#211641);--hero-ink:var(--bw-mode-dark-primary-ink,#fff);--shadow:0 12px 32px #08041280;
 }
 .shop-shell[data-storefront-area=shop][data-storefront-theme] {
   background:var(--bg);
@@ -480,4 +480,20 @@
 }
 .shop-shell[data-storefront-area=shop][data-storefront-theme=next] :is(.bw-v3-orders-heading,.bw-v3-cms-heading,.bw-v3-not-found,.bw-review-summary) {
   background:linear-gradient(145deg,var(--surface),var(--accent-soft));
+}
+
+
+/* Explicit V3 custom palettes override commercial actions only for the active mode.
+   Legacy accent remains available where no new mode accent was configured. */
+.shop-shell[data-storefront-area=shop][data-custom-tokens][data-storefront-theme] {
+  --bw-action-bg:var(--bw-mode-light-accent,var(--bw-custom-accent));
+  --bw-action-ink:var(--bw-mode-light-accent-ink,var(--bw-custom-ink));
+  --bw-panel-elevation:var(--bw-custom-elevation,var(--shadow));
+}
+:root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-custom-tokens][data-storefront-theme] {
+  --bw-action-bg:var(--bw-mode-dark-accent,var(--bw-custom-accent));
+  --bw-action-ink:var(--bw-mode-dark-accent-ink,var(--bw-custom-ink));
+}
+.shop-shell[data-storefront-area=shop][data-custom-tokens][data-storefront-theme=luxury] {
+  --bw-panel-elevation:var(--bw-custom-elevation,none);
 }
