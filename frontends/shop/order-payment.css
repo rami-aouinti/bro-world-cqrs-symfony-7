@@ -29,3 +29,81 @@
 .bw-order-progress-interrupted{display:flex;align-items:center;gap:8px;color:var(--bw-status-danger-fg)}
 .checkout-section-heading h2{scroll-margin-block-start:120px}
 @media(max-width:520px){.bw-order-progress ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.bw-order-progress li::after{display:none}}
+
+
+/* Material Dashboard 2 PRO (Creative Tim, copyright 2022) adaptation:
+   _card.scss, _timeline.scss, _progress.scss, _table.scss and _variables.scss.
+   Portable values only; original notices remain in scss/material-dashboard.scss.
+   No Vuetify selectors, no changes to payment or order state. */
+.shop-shell[data-storefront-area=shop] {
+  --bw-md-card-padding:1.5rem;
+  --bw-md-card-header-padding:1.25rem 1.5rem;
+  --bw-md-progress-shadow:inset 0 1px 2px rgb(0 0 0 / 10%);
+}
+.shop-shell[data-storefront-area=shop] :is(.customer-orders,.bw-order-page,.payment-lab) {
+  box-sizing:border-box;width:100%;max-width:1520px;margin-inline:auto;min-width:0;
+  padding:clamp(16px,3vw,48px);
+}
+.shop-shell[data-storefront-area=shop] :is(.customer-order-card,.bw-order-main,.bw-order-summary,.payment-lab .card) {
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);
+  border-radius:var(--bw-panel-shape);box-shadow:var(--bw-panel-elevation);
+}
+.shop-shell[data-storefront-area=shop] :is(.bw-order-main,.bw-order-summary,.payment-lab .card) {
+  padding:clamp(12px,2vw,var(--bw-md-card-padding));
+}
+.shop-shell[data-storefront-area=shop] .bw-order-progress {
+  border-radius:var(--bw-panel-shape);background:var(--surface2);box-shadow:none;
+}
+.shop-shell[data-storefront-area=shop] .bw-order-progress-icon {
+  border-radius:var(--bw-control-radius);box-shadow:none;
+}
+.shop-shell[data-storefront-area=shop] .bw-order-progress li[data-state=current] .bw-order-progress-icon {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);
+}
+.shop-shell[data-storefront-area=shop] .bw-order-progress li:not(:last-child)::after {
+  border:0;height:2px;background:var(--line);box-shadow:var(--bw-md-progress-shadow);
+}
+.shop-shell[data-storefront-area=shop] .bw-order-progress li[data-state=complete]::after {
+  background:var(--bw-status-success-fg);
+}
+.shop-shell[data-storefront-area=shop] :is(.bw-order-address,.bw-payment-demo-notice,.bw-radio-card,.bw-order-product-icon) {
+  border-radius:var(--bw-control-radius);
+}
+.shop-shell[data-storefront-area=shop] .bw-order-pay-actions .btn:not(.secondary):not(:disabled),
+.shop-shell[data-storefront-area=shop] .bw-order-actions .btn:not(.secondary),
+.shop-shell[data-storefront-area=shop] .customer-orders .customer-empty .btn,
+.shop-shell[data-storefront-area=shop] .payment-lab button:not(.secondary):not(:disabled) {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);border-radius:var(--bw-control-radius);
+}
+.shop-shell[data-storefront-area=shop] .payment-lab-history-row {
+  border-block-end:1px solid var(--line);padding-block:14px;min-width:0;overflow-wrap:anywhere;
+}
+.shop-shell[data-storefront-area=shop] .payment-lab-history-row:last-child {border-block-end:0;}
+.shop-shell[data-storefront-area=shop] .payment-lab-intro h2 {
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.shop-shell[data-storefront-area=shop] .payment-lab-intro h2>svg {color:var(--accent);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] :is(.bw-order-summary,.payment-lab-intro) {
+  border-block-start:3px solid var(--accent);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] :is(.customer-order-card,.bw-order-main,.bw-order-summary,.payment-lab .card) {
+  background:transparent;border-inline:0;box-shadow:none;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .bw-order-progress {
+  background:transparent;border-inline:0;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .bw-order-progress li[data-state=current] .bw-order-progress-icon {
+  background:transparent;color:var(--accent);border:1px solid var(--accent);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] :is(.bw-order-summary,.payment-lab-intro) {
+  background:linear-gradient(145deg,var(--surface),var(--accent-soft));
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .bw-order-progress {
+  background:linear-gradient(145deg,var(--surface),var(--surface2));
+}
+.shop-shell[data-storefront-area=shop] :is(.bw-order-page,.customer-orders,.payment-lab) :is(a,button,input,select):focus-visible {
+  outline:2px solid var(--accent);outline-offset:3px;
+}
+@media(max-width:520px) {
+  .shop-shell[data-storefront-area=shop] .bw-order-progress li::after {display:none;}
+}
