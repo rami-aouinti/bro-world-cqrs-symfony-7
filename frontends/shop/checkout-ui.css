@@ -13,3 +13,92 @@
 .bw-commerce-summary{border-radius:var(--bw-radius-lg,16px)}
 .bw-commerce-summary .commerce-total{font-variant-numeric:tabular-nums}
 @media(max-width:600px){.bw-saved-address{padding:10px;gap:8px}.bw-checkout-steps small{display:none}.bw-cart-heading{gap:8px}}
+
+
+/* Material checkout — adapt the portable input elevation from
+   scss/material-dashboard/_variables.scss; keep native React form semantics. */
+.shop-shell[data-storefront-theme] .checkout-experience {
+  --bw-checkout-input-shadow: 0 1px 3px rgb(50 50 93 / 15%),0 1px 0 rgb(0 0 0 / 2%);
+  --bw-checkout-focus-ring: color-mix(in srgb,var(--bw-material-focus) 24%,transparent);
+}
+.shop-shell[data-storefront-theme=marketplace] :is(.mp-cart-list,.mp-cart-summary,.mp-cart-empty,.mp-checkout-form,.mp-checkout-items,.mp-checkout-summary),
+.shop-shell[data-storefront-theme=next] :is(.nx-cart-item,.nx-cart-summary,.nx-cart-empty,.nx-checkout-form,.nx-checkout-items,.nx-checkout-summary,.nx-checkout-security) {
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell[data-storefront-theme=next] :is(.nx-cart-heading,.nx-checkout-heading) {
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell[data-storefront-theme] .checkout-experience .checkout-form :is(input:not([type=checkbox],[type=radio],[type=hidden]),select) {
+  box-sizing: border-box;
+  min-height: 48px;
+  max-width: 100%;
+  border-color: var(--line);
+  padding-inline: 12px;
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) .checkout-experience .checkout-form :is(input:not([type=checkbox],[type=radio],[type=hidden]),select):not(:disabled) {
+  box-shadow: var(--bw-checkout-input-shadow);
+}
+.shop-shell[data-storefront-theme] .checkout-experience .checkout-form :is(input:not([type=checkbox],[type=radio],[type=hidden]),select):focus:not([aria-invalid=true]) {
+  border-color: var(--bw-material-focus);
+  box-shadow: 0 0 0 3px var(--bw-checkout-focus-ring);
+}
+.shop-shell[data-storefront-theme] .checkout-experience .checkout-form input[aria-invalid=true] {
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 2px rgb(185 28 28 / 15%);
+}
+:root[data-theme=dark] .shop-shell[data-storefront-theme] .checkout-experience .checkout-form input[aria-invalid=true] {
+  border-color: #fca5a5;
+  box-shadow: 0 0 0 2px rgb(252 165 165 / 20%);
+}
+.shop-shell[data-storefront-theme] .checkout-experience .checkout-form input[type=checkbox] {
+  accent-color: var(--bw-material-focus);
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) :is(.mp-checkout,.nx-checkout) .bw-checkout-steps li.active {
+  box-shadow: var(--bw-material-shadow-card);
+  border-color: var(--bw-material-focus);
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) .bw-checkout-steps li.complete .bw-checkout-step-icon {
+  box-shadow: var(--bw-material-shadow-button);
+}
+.shop-shell[data-storefront-theme=luxury] .lx-checkout .lx-checkout-steps li[aria-current=step] {
+  border-bottom-width: 2px;
+  border-bottom-color: var(--bw-custom-accent,#8a6333);
+}
+.shop-shell[data-storefront-theme=luxury] :is(.lx-cart-summary,.lx-checkout-aside) {
+  border-block-start: 2px solid var(--bw-custom-accent,#8a6333);
+}
+.shop-shell[data-storefront-theme] :is(.mp-cart-summary,.nx-cart-summary,.lx-cart-summary,.mp-checkout-summary,.nx-checkout-summary,.lx-checkout-aside) .bw-commerce-summary .commerce-total {
+  border-top: 1px solid var(--line);
+  padding-block-start: 14px;
+  gap: 8px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.shop-shell[data-storefront-theme] :is(.mp-checkout-security,.nx-checkout-security,.lx-checkout-security,.mp-cart-security,.nx-cart-security,.lx-cart-security)>svg {
+  color: var(--bw-material-focus);
+}
+.shop-shell[data-storefront-theme] :is(.mp-checkout,.nx-checkout,.lx-checkout) .checkout-review-block {
+  border-color: var(--line);
+}
+.shop-shell[data-storefront-theme] :is(.mp-checkout,.nx-checkout) .checkout-review-block {
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell[data-storefront-theme] :is(.mp-cart,.nx-cart,.mp-checkout,.nx-checkout) :is(.checkout-btn,.checkout-primary):not(:disabled) {
+  box-shadow: var(--bw-material-shadow-button);
+}
+@media (hover:hover) {
+  .shop-shell[data-storefront-theme] :is(.mp-cart,.nx-cart,.mp-checkout,.nx-checkout) :is(.checkout-btn,.checkout-primary):hover:not(:disabled) {
+    box-shadow: var(--bw-material-shadow-hover);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .shop-shell[data-storefront-theme] .checkout-experience .checkout-form :is(input,select),
+  .shop-shell[data-storefront-theme] :is(.mp-cart,.nx-cart,.mp-checkout,.nx-checkout) :is(.checkout-btn,.checkout-primary) {
+    transition: box-shadow var(--bw-material-motion),border-color var(--bw-material-motion);
+  }
+}
+@media (max-width:480px) {
+  .shop-shell[data-storefront-theme] .checkout-experience .checkout-form :is(input:not([type=checkbox],[type=radio],[type=hidden]),select) {
+    font-size: 16px;
+  }
+}
