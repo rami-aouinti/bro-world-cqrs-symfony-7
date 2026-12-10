@@ -34,3 +34,40 @@
 @media(min-width:901px){.nx-checkout-aside{position:sticky;top:var(--bw-header-offset,150px);max-height:max(180px,calc(100dvh - var(--bw-header-offset,150px) - 16px));overflow:auto;overscroll-behavior:contain}}
 @media(max-width:900px){.nx-checkout-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.nx-checkout-heading>svg{width:28px;height:28px}.nx-checkout-form .checkout-review-actions{display:flex;flex-direction:column;align-items:stretch}.nx-checkout .bw-checkout-steps{gap:4px}.nx-checkout-items li{grid-template-columns:48px minmax(0,1fr)}}
+
+
+/* Next V3 — progress, order selection and review as Material modules. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-checkout-heading {
+  background:radial-gradient(ellipse at 90% 15%,#a58af270,transparent 58%),linear-gradient(125deg,#402481,#6946bd);
+  border-radius:var(--bw-panel-shape);
+}
+:root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-checkout-heading {
+  background:radial-gradient(ellipse at 90% 15%,#7455bd70,transparent 58%),linear-gradient(125deg,#211641,#39246c);
+}
+.nx-v3-checkout-progress {
+  min-width:0;padding:12px;margin-block-end:20px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--bw-panel-shape);
+}
+.nx-v3-checkout-progress .bw-checkout-steps {margin:0;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-checkout .bw-checkout-steps li.active {
+  border-color:var(--accent);background:var(--accent-soft);color:var(--ink);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-checkout .nx-checkout-items>summary {
+  display:flex;align-items:center;gap:10px;min-height:44px;list-style:none;cursor:pointer;color:var(--ink);
+}
+.nx-checkout-items>summary::-webkit-details-marker {display:none;}
+.nx-checkout-items>summary>svg {flex:none;color:var(--accent);}
+.nx-checkout-items>summary>strong {flex:1;min-width:0;overflow-wrap:anywhere;}
+.nx-checkout-items>summary::after {content:"+";font-size:22px;color:var(--accent);}
+.nx-checkout-items[open]>summary::after {content:"−";}
+.nx-checkout-items[open]>summary {border-block-end:1px solid var(--line);padding-block-end:10px;}
+.nx-checkout-items>summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-checkout-summary {
+  background:linear-gradient(145deg,var(--surface),var(--accent-soft));
+  border-radius:var(--bw-panel-shape);box-shadow:var(--bw-panel-elevation);
+}
+.nx-checkout-summary .bw-commerce-summary {background:transparent;padding:0;border:0;box-shadow:none;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-checkout-form .checkout-primary:not(:disabled) {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);border-radius:var(--bw-control-radius);
+}
+@media(max-width:480px){.nx-v3-checkout-progress{padding:6px;}}
