@@ -14,7 +14,9 @@ for(const [theme,hero] of themes){
   await expect.poll(()=>shell.evaluate(el=>getComputedStyle(el).getPropertyValue('--bw-material-radius').trim())).not.toBe('');
   const header=page.locator('.'+({marketplace:'mp',luxury:'lx',next:'nx'})[theme]+'-header');
   await expect(header).toBeVisible();
-  await expect.poll(()=>header.evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
+  // Luxury V3 deliberately uses a flat editorial header; other themes retain elevation.
+  if(theme==='luxury')await expect(header).toHaveCSS('box-shadow','none');
+  else await expect.poll(()=>header.evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
   const previousMode=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
   await page.evaluate(()=>document.documentElement.setAttribute('data-theme','dark'));
   await expect.poll(()=>shell.evaluate(el=>getComputedStyle(el).getPropertyValue('--bw-material-shadow-card').trim())).toContain('25%');
