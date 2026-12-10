@@ -27,3 +27,39 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.shop-shell article.store-product.bw-product-card.nx-product-card:hover{border-color:var(--accent);box-shadow:0 6px 20px #5031a015}.nx-card-visual>a:hover .shop-image{transform:scale(1.035)}}
 @media(prefers-reduced-motion:reduce){.shop-shell article.nx-product-card,.shop-shell article.nx-product-card .shop-image{transition:none;transform:none!important}}
 @media(max-width:600px){.shop-shell article.store-product.bw-product-card.nx-product-card{padding:7px;gap:6px}.nx-card-title>svg{display:none}.nx-card-content{gap:5px}.shop-shell article.nx-product-card .nx-card-actions{grid-template-columns:minmax(36px,1fr) minmax(0,3fr);gap:4px}.shop-shell .is-list article.nx-product-card{grid-template-columns:90px minmax(0,1fr)}}
+
+
+/* Next V3 — layered Material tiles. Keep product images and controls intact. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.store-product.bw-product-card.nx-product-card {
+  background:var(--surface);border-radius:var(--bw-panel-shape);
+  box-shadow:var(--bw-panel-elevation);gap:10px;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.nx-product-card .nx-card-visual {
+  background:var(--surface2);border-radius:var(--bw-control-radius);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.nx-product-card .nx-card-offer {
+  background:linear-gradient(145deg,var(--surface2),var(--accent-soft));
+  border:0;border-radius:var(--bw-control-radius);padding:10px;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.nx-product-card .nx-card-saving {
+  padding:4px 8px;border-radius:999px;background:var(--bw-status-success-bg,transparent);
+  color:var(--bw-status-success-fg,#197344);
+}
+:root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.nx-product-card .nx-card-saving {
+  color:var(--bw-status-success-fg,#86efac);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.nx-product-card .nx-card-actions .bw-card-cart:not(:disabled) {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);border-radius:var(--bw-control-radius);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.nx-product-card .nx-card-actions .bw-card-eye {
+  border-radius:var(--bw-control-radius);
+}
+@media(hover:hover) {
+  .shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.store-product.bw-product-card.nx-product-card:hover {
+    border-color:var(--accent);box-shadow:var(--bw-material-shadow-card);
+  }
+}
+@media(max-width:600px) {
+  .shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.store-product.bw-product-card.nx-product-card {gap:6px;padding:7px;}
+  .shop-shell[data-storefront-area=shop][data-storefront-theme=next] article.nx-product-card .nx-card-offer {padding:6px;overflow-wrap:anywhere;}
+}
