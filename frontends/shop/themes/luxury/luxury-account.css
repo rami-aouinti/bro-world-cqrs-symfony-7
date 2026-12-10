@@ -16,3 +16,26 @@
 .lx-account :is(a,button,input,select):focus-visible{outline:2px solid currentColor;outline-offset:3px}
 @media(max-width:900px){.lx-account-layout{grid-template-columns:1fr}.lx-account-nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}.lx-account-nav>.lx-account-kicker{grid-column:1/-1}.lx-account-hero{min-height:180px}}
 @media(max-width:520px){.lx-account-hero{grid-template-columns:1fr;min-height:0}.lx-account-monogram{display:none}.lx-account-nav>a{font-size:12px;gap:6px;padding:12px 7px;grid-template-columns:18px minmax(0,1fr) 14px}.lx-account-nav>a>svg{width:16px}}
+
+/* Luxury V3 private space — editorial identity in both appearance modes. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-account-hero {
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);margin-block-end:24px;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-account-hero span {color:var(--accent);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-account-hero p {color:var(--muted);}
+:root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-account-monogram {background:radial-gradient(ellipse,#65513d,#33291f);color:#e0bb83;}
+.lx-v3-private-index {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding-block:16px;border-block:1px solid var(--line);margin-block-end:32px;
+  color:var(--accent);font-size:12px;letter-spacing:.08em;
+}
+.lx-v3-private-index>a {display:inline-flex;align-items:center;gap:8px;color:var(--ink);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-account-nav>a[aria-current=page] {
+  background:transparent;color:var(--accent);border-inline-start:2px solid var(--accent);box-shadow:none;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-account .lx-account-kicker {color:var(--accent);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-account .account-panel {background:transparent;box-shadow:none;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-account-main .account-form-actions button:not(:disabled) {
+  border-radius:var(--bw-control-radius);
+}
+@media(max-width:520px){.lx-v3-private-index{margin-block-end:20px;letter-spacing:0;}}
