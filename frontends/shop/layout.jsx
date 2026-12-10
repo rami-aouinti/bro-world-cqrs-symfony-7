@@ -52,7 +52,7 @@ export function StorefrontLayout({children}){
  const [showTop,setShowTop]=useState(false);
  const path=pathname.replace(/\/$/,'')||'/';
  const catalog=path==='/catalog',checkout=path==='/checkout';
- const accountWorkspace=path==='/profile';
+ const accountWorkspace=path==='/profile'||path==='/orders'||path.startsWith('/orders/');
  const hideFooter=catalog||path==='/sale'||accountWorkspace;
  useEffect(()=>{
   let frame=0;
