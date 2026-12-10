@@ -25,3 +25,42 @@
 @media(max-width:900px){.mp-account-layout{grid-template-columns:minmax(0,1fr)}.mp-account-nav{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.mp-account-shortcuts{gap:8px}.mp-account-shortcuts>a{padding:10px;gap:8px;min-height:68px}.mp-account-shortcuts>a>svg:first-child{width:20px}.mp-account-shortcuts>a>svg:last-child{width:12px}.mp-account-shortcuts>a>strong{font-size:12px}.mp-account-nav>a{font-size:12px;padding:8px;gap:6px;grid-template-columns:18px minmax(0,1fr) 12px}.mp-account-layout{gap:16px}}
 @media(max-width:350px){.mp-account-nav{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Marketplace V3 account workspace: persistent navigation and compact actions. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-account-heading {
+  background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--accent);
+  border-radius:var(--bw-panel-shape);padding:clamp(16px,3vw,28px);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-account-heading>svg {
+  background:var(--accent-soft);color:var(--accent);
+}
+.mp-v3-account-kicker {display:block;font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);margin-bottom:6px;}
+.mp-v3-account-nav-heading {padding:12px 10px 8px;font-size:12px;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-account-nav>a[aria-current=page] {
+  background:var(--accent-soft);color:var(--ink);border-inline-start:3px solid var(--accent);box-shadow:none;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-account-main .mp-account-shortcuts {
+  gap:10px;margin-bottom:20px;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-account-shortcuts>a {
+  min-height:72px;padding:12px;gap:8px;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-account-main>header {
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--bw-panel-shape);
+  padding:16px;margin-block-end:12px;
+}
+@media(min-width:901px) {
+  .shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-account-layout {
+    grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:20px;
+  }
+}
+@media(max-width:1250px) {
+  .mp-account-main .mp-account-shortcuts {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:900px) {
+  .mp-v3-account-nav-heading {grid-column:1/-1;}
+}
+@media(max-width:480px) {
+  .shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-account-shortcuts>a {padding:8px;gap:6px;}
+}
