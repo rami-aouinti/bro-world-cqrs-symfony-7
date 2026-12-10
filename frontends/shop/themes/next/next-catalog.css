@@ -24,3 +24,46 @@
 @media(min-width:901px){.shop-shell[data-storefront-theme=next] .nx-catalog-workspace{--catalog-sidebar-width:240px;--catalog-workspace-gutter:clamp(16px,3vw,48px);align-items:start}}
 @media(max-width:900px){.nx-catalog-toolbar{padding:12px}}
 @media(max-width:600px){.nx-catalog-hero{padding:18px}.nx-catalog-hero>svg{width:38px;height:38px}.nx-catalog-categories{display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:4px 2px 8px}.nx-catalog-categories>button{flex:none;max-width:160px;min-height:44px}.nx-catalog-toolbar .catalog-controls .catalog-select{flex:1;min-width:0;width:auto}.nx-catalog-toolbar .catalog-controls .catalog-result-count{flex:1 0 100%}.shop-shell[data-storefront-theme=next] .nx-catalog .store-product-grid:not(.is-list){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.shop-shell[data-custom-tokens][data-storefront-theme=next] .nx-catalog .store-product-grid:not(.is-list){gap:min(10px,var(--bw-custom-gap))}}
+
+
+/* Next V3 — Material discovery surfaces and independent appearance modes. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-catalog-hero {
+  background:radial-gradient(ellipse at 90% 15%,#a58af270,transparent 58%),linear-gradient(125deg,#402481,#6946bd);
+  border-radius:var(--bw-panel-shape);
+}
+:root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-catalog-hero {
+  background:radial-gradient(ellipse at 90% 15%,#7455bd70,transparent 58%),linear-gradient(125deg,#211641,#39246c);
+}
+.nx-v3-catalog-orbit {
+  display:grid;place-items:center;flex:none;width:clamp(72px,10vw,128px);aspect-ratio:1;
+  background:#ffffff15;border:1px solid #ffffff35;border-radius:50%;color:#e9ddff;
+}
+.nx-v3-category-surface {
+  min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--bw-panel-shape);
+  padding:clamp(12px,2vw,20px);margin-block-end:16px;box-shadow:var(--bw-panel-elevation);
+}
+.nx-v3-category-surface>header {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block-end:14px;color:var(--accent);
+}
+.nx-v3-category-surface>header h2 {margin:0;color:var(--ink);font-size:clamp(18px,2vw,24px);}
+.nx-v3-category-surface .nx-catalog-categories {margin:0;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-catalog-categories>button {
+  background:var(--surface2);border-radius:var(--bw-control-radius);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-catalog-categories>button[aria-pressed=true] {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);border-color:var(--bw-action-bg);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-catalog-toolbar {
+  border-radius:var(--bw-panel-shape);box-shadow:var(--bw-panel-elevation);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-catalog .store-product-grid:not(.is-list) {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:var(--bw-custom-gap,20px);
+}
+@media(max-width:600px) {
+  .nx-v3-catalog-orbit {width:52px;}
+  .nx-v3-catalog-orbit>svg {width:28px;height:28px;}
+  .nx-v3-category-surface {padding:10px;}
+  .shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-catalog .store-product-grid:not(.is-list) {
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:min(10px,var(--bw-custom-gap,10px));
+  }
+}
