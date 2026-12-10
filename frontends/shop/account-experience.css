@@ -180,3 +180,26 @@
 @media(max-width:350px){
   .shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace-nav {grid-template-columns:minmax(0,1fr);}
 }
+
+
+/* Next workspace: keep document scrolling and theme all primary account actions. */
+.shop-shell[data-layout=account][data-storefront-theme=next] {
+ overflow:visible;
+ --shop-accent:var(--bw-action-bg);
+ --shop-accent-ink:var(--bw-action-ink);
+}
+.shop-shell[data-layout=account][data-storefront-theme=next] :is(#bw-store-main,.bw-route-motion,.bw-account-workspace,.bw-account-workspace-layout) {
+ overflow:visible;transform:none;
+}
+.shop-shell[data-layout=account][data-storefront-theme=next] .bw-account-workspace-main :is(button,.btn):not(.secondary,.danger,.bw-icon-button,.bw-address-actions button,.bw-loyalty-refresh) {
+ background:var(--bw-action-bg);color:var(--bw-action-ink);border-color:var(--bw-action-bg);
+}
+.shop-shell[data-layout=account][data-storefront-theme=next] .bw-account-workspace-main :is(button,.btn):disabled {opacity:.55;}
+@media(min-width:901px){
+ .shop-shell[data-layout=account][data-storefront-theme=next] .bw-account-workspace-nav {
+  position:sticky;inset-block-start:calc(var(--bw-header-offset,150px) + 12px);
+ }
+ .shop-shell[data-layout=account][data-storefront-theme=next] .bw-account-workspace-layout {
+  min-height:calc(100dvh - var(--bw-header-offset,150px) - 48px);
+ }
+}
