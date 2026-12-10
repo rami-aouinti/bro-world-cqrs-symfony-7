@@ -107,3 +107,18 @@
 @media(max-width:520px) {
   .shop-shell[data-storefront-area=shop] .bw-order-progress li::after {display:none;}
 }
+
+
+/* Embedded order screens share the customer workspace rather than page chrome. */
+.shop-shell[data-layout=account] .bw-account-workspace-main :is(.customer-orders,.bw-order-page) {
+  width:100%;max-width:none;min-width:0;margin:0;padding:0;
+}
+.shop-shell[data-layout=account] .bw-account-workspace-main .customer-order-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;
+}
+.shop-shell[data-layout=account] .bw-account-workspace-main .bw-order-page {
+  container-type:inline-size;
+}
+@container (max-width:760px) {
+  .bw-order-page .bw-order-layout {grid-template-columns:minmax(0,1fr);gap:16px;}
+}
