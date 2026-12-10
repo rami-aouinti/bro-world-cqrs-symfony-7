@@ -53,3 +53,86 @@
 .bw-compare-difference{display:block;color:var(--accent);font-size:11px;margin-top:3px}
 .bw-compare-table tbody tr[data-different=true] td{background:color-mix(in srgb,var(--accent-soft) 42%,var(--surface))}
 .bw-compare-table tbody th{position:sticky;inset-inline-start:0;background:var(--surface2);z-index:1}
+
+
+/* Material advanced components: adapt dashboard elevation and pagination
+   to native React controls. Dialog focus, payment and tracking stay unchanged. */
+.shop-shell[data-storefront-theme=marketplace] {--bw-material-dialog-radius:var(--bw-custom-radius,16px);}
+.shop-shell[data-storefront-theme=luxury] {--bw-material-dialog-radius:var(--bw-custom-radius,0px);}
+.shop-shell[data-storefront-theme=next] {--bw-material-dialog-radius:var(--bw-custom-radius,24px);}
+.shop-shell[data-storefront-theme] :is(dialog.bw-modal,dialog.catalog-preview,dialog.bw-premium-alert) {
+  border-radius: var(--bw-material-dialog-radius);
+  box-shadow: var(--bw-material-shadow-card),0 24px 64px rgb(0 0 0 / 22%);
+}
+.shop-shell[data-storefront-theme] :is(.bw-quick-view,.catalog-preview) :is(.bw-quick-view-info,.catalog-preview-info) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shop-shell[data-storefront-theme=luxury] :is(.bw-quick-view-info h2,.catalog-preview-info h3) {
+  font-family: var(--bw-custom-font,Georgia,serif);
+  font-weight: 400;
+}
+.shop-shell[data-storefront-theme] .bw-quick-view-thumbs button[aria-pressed=true] {
+  outline: 2px solid var(--bw-material-focus);
+  outline-offset: -2px;
+}
+.shop-shell[data-storefront-theme] .bw-pagination button {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--bw-material-radius);
+}
+.shop-shell[data-storefront-theme] .bw-pagination button:not([aria-current=page]):not(:disabled) {
+  border-color: var(--line);
+  box-shadow: none;
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) .bw-pagination button[aria-current=page] {
+  box-shadow: var(--bw-material-shadow-hover);
+}
+.shop-shell[data-storefront-theme] .bw-pagination button:focus-visible {
+  outline: 2px solid var(--bw-material-focus);
+  outline-offset: 3px;
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) :is(.bw-order-main,.bw-order-summary,.bw-order-progress,.bw-home-campaigns article,.bw-sale-hero) {
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell[data-storefront-theme] .bw-order-page :is(.bw-order-main,.bw-order-summary,.bw-order-address,.bw-order-progress,.bw-radio-card,.bw-payment-demo-notice) {
+  border-radius: var(--bw-material-dialog-radius);
+}
+.shop-shell[data-storefront-theme] .bw-order-page .bw-radio-card:focus-within {
+  outline: 2px solid var(--bw-material-focus);
+  outline-offset: 2px;
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) .bw-order-page .bw-radio-card[data-selected=true],
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) .bw-order-progress li[data-state=current] .bw-order-progress-icon {
+  box-shadow: var(--bw-material-shadow-button);
+}
+.shop-shell[data-storefront-theme=luxury] :is(.bw-order-progress-icon,.bw-order-product-icon,.bw-home-campaigns article,.bw-home-campaign-image,.bw-sale-hero-symbol) {
+  border-radius: var(--bw-custom-radius,0px);
+}
+.shop-shell[data-storefront-theme=next] .bw-home-campaigns article {
+  border-radius: var(--bw-custom-radius,24px);
+}
+.shop-shell[data-storefront-theme] .bw-sale-badge {
+  font-variant-numeric: tabular-nums;
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) .bw-sale-badge {
+  box-shadow: var(--bw-material-shadow-button);
+}
+@media (hover:hover) {
+  .shop-shell[data-storefront-theme] .bw-pagination button:not([aria-current=page]):hover:not(:disabled) {
+    background: var(--surface2);
+    border-color: var(--bw-material-focus);
+  }
+  .shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) .bw-home-campaigns article:hover {
+    border-color: var(--bw-material-focus);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .shop-shell[data-storefront-theme] :is(.bw-pagination button,.bw-home-campaigns article,.bw-order-page .bw-radio-card) {
+    transition: border-color var(--bw-material-motion),box-shadow var(--bw-material-motion),background-color var(--bw-material-motion);
+  }
+}
+@media (max-width:480px) {
+  .shop-shell[data-storefront-theme] .bw-pagination {flex-wrap:wrap;}
+  .shop-shell[data-storefront-theme] .bw-pagination button {min-width:36px;min-height:40px;padding-inline:8px;}
+}
