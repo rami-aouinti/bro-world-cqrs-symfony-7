@@ -126,3 +126,57 @@
   .shop-shell[data-storefront-theme] :is(.mp-account,.nx-account) :is(.mp-account-shortcuts,.nx-account-shortcuts)>a>svg:first-child {padding:4px;}
   .shop-shell[data-storefront-theme] :is(.mp-account,.lx-account,.nx-account) .account-form-fields :is(input:not([type=file],[type=checkbox],[type=radio],[type=hidden]),select) {font-size:16px;}
 }
+
+
+/* Compact customer workspace, shared by Marketplace, Luxury and Next.
+   Sticky desktop navigation remains in the grid and does not overlap content. */
+.shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace {
+  box-sizing:border-box;width:100%;max-width:1600px;margin:0 auto;
+  padding:clamp(12px,2vw,28px);
+}
+.shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace-layout {
+  display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr);
+  align-items:start;gap:clamp(16px,2vw,28px);
+}
+.shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace-nav {
+  position:sticky;top:calc(var(--bw-header-offset,150px) + 12px);
+  max-height:calc(100dvh - var(--bw-header-offset,150px) - 24px);
+  overflow:auto;overscroll-behavior:contain;align-self:start;
+  display:grid;gap:4px;padding:10px;box-sizing:border-box;
+}
+.shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace-nav>a {
+  min-height:44px;padding:10px;gap:10px;
+}
+.shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace-main {
+  min-width:0;max-width:100%;
+}
+.shop-shell[data-layout=account] .bw-account-workspace-main .account-panel {
+  margin:0;padding:0;min-width:0;background:transparent;border:0;box-shadow:none;
+}
+.shop-shell[data-layout=account] .bw-account-workspace-main .bw-account-section-heading>.bw-account-heading {
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+}
+.shop-shell[data-layout=account] .bw-account-workspace-main .bw-account-section-heading:not(:has(.bw-account-heading-actions)) {
+  margin:0;padding:0;border:0;min-height:0;
+}
+.shop-shell[data-layout=account] .bw-account-workspace-main .bw-account-section-heading:has(.bw-account-heading-actions) {
+  display:flex;justify-content:flex-end;margin-block:0 12px;padding:0;border:0;
+}
+.shop-shell[data-layout=account] .account-form-fields :is(.account-form-actions>button,.bw-avatar-camera):not(:disabled):not(.secondary):not(.danger) {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);
+}
+@media(min-width:1200px){
+  .shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace-layout {
+    grid-template-columns:260px minmax(0,1fr);
+  }
+}
+@media(max-width:900px){
+  .shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace-layout {grid-template-columns:minmax(0,1fr);}
+  .shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace-nav {
+    position:static;max-height:none;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:350px){
+  .shop-shell[data-layout=account][data-storefront-theme] .bw-account-workspace-nav {grid-template-columns:minmax(0,1fr);}
+}
