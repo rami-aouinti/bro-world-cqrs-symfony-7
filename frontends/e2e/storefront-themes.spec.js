@@ -59,3 +59,25 @@ for(const [theme,hero] of themes){
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
  });
 }
+
+
+// Verify exact semantic colors across public routes, independently of saved appearance.
+const identities={
+ marketplace:{light:['#f1f4f8','#fff'],dark:['#101a27','#1a293a']},
+ luxury:{light:['#f7f3eb','#fffdf8'],dark:['#1c1815','#27211c']},
+ next:{light:['#f3f0fc','#fefcff'],dark:['#130e24','#211832']}
+};
+for(const [theme,modes] of Object.entries(identities)){
+ test(theme+' V3 palette is available on shared public routes',async({page})=>{
+  for(const path of ['/brands','/gift-cards','/recent','/favorites','/compare']){
+   await page.goto(path+'?themePreview='+theme);
+   const shell=page.locator('.shop-shell');
+   await expect(shell).toHaveAttribute('data-storefront-theme',theme);
+   await expect(shell).toHaveAttribute('data-storefront-area','shop');
+   for(const [mode,expected] of Object.entries(modes)){
+    await page.evaluate(value=>document.documentElement.setAttribute('data-theme',value),mode);
+    await expect.poll(()=>shell.evaluate(el=>['--bg','--surface'].map(name=>getComputedStyle(el).getPropertyValue(name).trim()))).toEqual(expected);
+   }
+  }
+ });
+}
