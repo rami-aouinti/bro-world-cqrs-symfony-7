@@ -122,3 +122,11 @@
 @container (max-width:760px) {
   .bw-order-page .bw-order-layout {grid-template-columns:minmax(0,1fr);gap:16px;}
 }
+
+/* Payment summary follows the document without introducing a second scrollbar. */
+.shop-shell[data-layout=account]:has(.bw-order-page),
+.shop-shell[data-layout=account] :is(#bw-store-main,.bw-route-motion,.bw-account-workspace,.bw-account-workspace-layout,.bw-account-workspace-main,.bw-order-page,.bw-order-layout):has(.bw-order-summary) {overflow:visible;}
+@media(min-width:901px){
+ .shop-shell[data-layout=account] .bw-order-page .bw-order-summary {position:sticky;inset-block-start:calc(var(--bw-header-offset,150px) + 12px);align-self:start;max-height:none;overflow:visible;}
+}
+@container (max-width:760px){.shop-shell[data-layout=account] .bw-order-page .bw-order-summary {position:static;}}
