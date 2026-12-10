@@ -40,7 +40,7 @@ import {StoreIcon} from './store-header';
 import {CatalogSelect} from './catalog-select';
 import {useSearchParams} from 'react-router-dom';
 
-import {CommerceProvider,CartLink,AddToCart,Cart,Checkout,Orders,OrderPage} from './commerce';
+import {CommerceProvider,CartLink,AddToCart,Cart,Checkout} from './commerce';
 import {CustomerReviews,ReviewPage} from './reviews';
 import {useProductSeo} from './seo';
 import {EmptyState} from '../shared/ui';
@@ -99,8 +99,8 @@ const appRoutes=defineRoutes([
   {path:"/profile",render:()=>(<ThemeSlot name="profile" fallback={AccountPage}/>)},
   {path:"/cart",render:()=>(<ThemeSlot name="cart" fallback={Cart}/>)},
   {path:"/checkout",render:()=>(<ThemeSlot name="checkout" fallback={Checkout}/>)},
-  {path:"/orders",render:()=>(<Orders/>)},
-  {path:"/orders/:id",render:()=>(<OrderPage/>)},
+  {path:"/orders",render:()=>(<AccountPage/>)},
+  {path:"/orders/:id",render:()=>(<AccountPage/>)},
   {path:"/payment-sandbox",render:()=>(<SandboxPaymentLab/>)},
   {path:"/pages/:slug",render:()=>(<CmsPage/>)},
   {path:"*",render:()=>(<section className="bw-v3-not-found"><span className="bw-v3-page-kicker">BRO WORLD / 404</span><h1><T>{"Page introuvable."}</T></h1><Link className="btn" to="/"><T>{"Retour"}</T></Link></section>)}
