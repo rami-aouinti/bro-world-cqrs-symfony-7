@@ -34,3 +34,94 @@
  .shop-shell[data-storefront-theme=luxury] .product-detail-panel,.shop-shell[data-storefront-theme=next] .product-detail-panel{padding:16px}
  .shop-shell[data-storefront-theme=next] .product-gallery-main{border-radius:18px}
 }
+
+
+/* Material Commerce: use the portable elevation tokens from variants.css.
+   Deliberately leave image dimensions, object-fit, lightbox and grid placement alone. */
+.shop-shell[data-storefront-theme=marketplace] :is(.mp-catalog-toolbar,.mp-catalog .catalog-sidebar,.mp-buy-box) {
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell[data-storefront-theme=marketplace] .mp-catalog-categories button[aria-pressed=true],
+.shop-shell[data-storefront-theme=next] .nx-catalog-categories>button[aria-pressed=true] {
+  box-shadow: var(--bw-material-shadow-button);
+}
+.shop-shell[data-storefront-theme=marketplace] .mp-buy-box-heading>svg {
+  color: var(--accent);
+}
+.shop-shell[data-storefront-theme=marketplace] .mp-buy-box .product-detail-price {
+  background: var(--surface2);
+  padding-inline: 12px;
+  border-radius: var(--bw-material-radius);
+}
+.shop-shell[data-storefront-theme=marketplace] .mp-buy-box .product-purchase button[type=submit]:not(:disabled),
+.shop-shell[data-storefront-theme=next] .nx-detail-actions .product-purchase button[type=submit]:not(:disabled) {
+  box-shadow: var(--bw-material-shadow-button);
+  min-height: 48px;
+}
+.shop-shell[data-storefront-theme=luxury] .lx-gallery-toolbar .lx-filter-trigger {
+  letter-spacing: .04em;
+  min-height: 44px;
+}
+.shop-shell[data-storefront-theme=luxury] .lx-collection-index button[aria-pressed=true] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shop-shell[data-storefront-theme=luxury] .lx-detail .lx-detail-gallery-label {
+  border-bottom-color: var(--bw-custom-accent,#8a6333);
+}
+.shop-shell[data-storefront-theme=luxury] .lx-detail .product-gallery-thumbs button.active {
+  outline: 1px solid var(--bw-custom-accent,#8a6333);
+  outline-offset: -2px;
+}
+.shop-shell[data-storefront-theme=next] :is(.nx-catalog-toolbar,.nx-catalog .catalog-sidebar,.nx-detail-visual,.nx-detail-panel,.nx-detail-description,.nx-detail-reviews) {
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell[data-storefront-theme=next] .nx-detail-offer {
+  border-color: color-mix(in srgb,var(--bw-custom-accent,var(--accent)) 25%,var(--line));
+}
+.shop-shell[data-storefront-theme=next] .nx-detail-offer-heading>svg {
+  color: var(--bw-custom-accent,var(--accent));
+}
+.shop-shell[data-storefront-theme] .product-gallery-thumbs button[aria-pressed=true] {
+  outline: 2px solid var(--bw-material-focus);
+  outline-offset: -2px;
+}
+.shop-shell[data-storefront-theme] :is(.mp-detail,.lx-detail,.nx-detail) .bw-gallery-expand {
+  box-shadow: var(--bw-material-action-shadow);
+}
+.shop-shell[data-storefront-theme] .bw-sk-product .bw-sk-photo {
+  aspect-ratio: 1;
+  border-radius: var(--bw-material-radius);
+}
+.shop-shell[data-storefront-theme=luxury] .bw-sk-grid:not(.is-list) .bw-sk-photo {
+  aspect-ratio: 4/5;
+}
+.shop-shell[data-storefront-theme=next] .bw-sk-grid .bw-sk-product {
+  box-shadow: var(--bw-material-shadow-card);
+  border: 1px solid var(--line);
+  border-radius: var(--bw-custom-radius,24px);
+  background: var(--surface);
+}
+@media (hover:hover) {
+  .shop-shell[data-storefront-theme=marketplace] .mp-catalog-categories button:hover:not([aria-pressed=true]),
+  .shop-shell[data-storefront-theme=next] .nx-catalog-categories>button:hover:not([aria-pressed=true]) {
+    border-color: var(--bw-material-focus);
+    box-shadow: var(--bw-material-shadow-card);
+  }
+  .shop-shell[data-storefront-theme=luxury] .lx-collection-index button:hover:not([aria-pressed=true]) {
+    border-color: var(--bw-custom-accent,#8a6333);
+  }
+  .shop-shell[data-storefront-theme=marketplace] .mp-buy-box .product-purchase button[type=submit]:hover:not(:disabled),
+  .shop-shell[data-storefront-theme=next] .nx-detail-actions .product-purchase button[type=submit]:hover:not(:disabled) {
+    box-shadow: var(--bw-material-shadow-hover);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .shop-shell[data-storefront-theme] :is(.mp-catalog-categories button,.nx-catalog-categories>button,.lx-collection-index button,.mp-buy-box .product-purchase button[type=submit],.nx-detail-actions .product-purchase button[type=submit]) {
+    transition: box-shadow var(--bw-material-motion),border-color var(--bw-material-motion);
+  }
+}
+@media (max-width:600px) {
+  .shop-shell[data-storefront-theme=next] .bw-sk-grid .bw-sk-product {padding:7px;gap:6px;}
+  .shop-shell[data-storefront-theme=marketplace] .mp-buy-box .product-detail-price {padding-inline:8px;}
+}
