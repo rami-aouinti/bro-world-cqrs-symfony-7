@@ -78,3 +78,24 @@
   .shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-v3-detail-nav {gap:4px;padding:6px;margin-block-end:12px;}
   .mp-v3-detail-nav>a {padding:8px;font-size:12px;flex:1 1 auto;min-width:0;}
 }
+
+
+/* Unified product card: media on the left, description and purchase on the right. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-detail-layout {
+ grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-detail-main {
+ display:grid;gap:14px;padding:clamp(16px,2.5vw,32px);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-detail-main .mp-buy-box {
+ position:static;display:grid;grid-column:auto;gap:14px;padding:18px 0 0;
+ background:transparent;border:0;border-block-start:1px solid var(--line);border-radius:0;box-shadow:none;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-detail-main .mp-detail-description {
+ margin:0;padding:0;border:0;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-v3-detail-options:empty {display:none;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-detail-media {grid-row:auto;}
+@media(max-width:760px){
+ .shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-detail-layout {grid-template-columns:minmax(0,1fr);}
+}
