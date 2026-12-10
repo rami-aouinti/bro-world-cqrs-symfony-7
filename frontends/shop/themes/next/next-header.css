@@ -22,3 +22,42 @@
 @media(prefers-reduced-motion:reduce){.nx-header :is(a,button){transition:none;animation:none}}
 @media(max-width:1100px){.shop-shell[data-storefront-theme=next] .nx-header{grid-template-columns:minmax(0,1fr) max-content;gap:8px 12px}.nx-header .store-left{grid-column:1;grid-row:1}.nx-header .store-right{grid-column:2;grid-row:1}.shop-shell[data-storefront-theme=next] .nx-header .store-search{grid-column:1/-1;grid-row:2}.shop-shell[data-storefront-theme=next] .nx-header .bw-store-primary-nav{grid-row:3}}
 @media(max-width:600px){.shop-shell[data-storefront-theme=next] .nx-header{width:calc(100% - 16px);top:6px;margin-top:6px;padding:10px;border-radius:18px}.nx-header .store-right{gap:6px}.nx-brand-mark{width:32px;height:32px;border-radius:10px}.nx-header .store-brand{font-size:17px}.shop-shell[data-storefront-theme=next] .nx-header .bw-store-primary-nav{justify-content:flex-start;gap:4px}.shop-shell[data-storefront-theme=next] .nx-header .bw-store-primary-nav>a{font-size:12px;padding:5px 8px;min-height:38px}.nx-header .bw-store-primary-nav>a>svg{display:none}}
+
+
+/* Next V3: floating Material navigation, with a different surface in each mode. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header {
+  background:#fefcff;color:var(--ink);border-color:var(--line);
+  box-shadow:0 12px 32px #5031a020;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .store-brand {color:var(--ink);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .store-search {
+  background:var(--surface2);color:var(--ink);border-color:var(--line);box-shadow:none;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .store-search .search-autocomplete>input {
+  color:var(--ink);background:transparent;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .store-search input::placeholder {color:var(--muted);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header :is(.store-search-button,.category-command-trigger,.store-right>.store-icon,.account-wrap>.store-icon,.bw-language-trigger,.store-right .theme-toggle) {
+  color:var(--ink);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .category-command-trigger {background:var(--surface);border-color:var(--line);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .bw-store-primary-nav {border-color:var(--line);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .bw-store-primary-nav>a {color:var(--ink);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .bw-store-primary-nav>a.active {
+  background:var(--accent-soft);color:var(--accent);border-color:var(--line);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .nx-mega-trigger {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);border-color:transparent;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header :is(a,button,input):focus-visible {
+  outline-color:var(--accent);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .store-search:focus-within {
+  outline:2px solid var(--accent);outline-offset:2px;box-shadow:none;
+}
+:root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header {
+  background:#211832;border-color:#493960;color:var(--ink);box-shadow:0 12px 32px #08041280;
+}
+@media(hover:hover) {
+  .shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .bw-store-primary-nav>a:not(.active):hover {background:var(--surface2);}
+}
