@@ -50,6 +50,18 @@ check($validator->validate(array_replace($defaults, ['storefrontTokens' => $toke
 foreach ([['radius' => 33], ['accent' => 'url(evil)'], ['density' => 'invalid'], ['typography' => 'invalid'], ['css' => 'arbitrary']] as $invalid) {
     rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['storefrontTokens' => ['next' => $invalid]])));
 }
+$v3 = $validator->validate(array_replace($defaults, ['storefrontTokens' => ['next' => [
+    'light' => ['accent' => '#112233'],
+    'dark' => ['accent' => '#aabbcc', 'background' => '#101010'],
+    'elevation' => 'material',
+]]]))['storefrontTokens'];
+check($v3['next']['light']['accent'] === '#112233', 'Light palette lost');
+check($v3['next']['dark']['accent'] === '#aabbcc', 'Dark palette lost');
+check($v3['next']['elevation'] === 'material', 'Material elevation lost');
+check($v3['luxury'] === $defaults['storefrontTokens']['luxury'], 'Other theme changed');
+foreach ([['light' => ['css' => '#ffffff']], ['dark' => ['surface' => 'url(evil)']], ['light' => null], ['elevation' => 'unknown']] as $invalid) {
+    rejects(InvalidArgumentException::class, fn () => $validator->validate(array_replace($defaults, ['storefrontTokens' => ['next' => $invalid]])));
+}
 $live = new ShopConfiguration();
 $import = new ConfigurationEvent(12, ConfigurationEventType::Imported, $defaults, 'migration', '2026-12-02 00:00:00');
 $live->apply($import);
