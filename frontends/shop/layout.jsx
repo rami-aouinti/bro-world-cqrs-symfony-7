@@ -53,7 +53,7 @@ export function StorefrontLayout({children}){
  const path=pathname.replace(/\/$/,'')||'/';
  const catalog=path==='/catalog',checkout=path==='/checkout';
  const accountWorkspace=path==='/profile'||path==='/orders'||path.startsWith('/orders/');
- const hideFooter=catalog||path==='/sale'||accountWorkspace;
+ const hideFooter=catalog||path==='/sale'||accountWorkspace||(storefrontTheme==='next'&&['/brands','/gift-cards'].includes(path));
  useEffect(()=>{
   let frame=0;
   const sync=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;setShowTop(window.scrollY>500)})};
