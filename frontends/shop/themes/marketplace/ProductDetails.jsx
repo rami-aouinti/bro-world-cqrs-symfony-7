@@ -1,6 +1,6 @@
 import React from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowRight,ShoppingBag,ShieldCheck} from 'lucide-react';
+import {ArrowRight,ShoppingBag,ShieldCheck,ClipboardList,MessageSquare,Package} from 'lucide-react';
 import {useLocale} from '../../../shared/locale';
 import './marketplace-detail.css';
 
@@ -9,14 +9,19 @@ export function MarketplaceProductDetails({product,name,description,breadcrumb,g
  const {t}=useLocale();
  return <section className="product-experience mp-detail">
  {breadcrumb}{recordView}
- <div className="mp-detail-layout">
+ <nav className="mp-v3-detail-nav" aria-label={t('Détails du produit')}>
+ <a href="#mp-product-overview"><Package size={17} aria-hidden="true"/>{t('Détails du produit')}</a>
+ <a href="#mp-product-information"><ClipboardList size={17} aria-hidden="true"/>{t('Caractéristiques')}</a>
+ <a href="#mp-customer-reviews"><MessageSquare size={17} aria-hidden="true"/>{t('Avis clients')}</a>
+ </nav>
+ <div className="mp-detail-layout" id="mp-product-overview">
  <div className="mp-detail-media">{gallery}</div>
  <section className="mp-detail-main">
  <div className="product-detail-eyebrow"><span>{product.brand||'BRO WORLD'}</span><span className="product-detail-dot"/><span>{product.category||t('Sélection')}</span></div>
  <h1>{name}</h1>
  <div className="mp-detail-review-line">{rating}<a href="#mp-customer-reviews">{t('Avis clients')} <ArrowRight size={14} aria-hidden="true"/></a></div>
+ <div className="mp-v3-detail-options">{variants}{bundle}</div>
  <div className="mp-detail-description"><h2>{t('Détails du produit')}</h2><p>{description}</p><a href="#mp-product-information">{t('Caractéristiques')} <ArrowRight size={14} aria-hidden="true"/></a></div>
- {variants}{bundle}
  </section>
  <aside className="mp-buy-box" aria-label={t('Ajouter au panier')}>
  <div className="mp-buy-box-heading"><ShoppingBag size={21} aria-hidden="true"/><strong>{t('Prix')}</strong></div>
