@@ -7,7 +7,7 @@ import './luxury-checkout.css';
 export function LuxuryCheckout({step,count,form,summary,disclaimer,items}){
  const {t}=useLocale();
  return <section className="checkout-experience lx-checkout">
- <header className="lx-checkout-header"><Link to="/cart"><ArrowLeft size={17}/>{t('Panier')}</Link><span>BRO WORLD / {t('luxury.checkout')}</span><h1>{t('Finaliser votre commande')}</h1></header>
+ <Link className="lx-checkout-back" to="/cart"><ArrowLeft size={17} aria-hidden="true"/>{t("Panier")}</Link>
  <ol className="lx-checkout-steps" aria-label={t('Finaliser votre commande')}>
  {['Adresse de livraison','Vérifiez votre commande'].map((label,i)=><li key={label} aria-current={step===i+1?'step':undefined} data-completed={step>i+1}><span>{step>i+1?'✓':String(i+1).padStart(2,'0')}</span><strong>{t(label)}</strong></li>)}
  </ol>
