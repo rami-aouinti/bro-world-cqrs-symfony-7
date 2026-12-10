@@ -136,3 +136,35 @@
   .shop-shell[data-storefront-theme] .bw-pagination {flex-wrap:wrap;}
   .shop-shell[data-storefront-theme] .bw-pagination button {min-width:36px;min-height:40px;padding-inline:8px;}
 }
+
+
+/* The global alert provider is a sibling of the shop shell, not its child.
+   Scope the native top-layer dialog by the active storefront in this entrypoint. */
+:root:has(.shop-shell[data-storefront-theme=marketplace]) dialog.bw-premium-alert {
+  border-radius: 16px;
+}
+:root:has(.shop-shell[data-storefront-theme=luxury]) dialog.bw-premium-alert,
+:root:has(.shop-shell[data-storefront-theme=luxury]) dialog.bw-premium-alert .bw-alert-actions button {
+  border-radius: 0;
+}
+:root:has(.shop-shell[data-storefront-theme=luxury]) dialog.bw-premium-alert h2 {
+  font-family: Georgia,serif;
+  font-weight: 400;
+}
+:root:has(.shop-shell[data-storefront-theme=next]) dialog.bw-premium-alert {
+  border-radius: 24px;
+}
+:root:has(.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next])) dialog.bw-premium-alert .bw-alert-confirm {
+  box-shadow: 0 4px 7px -1px rgb(0 0 0 / 11%),0 2px 4px -1px rgb(0 0 0 / 7%);
+}
+:root[data-theme=dark] .shop-shell[data-storefront-theme] {
+  --bw-material-shadow-card: 0 4px 8px rgb(0 0 0 / 25%),0 2px 4px rgb(0 0 0 / 16%);
+  --bw-material-shadow-button: 0 4px 7px rgb(0 0 0 / 25%);
+  --bw-material-shadow-hover: 0 2px 5px rgb(0 0 0 / 20%);
+}
+@media (prefers-reduced-motion:reduce) {
+  .shop-shell[data-storefront-theme] :is(.mp-account-shortcuts,.nx-account-shortcuts)>a,
+  .shop-shell[data-storefront-theme] :is(.bw-pagination button,.bw-home-campaigns article,.bw-order-page .bw-radio-card) {
+    transition: none;
+  }
+}
