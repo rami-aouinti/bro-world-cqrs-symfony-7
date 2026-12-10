@@ -32,3 +32,33 @@
 @media(prefers-reduced-motion:no-preference){.nx-mega-panel{animation:nx-menu-enter .16s ease-out}@keyframes nx-menu-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}}
 @media(max-width:900px){.nx-mega-bento{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-mega-brands{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.nx-mega-brands h3{grid-column:1/-1}}
 @media(max-width:560px){.nx-mega-bento{grid-template-columns:minmax(0,1fr)}.nx-mega-bento>*{padding:10px}.nx-mega-categories>button{min-height:70px}.nx-mega-promos{padding:0;gap:8px}.nx-mega-promos>a{padding:12px;gap:6px;font-size:12px}.nx-mega-promos>a>svg:first-child{width:18px}.nx-header .nx-mega-trigger{font-size:12px;padding:6px 10px}}
+
+
+/* Next V3: contrasting Bento modules, with selected controls driven by theme tokens. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-header .nx-mega-panel {
+  border-radius:var(--bw-panel-shape);box-shadow:var(--bw-panel-elevation);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-mega-bento>*:not(.nx-mega-promos) {
+  border-radius:var(--bw-control-radius);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-mega-categories>button[aria-pressed=true] {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);border-color:var(--bw-action-bg);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-mega-detail {
+  background:var(--surface);border-color:var(--line);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-mega-brands {
+  background:linear-gradient(145deg,var(--surface),var(--accent-soft));
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-mega-promos>a {
+  border-radius:var(--bw-control-radius);background:#e9ddff;color:#30205b;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-mega-promos>a:last-child {
+  background:#b9e6e5;color:#174c55;
+}
+:root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-mega-promos>a {
+  background:#39246c;color:#f3edff;
+}
+:root[data-theme=dark] .shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-mega-promos>a:last-child {
+  background:#193c49;color:#b6f1ec;
+}
