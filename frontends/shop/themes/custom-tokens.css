@@ -71,3 +71,12 @@
 .shop-shell[data-storefront-area=shop][data-custom-tokens][data-storefront-theme] :is(.bw-premium-market-banner,.bw-premium-next-copy) .bw-premium-copy .btn {
   background:var(--bw-action-bg);color:var(--bw-action-ink);
 }
+
+/* Shared purchase controls use the active storefront palette, including native dialogs. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme] :is(button.product-cart-add,.bw-mini-cart-footer .btn:not(.secondary),.checkout-btn:not(.secondary)) {
+  background:var(--bw-action-bg,var(--accent));color:var(--bw-action-ink,var(--surface));border-color:var(--bw-action-bg,var(--accent));
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme] :is(button.product-cart-add,.bw-mini-cart-footer .btn:not(.secondary),.checkout-btn:not(.secondary)):hover:not(:disabled) {
+  background:var(--bw-action-bg,var(--accent));color:var(--bw-action-ink,var(--surface));filter:brightness(.94);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme] :is(button.product-cart-add,.bw-mini-cart-footer .btn:not(.secondary),.checkout-btn:not(.secondary)):disabled {opacity:.55;}
