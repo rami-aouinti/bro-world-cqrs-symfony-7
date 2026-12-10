@@ -39,3 +39,90 @@
 .bw-invoice-filters input,.bw-invoice-filters select{width:100%;min-width:0}
 .bw-invoice-filters small{color:var(--muted);padding-block:10px}
 @media(max-width:600px){.bw-invoice-filters label{flex-basis:100%}.bw-account-section-heading{gap:10px;margin-block-end:14px}}
+
+
+/* Material customer experience. Keep account state and native form semantics intact. */
+.shop-shell[data-storefront-theme=marketplace] .mp-account :is(.mp-account-nav,.mp-account-shortcuts>a,.account-panel),
+.shop-shell[data-storefront-theme=next] .nx-account :is(.nx-account-nav,.nx-account-shortcuts>a,.account-panel,.nx-account-hero) {
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell[data-storefront-theme=marketplace] .mp-account-heading>svg,
+.shop-shell[data-storefront-theme=next] .nx-account-mark,
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) :is(.mp-account-nav,.nx-account-nav)>a[aria-current=page] {
+  box-shadow: var(--bw-material-shadow-button);
+}
+.shop-shell[data-storefront-theme=marketplace] .mp-account-shortcuts>a>svg:first-child,
+.shop-shell[data-storefront-theme=next] .nx-account-shortcuts>a>svg:first-child {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: var(--bw-material-radius);
+  background: var(--surface2);
+  color: var(--bw-material-focus);
+}
+.shop-shell[data-storefront-theme] :is(.mp-account,.lx-account,.nx-account) .account-form-fields :is(input:not([type=file],[type=checkbox],[type=radio],[type=hidden]),select) {
+  min-height: 48px;
+  border-color: var(--line);
+}
+.shop-shell[data-storefront-theme] :is(.mp-account,.lx-account,.nx-account) .account-form-fields :is(input:not([type=file],[type=checkbox],[type=radio],[type=hidden]),select):focus:not([aria-invalid=true]) {
+  border-color: var(--bw-material-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--bw-material-focus) 24%,transparent);
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) :is(.mp-account,.nx-account) .account-panel .account-avatar-controls {
+  border-radius: var(--bw-custom-radius,18px);
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell[data-storefront-theme] :is(.mp-account,.lx-account,.nx-account) .bw-avatar-frame :is(.account-avatar,.bw-avatar-placeholder) {
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) :is(.mp-account,.nx-account) .bw-avatar-camera {
+  box-shadow: var(--bw-material-shadow-button);
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) :is(.mp-account,.nx-account) :is(.bw-invoice-experience .invoice-entries>.bw-invoice-card,.account-panel .bw-entry-grid>.bw-entry-card,.account-panel .bw-address-grid>.bw-address-card,.bw-loyalty-history) {
+  box-shadow: var(--bw-material-shadow-card);
+  border-radius: var(--bw-custom-radius,16px);
+}
+.shop-shell[data-storefront-theme=luxury] .lx-account .account-panel .account-avatar-controls,
+.shop-shell[data-storefront-theme=luxury] .lx-account :is(.bw-invoice-experience .invoice-entries>.bw-invoice-card,.account-panel .bw-entry-grid>.bw-entry-card,.account-panel .bw-address-grid>.bw-address-card,.bw-loyalty-history,.bw-invoice-icon,.bw-address-icon,.bw-account-symbol,.bw-invoice-filters) {
+  border-radius: var(--bw-custom-radius,0px);
+  box-shadow: none;
+}
+.shop-shell[data-storefront-theme=luxury] .lx-account-nav>a[aria-current=page] {
+  border-inline-start: 3px solid var(--bw-custom-accent,#b69b68);
+}
+.shop-shell[data-storefront-theme=marketplace] .mp-account .bw-loyalty-hero {
+  background: linear-gradient(135deg,#152235,#344767);
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell[data-storefront-theme=luxury] .lx-account .bw-loyalty-hero {
+  background: linear-gradient(135deg,#292520,#504437);
+  border-radius: var(--bw-custom-radius,0px);
+  box-shadow: none;
+}
+.shop-shell[data-storefront-theme=next] .nx-account .bw-loyalty-hero {
+  background: radial-gradient(ellipse at 90% 10%,#7455bd88,transparent 58%),linear-gradient(125deg,#211641,#5031a0);
+  border-radius: var(--bw-custom-radius,24px);
+  box-shadow: var(--bw-material-shadow-card);
+}
+.shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) :is(.mp-account,.nx-account) .account-form-actions button:not(:disabled) {
+  box-shadow: var(--bw-material-shadow-button);
+}
+@media (hover:hover) {
+  .shop-shell:is([data-storefront-theme=marketplace],[data-storefront-theme=next]) :is(.mp-account-shortcuts,.nx-account-shortcuts)>a:hover {
+    border-color: var(--bw-material-focus);
+    box-shadow: var(--bw-material-shadow-hover);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .shop-shell[data-storefront-theme] :is(.mp-account-shortcuts,.nx-account-shortcuts)>a {
+    transition: border-color var(--bw-material-motion),box-shadow var(--bw-material-motion);
+  }
+}
+@media (min-width:601px) {
+  .shop-shell[data-storefront-theme] :is(.mp-account,.lx-account,.nx-account) .account-panel .account-entries.bw-address-grid {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr));
+  }
+}
+@media (max-width:480px) {
+  .shop-shell[data-storefront-theme] :is(.mp-account,.nx-account) :is(.mp-account-shortcuts,.nx-account-shortcuts)>a>svg:first-child {padding:4px;}
+  .shop-shell[data-storefront-theme] :is(.mp-account,.lx-account,.nx-account) .account-form-fields :is(input:not([type=file],[type=checkbox],[type=radio],[type=hidden]),select) {font-size:16px;}
+}
