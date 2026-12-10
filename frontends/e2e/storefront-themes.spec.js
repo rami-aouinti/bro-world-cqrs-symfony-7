@@ -8,6 +8,18 @@ for(const [theme,hero] of themes){
   await page.route('**/api/catalog/public/brands',r=>r.fulfill({json:{items:[]}}));
   await page.goto('/?themePreview='+theme);
   await expect(page.locator('.shop-shell')).toHaveAttribute('data-storefront-theme',theme);
+  // Material tokens must be loaded in the actual storefront, not only in source files.
+  const shell=page.locator('.shop-shell');
+  await expect.poll(()=>shell.evaluate(el=>getComputedStyle(el).getPropertyValue('--bw-material-shadow-card').trim())).not.toBe('');
+  await expect.poll(()=>shell.evaluate(el=>getComputedStyle(el).getPropertyValue('--bw-material-radius').trim())).not.toBe('');
+  const header=page.locator('.'+({marketplace:'mp',luxury:'lx',next:'nx'})[theme]+'-header');
+  await expect(header).toBeVisible();
+  await expect.poll(()=>header.evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
+  const previousMode=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
+  await page.evaluate(()=>document.documentElement.setAttribute('data-theme','dark'));
+  await expect.poll(()=>shell.evaluate(el=>getComputedStyle(el).getPropertyValue('--bw-material-shadow-card').trim())).toContain('25%');
+  await page.evaluate(mode=>{if(mode===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',mode)},previousMode);
+
   await expect(page.locator(hero)).toBeVisible();
   for(const width of [1920,1440,1024,768,390,320]){
    await page.setViewportSize({width,height:900});
