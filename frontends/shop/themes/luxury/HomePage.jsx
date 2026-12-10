@@ -28,7 +28,7 @@ function Collection({products,title,number,reverse=false,to='/catalog'}){
  if(!rows.length)return null;
  const [lead,...rest]=rows,name=lead.content?.translations?.[locale]?.name||lead.name;
  return <section className="lx-collection" data-reverse={reverse}>
- <header className="lx-collection-head"><span className="lx-eyebrow">{t('luxury.edit')} / {number}</span><h2>{t(title)}</h2><Link className="lx-editorial-link" to={to}>{t('Catalogue')} <ArrowUpRight size={18}/></Link></header>
+ <header className="lx-collection-head"><span className="lx-v3-chapter-number" aria-hidden="true">{number}</span><div className="lx-v3-chapter-title"><span className="lx-eyebrow">{t('luxury.edit')} / {number}</span><h2>{t(title)}</h2></div><Link className="lx-editorial-link" to={to}>{t('Catalogue')} <ArrowUpRight size={18}/></Link></header>
  <div className="lx-collection-body"><div className="lx-collection-lead"><Link to={lead.canonical_path||'/products/'+lead.id}><Photo url={lead.thumbnail||lead.images?.[0]} name={name}/><div className="lx-lead-caption"><span>{lead.brand||'BRO WORLD'}</span><strong>{name}</strong><ArrowUpRight size={22}/></div></Link></div>
  <div className="lx-collection-products">{rest.map(p=><ProductCard key={p.id} product={p}/>)}{!rest.length&&<ProductCard product={lead}/>}</div></div>
  </section>;
@@ -36,7 +36,7 @@ function Collection({products,title,number,reverse=false,to='/catalog'}){
 export function LuxuryHomePage({data,featured,campaigns,deals,sections,enabled,loadingFallback,error,onRetry}){
  const {t}=useLocale();
  return <div className="lx-home">
- <EditorialHero slides={Array.isArray(data.slides)?data.slides:[]} featured={featured}/>
+ <div className="lx-v3-cover"><div className="lx-v3-masthead"><span>BRO WORLD</span><strong>{t('luxury.collection')}</strong><span>{t('luxury.edit')}</span></div><EditorialHero slides={Array.isArray(data.slides)?data.slides:[]} featured={featured}/></div>
  <nav className="lx-index" aria-label={t('Catalogue')}><Link to="/catalog">{t('Catalogue')} <ArrowUpRight size={17}/></Link><Link to="/brands">{t('Brands')} <ArrowUpRight size={17}/></Link><Link to="/sale">{t('Sale')} <ArrowUpRight size={17}/></Link><Link to="/gift-cards">{t('Gift Cards')} <ArrowUpRight size={17}/></Link></nav>
  {loadingFallback&&<ProductGridSkeleton count={4}/>}
  {enabled('featured')&&<Collection title="homepage.section.featured" number="01" products={featured}/>}
