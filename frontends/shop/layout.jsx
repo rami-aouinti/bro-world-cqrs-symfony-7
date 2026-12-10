@@ -49,7 +49,7 @@ export function StorefrontLayout({children}){
  const activeTheme=storefrontThemeForPath(path,storefrontTheme);
  const custom=path!=='/connect'&&!path.startsWith('/connect/')&&(draftPreview?.theme===activeTheme?draftPreview.tokens:settings.storefrontTokens?.[activeTheme]);
  const tokens=themeTokens(activeTheme,custom);
- return <StorefrontThemeProvider theme={activeTheme}><div className="shop-shell" data-storefront-theme={activeTheme} data-custom-tokens={custom?true:undefined} style={{...themeVariables(settings),...(custom?{...tokenVariables(tokens),'--bw-custom-ink':readableInk(tokens.accent)}:{})}} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
+ return <StorefrontThemeProvider theme={activeTheme}><div className="shop-shell" data-storefront-theme={activeTheme} data-storefront-area={path==='/connect'||path.startsWith('/connect/')?'connect':'shop'} data-custom-tokens={custom?true:undefined} style={{...themeVariables(settings),...(custom?{...tokenVariables(tokens),'--bw-custom-ink':readableInk(tokens.accent)}:{})}} data-layout={catalog?'catalog':checkout?'checkout':'default'}>
   <a className="bw-store-skip" href="#bw-store-main">{t('Skip to content')}</a>
   <ThemeSlot name="header" fallback={activeTheme==='luxury'?LuxuryHeader:activeTheme==='marketplace'&&path!=='/connect'&&!path.startsWith('/connect/')?MarketplaceHeader:activeTheme==='next'?NextHeader:StoreHeader}/>
   <main id="bw-store-main" data-scroll-container tabIndex={-1}><RouteMotion pathname={path}>{children}</RouteMotion></main>
