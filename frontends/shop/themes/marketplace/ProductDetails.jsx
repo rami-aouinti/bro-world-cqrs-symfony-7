@@ -22,13 +22,13 @@ export function MarketplaceProductDetails({product,name,description,breadcrumb,g
  <div className="mp-detail-review-line">{rating}<a href="#mp-customer-reviews">{t('Avis clients')} <ArrowRight size={14} aria-hidden="true"/></a></div>
  <div className="mp-v3-detail-options">{variants}{bundle}</div>
  <div className="mp-detail-description"><h2>{t('Détails du produit')}</h2><p>{description}</p><a href="#mp-product-information">{t('Caractéristiques')} <ArrowRight size={14} aria-hidden="true"/></a></div>
- </section>
- <aside className="mp-buy-box" aria-label={t('Ajouter au panier')}>
+ <div className="mp-buy-box" aria-label={t('Ajouter au panier')}>
  <div className="mp-buy-box-heading"><ShoppingBag size={21} aria-hidden="true"/><strong>{t('Prix')}</strong></div>
  {price}{stock}{purchase}
  <div className="mp-buy-box-selection">{selection}</div>
  <p className="mp-buy-box-note"><ShieldCheck size={18} aria-hidden="true"/>{t('Prix définitifs vérifiés par le serveur avant paiement.')}</p>
- </aside>
+ </div>
+ </section>
  </div>
  <div className="mp-detail-assurances">{assurances}</div>
  <div id="mp-product-information" className="mp-detail-section">{information}</div>
