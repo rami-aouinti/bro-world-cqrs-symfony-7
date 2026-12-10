@@ -26,3 +26,41 @@
 @media(min-width:901px){.mp-checkout-aside{position:sticky;top:var(--bw-header-offset,150px);max-height:calc(100dvh - var(--bw-header-offset,150px) - 16px);overflow:auto;overscroll-behavior:contain}}
 @media(max-width:900px){.mp-checkout-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.mp-checkout-form .checkout-review-actions{display:flex;flex-direction:column;align-items:stretch}.mp-checkout .bw-checkout-steps{gap:4px}.mp-checkout-items li{grid-template-columns:48px minmax(0,1fr)}}
+
+
+/* Marketplace V3 checkout: clear progress and independent order review. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-checkout-heading {
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--bw-panel-shape);
+  padding:clamp(14px,2vw,24px);margin-block-end:12px;
+}
+.mp-v3-checkout-title {display:flex;align-items:center;gap:14px;min-width:0;}
+.mp-v3-checkout-title>div {min-width:0;}
+.mp-v3-checkout-kicker {display:block;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.1em;margin-block-end:6px;}
+.mp-v3-checkout-progress {
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--bw-panel-shape);
+  padding:12px;margin-block-end:18px;min-width:0;
+}
+.mp-v3-checkout-progress .bw-checkout-steps {margin:0;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-checkout-items>summary {
+  display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:44px;
+  color:var(--ink);padding-block:4px;
+}
+.mp-checkout-items>summary::-webkit-details-marker {display:none;}
+.mp-checkout-items>summary>svg {color:var(--accent);flex:none;}
+.mp-checkout-items>summary::after {
+  content:"+";margin-inline-start:auto;font-size:20px;font-weight:650;color:var(--muted);
+}
+.mp-checkout-items[open]>summary::after {content:"−";}
+.mp-checkout-items[open]>summary {border-block-end:1px solid var(--line);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-checkout-summary {
+  border-radius:var(--bw-panel-shape);border-block-start:3px solid var(--accent);
+}
+.mp-checkout-summary .bw-commerce-summary {padding:0;border:0;box-shadow:none;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=marketplace] .mp-checkout .checkout-primary:not(:disabled) {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);border-radius:var(--bw-control-radius);
+}
+.mp-checkout-items>summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+@media(max-width:480px) {
+  .mp-v3-checkout-progress {padding:8px;}
+  .mp-v3-checkout-title {gap:8px;}
+}
