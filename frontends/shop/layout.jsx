@@ -35,6 +35,19 @@ export function StorefrontLayout({children}){
   window.parent.postMessage({type:PREVIEW_READY},window.location.origin);
   return()=>window.removeEventListener('message',receive);
  },[]);
+ // Draft iframe appearance is temporary: never persist an Admin preview preference.
+ useEffect(()=>{
+  if(!draftPreview?.appearance||window.parent===window)return;
+  const root=document.documentElement;
+  const previous=root.getAttribute('data-theme');
+  const appearance=draftPreview.appearance;
+  root.setAttribute('data-theme',appearance);
+  const observer=new MutationObserver(()=>{
+   if(root.getAttribute('data-theme')!==appearance)root.setAttribute('data-theme',appearance);
+  });
+  observer.observe(root,{attributes:true,attributeFilter:['data-theme']});
+  return()=>{observer.disconnect();if(previous===null)root.removeAttribute('data-theme');else root.setAttribute('data-theme',previous)};
+ },[draftPreview?.appearance]);
  const storefrontTheme=resolveTheme({preview:draftPreview?.theme||(isTheme(queryPreview)?queryPreview:queryPreview===null?navigationPreview:null),configured:settings.storefrontTheme});
  const [showTop,setShowTop]=useState(false);
  const path=pathname.replace(/\/$/,'')||'/';
