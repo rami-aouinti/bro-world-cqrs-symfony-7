@@ -26,3 +26,31 @@
 .lx-checkout :is(a,button,input):focus-visible{outline:2px solid currentColor;outline-offset:3px}
 @media(max-width:900px){.lx-checkout-layout{grid-template-columns:1fr}.lx-checkout-aside{position:static}}
 @media(max-width:480px){.lx-checkout-steps li{font-size:12px;gap:7px}.lx-checkout-steps li>span{min-width:30px;height:30px}.lx-checkout-item{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}}
+
+/* Luxury V3 checkout — a calm editorial progression. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-checkout-header>span,
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-checkout-kicker {color:var(--accent);}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-checkout-steps li[aria-current=step] {
+  border-color:var(--accent);color:var(--ink);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-checkout-steps li[aria-current=step]>span {
+  background:transparent;color:var(--accent);border-color:var(--accent);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-checkout-aside {
+  background:var(--surface);border-block-start:2px solid var(--accent);box-shadow:none;
+}
+.lx-v3-checkout-selection {border-block:1px solid var(--line);margin-block:20px;}
+.lx-v3-checkout-selection>summary {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:44px;padding-block:12px;cursor:pointer;list-style:none;color:var(--ink);
+}
+.lx-v3-checkout-selection>summary::-webkit-details-marker {display:none;}
+.lx-v3-checkout-selection>summary::after {content:"+";font:400 24px Georgia,serif;color:var(--accent);}
+.lx-v3-checkout-selection[open]>summary::after {content:"−";}
+.lx-v3-checkout-selection>summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+.lx-v3-checkout-selection .lx-checkout-items {border:0;margin:0;padding:12px 0 20px;}
+.lx-checkout-aside .bw-commerce-summary {padding:0;box-shadow:none;border:0;background:transparent;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=luxury] .lx-checkout .checkout-primary:not(:disabled) {
+  background:var(--bw-action-bg);color:var(--bw-action-ink);border-radius:var(--bw-control-radius);box-shadow:none;
+}
+.lx-checkout-security>svg {color:var(--accent);}
