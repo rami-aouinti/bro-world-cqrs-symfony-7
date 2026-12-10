@@ -9,6 +9,7 @@ export function LuxuryProductDetails({product,name,description,breadcrumb,galler
  const {t}=useLocale();
  return <section className="product-experience lx-detail">
  {breadcrumb}{recordView}
+ <div className="lx-v3-product-edition"><span>BRO WORLD / {t('luxury.collection')}</span><span>{product.brand||t('luxury.edit')}</span></div>
  <div className="lx-detail-main">
   <div className="lx-detail-visual"><div className="lx-detail-gallery-label"><span>{t('luxury.edit')} / {product.brand||'BRO WORLD'}</span><span>{product.sku||''}</span></div>{gallery}</div>
   <section className="product-detail-panel lx-detail-purchase">
@@ -16,14 +17,14 @@ export function LuxuryProductDetails({product,name,description,breadcrumb,galler
    <h1>{name}</h1>
    {rating}
    {price}
-   <p className="lx-detail-description">{description}</p>
-   {variants}{bundle}{stock}
+   <div className="lx-v3-product-options">{variants}{bundle}{stock}</div>
    <div className="lx-detail-actions">{purchase}{selection}</div>
+   <p className="lx-detail-description">{description}</p>
    <a className="lx-detail-text-link" href="#lx-product-information">{t('Caractéristiques')} <ArrowUpRight size={16}/></a>
   </section>
  </div>
  <div className="lx-detail-information" id="lx-product-information">
-  <header><span className="lx-detail-kicker">01 / {t('luxury.details')}</span><h2>{t('Détails du produit')}</h2><p>{description}</p></header>
+  <header><span className="lx-detail-kicker">01 / {t('luxury.details')}</span><h2>{t('Détails du produit')}</h2></header>
   <div>{information}{assurances}</div>
  </div>
  <div className="lx-detail-discover"><header><span className="lx-detail-kicker">02 / {t('luxury.selection')}</span><h2>{t('À EXPLORER AUSSI')}</h2><Link to="/catalog">{t('Catalogue')} <ArrowUpRight size={16}/></Link></header>{related}{recommendations}</div>
