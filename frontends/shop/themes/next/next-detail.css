@@ -78,3 +78,37 @@
   .nx-v3-detail-navigation>a {flex:1 1 auto;padding:8px;font-size:12px;}
   .nx-v3-purchase-module {padding:10px;gap:12px;}
 }
+
+
+/* Compact Material specifications: structured rows rather than touching pills. */
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-information-card {
+ min-width:0;box-sizing:border-box;padding:clamp(14px,2vw,24px);
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-section-heading {
+ display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-section-heading h2 {
+ font-size:clamp(20px,2vw,26px);margin:0;line-height:1.25;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-section-heading .store-kicker {display:none;}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-spec-grid {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin:0 0 20px;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-spec-grid>div {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;
+ gap:8px;padding:13px 4px;min-width:0;background:transparent;border:0;
+ border-block-end:1px solid var(--line);border-radius:0;box-shadow:none;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-spec-grid dt {
+ color:var(--muted);font-size:13px;font-weight:400;line-height:1.5;overflow-wrap:anywhere;min-width:0;
+}
+.shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-spec-grid dd {
+ margin:0;color:var(--ink);font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;min-width:0;text-align:start;
+}
+.nx-detail-specs {container-type:inline-size;}
+@container (max-width:640px) {
+ .shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-spec-grid {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:480px) {
+ .shop-shell[data-storefront-area=shop][data-storefront-theme=next] .nx-detail-specs .product-spec-grid {grid-template-columns:minmax(0,1fr);}
+}
