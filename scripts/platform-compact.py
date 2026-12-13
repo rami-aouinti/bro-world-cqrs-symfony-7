@@ -212,6 +212,28 @@ def prepare():
                 raise RuntimeError("Unexpected Prometheus configuration layout")
             config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
             config += "  - /etc/prometheus/audit.rules.yml\n"
+        webhook_key = STATE / "webhook-metrics.key"
+        webhook_enabled = (STATE / "webhook-monitoring").is_file()
+        if webhook_enabled:
+            if not webhook_key.is_file() or webhook_key.is_symlink() or webhook_key.stat().st_mode & 0o077:
+                raise RuntimeError("Webhook metrics credential missing or insecure")
+            if not re.fullmatch(r"[a-f0-9]{64}", webhook_key.read_text()):
+                raise RuntimeError("Invalid Webhook metrics credential format")
+            if webhook_key.stat().st_uid != 65534:
+                raise RuntimeError("Webhook credential must be owned by Prometheus uid 65534")
+            job = """  - job_name: bro-world-webhook
+    scrape_interval: 30s
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/webhook_metrics_key
+    static_configs:
+      - targets: ['webhook-metrics-web:8080']
+
+"""
+            if config.count("\nrule_files:") != 1:
+                raise RuntimeError("Unexpected Prometheus configuration layout")
+            config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
         write(monitor, config)
         monitor.chmod(0o644)
         tuning["services"]["prometheus"] = {"volumes": [
@@ -226,6 +248,14 @@ def prepare():
             if "grafana" in original["services"]:
                 tuning["services"].setdefault("grafana", {}).setdefault("volumes", []).append(
                     str(ROOT / "infrastructure/platform/monitoring/grafana/audit.json") + ":/var/lib/grafana/dashboards/audit.json:ro")
+        if webhook_enabled:
+            tuning.setdefault("networks", {})["webhook-monitoring"] = {"external": True, "name": "bro-world-webhook-monitoring"}
+            prom = tuning["services"]["prometheus"]
+            prom.setdefault("networks", dict(original["services"]["prometheus"].get("networks", {"default": None})))["webhook-monitoring"] = None
+            prom["volumes"].append(str(webhook_key) + ":/run/secrets/webhook_metrics_key:ro")
+            if "grafana" in original["services"]:
+                tuning["services"].setdefault("grafana", {}).setdefault("volumes", []).append(
+                    str(ROOT / "infrastructure/platform/monitoring/grafana/webhook.json") + ":/var/lib/grafana/dashboards/webhook.json:ro")
     write(TUNING, json.dumps(tuning, indent=2) + "\n")
     compact = model(True)
     expected = (set(original["services"]) - set(names)) | {"mysql-shared"}
