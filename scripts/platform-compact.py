@@ -189,10 +189,43 @@ def prepare():
     if "prometheus" in original["services"]:
         source = ROOT / "infrastructure/platform/monitoring/prometheus.yml"
         monitor = STATE / "prometheus.compact.yml"
-        write(monitor, source.read_text().replace("scrape_interval: 30s", "scrape_interval: 60s"))
+        config = source.read_text().replace("scrape_interval: 30s", "scrape_interval: 60s")
+        audit_key = STATE / "audit-metrics.key"
+        audit_enabled = (STATE / "audit-monitoring").is_file()
+        if audit_enabled:
+            if not audit_key.is_file() or audit_key.is_symlink() or audit_key.stat().st_mode & 0o077:
+                raise RuntimeError("Audit metrics credential missing or insecure")
+            if not re.fullmatch(r"[a-f0-9]{64}", audit_key.read_text()):
+                raise RuntimeError("Invalid Audit metrics credential format")
+            if audit_key.stat().st_uid != 65534:
+                raise RuntimeError("Audit credential must be owned by Prometheus uid 65534")
+            job = """  - job_name: bro-world-audit
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/audit_metrics_key
+    static_configs:
+      - targets: ['audit-metrics-web:8080']
+
+"""
+            if config.count("\nrule_files:") != 1:
+                raise RuntimeError("Unexpected Prometheus configuration layout")
+            config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
+            config += "  - /etc/prometheus/audit.rules.yml\n"
+        write(monitor, config)
         monitor.chmod(0o644)
         tuning["services"]["prometheus"] = {"volumes": [
             str(monitor) + ":/etc/prometheus/prometheus.yml:ro"]}
+        if audit_enabled:
+            tuning["networks"] = {"audit-monitoring": {"external": True, "name": "bro-world-audit-monitoring"}}
+            prom = tuning["services"]["prometheus"]
+            prom["networks"] = {**original["services"]["prometheus"].get("networks", {"default": None}), "audit-monitoring": None}
+            prom["volumes"] += [
+                str(audit_key) + ":/run/secrets/audit_metrics_key:ro",
+                str(ROOT / "infrastructure/platform/monitoring/audit.rules.yml") + ":/etc/prometheus/audit.rules.yml:ro"]
+            if "grafana" in original["services"]:
+                tuning["services"].setdefault("grafana", {}).setdefault("volumes", []).append(
+                    str(ROOT / "infrastructure/platform/monitoring/grafana/audit.json") + ":/var/lib/grafana/dashboards/audit.json:ro")
     write(TUNING, json.dumps(tuning, indent=2) + "\n")
     compact = model(True)
     expected = (set(original["services"]) - set(names)) | {"mysql-shared"}
