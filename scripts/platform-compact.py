@@ -234,6 +234,17 @@ def prepare():
             if config.count("\nrule_files:") != 1:
                 raise RuntimeError("Unexpected Prometheus configuration layout")
             config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
+        if (STATE / "platform-audit-monitoring").is_file():
+            if not audit_enabled:
+                raise RuntimeError("Platform Audit monitoring requires Audit monitoring")
+            if config.count("\nrule_files:") != 1:
+                raise RuntimeError("Unexpected Prometheus configuration layout")
+            job = """  - job_name: bro-world-platform-audit
+    static_configs:
+      - targets: ['bro-world-domain-exporter:9100']
+
+"""
+            config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
         write(monitor, config)
         monitor.chmod(0o644)
         tuning["services"]["prometheus"] = {"volumes": [
