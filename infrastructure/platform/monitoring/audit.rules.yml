@@ -15,3 +15,33 @@ groups:
           severity: warning
         annotations:
           summary: Audit HTTP 5xx ratio above 5 percent
+  - name: bro-world-platform-audit
+    rules:
+      - alert: PlatformAuditOutboxFailed
+        expr: bro_world_platform_audit_outbox_events{job="bro-world-platform-audit",status="failed"} > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Platform Audit has failed outbox events
+      - alert: PlatformAuditOutboxBacklog
+        expr: bro_world_platform_audit_outbox_events{job="bro-world-platform-audit",status="pending"} > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Platform Audit pending backlog exceeds 100
+      - alert: PlatformAuditMetricsStale
+        expr: (time() - bro_world_platform_audit_collection_timestamp_seconds{job="bro-world-platform-audit"} > 180) or (up{job="bro-world-platform-audit"} == 1 unless on(job,instance) bro_world_platform_audit_collection_timestamp_seconds{job="bro-world-platform-audit"}) or (up{job="bro-world-platform-audit"} == 0)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Platform Audit collector unavailable or stale
+      - alert: PlatformAuditIntegrationDisabled
+        expr: bro_world_platform_audit_enabled{job="bro-world-platform-audit"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Platform Audit integration disabled
