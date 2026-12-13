@@ -245,6 +245,19 @@ def prepare():
 
 """
             config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
+        if (STATE / "platform-webhook-monitoring").is_file():
+            if not webhook_enabled:
+                raise RuntimeError("Platform Webhook monitoring requires Webhook monitoring")
+            if config.count("\nrule_files:") != 1:
+                raise RuntimeError("Unexpected Prometheus configuration layout")
+            job = """  - job_name: bro-world-platform-webhook
+    static_configs:
+      - targets: ['bro-world-domain-exporter:9100']
+
+"""
+            config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
+        if (STATE / "platform-webhook-monitoring").is_file():
+            config += "  - /etc/prometheus/webhook.rules.yml\n"
         write(monitor, config)
         monitor.chmod(0o644)
         tuning["services"]["prometheus"] = {"volumes": [
@@ -264,6 +277,8 @@ def prepare():
             prom = tuning["services"]["prometheus"]
             prom.setdefault("networks", dict(original["services"]["prometheus"].get("networks", {"default": None})))["webhook-monitoring"] = None
             prom["volumes"].append(str(webhook_key) + ":/run/secrets/webhook_metrics_key:ro")
+            if (STATE / "platform-webhook-monitoring").is_file():
+                prom["volumes"].append(str(ROOT / "infrastructure/platform/monitoring/webhook.rules.yml") + ":/etc/prometheus/webhook.rules.yml:ro")
             if "grafana" in original["services"]:
                 tuning["services"].setdefault("grafana", {}).setdefault("volumes", []).append(
                     str(ROOT / "infrastructure/platform/monitoring/grafana/webhook.json") + ":/var/lib/grafana/dashboards/webhook.json:ro")
