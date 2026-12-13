@@ -256,6 +256,27 @@ def prepare():
             if "grafana" in original["services"]:
                 tuning["services"].setdefault("grafana", {}).setdefault("volumes", []).append(
                     str(ROOT / "infrastructure/platform/monitoring/grafana/webhook.json") + ":/var/lib/grafana/dashboards/webhook.json:ro")
+    rabbit_tls = STATE / "rabbitmq-tls.json"
+    if rabbit_tls.is_file():
+        settings = json.loads(rabbit_tls.read_text())
+        node = settings["hostname"]
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}", node):
+            raise RuntimeError("Invalid RabbitMQ hostname")
+        tls = Path("/opt/bro-world/runtime/rabbitmq/tls")
+        for filename in ("server.key", "server.crt", "ca.crt", "90-tls.conf"):
+            if not (tls / filename).is_file() or (tls / filename).is_symlink():
+                raise RuntimeError("RabbitMQ TLS file missing or invalid: " + filename)
+        rabbit = tuning["services"].setdefault("rabbitmq", {})
+        rabbit["hostname"] = node
+        rabbit.setdefault("environment", {})["RABBITMQ_NODENAME"] = "rabbit@" + node
+        rabbit.setdefault("volumes", []).extend([
+            str(tls / "server.key") + ":/run/rabbitmq-tls/server.key:ro",
+            str(tls / "server.crt") + ":/run/rabbitmq-tls/server.crt:ro",
+            str(tls / "ca.crt") + ":/run/rabbitmq-tls/ca.crt:ro",
+            str(tls / "90-tls.conf") + ":/etc/rabbitmq/conf.d/90-tls.conf:ro"])
+        tuning.setdefault("networks", {})["webhook-broker"] = {"external": True, "name": "bro-world-webhook-broker"}
+        rabbit["networks"] = {**original["services"]["rabbitmq"].get("networks", {"default": None}),
+                              "webhook-broker": {"aliases": ["rabbitmq-webhook"]}}
     write(TUNING, json.dumps(tuning, indent=2) + "\n")
     compact = model(True)
     expected = (set(original["services"]) - set(names)) | {"mysql-shared"}
