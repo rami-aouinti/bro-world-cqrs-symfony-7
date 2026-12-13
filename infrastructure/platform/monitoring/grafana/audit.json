@@ -2,7 +2,7 @@
   "uid": "bro-world-audit",
   "title": "Bro World Audit",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": {
     "from": "now-1h",
@@ -132,6 +132,114 @@
           "placement": "bottom"
         }
       }
+    },
+    {
+      "id": 5,
+      "title": "Platform Audit outbox by status",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "bro_world_platform_audit_outbox_events{job=\"bro-world-platform-audit\"}",
+          "legendFormat": "{{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Platform Audit integration enabled",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "bro_world_platform_audit_enabled{job=\"bro-world-platform-audit\"}",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "title": "Platform Audit collection age (seconds)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - bro_world_platform_audit_collection_timestamp_seconds{job=\"bro-world-platform-audit\"}",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 8,
+      "title": "Platform Audit scrape health",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "catalog-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"bro-world-platform-audit\"}",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
     }
   ]
 }
