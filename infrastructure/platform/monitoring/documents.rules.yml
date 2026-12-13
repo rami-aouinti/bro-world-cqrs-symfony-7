@@ -1,0 +1,31 @@
+groups:
+  - name: bro-world-platform-documents
+    rules:
+      - alert: PlatformDocumentsProbeFailed
+        expr: bro_world_platform_documents_probe_success{job="bro-world-platform-documents"} == 0 and on(job,instance) bro_world_platform_documents_enabled{job="bro-world-platform-documents"} == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Documents authenticated SDK probe failed
+      - alert: PlatformDocumentsIntegrationDisabled
+        expr: bro_world_platform_documents_enabled{job="bro-world-platform-documents"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Documents integration disabled
+      - alert: PlatformDocumentsMetricsStale
+        expr: (time() - bro_world_platform_documents_collection_timestamp_seconds{job="bro-world-platform-documents"} > 180) or (up{job="bro-world-platform-documents"} == 1 unless on(job,instance) bro_world_platform_documents_collection_timestamp_seconds{job="bro-world-platform-documents"}) or (up{job="bro-world-platform-documents"} == 0) or absent(up{job="bro-world-platform-documents"})
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Documents monitoring unavailable or stale
+      - alert: PlatformDocumentsHighLatency
+        expr: bro_world_platform_documents_probe_duration_seconds{job="bro-world-platform-documents"} > 5 and on(job,instance) bro_world_platform_documents_probe_success{job="bro-world-platform-documents"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Documents SDK probe exceeds five seconds
