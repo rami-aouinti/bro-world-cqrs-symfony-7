@@ -258,6 +258,16 @@ def prepare():
             config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
         if (STATE / "platform-webhook-monitoring").is_file():
             config += "  - /etc/prometheus/webhook.rules.yml\n"
+        if (STATE / "platform-documents-monitoring").is_file():
+            if config.count("\nrule_files:") != 1:
+                raise RuntimeError("Unexpected Prometheus configuration layout")
+            job = """  - job_name: bro-world-platform-documents
+    static_configs:
+      - targets: ['bro-world-domain-exporter:9100']
+
+"""
+            config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
+            config += "  - /etc/prometheus/documents.rules.yml\n"
         write(monitor, config)
         monitor.chmod(0o644)
         tuning["services"]["prometheus"] = {"volumes": [
@@ -282,6 +292,10 @@ def prepare():
             if "grafana" in original["services"]:
                 tuning["services"].setdefault("grafana", {}).setdefault("volumes", []).append(
                     str(ROOT / "infrastructure/platform/monitoring/grafana/webhook.json") + ":/var/lib/grafana/dashboards/webhook.json:ro")
+        if (STATE / "platform-documents-monitoring").is_file():
+            tuning["services"]["prometheus"]["volumes"].append(str(ROOT / "infrastructure/platform/monitoring/documents.rules.yml") + ":/etc/prometheus/documents.rules.yml:ro")
+            if "grafana" in original["services"]:
+                tuning["services"].setdefault("grafana", {}).setdefault("volumes", []).append(str(ROOT / "infrastructure/platform/monitoring/grafana/documents.json") + ":/var/lib/grafana/dashboards/documents.json:ro")
     rabbit_tls = STATE / "rabbitmq-tls.json"
     if rabbit_tls.is_file():
         settings = json.loads(rabbit_tls.read_text())
