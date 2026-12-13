@@ -1,0 +1,31 @@
+groups:
+  - name: bro-world-platform-webhook
+    rules:
+      - alert: PlatformWebhookOutboxFailed
+        expr: bro_world_platform_webhook_outbox_events{job="bro-world-platform-webhook",status="failed"} > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Platform Webhook has failed outbox events
+      - alert: PlatformWebhookOutboxBacklog
+        expr: bro_world_platform_webhook_outbox_events{job="bro-world-platform-webhook",status="pending"} > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Platform Webhook pending backlog exceeds 100
+      - alert: PlatformWebhookMetricsStale
+        expr: (time() - bro_world_platform_webhook_collection_timestamp_seconds{job="bro-world-platform-webhook"} > 180) or (up{job="bro-world-platform-webhook"} == 1 unless on(job,instance) bro_world_platform_webhook_collection_timestamp_seconds{job="bro-world-platform-webhook"}) or (up{job="bro-world-platform-webhook"} == 0)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Platform Webhook collector unavailable or stale
+      - alert: PlatformWebhookIntegrationDisabled
+        expr: bro_world_platform_webhook_enabled{job="bro-world-platform-webhook"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Platform Webhook integration disabled
