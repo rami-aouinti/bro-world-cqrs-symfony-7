@@ -259,14 +259,8 @@ def prepare():
         if (STATE / "platform-webhook-monitoring").is_file():
             config += "  - /etc/prometheus/webhook.rules.yml\n"
         if (STATE / "platform-documents-monitoring").is_file():
-            if config.count("\nrule_files:") != 1:
-                raise RuntimeError("Unexpected Prometheus configuration layout")
-            job = """  - job_name: bro-world-platform-documents
-    static_configs:
-      - targets: ['bro-world-domain-exporter:9100']
-
-"""
-            config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
+            if not (STATE / "platform-audit-monitoring").is_file():
+                raise RuntimeError("Documents monitoring requires the existing Platform Audit exporter scrape")
             config += "  - /etc/prometheus/documents.rules.yml\n"
         write(monitor, config)
         monitor.chmod(0o644)
