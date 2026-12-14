@@ -242,6 +242,10 @@ def prepare():
             job = """  - job_name: bro-world-platform-audit
     static_configs:
       - targets: ['bro-world-domain-exporter:9100']
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'bro_world_platform_(audit|documents)_.*|node_textfile_.*'
+        action: keep
 
 """
             config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
@@ -253,6 +257,10 @@ def prepare():
             job = """  - job_name: bro-world-platform-webhook
     static_configs:
       - targets: ['bro-world-domain-exporter:9100']
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'bro_world_platform_webhook_.*'
+        action: keep
 
 """
             config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
@@ -262,6 +270,38 @@ def prepare():
             if not (STATE / "platform-audit-monitoring").is_file():
                 raise RuntimeError("Documents monitoring requires the existing Platform Audit exporter scrape")
             config += "  - /etc/prometheus/documents.rules.yml\n"
+        # Explicit marker; retain already configured Identity installations as well.
+        identity_key = STATE / "identity-metrics.key"
+        identity_enabled = (STATE / "identity-monitoring").is_file() or identity_key.is_file()
+        if identity_enabled:
+            if not identity_key.is_file() or identity_key.is_symlink() or identity_key.stat().st_mode & 0o077:
+                raise RuntimeError("Identity metrics credential missing or insecure")
+            if not re.fullmatch(r"[a-f0-9]{64}", identity_key.read_text()):
+                raise RuntimeError("Invalid Identity metrics credential format")
+            if identity_key.stat().st_uid != 65534:
+                raise RuntimeError("Identity credential must be owned by Prometheus uid 65534")
+            if config.count("\nrule_files:") != 1:
+                raise RuntimeError("Unexpected Prometheus configuration layout")
+            job = """  - job_name: bro-world-identity
+    scrape_interval: 30s
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/identity_metrics_key
+    static_configs:
+      - targets: ['identity-metrics-web:8080']
+
+  - job_name: bro-world-platform-identity
+    static_configs:
+      - targets: ['bro-world-domain-exporter:9100']
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'bro_world_platform_identity_.*'
+        action: keep
+
+"""
+            config = config.replace("\nrule_files:", "\n" + job + "rule_files:")
+            config += "  - /etc/prometheus/identity.rules.yml\n"
         write(monitor, config)
         monitor.chmod(0o644)
         tuning["services"]["prometheus"] = {"volumes": [
@@ -290,6 +330,17 @@ def prepare():
             tuning["services"]["prometheus"]["volumes"].append(str(ROOT / "infrastructure/platform/monitoring/documents.rules.yml") + ":/etc/prometheus/documents.rules.yml:ro")
             if "grafana" in original["services"]:
                 tuning["services"].setdefault("grafana", {}).setdefault("volumes", []).append(str(ROOT / "infrastructure/platform/monitoring/grafana/documents.json") + ":/var/lib/grafana/dashboards/documents.json:ro")
+        if identity_enabled:
+            tuning.setdefault("networks", {})["identity-monitoring"] = {"external": True, "name": "bro-world-identity-monitoring"}
+            prom = tuning["services"]["prometheus"]
+            prom.setdefault("networks", dict(original["services"]["prometheus"].get("networks", {"default": None})))["identity-monitoring"] = None
+            prom["volumes"].extend([
+                str(identity_key) + ":/run/secrets/identity_metrics_key:ro",
+                str(ROOT / "infrastructure/platform/monitoring/identity.rules.yml") + ":/etc/prometheus/identity.rules.yml:ro"])
+            if "grafana" in original["services"]:
+                volumes = tuning["services"].setdefault("grafana", {}).setdefault("volumes", [])
+                for dashboard in ("identity.json", "platform-identity.json"):
+                    volumes.append(str(ROOT / "infrastructure/platform/monitoring/grafana" / dashboard) + ":/var/lib/grafana/dashboards/" + dashboard + ":ro")
     rabbit_tls = STATE / "rabbitmq-tls.json"
     if rabbit_tls.is_file():
         settings = json.loads(rabbit_tls.read_text())
