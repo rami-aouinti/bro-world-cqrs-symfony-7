@@ -1,0 +1,17 @@
+groups:
+  - name: bro-world-identity
+    rules:
+      - alert: IdentityUnavailable
+        expr: up{job="bro-world-identity"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Identity metrics endpoint unavailable
+      - alert: IdentityProvisioningFailed
+        expr: sum(identity_provisioning_requests{status="failed"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Identity has failed provisioning operations requiring review
